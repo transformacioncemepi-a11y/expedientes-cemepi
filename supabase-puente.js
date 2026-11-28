@@ -813,7 +813,10 @@ const cemepi = {
   async desRetro(col){ const { data, error } = await sb.rpc("des_retro_lista", { p_col: col }); if (error) fallo(error); return data; },
   async desReconocimientos(){ const { data, error } = await sb.rpc("des_reconocimientos_equipo"); if (error) fallo(error); return data || []; },
   async desEquipo(){ const { data, error } = await sb.rpc("des_equipo_conversaciones"); if (error) fallo(error); return data || []; },
-  async desRpc(fn, args){ if (!["des_retro_guardar", "des_retro_responder", "des_retro_compartir"].includes(fn)) throw new Error("Función no permitida.");
+  async desAvances(col){ const { data, error } = await sb.rpc("des_avances_de", { p_col: col }); if (error) fallo(error); return data || []; },
+  async desFormaciones(){ const { data, error } = await sb.rpc("des_formaciones"); if (error) fallo(error); return data || []; },
+  async desPendientes(){ const { data, error } = await sb.rpc("des_pendientes"); if (error) fallo(error); return data; },
+  async desRpc(fn, args){ if (!["des_retro_guardar", "des_retro_responder", "des_retro_compartir", "des_accion_proponer", "des_accion_formacion", "des_accion_avance"].includes(fn)) throw new Error("Función no permitida.");
     const { data, error } = await sb.rpc(fn, args); if (error) fallo(error); return data; },
   /* Diccionario vivo (migraciones 052/053). Si las tablas aún no existen, devuelve vacío y la app sigue igual. */
   async lexicoDatos(){

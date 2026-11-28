@@ -1036,6 +1036,11 @@ async function cargarPendientes(){
       if (n) pend.push({t:`${n} competencia${n===1?"":"s"} profesional${n===1?"":"es"} por verificar`, d:"Cotéjalas con el documento original. Verificar no habilita la atención de casos.", act:"perfprof", b:"Revisar"});
       if (nv) pend.push({t:`${nv} competencia${nv===1?"":"s"} de tu perfil profesional necesita${nv===1?"":"n"} respaldo`, d:"Revisa qué falta en Mi información → Perfil profesional.", act:"ppMiPerfil", b:"Ver"}); }),
     intenta(async()=>{ catBoton(); if ($("#catBtn")?.hidden&&S.api.catDatos) await catCargar(); }),
+    intenta(async()=>{ if (!S.api.desPendientes) return; const d=await S.api.desPendientes(); if (!d) return;   /* Módulo 08 · F3 */
+      if (d.vencidas) pend.push({t:`${d.vencidas} acción${d.vencidas===1?"":"es"} de tu plan de desarrollo con revisión vencida`, d:"Coméntalas con tu jefatura o con quien te acompaña.", act:"desMio", b:"Ver"});
+      else if (d.mias) pend.push({t:`${d.mias} revisión${d.mias===1?"":"es"} de tu plan de desarrollo esta semana`, d:"Registra tu avance antes de la conversación.", act:"desMio", b:"Ver"});
+      if (d.propuestas) pend.push({t:`${d.propuestas} propuesta${d.propuestas===1?"":"s"} de desarrollo de tu equipo por revisar`, d:"Las personas propusieron acciones para sí; ponlas en curso o conversa con ellas.", act:"desMio", b:"Revisar"});
+      if (d.equipo) pend.push({t:`${d.equipo} acción${d.equipo===1?"":"es"} de desarrollo de tu equipo por revisar esta semana`, d:"Planes que acompañas como jefatura, responsable o mentor(a).", act:"desMio", b:"Ver"}); }),
     intenta(async()=>{ await lexCargar(); }),
     intenta(async()=>{ await acuCargar(); const a=ACU(); if (!a?.ok) return;
       const n=a.acuerdos.filter(x=>x.colaborador_id===a.yo&&["disponible_lectura","pendiente_firma_psicologo"].includes(x.estado)).length;
@@ -4120,16 +4125,16 @@ function catPersonaHtml(col, incrustada){
         ${puedeEval&&b.situacion==="por_fortalecer"?`<button class="btn sm" type="button" data-act="catAcc" data-id="${esc(b.competencia)}">Plan</button>`:""}</td></tr>`).join("")||`<tr><td colspan="7">Esta persona no tiene un perfil ideal todavía.</td></tr>`}</tbody></table></div></section>`;
   const accs=c.acciones.filter(z=>z.colaborador_id===col), fA=S.catAccF&&S.catAccF.col===col;
   const nom=id=>c.cols.find(z=>z.id===id)?.nombre||"—";
-  const plan=`<section class="card"><h3 style="margin:0">Plan individual de desarrollo</h3>
+  const plan=`<section class="card"><h3 style="margin:0">Plan individual de desarrollo</h3>${yo?desProponerHtml(pd):""}
     ${fA?`<div class="note" style="margin-top:8px"><b>Acción para ${esc(catDic(S.catAccF.comp)?.nombre||"")}</b><form class="datos" data-sin-envio>
       ${fld("caObj","Objetivo *","",{max:500,span:3})}${fld("caAct","Actividad de aprendizaje *","",{area:1,rows:2,span:3})}
       ${fld("caMen","Mentor(a)","",{opts:[["","Sin mentor"],...catPersonas().filter(z=>z.id!==col).map(z=>[z.id,z.nombre])]})}${fld("caRec","Recursos","",{max:500})}${fld("caFec","Fecha de revisión","",{type:"date"})}
       ${fld("caRes","Resultado esperado","",{max:500,span:3})}</form>
       <div class="actions"><button class="btn primary" type="button" data-act="catAccGuardar">Guardar acción</button><button class="btn" type="button" data-act="catCancelar">Cancelar</button></div></div>`:""}
     ${accs.length?`<ul class="pend" style="margin-top:6px">${accs.map(z=>`<li><div><b>${esc(catDic(z.competencia)?.nombre||z.competencia)}</b> · ${esc(z.objetivo)} <span class="pill ${z.estado==="completada"?"estado-activo":z.estado==="cancelada"?"estado-suspendido":"estado-pendiente"}">${{propuesta:"Propuesta",en_curso:"En curso",completada:"Completada",cancelada:"Cancelada"}[z.estado]}</span>
-      <br><span class="status">${esc(z.actividad)}${z.mentor_id?" · Mentor(a): "+esc(nom(z.mentor_id)):""}${z.fecha_revision?" · Revisión: "+fechaTxt(z.fecha_revision):""}${z.nivel_ideal?` · Ideal ${z.nivel_ideal}, observado ${z.nivel_observado??"—"}`:""}</span>${z.resultado?`<br><span class="status"><b>Resultado:</b> ${esc(z.resultado)}</span>`:""}</div>
-      <div class="acts" style="display:flex;gap:6px;flex-wrap:wrap">${["propuesta","en_curso"].includes(z.estado)?`${z.estado==="propuesta"&&(yo||puedeEval)?`<button class="btn sm" type="button" data-act="catAccEstado" data-id="${z.id}" data-t="en_curso">En curso</button>`:""}
-        ${puedeEval?`<button class="btn sm primary" type="button" data-act="catAccEstado" data-id="${z.id}" data-t="completada">Completada</button><button class="btn sm" type="button" data-act="catAccEstado" data-id="${z.id}" data-t="cancelada">Cancelar</button>`:""}`:""}</div></li>`).join("")}</ul>`
+      <br><span class="status">${esc(z.actividad)}${z.mentor_id?" · Mentor(a): "+esc(nom(z.mentor_id)):""}${z.fecha_revision?" · Revisión: "+fechaTxt(z.fecha_revision):""}${z.nivel_ideal?` · Ideal ${z.nivel_ideal}, observado ${z.nivel_observado??"—"}`:""}</span>${z.resultado?`<br><span class="status"><b>Resultado:</b> ${esc(z.resultado)}</span>`:""}${desAccExtra(z,yo,puedeEval)}</div>
+      <div class="acts" style="display:flex;gap:6px;flex-wrap:wrap">${["propuesta","en_curso"].includes(z.estado)?`${z.estado==="propuesta"&&(puedeEval||(yo&&(!z.de_persona||desInd(col))))?`<button class="btn sm" type="button" data-act="catAccEstado" data-id="${z.id}" data-t="en_curso">En curso</button>`:""}
+        ${puedeEval||(yo&&desInd(col))?`<button class="btn sm primary" type="button" data-act="catAccEstado" data-id="${z.id}" data-t="completada">Completada</button><button class="btn sm" type="button" data-act="catAccEstado" data-id="${z.id}" data-t="cancelada">Cancelar</button>`:""}`:""}</div></li>`).join("")}</ul>`
       :`<p class="status" style="margin:6px 0 0">Sin acciones. ${puedeEval?"Usa «Plan» en una competencia por fortalecer para proponer una.":""}</p>`}</section>`;
   const fort=pd.brechas.filter(b=>b.situacion==="en_nivel"), nec=pd.brechas.filter(b=>b.situacion==="por_fortalecer");
   const resumen=yo?`<section class="card"><h3 style="margin:0">Mis fortalezas y necesidades de desarrollo</h3>
@@ -4188,7 +4193,7 @@ function miDesarrolloHtml(f, psi){
   const planes=tarjeta("Mis planes de desarrollo", acc.length?`<div class="kpis"><div class="kpi"><span>En curso</span><b>${acc.filter(x=>x.estado==="en_curso").length}</b></div><div class="kpi"><span>Propuestos</span><b>${acc.filter(x=>x.estado==="propuesta").length}</b></div><div class="kpi"><span>Completados</span><b>${acc.filter(x=>x.estado==="completada").length}</b></div></div>
       ${prox?`<p style="margin:8px 0 0">Próxima revisión: <b>${fechaTxt(prox.fecha_revision)}</b> · ${esc(prox.objetivo)}</p>`:""}`
     :`<p style="margin:0">Aún no tienes acciones de desarrollo. Se acuerdan contigo en una conversación de desarrollo, a partir de tus fortalezas y de lo que quieras fortalecer.</p>`,
-    btn("miTab","Ver mis planes",' data-t="ideal"'));
+    `${btn("miTab","Ver mis planes",' data-t="ideal"')}${col?btn("desProponer","Proponer una acción"):""}`);
   const dr=S.desR&&S.desR.col===col?S.desR:null, its=dr?.items||[], ulc=its.find(x=>x.tipo==="conversacion"), pr=its.map(x=>x.proxima_revision).filter(x=>x&&x>=new Date().toISOString().slice(0,10)).sort()[0];
   const conv=tarjeta("Conversaciones y reconocimientos", dr?.items?`<div class="kpis"><div class="kpi"><span>Reconocimientos</span><b>${its.filter(x=>x.tipo==="reconocimiento").length}</b></div><div class="kpi"><span>Conversaciones</span><b>${its.filter(x=>x.tipo==="conversacion").length}</b></div><div class="kpi"><span>Por responder</span><b>${its.filter(x=>!x.de_persona&&!x.respuesta).length}</b></div></div>
       <p class="status" style="margin:6px 0 0">${ulc?`Última conversación: ${fechaTxt(String(ulc.creado).slice(0,10))}`:"Sin conversaciones registradas todavía"}${pr?` · Próxima revisión: <b>${fechaTxt(pr)}</b>`:""}. El detalle está abajo.</p>`
@@ -4197,14 +4202,52 @@ function miDesarrolloHtml(f, psi){
   const prac=psi?tarjeta("Mi práctica", `<p style="margin:0">Tus indicadores de atención (primeras citas, continuidad, cancelaciones) como <b>contexto</b> para reflexionar sobre tu práctica. Nunca son una calificación ni una meta obligatoria.</p>`, $("#rendBtn")&&!$("#rendBtn").hidden?btn("rendimiento","Ver mis resultados"):""):"";
   const nota=ind?`<div class="banner"><span>Como psicóloga o psicólogo independiente, tu desarrollo es un <b>acompañamiento profesional</b>: autoevaluación, supervisión clínica y acuerdos que tú decides, al renovar tu Carta Compromiso. No hay evaluación de jefatura ni metas obligatorias.</span></div>`:"";
   return `<p class="status" style="margin:0;max-width:80ch">Tu desarrollo profesional en un solo lugar: qué se espera de tu función, cómo vas y qué acuerdos tienes. Nadie más ve esta página; tu jefatura ve solo lo que corresponde a su equipo.</p>${nota}
-    <div class="org-grid">${lugar}${perfil}${planes}${conv}${form}${prac}</div>${col?desRetroHtml(col,true):""}${desEquipoHtml()}`;
+    <div class="org-grid">${lugar}${perfil}${planes}${conv}${form}${prac}</div>${col?desMisAccionesHtml(col):""}${col?desRetroHtml(col,true):""}${desEquipoHtml()}`;
 }
 /* Módulo 08 · F2 (P39, 098): retroalimentación continua y conversaciones de desarrollo. Nada es oculto para la persona:
    todo lo que se registra sobre ella lo ve y lo puede responder. Privado por omisión (D7); con independientes, sin observaciones (D2). */
 const DES_TIPO={reconocimiento:["Reconocimiento","estado-activo"],observacion:["Observación de mejora","estado-pendiente"],conversacion:["Conversación de desarrollo","estado-activo"],sugerencia:["Sugerencia a la jefatura","estado-pendiente"]};
-const DES_ACC=new Set(["desNuevo","desCancelar","desGuardar","desResponder","desCompartir","desAbrir"]);
+const DES_ACC=new Set(["desNuevo","desCancelar","desGuardar","desResponder","desCompartir","desAbrir","desMio","desProponer","desProponerCancelar","desProponerGuardar","desAvance","desFormacion"]);
+const desInd=col=>!!(S.desR&&S.desR.col===col&&S.desR.independiente);
+/* F3 (099): la persona propone acciones; avances y enlace con formación en cada acción abierta */
+function desProponerHtml(pd){
+  if (!S.desPropF) return `<div class="actions" style="border-top:0"><button class="btn sm" type="button" data-act="desProponer">Proponer una acción para mí</button></div>`;
+  const br=(pd?.brechas||[]).slice().sort((a,b)=>(a.situacion==="por_fortalecer"?0:1)-(b.situacion==="por_fortalecer"?0:1));
+  const ops=br.length?br.map(b=>[b.competencia,b.nombre+(b.situacion==="por_fortalecer"?" (por fortalecer)":"")]):(C()?.dic||[]).filter(x=>!x.alias_de).sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")).map(x=>[x.clave,x.nombre]);
+  return `<div class="note" style="margin-top:8px"><div class="note-h"><h3>Proponer una acción para mí</h3><button class="btn sm" type="button" data-act="desProponerCancelar">Cancelar</button></div>
+    <form class="datos" data-sin-envio>${fld("dpComp","Competencia que quiero fortalecer *","",{opts:[["","Elige una competencia"],...ops],span:3})}
+      ${fld("dpObj","Objetivo *","",{max:500,span:3})}${fld("dpAct","Qué voy a hacer *","",{area:1,rows:2,span:3,max:1000})}
+      ${fld("dpFec","Fecha de revisión","",{type:"date"})}${fld("dpForm","Formación relacionada (opcional)","",{opts:[["","Ninguna"],...(S.desForm||[]).map(f=>[f.id,f.nombre])]})}</form>
+    <p class="status" style="margin:6px 0 0">${desInd(C()?.yo)?"Como independiente, tú decides tus acuerdos: puedes ponerla en curso y cerrarla tú.":"Queda como propuesta hasta que tu jefatura o quien te acompaña la ponga en curso."}</p>
+    <div class="actions"><button class="btn primary" type="button" data-act="desProponerGuardar">Enviar propuesta</button></div></div>`;
+}
+/* Mis acciones en Mi desarrollo (no depende de tener perfil ideal asignado) */
+function desMisAccionesHtml(col){
+  const c=C(); if (!c) return "";
+  const accs=(c.acciones||[]).filter(z=>z.colaborador_id===col&&z.estado!=="cancelada"), ind=desInd(col), pd=S.catPD&&S.catPD.col===col?S.catPD:null;
+  const ES={propuesta:["Propuesta","estado-pendiente"],en_curso:["En curso","estado-pendiente"],completada:["Completada","estado-activo"]};
+  return `<section class="card"><h3 style="margin:0">Mis acciones de desarrollo</h3>${desProponerHtml(pd)}
+    ${accs.length?`<ul class="pend" style="margin-top:6px">${accs.map(z=>`<li><div style="flex:1"><b>${esc(catDic(z.competencia)?.nombre||z.competencia)}</b> · ${esc(z.objetivo)} <span class="pill ${ES[z.estado]?.[1]||""}">${ES[z.estado]?.[0]||esc(z.estado)}</span>
+      <br><span class="status">${esc(z.actividad)}${z.fecha_revision?" · Revisión: "+fechaTxt(z.fecha_revision):""}</span>${z.resultado?`<br><span class="status"><b>Resultado:</b> ${esc(z.resultado)}</span>`:""}${desAccExtra(z,true,false)}</div>
+      <div class="acts" style="display:flex;gap:6px;flex-wrap:wrap">${z.estado==="propuesta"&&(!z.de_persona||ind)?`<button class="btn sm" type="button" data-act="catAccEstado" data-id="${z.id}" data-t="en_curso">En curso</button>`:""}
+        ${ind&&["propuesta","en_curso"].includes(z.estado)?`<button class="btn sm primary" type="button" data-act="catAccEstado" data-id="${z.id}" data-t="completada">Completada</button>`:""}</div></li>`).join("")}</ul>`
+      :`<p class="status" style="margin:6px 0 0">Aún no tienes acciones. Puedes proponer una tú o acordarla en una conversación de desarrollo.</p>`}</section>`;
+}
+function desAccExtra(z, yo, puede){
+  const abierta=["propuesta","en_curso"].includes(z.estado), f=z.formacion_id?(S.desForm||[]).find(x=>x.id===z.formacion_id):null;
+  const av=(S.desAv&&S.desAv.col===z.colaborador_id?S.desAv.lista:[]).filter(v=>v.accion_id===z.id);
+  let h="";
+  if (z.de_persona) h+=`<br><span class="status">${yo?"Propuesta por ti":"Propuesta por la persona"}</span>`;
+  if (z.formacion_id) h+=`<br><span class="status">Formación: <b>${esc(f?.nombre||"documento de formación")}</b></span>${yo?` <button class="btn sm" type="button" data-act="miintegracion">Ir a mi formación</button>`:""}`;
+  if (av.length) h+=`<ul style="margin:6px 0 0;padding-left:18px">${av.map(v=>`<li class="status"><b>${fechaTxt(String(v.creado).slice(0,10))}</b> · ${esc(v.autor_nombre)}: ${esc(v.nota)}</li>`).join("")}</ul>`;
+  if (abierta&&(yo||puede)) h+=`<details style="margin-top:6px"><summary class="status">Registrar avance${(S.desForm||[]).length?" o enlazar formación":""}</summary>
+    <div style="display:flex;gap:6px;align-items:end;flex-wrap:wrap;margin-top:6px">${fld("drAv_"+z.id,"Avance","",{max:1000})}<button class="btn sm" type="button" data-act="desAvance" data-id="${z.id}">Guardar avance</button></div>
+    ${(S.desForm||[]).length?`<div style="display:flex;gap:6px;align-items:end;flex-wrap:wrap;margin-top:6px">${fld("drF_"+z.id,"Formación","",{opts:[["","Ninguna"],...S.desForm.map(x=>[x.id,x.nombre])]})}<button class="btn sm" type="button" data-act="desFormacion" data-id="${z.id}">Enlazar</button></div>`:""}</details>`;
+  return h;
+}
 async function desCargar(col){ if (!S.api?.desRetro||!col) return; S.desR={col};
-  try{ S.desR={col,...await S.api.desRetro(col)}; }catch(e){ S.desR={col,error:e?.message||"No tienes acceso a la retroalimentación de esta persona."}; }
+  try{ const [r,av]=await Promise.all([S.api.desRetro(col), S.api.desAvances?S.api.desAvances(col).catch(()=>[]):[]]); S.desR={col,...r}; S.desAv={col,lista:av||[]}; }catch(e){ S.desR={col,error:e?.message||"No tienes acceso a la retroalimentación de esta persona."}; }
+  if (!S.desForm&&S.api.desFormaciones) S.desForm=await S.api.desFormaciones().catch(()=>[]);
   if (S.view==="catalogo"||S.view==="miinfo") render(); }
 function desGuiaHtml(){ return `<details style="margin-top:8px"><summary><b>Guía breve para una conversación de desarrollo</b></summary><ol style="margin:6px 0 0;max-width:80ch">
   <li>Empieza por las fortalezas que has observado, con un ejemplo concreto.</li><li>Pregunta cómo se siente en su función y qué necesita de ti.</li>
@@ -4267,6 +4310,15 @@ async function desAccion(a,b){
       await S.api.desRpc("des_retro_responder",{p_id:id,p_respuesta:r}); S.editado=false; toast("Respuesta guardada."); return desCargar(S.desR?.col); }
     if (a==="desCompartir"){ const si=b.dataset.t==="1"; await S.api.desRpc("des_retro_compartir",{p_id:id,p_si:si});
       toast(si?"Tu reconocimiento se muestra a tu equipo.":"Tu reconocimiento vuelve a ser privado."); await desCargar(S.desR?.col); return miDesarrolloCargar(); }
+    if (a==="desMio"){ S.miTab="desarrollo"; return miAccion("miinfo"); }
+    if (a==="desProponer"){ S.desPropF=true; render(); const x=$("#dpComp"); x?.scrollIntoView({block:"center"}); return x?.focus(); }
+    if (a==="desProponerCancelar"){ S.desPropF=false; S.editado=false; return render(); }
+    if (a==="desProponerGuardar"){ if (!v("dpComp")) return toast("Elige la competencia que quieres fortalecer."); if (v("dpObj").length<5||v("dpAct").length<5) return toast("Escribe el objetivo y lo que vas a hacer.");
+      await S.api.desRpc("des_accion_proponer",{p_comp:v("dpComp"),p_objetivo:v("dpObj"),p_actividad:v("dpAct"),p_fecha:v("dpFec")||null,p_formacion:v("dpForm")||null});
+      S.desPropF=false; S.editado=false; toast(desInd(C()?.yo)?"Acción registrada en tu plan.":"Propuesta enviada a tu jefatura."); await catCargar(); if (S.view==="miinfo"&&S.miTab==="desarrollo") return miDesarrolloCargar(); return catPerCargar(C()?.yo); }
+    if (a==="desAvance"){ const n=v("drAv_"+id); if (n.length<5) return toast("Escribe el avance (5 caracteres o más).");
+      await S.api.desRpc("des_accion_avance",{p_id:id,p_nota:n}); S.editado=false; toast("Avance registrado."); return desCargar(S.desR?.col||S.catPD?.col); }
+    if (a==="desFormacion"){ await S.api.desRpc("des_accion_formacion",{p_id:id,p_formacion:v("drF_"+id)||null}); toast("Formación actualizada."); await catCargar(); if (S.view==="miinfo"&&S.miTab==="desarrollo") return miDesarrolloCargar(); return catPerCargar(S.catPD?.col); }
     if (a==="desAbrir"){ S.view="catalogo"; S.catTab="personas"; S.catSel=null; S.catPer=id; S.catEvalF=null; S.catAccF=null; render(); if (!C()) await catCargar(); return catPerCargar(id); }
   }catch(e){ toast(e?.message||"No se pudo completar."); }
 }
@@ -4357,7 +4409,7 @@ async function catPerCargar(col){
   S.catPD={col}; render();
   try{ const r=await S.api.catPersona(col); S.catPD={col,...r}; }catch(e){ S.catPD={col,error:e?.message||"No tienes acceso al perfil real de esta persona."}; }
   if (S.view==="catalogo"||S.view==="miinfo") render();
-  if (S.view==="catalogo"&&(!S.desR||S.desR.col!==col)) desCargar(col);
+  if ((S.view==="catalogo"||S.view==="miinfo")&&(!S.desR||S.desR.col!==col)) desCargar(col);
 }
 async function catAccion(a,b){
   const id=b?.dataset?.id, rpc=(fn,args)=>S.api.catRpc(fn,args), c=C();
@@ -4448,7 +4500,7 @@ async function catAccion(a,b){
       S.catAccF=null; S.editado=false; toast("Acción de desarrollo guardada."); await catCargar(); return catPerCargar(f.col); }
     if (a==="catAccEstado"){ const t=b.dataset.t; let res=null;
       if (t!=="en_curso"){ res=await pedirTexto(t==="completada"?"¿Qué se logró? (10 caracteres o más)":"¿Por qué se cancela? (10 caracteres o más)"); if (res===null) return; if (res.trim().length<10) return toast("Escribe el resultado (10 caracteres o más)."); }
-      await rpc("estado_accion_desarrollo",{p_id:id,p_estado:t,p_resultado:res?res.trim():null}); toast("Acción actualizada."); await catCargar(); return S.catPD?.col?catPerCargar(S.catPD.col):render(); }
+      await rpc("estado_accion_desarrollo",{p_id:id,p_estado:t,p_resultado:res?res.trim():null}); toast("Acción actualizada."); await catCargar(); if (S.view==="miinfo"&&S.miTab==="desarrollo") return miDesarrolloCargar(); return S.catPD?.col?catPerCargar(S.catPD.col):render(); }
   }catch(e){ toast(e?.message||"No se pudo completar."); }
 }
 /* ---------- Módulo 06 · P3 Vacaciones y permisos (2026-11-24) ----------
@@ -5379,6 +5431,7 @@ const GUIAS = [
   {t:"Consultar el perfil ideal de un puesto", si:()=>!!S.rol, pasos:["Entra a Desarrollo del personal → Perfiles de puesto (o, desde Organización → Puestos, pulsa «Ver perfil ideal y competencias»).","Abre un perfil: Descripción (propósito, responsabilidades, límites, indicadores), Requisitos, Competencias (con su nivel ideal e importancia; pulsa una para ver su rúbrica de 5 niveles), Desarrollo y valores (habilidades, actitudes observables, valores, evidencias, formación, supervisión y ruta de desarrollo), Incorporación y Versiones.","Descargar ficha (Word) genera la ficha del puesto. El perfil describe la función: no concede permisos ni fija salario."]},
   {t:"Mi desarrollo profesional", si:()=>!!S.rol, pasos:["En «Mi espacio» abre Mi información → pestaña «Mi desarrollo».","Ves en un solo lugar tu puesto, tus sedes y a quién acudir; tu perfil y tus competencias (sin calificación global); tus planes de desarrollo con su próxima revisión; tu formación y, si eres psicóloga o psicólogo, tus indicadores como contexto.","Psicólogos: declara en «Perfil profesional» la población que atiendes. Con eso se te sugiere tu perfil clínico (infantil, adolescentes y adultos, parejas o familias), que confirma la Subdirección.","Independientes: tu desarrollo es acompañamiento profesional; no hay evaluación de jefatura ni metas obligatorias."]},
   {t:"Conversaciones de desarrollo y reconocimientos", si:()=>!!S.rol, pasos:["Jefaturas, RR. HH. y supervisión clínica: abre a la persona en Desarrollo del personal → Perfiles de puesto y competencias → pestaña Personas (o desde Mi información → Mi desarrollo → «Conversaciones con mi equipo») y usa «Reconocer», «Registrar conversación» u «Observación de mejora».","En la conversación anota los temas, los acuerdos (quién hace qué) y la próxima revisión. Sugerencia: al menos una cada trimestre; la guía breve aparece en el formulario.","Todo lo que registras lo ve la persona en Mi información → Mi desarrollo y puede responder una vez. No se edita ni se borra: una corrección es un registro nuevo.","Por omisión es privado (la persona, su jefatura, RR. HH. de su sede y su supervisión clínica). Un reconocimiento se muestra al equipo solo si quien lo recibe pulsa «Compartir con mi equipo»; las observaciones nunca.","Con psicólogos independientes no hay observaciones de jefatura: solo reconocimientos y conversaciones de acompañamiento con acuerdos que la persona decide.","Cada persona puede dejar una sugerencia a su jefatura desde Mi desarrollo."]},
+  {t:"Planes de desarrollo: proponer, avanzar y enlazar formación", si:()=>!!S.rol, pasos:["Cada persona puede proponer una acción para sí: Mi información → Mi desarrollo → «Proponer una acción» (competencia, objetivo, qué hará, fecha de revisión y, si quiere, una formación).","La propuesta llega a su jefatura, que la pone «En curso» desde la ficha de la persona (Desarrollo del personal → Perfiles de puesto y competencias → Personas). Las acciones que propone la jefatura las acepta la persona.","En cada acción abierta, la persona y quienes la acompañan registran avances breves y pueden enlazar un manual o documento de formación publicado.","Inicio avisa cuando una revisión vence esta semana o ya venció, y a la jefatura cuando hay propuestas por revisar.","Cerrar una acción (completada o cancelada) lo hace quien acompaña, con el resultado. Los psicólogos independientes deciden y cierran sus propios acuerdos."]},
   {t:"Mi perfil ideal y mis competencias", si:()=>!!S.rol, pasos:["Entra a Mi espacio → Mi información → «Mi perfil ideal».","Ves qué se espera de tu función, tus responsabilidades, tus competencias con su nivel ideal y cómo vas: fortalezas, lo que está por fortalecer y tu plan de desarrollo.","Puedes autoevaluarte; tu autoevaluación se guarda aparte y no cambia la evaluación de quien te acompaña. Lo no evaluado aparece como «No evaluado», nunca como cero."]},
   {t:"Editar un perfil de puesto", si:()=>["superusuario","direccion"].includes(S.rol)||(S.api?.misRoles||[]).includes("rrhh"), pasos:["Abre el perfil y pulsa «Editar (nueva versión)»: se crea un borrador; la versión vigente no cambia.","Edita el contenido (un elemento por renglón en las listas) y, en Competencias, agrega, ajusta nivel e importancia o quita competencias.","La Dirección pulsa «Publicar versión» y escribe el motivo; la anterior queda en Versiones con sus diferencias. «Validar perfil» lo deja como vigente para la organización."]},
   {t:"Evaluar competencias y proponer un plan de desarrollo", si:()=>["superusuario","direccion","admin_sede"].includes(S.rol)||(S.api?.misRoles||[]).some(r=>["rrhh","coord_clinica"].includes(r))||(S.perm&&[...S.perm].includes("supervision_clinica")), pasos:["En Perfiles de puesto → Personas abre a la persona (solo ves a quien te corresponde: tu equipo, tu supervisión clínica o tu alcance de RR. HH.).","Pulsa «Evaluar» en una competencia: elige el nivel observado con la rúbrica a la vista y describe la evidencia (qué viste, cuándo). Si no hay datos usa «No observado», «No aplicable» o «Evidencia insuficiente».","Una ausencia, incapacidad o permiso autorizado no es evidencia negativa. Las evaluaciones no se modifican: si te equivocas registra una nueva.","En una competencia por fortalecer pulsa «Plan» y define objetivo, actividad, mentor(a), recursos y fecha de revisión. La persona marca «En curso»; quien acompaña la da por completada con el resultado."]},
