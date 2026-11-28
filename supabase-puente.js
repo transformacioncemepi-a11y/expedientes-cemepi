@@ -816,6 +816,10 @@ const cemepi = {
   async desAvances(col){ const { data, error } = await sb.rpc("des_avances_de", { p_col: col }); if (error) fallo(error); return data || []; },
   async desFormaciones(){ const { data, error } = await sb.rpc("des_formaciones"); if (error) fallo(error); return data || []; },
   async desPendientes(){ const { data, error } = await sb.rpc("des_pendientes"); if (error) fallo(error); return data; },
+  /* Módulo 08 · F5: ciclos de desarrollo (102) */
+  async desCiclos(){ const { data, error } = await sb.rpc("des_ciclos_lista"); if (error) fallo(error); return data || []; },
+  async cicRpc(fn, args){ if (!["des_ciclo_abrir", "des_part_autoevaluar", "des_part_mirada", "des_part_conversacion", "des_part_responder", "des_part_acta", "des_part_cancelar", "des_ciclo_cerrar"].includes(fn)) throw new Error("Función no permitida.");
+    const { data, error } = await sb.rpc(fn, args); if (error) fallo(error); return data; },
   /* Módulo 08 · F4: objetivos (100) */
   async objLista(col){ const { data, error } = await sb.rpc("obj_lista", col ? { p_col: col } : {}); if (error) fallo(error); return data || []; },
   async objSedes(){ const { data, error } = await sb.rpc("obj_mis_sedes_editables"); if (error) fallo(error); return data || []; },

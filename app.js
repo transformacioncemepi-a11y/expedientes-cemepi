@@ -1040,6 +1040,10 @@ async function cargarPendientes(){
       if (d.vencidas) pend.push({t:`${d.vencidas} acción${d.vencidas===1?"":"es"} de tu plan de desarrollo con revisión vencida`, d:"Coméntalas con tu jefatura o con quien te acompaña.", act:"desMio", b:"Ver"});
       else if (d.mias) pend.push({t:`${d.mias} revisión${d.mias===1?"":"es"} de tu plan de desarrollo esta semana`, d:"Registra tu avance antes de la conversación.", act:"desMio", b:"Ver"});
       if (d.propuestas) pend.push({t:`${d.propuestas} propuesta${d.propuestas===1?"":"s"} de desarrollo de tu equipo por revisar`, d:"Las personas propusieron acciones para sí; ponlas en curso o conversa con ellas.", act:"desMio", b:"Revisar"});
+      if (S.api.desCiclos){ const ps=(await S.api.desCiclos().catch(()=>[])).filter(c=>c.estado==="abierto").flatMap(c=>c.participaciones||[]);
+        const mi=ps.find(p=>p.mia&&["autoevaluacion","respuesta"].includes(p.estado)), ac=ps.filter(p=>p.soy_responsable&&!p.mia&&["responsable","conversacion"].includes(p.estado)&&!(p.estado==="conversacion"&&p.modalidad==="acompanamiento")).length;
+        if (mi) pend.push({t:mi.estado==="autoevaluacion"?"Tu autoevaluación del ciclo de desarrollo":"Escribe tu respuesta del ciclo de desarrollo", d:"Mi información → Mi desarrollo.", act:"desMio", b:"Abrir"});
+        if (ac) pend.push({t:`${ac} ciclo${ac===1?"":"s"} de desarrollo por acompañar`, d:"Escribe tu mirada o registra la conversación.", act:"desMio", b:"Ver"}); }
       if (S.api.objLista){ const n=(await S.api.objLista().catch(()=>[])).filter(o=>o.acepto).length;
         if (n) pend.push({t:`${n} objetivo${n===1?"":"s"} por acordar`, d:"Te propusieron un objetivo o tu equipo propuso uno; acéptalo o conversen.", act:"desMio", b:"Ver"}); }
       if (d.equipo) pend.push({t:`${d.equipo} acción${d.equipo===1?"":"es"} de desarrollo de tu equipo por revisar esta semana`, d:"Planes que acompañas como jefatura, responsable o mentor(a).", act:"desMio", b:"Ver"}); }),
@@ -4165,7 +4169,7 @@ const PSI_POBLACION={"Primera infancia (0 a 5 años)":"PSI-01","Niñas y niños 
 async function miDesarrolloCargar(){ const psi=S.mi?.ficha?.cuenta?.rol==="psicologo";
   await Promise.all([miIdealCargar().catch(()=>{}), psi&&!S.comp?compCargar().catch(()=>{}):null,
     S.api?.desEquipo?S.api.desEquipo().then(x=>{ S.desEq=x; }).catch(()=>{ S.desEq=[]; }):null,
-    S.api?.desReconocimientos?S.api.desReconocimientos().then(x=>{ S.desRec=x; }).catch(()=>{ S.desRec=[]; }):null, objCargar()]);
+    S.api?.desReconocimientos?S.api.desReconocimientos().then(x=>{ S.desRec=x; }).catch(()=>{ S.desRec=[]; }):null, objCargar(), cicCargar()]);
   const yo=C()?.yo; if (yo) await desCargar(yo); render(); }
 function miDesarrolloHtml(f, psi){
   const c=C(), col=c?.yo, pu=(f.puestos||[]).find(x=>x.principal)||(f.puestos||[])[0], ind=psi&&(S.api?.modalidad||f.cuenta?.modalidad)==="comision";
@@ -4204,7 +4208,7 @@ function miDesarrolloHtml(f, psi){
   const prac=psi?tarjeta("Mi práctica", `<p style="margin:0">Tus indicadores de atención (primeras citas, continuidad, cancelaciones) como <b>contexto</b> para reflexionar sobre tu práctica. Nunca son una calificación ni una meta obligatoria.</p>`, $("#rendBtn")&&!$("#rendBtn").hidden?btn("rendimiento","Ver mis resultados"):""):"";
   const nota=ind?`<div class="banner"><span>Como psicóloga o psicólogo independiente, tu desarrollo es un <b>acompañamiento profesional</b>: autoevaluación, supervisión clínica y acuerdos que tú decides, al renovar tu Carta Compromiso. No hay evaluación de jefatura ni metas obligatorias.</span></div>`:"";
   return `<p class="status" style="margin:0;max-width:80ch">Tu desarrollo profesional en un solo lugar: qué se espera de tu función, cómo vas y qué acuerdos tienes. Nadie más ve esta página; tu jefatura ve solo lo que corresponde a su equipo.</p>${nota}
-    <div class="org-grid">${lugar}${perfil}${planes}${conv}${form}${prac}</div>${col?desMisAccionesHtml(col):""}${objSeccionHtml(col)}${col?desRetroHtml(col,true):""}${desEquipoHtml()}`;
+    <div class="org-grid">${lugar}${perfil}${planes}${conv}${form}${prac}</div>${cicSeccionHtml()}${col?desMisAccionesHtml(col):""}${objSeccionHtml(col)}${col?desRetroHtml(col,true):""}${desEquipoHtml()}`;
 }
 /* Módulo 08 · F2 (P39, 098): retroalimentación continua y conversaciones de desarrollo. Nada es oculto para la persona:
    todo lo que se registra sobre ella lo ve y lo puede responder. Privado por omisión (D7); con independientes, sin observaciones (D2). */
@@ -4213,6 +4217,98 @@ const DES_ACC=new Set(["desNuevo","desCancelar","desGuardar","desResponder","des
 const desInd=col=>!!(S.desR&&S.desR.col===col&&S.desR.independiente);
 /* F4 (100): objetivos de organización, sede y persona. Sin calificación: se cierran con una reflexión. */
 const OBJ_EST={propuesto:["Por acordar","estado-pendiente"],activo:["Activo","estado-activo"],cerrado:["Cerrado","estado-activo"],cancelado:["Cancelado","estado-suspendido"]};
+/* F5 (102): ciclos de desarrollo. Pasos: autoevaluación → mirada del responsable (con contexto) → conversación y acuerdos →
+   respuesta de la persona → acta en Documentos (se firma en el Módulo 05). Cualitativo: sin calificación global ni Nine Box. */
+const CIC_EST={autoevaluacion:"Autoevaluación",responsable:"Mirada del responsable",conversacion:"Conversación y acuerdos",respuesta:"Respuesta de la persona",acta:"Acta por generar",cerrada:"Cerrada · acta en Documentos",cancelada:"Cancelada"};
+const CIC_AUTO=[["logros","Logros del periodo *"],["fortalezas","Mis fortalezas *"],["por_fortalecer","Lo que quiero fortalecer *"],["contexto","Contexto (carga, cambios, situaciones que influyeron)"],["necesito","Lo que necesito de CEMEPI o de mi responsable"]];
+const CIC_MIR=[["fortalezas","Fortalezas observadas *"],["por_fortalecer","Conductas por fortalecer *"],["contexto","Contexto: carga, cambios de sede, condiciones *"],["apoyos","Apoyos recibidos y apoyos que faltaron"]];
+const CIC_ACC=new Set(["cicAbrir","cicAbrirGuardar","cicCancelarForm","cicPaso","cicAutoeval","cicMirada","cicConv","cicResp","cicActa","cicCancelar","cicCerrar"]);
+const cicGestiono=()=>["superusuario","direccion"].includes(S.rol)||(S.api?.misRoles||[]).includes("rrhh");
+function cicBloqueHtml(t,b,def){ if (!b) return ""; return `<details style="margin-top:6px"${def?" open":""}><summary><b>${t}</b></summary>${def.map(([k,l])=>b[k]?`<p style="margin:4px 0 0;white-space:pre-wrap"><b>${esc(l.replace(" *",""))}:</b> ${esc(b[k])}</p>`:"").join("")}</details>`; }
+function cicPasosHtml(p){ const ord=p.modalidad==="acompanamiento"?["autoevaluacion","conversacion","respuesta","acta","cerrada"]:["autoevaluacion","responsable","conversacion","respuesta","acta","cerrada"], i=ord.indexOf(p.estado);
+  return `<p class="status" style="margin:4px 0 0">${ord.slice(0,-1).map((e,n)=>`${n<i||p.estado==="cerrada"?"✓":n===i?"▶":"○"} ${CIC_EST[e]}`).join(" · ")}</p>`; }
+function cicDetalleHtml(p, yo){
+  return `${cicBloqueHtml(yo?"Mi autoevaluación":"Autoevaluación de la persona",p.autoevaluacion,CIC_AUTO)}
+    ${cicBloqueHtml("Mirada del responsable",p.mirada,CIC_MIR)}
+    ${p.conversacion?`<p style="margin:6px 0 0;white-space:pre-wrap"><b>Conversación (${fmtDate(p.conversacion_fecha)}):</b> ${esc(p.conversacion)}</p><p style="margin:4px 0 0;white-space:pre-wrap"><b>Acuerdos:</b> ${esc(p.acuerdos||"")}</p>`:""}
+    ${p.respuesta?`<p style="margin:4px 0 0;white-space:pre-wrap"><b>${yo?"Mi respuesta":"Respuesta de la persona"}:</b> ${esc(p.respuesta)}</p>`:""}
+    ${p.estado==="cancelada"?`<p class="status" style="margin:4px 0 0">Cancelada: ${esc(p.motivo_cancelacion||"")}</p>`:""}`; }
+function cicFormHtml(p, paso){
+  const f=(campos)=>campos.map(([k,l])=>fld("cf_"+k,l,"",{area:1,rows:2,span:3,max:2000})).join("");
+  if (paso==="auto") return `<form class="datos" data-sin-envio>${f(CIC_AUTO)}</form><p class="status" style="margin:6px 0 0">Escribe conductas y ejemplos concretos. Lo que compartes de ti no se usa en tu contra.</p><div class="actions"><button class="btn primary" type="button" data-act="cicAutoeval" data-id="${p.id}">Entregar autoevaluación</button><button class="btn" type="button" data-act="cicCancelarForm">Cancelar</button></div>`;
+  if (paso==="mirada") return `<form class="datos" data-sin-envio>${f(CIC_MIR)}</form><p class="status" style="margin:6px 0 0">Conductas observables con ejemplos; nunca juicios sobre la persona, sus creencias o su vida privada. Lee una brecha junto con su contexto. Las competencias se evalúan con evidencia en su perfil.</p><div class="actions"><button class="btn primary" type="button" data-act="cicMirada" data-id="${p.id}">Guardar mirada</button><button class="btn" type="button" data-act="cicCancelarForm">Cancelar</button></div>`;
+  if (paso==="conv") return `<form class="datos" data-sin-envio>${fld("cf_fecha","Fecha de la conversación *",new Date().toISOString().slice(0,10),{type:"date"})}${fld("cf_resumen","Resumen de la conversación *","",{area:1,rows:3,span:3,max:3000})}${fld("cf_acuerdos",p.modalidad==="acompanamiento"?"Acuerdos que decide la persona *":"Acuerdos (quién hace qué) *","",{area:1,rows:2,span:3,max:3000})}</form>${desGuiaHtml()}<div class="actions"><button class="btn primary" type="button" data-act="cicConv" data-id="${p.id}">Registrar conversación</button><button class="btn" type="button" data-act="cicCancelarForm">Cancelar</button></div>`;
+  if (paso==="resp") return `<form class="datos" data-sin-envio>${fld("cf_resp","Mi respuesta *","",{area:1,rows:3,span:3,max:2000,hint:"Puede ser breve: si estás de acuerdo, qué agregas o qué ves distinto."})}</form><div class="actions"><button class="btn primary" type="button" data-act="cicResp" data-id="${p.id}">Enviar respuesta</button><button class="btn" type="button" data-act="cicCancelarForm">Cancelar</button></div>`;
+  return ""; }
+function cicSeccionHtml(){
+  const L=S.cic; if (!Array.isArray(L)) return "";
+  const F=S.cicF, todas=L.flatMap(c=>(c.participaciones||[]).map(p=>({...p,ciclo:c}))), mias=todas.filter(p=>p.mia), acomp=todas.filter(p=>p.soy_responsable&&!p.mia&&!["cerrada","cancelada"].includes(p.estado));
+  let h="";
+  for (const p of mias.filter(x=>x.ciclo.estado==="abierto"||x.estado!=="cancelada").slice(0,2)){
+    const paso=p.estado==="autoevaluacion"?"auto":p.estado==="respuesta"?"resp":(p.estado==="conversacion"&&p.modalidad==="acompanamiento")?"conv":null, abierto=F&&F.id===p.id;
+    h+=`<section class="card"><h3 style="margin:0">Mi ciclo de desarrollo · ${esc(p.ciclo.nombre)}</h3><p class="status" style="margin:4px 0 0">${fmtDate(p.ciclo.inicio)} a ${fmtDate(p.ciclo.fin)} · ${p.modalidad==="acompanamiento"?"Acompañamiento profesional (independiente): sin evaluación de jefatura":"Con "+esc(p.responsable||"tu responsable")}</p>${cicPasosHtml(p)}
+      ${cicDetalleHtml(p,true)}${abierto?cicFormHtml(p,F.paso):paso&&p.ciclo.estado==="abierto"?`<div class="actions" style="border-top:0"><button class="btn sm primary" type="button" data-act="cicPaso" data-id="${p.id}" data-t="${paso}">${{auto:"Hacer mi autoevaluación",resp:"Escribir mi respuesta",conv:"Registrar la conversación"}[paso]}</button></div>`:""}
+      ${p.estado==="cerrada"?`<p class="status" style="margin:6px 0 0">Tu acta está en Documentos y firmas para firmarla.</p>`:""}
+      <p class="status" style="margin:6px 0 0">Ves todo lo que se escribe sobre ti. Es cualitativo: no hay calificación global.</p></section>`; }
+  if (acomp.length) h+=`<section class="card"><h3 style="margin:0">Ciclos que acompaño</h3><ul class="pend" style="margin-top:6px">${acomp.map(p=>{ const paso=p.estado==="responsable"?"mirada":p.estado==="conversacion"?"conv":null, abierto=F&&F.id===p.id;
+      return `<li><div style="flex:1"><b class="sens">${esc(p.persona)}</b> <span class="pill estado-pendiente">${CIC_EST[p.estado]}</span> <span class="status">· ${esc(p.ciclo.nombre)}${p.modalidad==="acompanamiento"?" · acompañamiento":""}</span>${cicPasosHtml(p)}
+        ${p.autoevaluacion||p.mirada||p.conversacion?cicDetalleHtml(p,false):""}${abierto?cicFormHtml(p,F.paso):""}</div>
+        <div class="acts" style="display:flex;gap:6px;flex-wrap:wrap">${paso&&!abierto&&p.ciclo.estado==="abierto"?`<button class="btn sm primary" type="button" data-act="cicPaso" data-id="${p.id}" data-t="${paso}">${paso==="mirada"?"Escribir mi mirada":"Registrar conversación"}</button>`:""}<button class="btn sm" type="button" data-act="desAbrir" data-id="${p.colaborador_id}">Perfil y competencias</button></div></li>`; }).join("")}</ul></section>`;
+  if (cicGestiono()) h+=cicGestionHtml(L);
+  return h; }
+function cicGestionHtml(L){
+  const F=S.cicAbrir;
+  const form=F?`<div class="note" style="margin-top:8px"><div class="note-h"><h3>Abrir un ciclo de desarrollo</h3><button class="btn sm" type="button" data-act="cicCancelarForm">Cancelar</button></div>
+    <form class="datos" data-sin-envio>${fld("ciNom","Nombre *",`Ciclo anual ${new Date().getFullYear()}`,{max:120,span:3})}${fld("ciIni","Inicio *",new Date().toISOString().slice(0,10),{type:"date"})}${fld("ciFin","Término *","",{type:"date"})}
+      ${fld("ciSede","Sede","",{opts:[["","Todas las sedes de mi alcance"],...(F.sedes||[]).map(x=>[x.id,x.nombre])]})}</form>
+    <p class="status" style="margin:6px 0 0">Participan las cuentas activas de psicólogos, administrativos y Directivos del alcance. Bosques de Santa Fe solo si abre el ciclo el Superusuario. Los independientes entran como acompañamiento profesional, sin evaluación de jefatura. A cada persona le llega un aviso para empezar su autoevaluación.</p>
+    <div class="actions"><button class="btn primary" type="button" data-act="cicAbrirGuardar">Abrir ciclo</button></div></div>`:"";
+  return `<section class="card"><h3 style="margin:0">Ciclos de desarrollo (gestión)</h3><p class="status" style="margin:4px 0 0">Para RR. HH. y la Dirección. Ciclo formal anual (D5). Cuando la persona responde, genera el acta: se guarda en Documentos y firmas para enviarla a firma de la persona y su responsable.</p>
+    ${F?"":`<div class="actions" style="border-top:0"><button class="btn sm" type="button" data-act="cicAbrir">Abrir un ciclo</button></div>`}${form}
+    ${L.map(c=>{ const ps=c.participaciones||[], r=c.resumen||{};
+      return `<details style="margin-top:10px"${c.estado==="abierto"?" open":""}><summary><b>${esc(c.nombre)}</b> <span class="status">· ${fmtDate(c.inicio)} a ${fmtDate(c.fin)} · ${c.sede?esc(c.sede):"todas las sedes"} · ${c.estado==="abierto"?"abierto":"cerrado"} · ${Object.entries(r).map(([k,n])=>`${CIC_EST[k]||k}: ${n}`).join(", ")}</span></summary>
+        <div class="tbl-wrap" style="margin-top:6px"><table class="tbl"><thead><tr><th>Persona</th><th>Responsable</th><th>Modalidad</th><th>Paso</th><th></th></tr></thead><tbody>
+        ${ps.map(p=>`<tr><td class="sens">${esc(p.persona)}</td><td class="sens">${esc(p.responsable||"—")}</td><td>${p.modalidad==="acompanamiento"?"Acompañamiento":"Evaluación"}</td><td>${CIC_EST[p.estado]}</td>
+          <td style="white-space:nowrap">${p.estado==="acta"?`<button class="btn sm primary" type="button" data-act="cicActa" data-id="${p.id}">Generar acta</button>`:""}${!["cerrada","cancelada"].includes(p.estado)&&c.estado==="abierto"?` <button class="btn sm" type="button" data-act="cicCancelar" data-id="${p.id}">Cancelar</button>`:""}</td></tr>`).join("")||`<tr><td colspan="5">Sin participantes a tu alcance.</td></tr>`}</tbody></table></div>
+        ${c.estado==="abierto"?`<div class="actions" style="border-top:0"><button class="btn sm" type="button" data-act="cicCerrar" data-id="${c.id}">Cerrar ciclo</button></div>`:""}</details>`; }).join("")||`<p class="status" style="margin:6px 0 0">Aún no hay ciclos.</p>`}</section>`; }
+async function cicActaArchivo(c, p){
+  const L=(b,def,lin,sep)=>{ for (const [k,l] of def) if (b?.[k]){ lin(l.replace(" *",""),{bold:1}); lin(b[k]); sep(); } };
+  const bytes=await incPdfBase("ACTA DE CICLO DE DESARROLLO",(lin,sep)=>{
+    lin(p.persona,{bold:1}); lin(`${c.nombre} · del ${fmtDate(c.inicio)} al ${fmtDate(c.fin)} · ${p.modalidad==="acompanamiento"?"Acompañamiento profesional":"Ciclo de desarrollo"} · Responsable: ${p.responsable||"—"}`); sep();
+    lin("1. Autoevaluación de la persona",{bold:1}); sep(); L(p.autoevaluacion,CIC_AUTO,lin,sep);
+    if (p.mirada){ lin("2. Mirada del responsable",{bold:1}); sep(); L(p.mirada,CIC_MIR,lin,sep); }
+    lin(`${p.mirada?"3":"2"}. Conversación (${fmtDate(p.conversacion_fecha)})`,{bold:1}); lin(p.conversacion||""); sep();
+    lin("Acuerdos",{bold:1}); lin(p.acuerdos||""); sep();
+    lin("Respuesta de la persona",{bold:1}); lin(p.respuesta||""); sep();
+    lin("Esta acta registra un proceso de desarrollo con diálogo. No es una calificación global ni una decisión laboral, y no modifica el contrato ni las condiciones de trabajo o de prestación de servicios. Se evalúan comportamientos profesionales, nunca creencias ni vida privada."); },
+    [[p.persona,"Persona"],[p.responsable||"Responsable","Responsable del acompañamiento"]]);
+  return bytes?new File([bytes],`Acta-desarrollo-${slug(p.persona||"")}.pdf`,{type:"application/pdf"}):null; }
+async function cicCargar(){ if (!S.api?.desCiclos) return; try{ S.cic=await S.api.desCiclos(); }catch{ S.cic=[]; } }
+async function cicAccion(a,b){
+  const id=b?.dataset?.id, v=k=>($("#"+k)?.value||"").trim(), rec=async m=>{ if (m) toast(m); S.cicF=null; S.editado=false; await cicCargar(); render(); };
+  const part=x=>(S.cic||[]).flatMap(c=>(c.participaciones||[]).map(p=>({p,c}))).find(z=>z.p.id===x);
+  try{
+    if (a==="cicPaso"){ S.cicF={id,paso:b.dataset.t}; render(); return $("[id^=cf_]")?.focus(); }
+    if (a==="cicCancelarForm"){ S.cicF=null; S.cicAbrir=null; S.editado=false; return render(); }
+    if (a==="cicAbrir"){ S.cicAbrir={sedes:[]}; render(); S.cicAbrir.sedes=(await S.api.sedes().catch(()=>[])).filter(x=>x.activa!==false); return render(); }
+    if (a==="cicAbrirGuardar"){ if (!v("ciFin")) return toast("Indica la fecha de término.");
+      await S.api.cicRpc("des_ciclo_abrir",{p_nombre:v("ciNom"),p_inicio:v("ciIni"),p_fin:v("ciFin"),p_sede:v("ciSede")||null}); S.cicAbrir=null; return rec("Ciclo abierto. Cada participante recibió un aviso para empezar su autoevaluación."); }
+    const obj=def=>Object.fromEntries(def.map(([k])=>[k,v("cf_"+k)]));
+    if (a==="cicAutoeval"){ await S.api.cicRpc("des_part_autoevaluar",{p_id:id,p_texto:obj(CIC_AUTO)}); return rec("Autoevaluación entregada."); }
+    if (a==="cicMirada"){ await S.api.cicRpc("des_part_mirada",{p_id:id,p_texto:obj(CIC_MIR)}); return rec("Mirada guardada. Sigue la conversación con la persona."); }
+    if (a==="cicConv"){ await S.api.cicRpc("des_part_conversacion",{p_id:id,p_fecha:v("cf_fecha"),p_resumen:v("cf_resumen"),p_acuerdos:v("cf_acuerdos")}); return rec("Conversación registrada. La persona escribirá su respuesta."); }
+    if (a==="cicResp"){ await S.api.cicRpc("des_part_responder",{p_id:id,p_respuesta:v("cf_resp")}); return rec("Respuesta enviada. Sigue el acta."); }
+    if (a==="cicCancelar"){ const m=await pedirTexto("¿Por qué se cancela esta participación? (por ejemplo, incapacidad o baja; 10 caracteres o más)"); if (m===null) return;
+      await S.api.cicRpc("des_part_cancelar",{p_id:id,p_motivo:m.trim()}); return rec("Participación cancelada."); }
+    if (a==="cicCerrar"){ if (!confirm("¿Cerrar el ciclo? Ya no se podrán entregar pasos pendientes.")) return; await S.api.cicRpc("des_ciclo_cerrar",{p_id:id}); return rec("Ciclo cerrado."); }
+    if (a==="cicActa"){ const z=part(id); if (!z) return; b.disabled=true; b.textContent="Generando…";
+      try{ const f=await cicActaArchivo(z.c,z.p); if (!f) return;
+        const doc=await S.api.crearDoc({tipo:"acta_desarrollo",nombre:`Acta de ciclo de desarrollo · ${z.c.nombre} · ${z.p.persona}`,sede:z.p.sede_id,colaborador:z.p.colaborador_id,confidencialidad:"confidencial"});
+        await S.api.subirVersionDoc(doc,f,"Acta generada desde el ciclo de desarrollo"); await S.api.cicRpc("des_part_acta",{p_id:id,p_doc:doc});
+        return rec("Acta creada en Documentos y firmas. Ábrela y envíala a firma de la persona y su responsable."); }
+      finally{ b.disabled=false; b.textContent="Generar acta"; } }
+  }catch(e){ toast(e?.message||"No se pudo completar."); }
+}
 const OBJ_ACC=new Set(["objNuevo","objCancelar","objGuardar","objAceptar","objRes","objAvance","objCerrar"]);
 function objItemHtml(o){
   const abierto=["propuesto","activo"].includes(o.estado), [et,ec]=OBJ_EST[o.estado]||[o.estado,""], rs=o.resultados||[], av=o.avances||[];
@@ -5505,6 +5601,7 @@ const GUIAS = [
   {t:"Conversaciones de desarrollo y reconocimientos", si:()=>!!S.rol, pasos:["Jefaturas, RR. HH. y supervisión clínica: abre a la persona en Desarrollo del personal → Perfiles de puesto y competencias → pestaña Personas (o desde Mi información → Mi desarrollo → «Conversaciones con mi equipo») y usa «Reconocer», «Registrar conversación» u «Observación de mejora».","En la conversación anota los temas, los acuerdos (quién hace qué) y la próxima revisión. Sugerencia: al menos una cada trimestre; la guía breve aparece en el formulario.","Todo lo que registras lo ve la persona en Mi información → Mi desarrollo y puede responder una vez. No se edita ni se borra: una corrección es un registro nuevo.","Por omisión es privado (la persona, su jefatura, RR. HH. de su sede y su supervisión clínica). Un reconocimiento se muestra al equipo solo si quien lo recibe pulsa «Compartir con mi equipo»; las observaciones nunca.","Con psicólogos independientes no hay observaciones de jefatura: solo reconocimientos y conversaciones de acompañamiento con acuerdos que la persona decide.","Cada persona puede dejar una sugerencia a su jefatura desde Mi desarrollo."]},
   {t:"Planes de desarrollo: proponer, avanzar y enlazar formación", si:()=>!!S.rol, pasos:["Cada persona puede proponer una acción para sí: Mi información → Mi desarrollo → «Proponer una acción» (competencia, objetivo, qué hará, fecha de revisión y, si quiere, una formación).","La propuesta llega a su jefatura, que la pone «En curso» desde la ficha de la persona (Desarrollo del personal → Perfiles de puesto y competencias → Personas). Las acciones que propone la jefatura las acepta la persona.","En cada acción abierta, la persona y quienes la acompañan registran avances breves y pueden enlazar un manual o documento de formación publicado.","Inicio avisa cuando una revisión vence esta semana o ya venció, y a la jefatura cuando hay propuestas por revisar.","Cerrar una acción (completada o cancelada) lo hace quien acompaña, con el resultado. Los psicólogos independientes deciden y cierran sus propios acuerdos."]},
   {t:"Objetivos de CEMEPI, de sede y personales", si:()=>!!S.rol, pasos:["Están en Mi información → Mi desarrollo → «Objetivos»: los de CEMEPI, los de tu sede, los tuyos y, si tienes equipo, los de tu equipo.","Cada objetivo tiene de 1 a 3 resultados observables (qué se verá cuando se logre) y, si quieres, a qué objetivo de sede o de CEMEPI contribuye.","La Dirección define los de CEMEPI; la responsable administrativa de cada sede (o su cuenta de sede) define los de su sede. Todo el equipo de la sede registra avances: son compartidos, no una competencia entre personas.","Los personales son acuerdos: si tú lo propones, lo acepta tu jefatura; si te lo propone tu jefatura (desde tu ficha en Perfiles de puesto y competencias → Personas), lo aceptas tú. A los psicólogos independientes no se les proponen objetivos: los deciden ellos.","Registra avances y marca los resultados logrados. Para cerrar o cancelar escribe una reflexión: los objetivos no se califican.","Los indicadores de rendimiento son contexto, no metas individuales."]},
+  {t:"Ciclos de desarrollo y acta", si:()=>!!S.rol, pasos:["RR. HH. o la Dirección abren el ciclo en Mi información → Mi desarrollo → «Ciclos de desarrollo (gestión)» → «Abrir un ciclo» (anual; por sede o todas las de su alcance). A cada participante le llega un aviso.","1. La persona hace su autoevaluación: logros, fortalezas, lo que quiere fortalecer, contexto y lo que necesita.","2. Su responsable (supervisión clínica para psicólogos; jefatura para los demás) escribe su mirada en «Ciclos que acompaño»: fortalezas, conductas por fortalecer, contexto y apoyos. Las competencias se evalúan con evidencia en el perfil de la persona.","3. Tienen la conversación y el responsable la registra con sus acuerdos. 4. La persona escribe su respuesta.","5. RR. HH. o la Dirección pulsan «Generar acta»: queda en Documentos y firmas para enviarla a firma de la persona y su responsable.","Es cualitativo: no hay calificación global ni Nine Box. Los psicólogos independientes tienen acompañamiento profesional: sin mirada de jefatura y con acuerdos que deciden ellos."]},
   {t:"Mi perfil ideal y mis competencias", si:()=>!!S.rol, pasos:["Entra a Mi espacio → Mi información → «Mi perfil ideal».","Ves qué se espera de tu función, tus responsabilidades, tus competencias con su nivel ideal y cómo vas: fortalezas, lo que está por fortalecer y tu plan de desarrollo.","Puedes autoevaluarte; tu autoevaluación se guarda aparte y no cambia la evaluación de quien te acompaña. Lo no evaluado aparece como «No evaluado», nunca como cero."]},
   {t:"Editar un perfil de puesto", si:()=>["superusuario","direccion"].includes(S.rol)||(S.api?.misRoles||[]).includes("rrhh"), pasos:["Abre el perfil y pulsa «Editar (nueva versión)»: se crea un borrador; la versión vigente no cambia.","Edita el contenido (un elemento por renglón en las listas) y, en Competencias, agrega, ajusta nivel e importancia o quita competencias.","La Dirección pulsa «Publicar versión» y escribe el motivo; la anterior queda en Versiones con sus diferencias. «Validar perfil» lo deja como vigente para la organización."]},
   {t:"Evaluar competencias y proponer un plan de desarrollo", si:()=>["superusuario","direccion","admin_sede"].includes(S.rol)||(S.api?.misRoles||[]).some(r=>["rrhh","coord_clinica"].includes(r))||(S.perm&&[...S.perm].includes("supervision_clinica")), pasos:["En Perfiles de puesto → Personas abre a la persona (solo ves a quien te corresponde: tu equipo, tu supervisión clínica o tu alcance de RR. HH.).","Pulsa «Evaluar» en una competencia: elige el nivel observado con la rúbrica a la vista y describe la evidencia (qué viste, cuándo). Si no hay datos usa «No observado», «No aplicable» o «Evidencia insuficiente».","Una ausencia, incapacidad o permiso autorizado no es evidencia negativa. Las evaluaciones no se modifican: si te equivocas registra una nueva.","En una competencia por fortalecer pulsa «Plan» y define objetivo, actividad, mentor(a), recursos y fecha de revisión. La persona marca «En curso»; quien acompaña la da por completada con el resultado."]},
@@ -8554,6 +8651,7 @@ document.addEventListener("click", async ev => {
   if (CAT_ACC.has(a)) return catAccion(a, b);
   if (DES_ACC.has(a)) return desAccion(a, b);   /* Módulo 08 · F2 */
   if (OBJ_ACC.has(a)) return objAccion(a, b);   /* Módulo 08 · F4 */
+  if (CIC_ACC.has(a)) return cicAccion(a, b);   /* Módulo 08 · F5 */
   if (RAI_ACC.has(a)) return raiAccion(a, b);   /* Raíces y comunidad */
   if (MAN_ACC.has(a)) return manAccion(a, b);
   if (FORM_ACC.has(a)) return formAccion(a, b);
