@@ -816,6 +816,11 @@ const cemepi = {
   async desAvances(col){ const { data, error } = await sb.rpc("des_avances_de", { p_col: col }); if (error) fallo(error); return data || []; },
   async desFormaciones(){ const { data, error } = await sb.rpc("des_formaciones"); if (error) fallo(error); return data || []; },
   async desPendientes(){ const { data, error } = await sb.rpc("des_pendientes"); if (error) fallo(error); return data; },
+  /* Módulo 08 · F4: objetivos (100) */
+  async objLista(col){ const { data, error } = await sb.rpc("obj_lista", col ? { p_col: col } : {}); if (error) fallo(error); return data || []; },
+  async objSedes(){ const { data, error } = await sb.rpc("obj_mis_sedes_editables"); if (error) fallo(error); return data || []; },
+  async objRpc(fn, args){ if (!["obj_guardar", "obj_aceptar", "obj_resultado", "obj_avance", "obj_cerrar"].includes(fn)) throw new Error("Función no permitida.");
+    const { data, error } = await sb.rpc(fn, args); if (error) fallo(error); return data; },
   async desRpc(fn, args){ if (!["des_retro_guardar", "des_retro_responder", "des_retro_compartir", "des_accion_proponer", "des_accion_formacion", "des_accion_avance"].includes(fn)) throw new Error("Función no permitida.");
     const { data, error } = await sb.rpc(fn, args); if (error) fallo(error); return data; },
   /* Diccionario vivo (migraciones 052/053). Si las tablas aún no existen, devuelve vacío y la app sigue igual. */
