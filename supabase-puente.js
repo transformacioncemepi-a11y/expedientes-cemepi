@@ -809,6 +809,12 @@ const cemepi = {
       avisos: d[4] || [], otrasPlantillas: otros, otrasVersiones: ov.data || [], psicologos: d[6] || [], yoCol: d[7] || null, cols: d[8] || [], uid: usuario.id }; },
   async acuRpc(fn, args){ const { data, error } = await sb.rpc(fn, args); if (error) fallo(error); return data; },
   async catRpc(fn, args){ const { data, error } = await sb.rpc(fn, args); if (error) fallo(error); return data; },
+  /* Módulo 08 · F2: retroalimentación y conversaciones de desarrollo (098) */
+  async desRetro(col){ const { data, error } = await sb.rpc("des_retro_lista", { p_col: col }); if (error) fallo(error); return data; },
+  async desReconocimientos(){ const { data, error } = await sb.rpc("des_reconocimientos_equipo"); if (error) fallo(error); return data || []; },
+  async desEquipo(){ const { data, error } = await sb.rpc("des_equipo_conversaciones"); if (error) fallo(error); return data || []; },
+  async desRpc(fn, args){ if (!["des_retro_guardar", "des_retro_responder", "des_retro_compartir"].includes(fn)) throw new Error("Función no permitida.");
+    const { data, error } = await sb.rpc(fn, args); if (error) fallo(error); return data; },
   /* Diccionario vivo (migraciones 052/053). Si las tablas aún no existen, devuelve vacío y la app sigue igual. */
   async lexicoDatos(){
     const [l, a] = await Promise.all([sb.from("lexico").select("*").order("palabra"), sb.from("lexico_aplicaciones").select("*").order("vista")]);
