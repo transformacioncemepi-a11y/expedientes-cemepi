@@ -381,6 +381,24 @@ function registrarExportacion(filename){
     sb.rpc("registrar_exportacion", { p_modulo: modulo, p_formato: formato }).then(() => {}, () => {});
   }catch(_){}
 }
+/* P45 · H-048 (114): errores no controlados del navegador → registro propio en Supabase, sin costo.
+   Solo versión, pantalla, mensaje y archivo/línea; el servidor limpia correos y números. Máximo 10 por carga, sin repetir. */
+(() => {
+  let n = 0; const vistos = new Set();
+  async function reportar(msg, fuente, linea){
+    try{
+      msg = String(msg || "").trim(); if (!msg || n >= 10) return;
+      const k = msg + "|" + (fuente || "") + "|" + (linea || ""); if (vistos.has(k)) return; vistos.add(k); n++;
+      const { data } = await sb.auth.getSession(); if (!data?.session) return;
+      const version = ((await caches.keys().catch(() => [])) || []).find(x => /^cemepi-v\d+/.test(x)) || "";
+      const vista = (typeof window.__cemepiVista === "function" && window.__cemepiVista()) || "";
+      sb.rpc("registrar_error_app", { p_version: version, p_vista: vista, p_mensaje: msg.slice(0, 500), p_fuente: fuente || null,
+        p_linea: Number.isFinite(linea) ? linea : null }).then(() => {}, () => {});
+    }catch(_){}
+  }
+  window.addEventListener("error", e => { if (e?.message) reportar(e.message, e.filename, e.lineno); });
+  window.addEventListener("unhandledrejection", e => { const r = e?.reason; reportar(r?.message || String(r || ""), (r?.stack || "").split("\n")[1]?.trim() || "", null); });
+})();
 const downloads = {
   async save({ filename, data }){
     const blob = data instanceof Blob ? data : new Blob([data]);
@@ -837,6 +855,8 @@ const cemepi = {
     const { data, error } = await sb.rpc(fn, args); if (error) fallo(error); return data; },
   /* T-03 · Continuidad terapéutica (104): solo código del seudónimo, sin datos de contacto */
   async contLista(sede, todos){ const { data, error } = await sb.rpc("rend_seg_lista", { p_sede: sede || null, p_todos: !!todos }); if (error) fallo(error); return data || []; },
+  /* P45 · H-046 (113): ¿esta cuenta puede leer el contenido de las notas del expediente? Si la función aún no existe, la base decide. */
+  async puedeLeerNotas(e){ const { data, error } = await sb.rpc("puede_leer_notas", { e }); if (error) return null; return data; },
   async contResumen(){ const { data, error } = await sb.rpc("rend_seg_resumen"); if (error) fallo(error); return data || {}; },
   async contConfig(){ const { data, error } = await sb.rpc("rend_seg_config"); if (error) fallo(error); return data || {}; },
   async contHistorial(id){ const { data, error } = await sb.rpc("rend_seg_historial", { p_id: id }); if (error) fallo(error); return data || []; },
@@ -994,6 +1014,7 @@ const cemepi = {
   async anularDocumento(id, motivo){ const { error } = await sb.rpc("anular_documento", { p_id: id, p_motivo: motivo }); if (error) fallo(error); avisar("documentos"); },
   async nuevaVersion(id){ const { data, error } = await sb.rpc("nueva_version_documento", { p_id: id }); if (error) fallo(error); avisar("documentos"); return data; },
   /* Salud integral (076): comprobaciones de consistencia; solo Superusuario y Dirección */
+  async erroresApp(dias){ const { data, error } = await sb.rpc("app_errores_resumen", { p_dias: dias || 7 }); if (error) return null; return data || []; },
   async saludIntegral(){ const { data, error } = await sb.rpc("salud_integral"); if (error) fallo(error); return data; },
   /* Uso de la IA (071): resumen por persona y día y configuración del límite. Si 071 no está aplicada, devuelve ok:false. */
   async iaUso(desde){ const d = new Date(desde).toISOString().slice(0, 10);
