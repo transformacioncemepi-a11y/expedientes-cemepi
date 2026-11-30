@@ -1060,6 +1060,12 @@ async function cargarPendientes(){
       if (r.agenda) pend.push({t:`${r.agenda} revisión${r.agenda===1?"":"es"} de agenda (primera sesión sin segunda cita)`, d:"Preventivo: no es una alerta ni un abandono.", act:"continuidad", b:"Ver"});
       if (r.asignados_sede) pend.push({t:`${r.asignados_sede} caso${r.asignados_sede===1?"":"s"} de continuidad asignado${r.asignados_sede===1?"":"s"} a la sede sin responsable`, d:"Toma la gestión y contacta por la agenda oficial.", act:"continuidad", b:"Atender"});
       if (r.por_hacer) pend.push({t:`${r.por_hacer} acción${r.por_hacer===1?"":"es"} de continuidad para hoy`, d:"Próximas acciones que registraste.", act:"continuidad", b:"Ver"}); }),
+    intenta(async()=>{ const j=await S.api.jornadaHoy?.(); if (!j) return;   /* 117 · P49 · registro de jornada 2027 */
+      if (j.activo&&j.aplica&&!j.entrada_hoy) pend.push({t:"Registra tu entrada de hoy", d:"Desde el 1 de enero de 2027 la ley pide registrar de forma electrónica la jornada. Si hoy no trabajas, ignora este aviso.", act:"miasis", b:"Registrar"});
+      if (j.horario_por_confirmar) pend.push({t:"Confirma que conoces tu horario acordado", d:"Lo registró la Dirección o tu sede.", act:"miasis", b:"Ver"});
+      if (j.aplica&&j.dias_seguidos>=6) pend.push({t:`Llevas ${j.dias_seguidos} días seguidos con registro`, d:"Te corresponde un día de descanso por cada seis de trabajo. Si lo necesitas, coméntalo con tu responsable.", act:"miasis", b:"Ver"});
+      if (j.propuestas) pend.push({t:`${j.propuestas} propuesta${j.propuestas===1?"":"s"} de horario por revisar`, d:"Acéptala o explica por qué no.", act:"asisJornada", b:"Revisar"});
+      if (j.sobre_maximo||j.siete_dias) pend.push({t:"Avisos de jornada en tu equipo", d:[j.sobre_maximo?`${j.sobre_maximo} arriba del máximo semanal`:"", j.siete_dias?`${j.siete_dias} con 7 días seguidos`:""].filter(Boolean).join(" · ")+". Son informativos.", act:"asisJornada", b:"Ver"}); }),
     intenta(async()=>{ await lexCargar(); }),
     intenta(async()=>{ await acuCargar(); const a=ACU(); if (!a?.ok) return;
       const n=a.acuerdos.filter(x=>x.colaborador_id===a.yo&&["disponible_lectura","pendiente_firma_psicologo"].includes(x.estado)).length;
@@ -3572,6 +3578,7 @@ function miAsistenciaHtml(){
         ${!qr&&met.qr?`<span class="status">En la sede puedes escanear con la cámara de tu celular el código QR de la recepción: se abre la app y confirma la sede sin guardar tu ubicación.</span>`:""}`:""}
     </section>
     ${formSol}${S.asisForm==="sol"?"":formOrientacionHtml()}
+    ${haMioHtml()}
     <div class="org-grid">
       <section class="note"><div class="note-h"><h3>Hoy</h3></div><ul class="pend">${ms.map(m=>`<li><b>${m.tipo==="entrada"?"Entrada":"Salida"} · ${asisHora(m.momento)}</b><br><span class="status">${m.ajuste?"Ajuste aprobado":esc(asisSede(m.sede_id)?.nombre||"")+" · "+(m.metodo==="qr"?"QR de sede":"App")}</span></li>`).join("")||`<li class="status">Sin registros hoy.</li>`}</ul></section>
       ${asisConHor()?`<section class="note"><div class="note-h"><h3>Mi horario</h3></div><ul class="pend">${[...new Map(a.asignaciones.filter(x=>x.colaborador_id===yo&&(!x.hasta||x.hasta>=hoy)).map(x=>[x.id,x])).values()].map(x=>{ const h=a.horarios.find(y=>y.id===x.horario_id); return h?`<li><b>${esc(h.nombre)}</b><br><span class="status">${h.dias.map(d=>ASIS_DIAS[d]).join(", ")} · ${String(h.inicio).slice(0,5)} a ${String(h.fin).slice(0,5)}${h.descanso_min?` · descanso ${h.descanso_min} min`:""} · ${esc(asisSede(x.sede_id)?.nombre||"")}${x.modalidad!=="presencial"?" · "+x.modalidad:""}</span></li>`:""; }).join("")||`<li class="status">Aún no tienes horario asignado.</li>`}</ul>
@@ -4943,13 +4950,65 @@ function asisVacaciones(){
         :`<button class="btn sm" type="button" data-act="vacEd" data-id="${p.colaborador_id}">${s?"Cambiar":"Registrar"}</button>`}</td>`:""}</tr>`; }).join("")||`<tr><td colspan="5" class="status">Sin personas con control en esta sede.</td></tr>`}</tbody></table></div></section>`;
 }
 document.addEventListener("change", e=>{ if (e.target?.id==="vacDesde"&&e.target.value){ S.vacDesde=e.target.value; render(); } });
+/* ---------- 117 · P49 · Registro de jornada 2027: horario acordado (hasta 46 h), avisos y registro para la autoridad ----------
+   Decisión del Director (30/11/2026): hasta 46 h semanales en horarios mixtos o distintos según las necesidades operativas;
+   solo se registra entrada y salida. Editan la Dirección y la gestora de sede; el psicólogo propone el suyo y espera aceptación.
+   Los avisos son informativos: nunca faltas, sanciones, descuentos ni pagos automáticos. */
+const haTxt=b=>[...(b||[])].sort((x,y)=>((x.dia+6)%7)-((y.dia+6)%7)||String(x.inicio).localeCompare(y.inicio)).map(x=>`${ASIS_DIAS[x.dia]} ${x.inicio}–${x.fin}`).join(" · ");
+const haVig=col=>{ const h=asisHoy(); return (A().acordados||[]).filter(x=>x.colaborador_id===col&&x.estado==="vigente"&&(!x.hasta||x.hasta>=h)).sort((a,b)=>a.desde.localeCompare(b.desde)); };
+const haTope=()=>{ const c=A().config||{}, y=asisHoy().slice(0,4); return Math.min(Number(c.maximos_semana?.[y]||48), Number(c.jornada_acordada?.horas_semana||48)); };
+const haMin=t=>{ const [h,m]=String(t).split(":").map(Number); return h*60+m; };
+const haEsDir=()=>S.rol==="superusuario"||S.rol==="direccion";   /* el aviso de prima dominical es solo para la Dirección */
+const haDomTxt=" Incluye domingo: corresponde una prima dominical de al menos 25 % (LFT, art. 71). La calculará el Módulo 04 (Nómina).";
+const asisPuedeExportar=()=>S.rol==="superusuario"||S.rol==="direccion"||(S.api?.misRoles||[]).includes("rrhh");
+function haForm(sup){
+  const filas=[1,2,3,4,5,6,0].map(d=>`<tr><td>${ASIS_DIAS[d]}</td>${[0,1].map(k=>`<td><input type="time" id="ha${d}i${k}" aria-label="${ASIS_DIAS[d]}, entrada del bloque ${k+1}"> – <input type="time" id="ha${d}f${k}" aria-label="${ASIS_DIAS[d]}, salida del bloque ${k+1}"></td>`).join("")}</tr>`).join("");
+  return `<section class="note"><div class="note-h"><h3>${sup?"Registrar horario acordado":"Proponer mi horario"}</h3></div>
+    <form class="datos" data-sin-envio>${sup?fld("haCol","Persona *","",{opts:[["","Elige a la persona"],...asisGente().filter(p=>p.aplica&&p.colaborador_id!==A().yo).map(p=>[p.colaborador_id,p.nombre])],span:2}):""}${fld("haDesde","Vigente desde *",asisMas(asisHoy(),1),{type:"date"})}${fld("haMot",sup?"Motivo":"Motivo del cambio *","",{span:2,ph:"Ej. ajuste por la agenda de la sede"})}</form>
+    <div class="tbl-wrap"><table><thead><tr><th>Día</th><th>Bloque 1</th><th>Bloque 2 (opcional)</th></tr></thead><tbody>${filas}</tbody></table></div>
+    <p class="status" style="margin:0">Máximo ${haTope()} h por semana. Puedes elegir cualquier día de lunes a domingo; deja vacío el día o los días de descanso que se acuerden (al menos uno por semana, no necesariamente el domingo). ${haEsDir()?"Si el horario incluye domingo, corresponde una prima dominical de al menos 25 % (LFT, art. 71). ":""}${sup?"La persona recibe un aviso para confirmar que conoce su horario.":"Tu propuesta espera la aceptación de administración o de la Dirección; mientras tanto sigue tu horario actual."}</p>
+    <div class="actions"><button class="btn primary" type="button" data-act="haGuardar">${sup?"Registrar horario":"Enviar propuesta"}</button><button class="btn" type="button" data-act="asisCancelar">Cancelar</button></div></section>`; }
+function haMioHtml(){
+  const a=A(), yo=a.yo, mias=(a.acordados||[]).filter(x=>x.colaborador_id===yo), vig=haVig(yo), prop=mias.find(x=>x.estado==="propuesto"), rech=mias[0]?.estado==="rechazado"?mias[0]:null;
+  const sem=(a.avisosJor||[]).filter(x=>x.colaborador_id===yo).pop();
+  return `<section class="note"><div class="note-h"><h3>Mi horario acordado</h3>${S.rol==="psicologo"&&S.asisForm!=="ha"?`<button class="btn sm" type="button" data-act="haForm">${prop?"Cambiar mi propuesta":"Proponer un cambio"}</button>`:""}</div>
+    <p class="status" style="margin:0">Jornada acordada: hasta ${haTope()} h por semana, en horarios que se acuerdan según las necesidades de la sede. Solo registras tu entrada y tu salida.</p>
+    <ul class="pend">${vig.map(h=>`<li><div style="flex:1;min-width:0"><b>${h.desde>asisHoy()?"A partir del "+asisFechaTxt(h.desde):"Vigente"}</b> · ${asisH(h.minutos_semana)} por semana<br><span class="status">${esc(haTxt(h.bloques))}</span></div>${h.enterado_en?"":` <button class="btn sm" type="button" data-act="haConfirmar" data-id="${h.id}">Confirmo que lo conozco</button>`}</li>`).join("")||`<li class="status">Aún no hay un horario acordado registrado.</li>`}
+      ${prop?`<li><div style="flex:1;min-width:0"><span class="pill estado-pendiente">En espera de aceptación</span> · desde ${asisFechaTxt(prop.desde)}<br><span class="status">${esc(haTxt(prop.bloques))}</span></div></li>`:""}
+      ${rech?`<li><div style="flex:1;min-width:0"><span class="pill estado-suspendido">Tu propuesta no se aceptó</span>${rech.respuesta?`<br><span class="status">${esc(rech.respuesta)}</span>`:""}</div></li>`:""}</ul>
+    ${sem?`<p class="status" style="margin:0">Semana del ${asisFechaTxt(sem.semana)}: ${asisH(sem.minutos_semana)} registradas de un máximo de ${asisH(sem.maximo_min)}.${sem.minutos_semana>sem.maximo_min?" Pasaste el máximo semanal: coméntalo con tu responsable. El tiempo extraordinario solo procede por acuerdo y se paga conforme a la ley.":""}</p>`:""}</section>
+  ${S.asisForm==="ha"?haForm(false):""}`; }
+function asisJornada(){
+  const a=A(), g=asisGente().filter(p=>p.aplica&&p.colaborador_id!==a.yo), ids=new Set(g.map(p=>p.colaborador_id));
+  const prop=(a.acordados||[]).filter(x=>x.estado==="propuesto"&&ids.has(x.colaborador_id));
+  const al=(a.avisosJor||[]).filter(x=>ids.has(x.colaborador_id)&&(x.minutos_semana>x.maximo_min||x.dias_seguidos>=7));
+  return `${asisFiltros(false)}
+  <section class="note"><div class="note-h"><h3>Propuestas de horario por resolver</h3></div><ul class="pend">${prop.map(h=>`<li style="flex-wrap:wrap"><div style="flex:1;min-width:0"><b class="sens">${esc(asisNom(h.colaborador_id))}</b> · desde ${asisFechaTxt(h.desde)} · ${asisH(h.minutos_semana)} por semana<br><span class="status">${esc(haTxt(h.bloques))}${h.motivo?" · Motivo: "+esc(h.motivo):""}</span>${haEsDir()&&h.bloques.some(x=>x.dia===0)?`<br><span class="pill estado-pendiente">Incluye domingo · prima dominical</span>`:""}</div>
+      ${S.haRes===h.id?`<div class="datos" style="flex-basis:100%">${fld("haResp","Respuesta (obligatoria si no se acepta)","",{span:3})}</div><div class="actions" style="flex-basis:100%"><button class="btn primary sm" type="button" data-act="haResolver" data-id="${h.id}" data-d="aprobado">Aceptar</button><button class="btn sm" type="button" data-act="haResolver" data-id="${h.id}" data-d="rechazado">No aceptar</button><button class="btn sm" type="button" data-act="asisCancelar">Cancelar</button></div>`:` <button class="btn sm" type="button" data-act="haResForm" data-id="${h.id}">Revisar</button>`}</li>`).join("")||`<li class="status">No hay propuestas pendientes.</li>`}</ul></section>
+  <section class="note"><div class="note-h"><h3>Avisos de jornada (últimos 14 días)</h3></div>
+    <p class="status" style="margin:0">Son informativos: nunca faltas, sanciones ni descuentos. Revísalos con la persona.</p>
+    <ul class="pend">${al.map(x=>`<li><div style="flex:1;min-width:0"><b class="sens">${esc(asisNom(x.colaborador_id))}</b> · semana del ${asisFechaTxt(x.semana)}${x.minutos_semana>x.maximo_min?`<br><span class="status">${asisH(x.minutos_semana)} registradas, arriba del máximo de ${asisH(x.maximo_min)}. Si fue tiempo extraordinario, debe acordarse y pagarse conforme a la ley.</span>`:""}${x.dias_seguidos>=7?`<br><span class="status">${x.dias_seguidos} días seguidos con registro. Corresponde un día de descanso por cada seis de trabajo (LFT, art. 69).</span>`:""}</div></li>`).join("")||`<li class="status">Sin avisos.</li>`}</ul></section>
+  ${S.asisForm==="ha"?haForm(true):""}
+  ${haEsDir()&&g.some(p=>haVig(p.colaborador_id).some(h=>h.bloques.some(x=>x.dia===0)))?`<div class="banner">Solo para la Dirección: ${g.filter(p=>haVig(p.colaborador_id).some(h=>h.bloques.some(x=>x.dia===0))).length} persona(s) con horario que incluye domingo. Corresponde una prima dominical de al menos 25 % sobre el salario de los días ordinarios (LFT, art. 71). Este aviso no calcula ni paga: lo hará el Módulo 04 (Nómina).</div>`:""}
+  <section class="note"><div class="note-h"><h3>Horarios acordados</h3>${S.asisForm==="ha"?"":`<button class="btn sm" type="button" data-act="haForm">+ Registrar horario</button>`}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>Persona</th><th>Horario</th><th>Horas por semana</th><th>La persona lo conoce</th></tr></thead><tbody>
+    ${g.map(p=>{ const h=haVig(p.colaborador_id)[0]; return `<tr><td class="sens">${esc(p.nombre)}</td><td>${h?esc(haTxt(h.bloques)):"—"}${h&&haEsDir()&&h.bloques.some(x=>x.dia===0)?` <span class="pill estado-pendiente">Prima dominical</span>`:""}</td><td>${h?asisH(h.minutos_semana):"—"}</td><td>${h?(h.enterado_en?"Sí":"Pendiente"):"—"}</td></tr>`; }).join("")||`<tr><td colspan="4" class="status">Sin personas con registro de jornada.</td></tr>`}</tbody></table></div></section>`; }
+function asisExportHtml(){
+  if (!asisPuedeExportar()) return "";
+  const a=A(), h=asisHoy();
+  return `<section class="note"><div class="note-h"><h3>Registro de jornada para la autoridad</h3></div>
+    <p style="margin:0">Descarga en CSV las entradas y salidas originales y, por separado, los ajustes aprobados, por entidad fiscal y periodo. No incluye motivos escritos ni datos de salud. Úsalo solo cuando la autoridad laboral lo requiera; cada descarga queda en la bitácora.</p>
+    <div class="datos">${fld("exEnt","Entidad fiscal","",{opts:a.entidades.map(e=>[e.id,e.nombre_corto])})}${fld("exDesde","Desde",h.slice(0,8)+"01",{type:"date"})}${fld("exHasta","Hasta",h,{type:"date"})}</div>
+    <div class="actions"><button class="btn primary" type="button" data-act="haExport">Descargar registro</button></div>
+    <p class="status" style="margin:0">El formato que pida la Secretaría del Trabajo está por verificar en sus disposiciones generales (vigentes desde el 1 de enero de 2027).</p></section>`; }
+
 /* ---------- Asistencia y jornadas (supervisión) ---------- */
-const ASIS_TABS=[["resumen","Resumen"],["registros","Entradas y salidas"],["horarios","Horarios y turnos"],["calendario","Calendario laboral"],["incidencias","Incidencias"],["solicitudes","Permisos y solicitudes"],["vacaciones","Vacaciones y cobertura"],["actividades","Actividades complementarias"],["cumplimiento","Cumplimiento de jornada"],["reportes","Reportes y corte"],["qr","QR de sede"],["config","Configuración"]];
+const ASIS_TABS=[["resumen","Resumen"],["registros","Entradas y salidas"],["jornada","Horarios acordados y avisos"],["horarios","Horarios y turnos"],["calendario","Calendario laboral"],["incidencias","Incidencias"],["solicitudes","Permisos y solicitudes"],["vacaciones","Vacaciones y cobertura"],["actividades","Actividades complementarias"],["cumplimiento","Cumplimiento de jornada"],["reportes","Reportes y corte"],["qr","QR de sede"],["config","Configuración"]];
 function asistenciaHtml(){
   if (!S.asis) return asisEspera("Asistencia y jornadas"); if (S.asis.error) return asisErr("Asistencia y jornadas");
   const tabs=ASIS_TABS.filter(([k])=>k!=="config"||S.rol==="superusuario").filter(([k])=>asisConHor()||!["horarios","calendario","cumplimiento"].includes(k)).filter(([k])=>k!=="qr"||S.rol==="superusuario"||S.rol==="admin_sede"||(S.api?.asisNivel||0)>=2);
   if (!tabs.some(t=>t[0]===S.asisTab)) S.asisTab="resumen";
-  const f={resumen:asisResumen,registros:asisRegistros,horarios:asisHorarios,calendario:asisCalendario,incidencias:asisIncidencias,solicitudes:asisSolicitudes,vacaciones:asisVacaciones,actividades:asisActividades,cumplimiento:asisCumplimiento,reportes:asisReportes,qr:asisQr,config:asisConfig}[S.asisTab];
+  const f={resumen:asisResumen,registros:asisRegistros,horarios:asisHorarios,calendario:asisCalendario,incidencias:asisIncidencias,solicitudes:asisSolicitudes,vacaciones:asisVacaciones,actividades:asisActividades,cumplimiento:asisCumplimiento,reportes:()=>asisReportes()+asisExportHtml(),qr:asisQr,config:asisConfig,jornada:asisJornada}[S.asisTab];
   if (S.asisTab!=="qr") asisQrParar();
   return asisPag("Asistencia y jornadas","Información de las personas que puedes ver. Las diferencias de horario son incidencias por revisar: nunca faltas, sanciones ni descuentos automáticos.","",
     `${asisActivo()?"":asisApagado()}<div class="tabs" role="tablist">${tabs.map(([k,t])=>`<button class="tab" role="tab" type="button" data-act="asisTab" data-t="${k}" aria-selected="${S.asisTab===k}">${t}</button>`).join("")}</div>${f()}`);
@@ -5095,14 +5154,41 @@ function asisConfig(){ const c=A().config, ap=c.aplica||{}, met=c.metodos||{};
       <p class="status" style="margin:0">Una salida autorizada nunca se convierte en falta, y los cambios no se aplican hacia atrás sobre registros ya autorizados.</p></section>`; }
 
 /* ---------- Acciones ---------- */
-const ASIS_ACC=new Set(["asisEvidVer","vacEd","vacGuardar","miasis","asistencia","asisTab","asisCancelar","asisMarcar","asisFormSol","asisEnviarSol","asisCancelarSol","asisFormAct","asisGuardarAct","asisBorrarAct","asisNuevoHor","asisEditHor","asisGuardarHor","asisFormAsig","asisGuardarAsig","asisTermAsig","asisFormJor","asisGuardarJor","asisDetectar","asisResIncForm","asisResInc","asisResSolForm","asisResSol","asisValAct","asisCorte","asisActivar","asisTol","asisFormPol","asisGuardarPol"]);
+const ASIS_ACC=new Set(["haForm","haGuardar","haConfirmar","haResForm","haResolver","haExport","asisJornada","asisEvidVer","vacEd","vacGuardar","miasis","asistencia","asisTab","asisCancelar","asisMarcar","asisFormSol","asisEnviarSol","asisCancelarSol","asisFormAct","asisGuardarAct","asisBorrarAct","asisNuevoHor","asisEditHor","asisGuardarHor","asisFormAsig","asisGuardarAsig","asisTermAsig","asisFormJor","asisGuardarJor","asisDetectar","asisResIncForm","asisResInc","asisResSolForm","asisResSol","asisValAct","asisCorte","asisActivar","asisTol","asisFormPol","asisGuardarPol"]);
 function asisErrTxt(e){ const m=e?.message||""; if (/row-level|permission/i.test(m)){ S.api.registrarDenegado?.("Asistencia: "+(S.asisTab||S.view)); return "No tienes autorización para esa acción."; } return m||"No se pudo completar."; }
 async function asisAccion(a,b){
   const v=id=>($("#"+id)?.value??"").trim(), hecho=async(fn,ok)=>{ try{ await fn(); S.asisForm=null; S.asisHorEd=null; S.asisResInc=null; S.asisResSol=null; toast(ok); await asisCargar(S.asisRango?.desde,S.asisRango?.hasta); }catch(e){ toast(asisErrTxt(e)); } };
   if (a==="miasis"){ S.view="miasis"; S.asisForm=null; render(); return asisCargar(); }
   if (a==="asistencia"){ S.view="asistencia"; S.asisTab=S.asisTab||"resumen"; S.asisForm=null; render(); return asisCargar(); }
+  if (a==="asisJornada"){ S.view="asistencia"; S.asisTab="jornada"; S.asisForm=null; render(); return asisCargar(); }
+  if (a==="haForm"){ S.asisForm="ha"; render(); return setTimeout(()=>($("#haCol")||$("#ha1i0"))?.focus(),30); }
+  if (a==="haGuardar"){ const sup=!!$("#haCol"), bl=[];
+    for (const d of [1,2,3,4,5,6,0]) for (const k of [0,1]){ const i=v(`ha${d}i${k}`), f=v(`ha${d}f${k}`); if (!i&&!f) continue;
+      if (!i||!f) return toast(`Completa la entrada y la salida del ${ASIS_DIAS[d]}.`); if (f<=i) return toast(`El ${ASIS_DIAS[d]} la salida debe ser posterior a la entrada.`); bl.push({dia:d,inicio:i,fin:f}); }
+    if (!bl.length) return toast("Escribe al menos un bloque de horario.");
+    if (new Set(bl.map(x=>x.dia)).size>6) return toast("Debe quedar al menos un día de descanso a la semana (LFT, art. 69).");
+    const tot=bl.reduce((t,x)=>t+haMin(x.fin)-haMin(x.inicio),0); if (tot>haTope()*60) return toast(`El horario suma ${asisH(tot)} y rebasa el máximo de ${haTope()} h por semana.`);
+    const col=sup?v("haCol"):null; if (sup&&!col) return toast("Elige a la persona."); if (!sup&&v("haMot").length<5) return toast("Explica brevemente el motivo del cambio.");
+    const largos=[...new Set(bl.map(x=>x.dia))].filter(d=>bl.filter(x=>x.dia===d).reduce((t,x)=>t+haMin(x.fin)-haMin(x.inicio),0)>480).map(d=>ASIS_DIAS[d]);
+    const ok=(sup?"Horario registrado. La persona recibirá un aviso para confirmarlo.":"Propuesta enviada. Espera la aceptación de administración o de la Dirección.")+(haEsDir()&&bl.some(x=>x.dia===0)?haDomTxt:"")+(largos.length?` Aviso: ${largos.join(", ")} pasa${largos.length===1?"":"n"} de 8 h; revisa el máximo diario de la jornada con el abogado (LFT, art. 61).`:"");
+    return hecho(()=>S.api.guardarHorarioAcordado(col, v("haDesde"), bl, v("haMot")), ok); }
+  if (a==="haConfirmar") return hecho(()=>S.api.confirmarHorarioAcordado(b.dataset.id),"Gracias: quedó registrado que conoces tu horario.");
+  if (a==="haResForm"){ S.haRes=b.dataset.id; render(); return setTimeout(()=>$("#haResp")?.focus(),30); }
+  if (a==="haResolver"){ const d=b.dataset.d, r=v("haResp"); if (d==="rechazado"&&r.length<5) return toast("Explica el motivo para no aceptarla.");
+    S.haRes=null; return hecho(()=>S.api.resolverHorarioAcordado(b.dataset.id, d, r), d==="aprobado"?"Propuesta aceptada: el horario queda vigente.":"Propuesta no aceptada; la persona verá tu respuesta."); }
+  if (a==="haExport"){ const ent=v("exEnt"), d=v("exDesde"), h=v("exHasta"); if (!ent||!d||!h) return toast("Elige la entidad fiscal y el periodo.");
+    const dl=await window.claude?.use?.("downloads"); if (!dl) return toast("La descarga no está disponible en esta vista.");
+    b.disabled=true;
+    try{ const rows=await S.api.registroJornadaAutoridad(ent,d,h), q=x=>`"${String(x??"").replace(/"/g,'""')}"`, fh=t=>t?new Date(t).toLocaleString("es-MX",{timeZone:ASIS_TZ}):"";
+      const filas=[["Persona","Sede","Fecha","Tipo","Hora (servidor)","Origen","Método","Modalidad","Referencia","Ajuste aprobado el"],
+        ...rows.map(r=>[r.persona,r.sede,r.fecha,r.tipo==="entrada"?"Entrada":"Salida",fh(r.hora),r.origen,r.metodo,r.modalidad==="remoto"?"Remoto":"Presencial",r.referencia,fh(r.aprobado_en)])];
+      const en=A().entidades.find(e=>e.id===ent)?.nombre_corto||"entidad";
+      await dl.save({filename:`registro-jornada-${slug(en)}-${d}-a-${h}.csv`, data:new Blob(["\ufeff"+filas.map(f=>f.map(q).join(",")).join("\r\n")],{type:"text/csv"})});
+      toast(`Registro descargado: ${rows.length} movimiento${rows.length===1?"":"s"}. La descarga quedó en la bitácora.`); }
+    catch(e){ if (e?.code!=="declined") toast(asisErrTxt(e)); }
+    b.disabled=false; return; }
   if (a==="asisTab"){ S.asisTab=b.dataset.t; S.asisForm=null; S.asisHorEd=null; S.asisResInc=null; S.asisResSol=null; return render(); }
-  if (a==="asisCancelar"){ S.asisForm=null; S.asisHorEd=null; S.asisResInc=null; S.asisResSol=null; return render(); }
+  if (a==="asisCancelar"){ S.haRes=null; S.asisForm=null; S.asisHorEd=null; S.asisResInc=null; S.asisResSol=null; return render(); }
   if (a==="asisMarcar"){ const t=b.dataset.t, qr=S.qrPend; b.disabled=true;
     try{ await S.api.registrarMarca(t, qr?"qr":"app", $("#asMod")?.value||"presencial", qr); S.qrPend=null; toast(`${t==="entrada"?"Entrada":"Salida"} registrada con la hora del servidor.`); await asisCargar(); }
     catch(e){ b.disabled=false; toast(asisErrTxt(e)); } return; }
@@ -5792,6 +5878,9 @@ const GUIAS = [
   {t:"Registrar mi entrada y salida", si:()=>!!S.rol&&S.rol!=="admin_sede", pasos:["Entra a Mi espacio → Mi asistencia.","En la sede, escanea con la cámara de tu celular el código QR de la recepción: se abre la app y confirma la sede. También puedes pulsar Registrar entrada desde la app.","Al terminar tu jornada, pulsa Registrar salida. La hora la pone el servidor, no tu celular.","Si olvidaste registrar o te equivocaste, pulsa Pedir corrección o permiso. Tu registro original no se borra: la corrección aprobada queda como ajuste.","Si eres psicólogo(a) independiente, el control no te aplica; puedes registrar actividades de forma voluntaria."]},
   {t:"Pedir un permiso, vacaciones o justificar una incidencia", si:()=>!!S.rol, pasos:["En Mi asistencia pulsa Pedir corrección o permiso.","Elige el tipo, la fecha y explica brevemente. En incapacidades no escribas el diagnóstico.","Tu jefe directo la revisa. Nada cambia hasta que se apruebe; verás la respuesta en Mis solicitudes."]},
   {t:"Supervisar la asistencia de mi equipo", si:()=>asisSupervisa(), pasos:["Entra a Personas → Asistencia y jornadas. Solo ves a las personas que te corresponden.","En Resumen eliges sede y fecha. Fuera de horario y Sin entrada son datos por revisar, nunca faltas ni descuentos automáticos.","En Permisos y solicitudes e Incidencias revisa y resuelve con un motivo. No puedes resolver lo tuyo.","En Actividades complementarias valida el tiempo reportado (notas, supervisión, capacitación: son tiempo de trabajo)."]},
+  {t:"Mi horario acordado y mi jornada semanal", si:()=>!!S.rol&&S.rol!=="admin_sede", pasos:["Entra a Mi información → Mi asistencia → «Mi horario acordado».","La jornada acordada es de hasta 46 h por semana, en horarios que se acuerdan según las necesidades de la sede. Solo registras tu entrada y tu salida.","Si la Dirección o tu sede registran tu horario, pulsa «Confirmo que lo conozco». Confirmar no es aprobar ni renunciar a nada.","Si eres psicóloga o psicólogo, puedes «Proponer un cambio»: espera la aceptación de administración o de la Dirección.","Ahí mismo ves cuántas horas llevas en la semana. Si pasas el máximo o trabajas 7 días seguidos, coméntalo con tu responsable."]},
+  {t:"Horarios acordados y avisos de jornada", si:()=>asisSupervisa(), pasos:["Entra a Personas → Asistencia y jornadas → «Horarios acordados y avisos».","Acepta o no las propuestas de horario de los psicólogos; si no la aceptas, explica el motivo.","Con «+ Registrar horario» registras el de una persona de tu sede: cualquier día de lunes a domingo, hasta 46 h por semana y al menos un día de descanso, que puede ser cualquier día. La persona recibe un aviso para confirmarlo.","Los avisos (arriba del máximo semanal o 7 días seguidos) son informativos: nunca faltas, sanciones ni descuentos. Revísalos con la persona."]},
+  {t:"Descargar el registro de jornada para la autoridad", si:()=>asisPuedeExportar(), pasos:["Entra a Personas → Asistencia y jornadas → «Reportes y corte» → «Registro de jornada para la autoridad».","Elige la entidad fiscal y el periodo (máximo un año) y pulsa «Descargar registro».","El archivo trae las marcas originales y, por separado, los ajustes aprobados, sin motivos escritos ni datos de salud.","Descárgalo solo cuando la autoridad laboral lo requiera: cada descarga queda en la bitácora."]},
   {t:"Poner el código QR de asistencia en recepción", si:()=>S.rol==="superusuario"||S.rol==="admin_sede"||(S.api?.asisNivel||0)>=2, pasos:["En el equipo de recepción entra a Asistencia y jornadas → QR de sede y elige la sede.","Deja la pantalla abierta: el código cambia cada 30 segundos, así que una foto vieja no sirve.","Cada persona lo escanea con la cámara de su celular, entra con su cuenta y registra. No se guarda la ubicación de nadie."]},
   {t:"Activar o apagar el control de asistencia", si:()=>S.rol==="superusuario", pasos:["Entra a Asistencia y jornadas → Configuración.","Si decides usar horarios, enciende Usar horarios y créalos en Horarios y turnos; apagado, solo se registra entrada y salida.","Pulsa Activar el control y confirma: aplica en las 8 sedes a la vez. Puedes apagarlo igual."]},
   {t:"Registrar mi código de verificación (opcional)", si:()=>true, pasos:["Instala en tu celular Google Authenticator o Microsoft Authenticator.","Entra a Mi perfil → Código de verificación (MFA) y pulsa Activar código de verificación.","Escanea el código QR con la aplicación y escribe el número de 6 dígitos.","Desde entonces, al entrar se te pedirá ese número. Registra un segundo dispositivo como respaldo."]},

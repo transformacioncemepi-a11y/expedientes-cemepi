@@ -444,14 +444,16 @@ const cemepi = {
       sb.rpc("resumen_asistencia", { p_desde: desde, p_hasta: hasta, p_sede: null }),
       sb.from("sedes").select("id,nombre,clave").eq("activa", true).order("nombre"),
       sb.from("sede_entidad").select("sede_id,entidad_id").is("hasta", null),
-      sb.from("entidades_fiscales").select("id,nombre_corto,principal")]);
+      sb.from("entidades_fiscales").select("id,nombre_corto,principal"),
+      sb.from("horarios_acordados").select("*").order("propuesto_en", { ascending: false }).limit(500),   /* 117 · P49 */
+      sb.rpc("avisos_jornada", { p_desde: desde, p_hasta: hasta })]);
     const val = r => r.error ? [] : (r.data ?? []);
     if (q[0].error) fallo(q[0].error);
-    const [cf, yo, ho, ha, jo, ma, aj, so, inc, ac, ca, po, co, re, sd, sx, en] = q.map(val);
+    const [cf, yo, ho, ha, jo, ma, aj, so, inc, ac, ca, po, co, re, sd, sx, en, hac, avj] = q.map(val);
     const config = Object.fromEntries(cf.map(c => [c.clave, c.valor]));
     let aplica = false; if (yo){ const { data } = await sb.rpc("asis_aplica", { p_col: yo }); aplica = !!data; }
     return { config, yo, aplica, horarios: ho, asignaciones: ha, jornadas: jo, marcas: ma, ajustes: aj, solicitudes: so, incidencias: inc, actividades: ac,
-      categorias: ca, politicas: po, cortes: co, personas: re, sedes: sd, sedeEnt: sx, entidades: en }; },
+      categorias: ca, politicas: po, cortes: co, personas: re, sedes: sd, sedeEnt: sx, entidades: en, acordados: hac, avisosJor: avj }; },
   async registrarMarca(tipo, metodo, modalidad, qr){ const { data, error } = await sb.rpc("registrar_marca", { p_tipo: tipo, p_metodo: metodo, p_modalidad: modalidad || "presencial", p_qr: qr || null, p_agente: navigator.userAgent.slice(0, 200) }); if (error) fallo(error); return data; },
   async qrSede(sede){ const { data, error } = await sb.rpc("qr_sede", { p_sede: sede }); if (error) fallo(error); return (data || [])[0]; },
   async crearSolicitudAsis(s){ const { data, error } = await sb.from("asistencia_solicitudes").insert({ colaborador_id: s.colaborador_id, tipo: s.tipo, fecha: s.fecha, fecha_fin: s.fecha_fin || null,
@@ -475,6 +477,12 @@ const cemepi = {
       desde: p.desde || undefined, hasta: p.hasta || null, autoriza: p.autoriza || null, estado: p.estado || "vigente" };
     const { error } = p.id ? await sb.from("politicas_asistencia").update(row).eq("id", p.id) : await sb.from("politicas_asistencia").insert(row); if (error) fallo(error); },
   async resumenAsistencia(desde, hasta, sede){ const { data, error } = await sb.rpc("resumen_asistencia", { p_desde: desde, p_hasta: hasta, p_sede: sede || null }); if (error) fallo(error); return data || []; },
+  /* 117 · P49 · Registro de jornada 2027: horario acordado (hasta 46 h), avisos y registro para la autoridad */
+  async guardarHorarioAcordado(col, desde, bloques, motivo){ const { data, error } = await sb.rpc("guardar_horario_acordado", { p_col: col || null, p_desde: desde, p_bloques: bloques, p_motivo: motivo || null }); if (error) fallo(error); return data; },
+  async resolverHorarioAcordado(id, d, r){ const { error } = await sb.rpc("resolver_horario_acordado", { p_id: id, p_decision: d, p_respuesta: r || null }); if (error) fallo(error); },
+  async confirmarHorarioAcordado(id){ const { error } = await sb.rpc("confirmar_horario_acordado", { p_id: id }); if (error) fallo(error); },
+  async registroJornadaAutoridad(ent, desde, hasta){ const { data, error } = await sb.rpc("registro_jornada_autoridad", { p_entidad: ent, p_desde: desde, p_hasta: hasta }); if (error) fallo(error); return data || []; },
+  async jornadaHoy(){ const { data, error } = await sb.rpc("jornada_hoy"); return error ? null : data; },
   async validarCorte(ent, desde, hasta){ const { error } = await sb.rpc("validar_corte", { p_entidad: ent, p_desde: desde, p_hasta: hasta }); if (error) fallo(error); },
   /* ---------- Módulo 05 · Documentos y firmas (Fase E1) ---------- */
   async docsDatos(){

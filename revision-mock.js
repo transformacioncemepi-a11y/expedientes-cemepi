@@ -252,6 +252,29 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
   cemepi.guardarPolitica=async p=>{ W.politicas.push({id:"p"+Date.now(),...p}); };
   cemepi.validarCorte=async(e,d,h)=>{ if (ROL!=="superusuario") den(); W.cortes.push({id:"k"+Date.now(),entidad_id:e,desde:d,hasta:h,estado:"validado",validado_en:new Date().toISOString()}); };
   cemepi.guardarConfigAsistencia=async(c,v)=>{ if (ROL!=="superusuario") den(); W.config[c]=v; };
+  /* 117 · P49 · horario acordado (hasta 46 h), avisos y registro para la autoridad (simulación) */
+  W.config.jornada_acordada=W.config.jornada_acordada||{horas_semana:46}; W.config.aplica.admin_sede=false;
+  const blq=[{dia:1,inicio:"08:00",fin:"14:00"},{dia:1,inicio:"16:00",fin:"20:00"},{dia:2,inicio:"12:00",fin:"20:00"},{dia:4,inicio:"12:00",fin:"20:00"},{dia:6,inicio:"08:00",fin:"14:00"}];
+  W.acordados=W.acordados||[{id:"ha1",colaborador_id:"c4",desde:mas(hoy,-20),hasta:null,bloques:blq,minutos_semana:2160,estado:"vigente",enterado_en:null,motivo:null,respuesta:null,propuesto_en:mas(hoy,-20)},
+    {id:"ha2",colaborador_id:"c4",desde:mas(hoy,3),hasta:null,bloques:[...blq,{dia:3,inicio:"09:00",fin:"13:00"}],minutos_semana:2400,estado:"propuesto",enterado_en:null,motivo:"Ajuste por agenda de la sede",respuesta:null,propuesto_en:mas(hoy,-1)}];
+  const lun=(()=>{ const d=new Date(hoy+"T12:00"); return mas(hoy,-((d.getDay()+6)%7)); })();
+  const _ad=cemepi.asisDatos; cemepi.asisDatos=async(d,h)=>{ const r=await _ad(d,h), v=visibles();
+    r.acordados=JSON.parse(JSON.stringify(W.acordados.filter(x=>v.includes(x.colaborador_id)).sort((a,b)=>b.propuesto_en.localeCompare(a.propuesto_en))));
+    r.avisosJor=v.filter(apl).map(c=>({colaborador_id:c,nombre:per(c)[1],semana:lun,minutos_semana:c==="c4"?2880:1800,maximo_min:2760,dias_seguidos:c==="c4"?7:5})); return r; };
+  const minB=b=>b.reduce((t,x)=>t+(+x.fin.slice(0,2)*60+ +x.fin.slice(3,5))-(+x.inicio.slice(0,2)*60+ +x.inicio.slice(3,5)),0);
+  const activar=h=>{ W.acordados.filter(x=>x.colaborador_id===h.colaborador_id&&x.id!==h.id&&x.estado==="vigente").forEach(x=>{ if (x.desde>=h.desde) x.estado="reemplazado"; else x.hasta=mas(h.desde,-1); }); h.estado="vigente"; };
+  cemepi.guardarHorarioAcordado=async(col,desde,b,mot)=>{ const propio=!col; col=col||YO; if (propio&&ROL!=="psicologo") throw {message:"Tu horario lo acuerdan la Dirección o tu sede."};
+    if (!propio&&!(ROL==="superusuario"||ROL==="direccion"||cemepi.asisNivel>=2)) den(); const m=minB(b); if (m>2760) throw {message:"El horario rebasa el máximo de 46 h por semana."};
+    W.acordados.filter(x=>x.colaborador_id===col&&x.estado==="propuesto").forEach(x=>x.estado="retirado");
+    const h={id:"ha"+Date.now(),colaborador_id:col,desde,hasta:null,bloques:b,minutos_semana:m,estado:"propuesto",enterado_en:null,motivo:mot||null,respuesta:null,propuesto_en:new Date().toISOString()};
+    W.acordados.push(h); if (!propio) activar(h); return h.id; };
+  cemepi.resolverHorarioAcordado=async(id,d,r)=>{ const h=W.acordados.find(x=>x.id===id); if (h.colaborador_id===YO) den(); h.respuesta=r||null; if (d==="aprobado"){ h.enterado_en=new Date().toISOString(); activar(h); } else h.estado="rechazado"; };
+  cemepi.confirmarHorarioAcordado=async id=>{ const h=W.acordados.find(x=>x.id===id&&x.colaborador_id===YO); if (!h) throw {message:"No hay un horario tuyo por confirmar."}; h.enterado_en=new Date().toISOString(); };
+  cemepi.registroJornadaAutoridad=async(e,d,h)=>{ if (!["superusuario","direccion"].includes(ROL)) throw {message:"Solo la Dirección o Recursos Humanos exportan el registro de jornada."};
+    return W.marcas.filter(m=>dia(new Date(m.momento))>=d&&dia(new Date(m.momento))<=h).map(m=>({persona:per(m.colaborador_id)[1],sede:sed.find(s=>s.id===m.sede_id)?.nombre,fecha:dia(new Date(m.momento)),tipo:m.tipo,hora:m.momento,origen:"Marca original",metodo:m.metodo==="qr"?"QR de sede":"App",modalidad:m.modalidad,referencia:m.id,aprobado_en:null})); };
+  cemepi.jornadaHoy=async()=>{ const ap=apl(YO); return {activo:!!W.config.activo,aplica:ap,entrada_hoy:W.marcas.some(m=>m.colaborador_id===YO&&m.tipo==="entrada"&&dia(new Date(m.momento))===hoy),dias_seguidos:YO==="c4"?7:2,
+    horario_por_confirmar:W.acordados.find(x=>x.colaborador_id===YO&&x.estado==="vigente"&&!x.enterado_en)?.id||null,
+    propuestas:YO==="c4"?0:W.acordados.filter(x=>x.estado==="propuesto"&&visibles().includes(x.colaborador_id)&&x.colaborador_id!==YO).length,sobre_maximo:YO==="c4"?0:1,siete_dias:YO==="c4"?0:1}; };
 })();
 
 /* ---- Módulo 05 (simulación de documentos) ---- */
