@@ -81,7 +81,7 @@ const MANUALES = {
     "Si te asignaron una contraseña, cámbiala en «Mi perfil → Cambiar mi contraseña» (mínimo 10 caracteres).",
     "En «Mi perfil → Apariencia y privacidad» puedes elegir tema claro u oscuro, letra más grande y el modo privado."]},
    {t:"Tu día en Inicio", p:[
-    "«Pendientes» te dice lo que falta: completar tu perfil, firmar tu contrato, confirmar el reglamento o subir documentos.",
+    "«Lo que te toca hoy», en Inicio, te dice lo que falta: completar tu perfil, firmar tu contrato, confirmar el reglamento o subir documentos.",
     "«Avisos» te alerta de códigos del portal por vencer, borradores sin emitir de más de 7 días, expedientes sin notas en 60 días y consultantes que cumplen 18 años. Cada aviso tiene un botón que te lleva directo.",
     "Usa el buscador de la barra superior (Ctrl K) para encontrar un expediente por iniciales, folio o fecha de nacimiento."]},
    {t:"Abrir un expediente", p:[
@@ -190,7 +190,7 @@ const MANUALES = {
     "Solicita tu cuenta eligiendo «Directivo»; solo la autoriza el superusuario.",
     "En «Mi perfil» completa tu nombre, tu firma y tu contraseña."]},
    {t:"Inicio: pendientes y avisos", p:[
-    "Revisa cada día «Pendientes»: solicitudes de cuenta, contratos por completar y documentos por verificar.",
+    "Revisa cada día «Lo que te toca hoy», en Inicio: solicitudes de cuenta, contratos por completar y documentos por verificar.",
     "En «Avisos» atiende el respaldo de la documentación (más de 30 días), la papelera con plazo cumplido, los comprobantes de domicilio vencidos y los expedientes sin terapeuta o sin fecha de nacimiento."]},
    {t:"Usuarios y sedes", p:[
     "En «Usuarios y permisos» → «Altas y datos de cuentas» autoriza a administrativos, administraciones de sede y psicólogos de cualquier sede, después de verificar nombre y cédula.",

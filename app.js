@@ -960,7 +960,7 @@ function vistaExtras(){
     const rec=NAV_LS("rec").filter(x=>x!==v); rec.unshift(v); NAV_GUARDA("rec", rec.slice(0,6)); navExtras();
   }
   const f=VISTA_AYUDA[v]; if (!f || ph.parentElement.querySelector(".vista-ayuda")) return;
-  const [txt, guia]=f(), link=guia&&GUIAS.some(g=>g.t===guia&&g.si())?` <button class="btn-link" type="button" data-guia="${esc(guia)}">Ver guía</button>`:"";
+  const [txt, guia]=f(), link=guia&&GUIAS.some(g=>g.t===guia&&g.si())?` <button class="link" type="button" data-guia="${esc(guia)}">Ver guía</button>`:"";
   const sig=ph.nextElementSibling;
   if (!txt && sig && sig.tagName==="P"){ if (link) sig.insertAdjacentHTML("beforeend", link); sig.classList.add("vista-ayuda"); return; }
   if (txt||link) ph.insertAdjacentHTML("afterend", `<p class="status vista-ayuda" style="margin:0">${txt?esc(txt):""}${link}</p>`);
@@ -1210,7 +1210,7 @@ const TOUR=[
   ["Revisa tu información","Tu nombre, tu puesto, tu sede y quién es tu responsable, en Mi información.","miinfo"],
   ["Conoce a tu equipo","Tu jefe directo y tus compañeros de área, con su puesto y su sede.","miinfo:equipo"],
   ["Tus documentos","Contrato, Reglamento y documentos por firmar. Abrir un documento nunca es firmarlo.","docs"],
-  ["Tus pendientes","En Inicio verás lo que te toca hacer; cada pendiente te lleva a su lugar.","inicio"],
+  ["Lo que te toca hoy","En Inicio, justo debajo del saludo, verás lo que te toca hacer; cada pendiente te lleva a su lugar.","inicio"],
   ["¿Dudas?","En Mi cuenta → Ayuda están las guías y el manual de tu rol.","ayuda"]];
 function tourHtml(){
   const r=S.tour; if (!r||r.fin||S.tourPausa) return "";
@@ -1324,7 +1324,7 @@ function misSolHtml(){
   if (S.solForm) return env(solFormHtml());
   const tab=S.solTab||"abiertas", ls=solLista().filter(x=>tab==="todas"||(tab==="abiertas")===solAbierta(x.estado));
   const tabs=`<div class="tabs" role="tablist">${[["abiertas","Abiertas"],["cerradas","Cerradas"],["todas","Todas"]].map(([k,t])=>`<button class="tab" role="tab" type="button" data-act="solTab" data-t="${k}" aria-selected="${tab===k}">${t}</button>`).join("")}</div>`;
-  const tabla=ls.length?`<div class="tbl-wrap"><table><thead><tr><th>Folio</th><th>Solicitud</th><th>Fecha</th><th>La tiene</th><th>Estado</th><th></th></tr></thead><tbody>${ls.map(x=>{ const [et,ec]=(x.asis?ASIS_SOL_EST:SOL_EST)[x.estado]||[x.estado,""];
+  const tabla=ls.length?`<div class="tbl-wrap"><table class="tarjetas"><thead><tr><th>Folio</th><th>Solicitud</th><th>Fecha</th><th>La tiene</th><th>Estado</th><th></th></tr></thead><tbody>${ls.map(x=>{ const [et,ec]=(x.asis?ASIS_SOL_EST:SOL_EST)[x.estado]||[x.estado,""];
       return `<tr><td class="mono">${esc(x.folio)}</td><td><b>${esc(x.tipo)}</b><br><span class="status">${x.origen}</span></td><td>${fechaTxt(x.fecha)}</td><td>${esc(x.con||"—")}</td><td><span class="pill ${ec}">${et}</span></td><td>${x.asis?`<button class="btn sm" type="button" data-act="miasis">Ver</button>`:`<button class="btn sm" type="button" data-act="solVer" data-id="${x.id}">Ver</button>`}</td></tr>`; }).join("")}</tbody></table></div>`
     :`<p class="status">No tienes solicitudes ${tab==="cerradas"?"cerradas":tab==="abiertas"?"abiertas":""}.</p>`;
   return env(`${solDetalleHtml(false)}${tabs}${tabla}`);
@@ -1340,7 +1340,7 @@ function bandejaSolHtml(){
       <td><input id="tz-${t.clave}" type="number" min="1" max="30" value="${t.plazo_dias}" style="width:70px" data-noborrador></td><td><input id="ta-${t.clave}" type="checkbox"${t.activo?" checked":""} data-noborrador aria-label="Activo"></td>
       <td><button class="btn sm" type="button" data-act="bsGuardarTipo" data-t="${t.clave}">Guardar</button></td></tr>`).join("")}</tbody></table></div></section>`);
   const pr=S.sol.porResolver||[], tipos=Object.fromEntries((S.sol.tipos||[]).map(x=>[x.clave,x.nombre]));
-  const tabla=pr.length?`<div class="tbl-wrap"><table><thead><tr><th>Persona</th><th>Solicitud</th><th>Enviada</th><th>Atender antes del</th><th>Paso</th><th>Estado</th><th></th></tr></thead><tbody>${pr.map(s=>{ const q=(S.sol.personas||[]).find(p=>p.solicitud_id===s.id), [et,ec]=solEstG(s.estado,true);
+  const tabla=pr.length?`<div class="tbl-wrap"><table class="tarjetas"><thead><tr><th>Persona</th><th>Solicitud</th><th>Enviada</th><th>Atender antes del</th><th>Paso</th><th>Estado</th><th></th></tr></thead><tbody>${pr.map(s=>{ const q=(S.sol.personas||[]).find(p=>p.solicitud_id===s.id), [et,ec]=solEstG(s.estado,true);
       return `<tr><td>${esc(q?.nombre||"")}<br><span class="status">${esc(q?.sede||"")}</span></td><td><b>${esc(tipos[s.tipo]||s.tipo)}</b><br><span class="mono status">${esc(s.folio||"")}</span></td><td>${fechaTxt(s.enviada_en)}</td><td>${fechaTxt(s.vence)}${s.vence&&s.vence<asisHoy()?' <span class="pill estado-pendiente">Atrasada</span>':""}</td><td>${PASO_TXT[s.pasos[s.paso]]||""}</td><td><span class="pill ${ec}">${et}</span></td><td><button class="btn sm" type="button" data-act="bsVer" data-id="${s.id}">Revisar</button></td></tr>`; }).join("")}</tbody></table></div>`
     :`<p class="status">✓ No tienes solicitudes por resolver.</p>`;
   return env(`${solDetalleHtml(true)}${tabla}`);
@@ -1437,9 +1437,9 @@ function inicioHtml(){
       <p style="margin:4px 0 0"><span class="pill estado-activo">${esc(info.n||"")}</span>${S.miSede?` <span class="pill">${esc(S.miSede)}</span>`:""} ${esc(info.d||"")}</p>
       ${perms.length?`<p class="status" style="margin:6px 0 0">Permisos adicionales: ${esc(perms.join(" · "))}.</p>`:""}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${esClinico()&&!ES_EMPLEADO()?`<button class="btn primary" type="button" data-act="expedientes">Ver expedientes</button>`:""}<button class="btn" type="button" data-act="ayuda">¿Qué puedo hacer?</button></div></section>
+    <section class="note"><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${pend}</section>
     ${miHoyHtml()}
     ${proxFechasHtml()}
-    <section class="note"><div class="note-h"><h3>Pendientes</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${pend}</section>
     ${continuar}${formRepasoInvHtml()}
     ${S.pend?avisosHtml():""}
     ${pasos}
@@ -4963,7 +4963,7 @@ async function asisAccion(a,b){
   if (a==="asisFormAct"){ S.asisForm="act"; return render(); }
   if (a==="asisGuardarAct"){ const m=Number(v("acMin")); if (!(m>=1&&m<=600)) return toast("La duración va de 1 a 600 minutos.");
     return hecho(()=>S.api.crearActividad({colaborador_id:A().yo, fecha:v("acFecha")||asisHoy(), categoria:v("acCat"), minutos:m, nota:v("acNota")}),"Actividad registrada; tu responsable la valida."); }
-  if (a==="asisBorrarAct") return hecho(()=>S.api.borrarActividad(b.dataset.id),"Actividad quitada.");
+  if (a==="asisBorrarAct"){ if (!arm(b,"asisBorr"+b.dataset.id,"¿Quitarla?")) return; armed=null; return hecho(()=>S.api.borrarActividad(b.dataset.id),"Actividad quitada."); }
   if (a==="asisNuevoHor"){ S.asisHorEd={}; return render(); }
   if (a==="asisEditHor"){ S.asisHorEd={...A().horarios.find(h=>h.id===b.dataset.id)}; return render(); }
   if (a==="asisGuardarHor"){ const dias=[...document.querySelectorAll('input[name="hoDia"]:checked')].map(x=>+x.value);
@@ -5044,7 +5044,7 @@ async function segAccion(a, b){
     if (nuevo&&!/^[a-z_]{3,30}$/.test(clave)) return toast("La clave lleva de 3 a 30 letras minúsculas o guion bajo."); if (nombre.length<3) return toast("Escribe el nombre del rol.");
     const filas=SEG_MODS.map(([k])=>({modulo:k, nivel:+v("rlN_"+k), alcance:v("rlA_"+k)})).filter(f=>f.nivel>0);
     return hecho(async()=>{ await S.api.guardarRol({nuevo, clave, nombre, descripcion:v("rlDesc"), plantilla:est==="plantilla", activo:est!=="inactivo"}); await S.api.guardarRolAccesos(clave, filas); },"Rol guardado."); }
-  if (a==="segMxDescartar"){ S.segMx.cambios={}; S.segRevisar=false; return render(); }
+  if (a==="segMxDescartar"){ if (!arm(b,"segMxDesc","¿Descartar los cambios?")) return; armed=null; S.segMx.cambios={}; S.segRevisar=false; return render(); }
   if (a==="segMxRevisar"){ S.segRevisar=true; return render(); }
   if (a==="segMxVolver"){ S.segRevisar=false; return render(); }
   if (a==="segMxGuardar"){ const M=S.segMx, m=v("mxMotivo"), hasta=v("mxHasta"); if (m.length<5) return toast("Escribe el motivo (queda en la auditoría).");
@@ -5942,7 +5942,7 @@ function manInicioHtml(v,us,rev,rec){
     <p class="status" style="margin:6px 0 0">${rev.size} de ${us.length} unidades revisadas${rec?` · Reconocimiento registrado el ${fechaTxt(rec.reconocido_en)}`:""}. Esto es una bienvenida y una herramienta permanente de consulta, no un examen ni un contrato.${yo?.fecha_incorporacion?` · Tu fecha de incorporación: ${fechaTxt(yo.fecha_incorporacion)}.`:""}</p></section>
     ${cuerpo.length?`<section class="card"><h3 style="margin:0">Una carta para ti</h3>${cuerpo.map(l=>`<p style="margin:8px 0 0;max-width:75ch;text-align:justify">${esc(l)}</p>`).join("")}
       <p style="margin:10px 0 0"><b>Romel Monroy Barrón</b><br><span class="status">Fundador y Director General de CEMEPI</span></p><p class="status" style="margin:6px 0 0">Fuente: Manual de Bienvenida 2026, página 2 (versión ${v.version}).</p></section>`:""}
-    <section class="card"><h3 style="margin:0">Tu recorrido</h3><ol style="margin:6px 0 0;padding-left:20px">${us.map(u=>`<li style="margin:3px 0"><button class="linkbtn" type="button" data-act="manAbrir" data-u="${u.unidad}">${esc(u.titulo.replace(/^Unidad \d+\. /,""))}</button> ${rev.has(u.unidad)?`<span class="pill estado-activo">Revisada</span>`:""}</li>`).join("")}</ol></section>`;
+    <section class="card"><h3 style="margin:0">Tu recorrido</h3><ol style="margin:6px 0 0;padding-left:20px">${us.map(u=>`<li style="margin:3px 0"><button class="link" type="button" data-act="manAbrir" data-u="${u.unidad}">${esc(u.titulo.replace(/^Unidad \d+\. /,""))}</button> ${rev.has(u.unidad)?`<span class="pill estado-activo">Revisada</span>`:""}</li>`).join("")}</ol></section>`;
 }
 function manUnidadesHtml(v,us,rev){
   const u=us.find(x=>x.unidad===S.manU)||us.find(x=>!rev.has(x.unidad))||us[0], i=us.indexOf(u), camb=manCambiadas(v), mias=(MAN().cuaderno||[]).filter(c=>c.perfil_id===MAN().uid&&c.unidad===u.unidad);
@@ -6024,14 +6024,14 @@ function manBuscarHtml(v){
   return `<section class="card"><h2 style="margin:0">Conoce CEMEPI</h2><p style="margin:6px 0 0;max-width:80ch">Busca en el Manual de Bienvenida, los documentos de cultura, la Carta Compromiso vigente, el glosario de fundamentos y las guías de uso de la app. Cada resultado indica su fuente y, en el glosario, si es fundamento filosófico, teoría clínica, evidencia o criterio de CEMEPI. No sustituye la supervisión clínica ni la valoración médica; si no encuentras algo, pregúntalo en Mis solicitudes.</p>
       <div class="filtros" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap"><div class="fld"><label for="manQ">¿Qué quieres saber?</label><input id="manQ" type="search" value="${esc(q)}" placeholder="Ej.: primera sesión, canalización, herbolaria"></div><button class="btn sm primary" type="button" data-act="manBuscar">Buscar</button></div></section>
     ${q?(res.length?res.map(r=>`<section class="card"><p class="status" style="margin:0">Fuente: ${esc(r.src)}${r.tipo?` · <span class="pill">${esc(FUND_TIPO[r.tipo]||r.tipo)}</span>`:""}</p><h3 style="margin:4px 0 0">${esc(r.t)}</h3><p style="margin:4px 0 0">…${esc(r.frag)}…</p>${r.u?`<div class="actions" style="justify-content:flex-start"><button class="btn sm" type="button" data-act="manAbrir" data-u="${r.u}">Abrir la unidad</button></div>`:r.form?`<div class="actions" style="justify-content:flex-start"><button class="btn sm" type="button" data-act="formAbrir" data-p="${r.form}" data-u="${r.fu}">Abrir la unidad</button></div>`:r.ayuda?`<div class="actions" style="justify-content:flex-start"><button class="btn sm" type="button" data-act="ayuda">Abrir en Ayuda</button></div>`:""}</section>`).join("")
-      :`<section class="card"><p style="margin:0">No encontré información autorizada sobre «${esc(q)}». No invento respuestas: pregunta en <button class="linkbtn" type="button" data-act="misol">Mis solicitudes</button> o a tu coordinación.</p></section>`):""}`;
+      :`<section class="card"><p style="margin:0">No encontré información autorizada sobre «${esc(q)}». No invento respuestas: pregunta en <button class="link" type="button" data-act="misol">Mis solicitudes</button> o a tu coordinación.</p></section>`):""}`;
 }
 function manReconocerHtml(v,us,rev,rec){
   if (rec) return `<section class="card"><h2 style="margin:0">Reconocimiento de lectura</h2><p style="margin:6px 0 0"><span class="pill estado-activo">Registrado</span> el ${fechaTxt(rec.reconocido_en)} · versión ${v.version} · ${rec.unidades_revisadas} de ${rec.unidades_total} unidades.</p>
     <p class="status" style="margin:6px 0 0">Acredita lectura y diálogo. No es una firma contractual, no modifica tus condiciones de colaboración ni implica renuncia a derechos. El manual sigue disponible para consulta.</p></section>`;
   const faltan=us.length-rev.size;
   return `<section class="card"><h2 style="margin:0">Reconocimiento de lectura</h2><p style="margin:6px 0 0;max-width:80ch">Una bienvenida, no un nuevo contrato: acredita lectura y diálogo, no modifica condiciones de colaboración ni implica renuncia a derechos. La cultura se aplica también a coordinación y Dirección.</p>
-    ${faltan?`<div class="banner" style="margin-top:8px">Te faltan ${faltan} unidad${faltan===1?"":"es"} por revisar. <button class="linkbtn" type="button" data-act="manTab" data-t="unidades">Continuar</button></div>`:""}
+    ${faltan?`<div class="banner" style="margin-top:8px">Te faltan ${faltan} unidad${faltan===1?"":"es"} por revisar. <button class="link" type="button" data-act="manTab" data-t="unidades">Continuar</button></div>`:""}
     <div style="margin-top:8px">${MAN_DECL.map(([k,t])=>`<label style="display:flex;gap:6px;align-items:flex-start;margin-top:6px"><input type="checkbox" id="mdc_${k}"> ${esc(t)}</label>`).join("")}</div>
     <div class="fld" style="margin-top:8px"><label for="mdcCom">Mis reflexiones, dudas o propuestas (opcional)</label><textarea id="mdcCom" rows="3" maxlength="2000"></textarea></div>
     <div class="actions" style="justify-content:flex-start"><button class="btn primary" type="button" data-act="manReconocer" ${faltan||v.estado!=="aprobada"?"disabled":""}>Registrar mi reconocimiento</button></div>
@@ -8400,7 +8400,7 @@ function contHtml(){
     </section>
     ${c.vista==="activos"?`<div class="kpis">${[["Pendientes",n("pendiente")],["Revisión de agenda",n("revision_agenda")],["Asignados",n("asignado")],["En gestión",n("intentado","efectivo","reagendada")],["Cita confirmada",n("confirmada")],["Datos insuficientes",n("datos_insuficientes")]].map(([t,k])=>`<div class="kpi"><span>${t}</span><b>${k}</b></div>`).join("")}</div>`:""}
     ${c.vista==="historicos"?`<p class="status" style="margin:0">Casos abiertos con más de ${c.ventana} días sin sesión: no se pierden ni se borran; quedan aquí hasta que alguien los cierre o se cumplan 180 días sin sesión.</p>`:""}
-    ${c.vista==="indicadores"?contIndHtml(c.ind):l.length?`<div class="tbl-wrap"><table><thead><tr><th>Folio · iniciales</th><th>Motivo · psicólogo(a)</th><th>Última sesión</th><th>Gestión</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(fila).join("")}</tbody></table></div>`
+    ${c.vista==="indicadores"?contIndHtml(c.ind):l.length?`<div class="tbl-wrap"><table class="tarjetas"><thead><tr><th>Folio · iniciales</th><th>Motivo · psicólogo(a)</th><th>Última sesión</th><th>Gestión</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(fila).join("")}</tbody></table></div>`
       :`<section class="card"><p style="margin:0">No hay casos con estos filtros. ✓</p></section>`}`);
 }
 document.addEventListener("change", e=>{ const id=e.target?.id, c=S.cont; if (!c) return;
@@ -8883,7 +8883,23 @@ async function generar(p){
   }finally{ g.loading=false; S.ctl=null; if (S.gen===g) render(); }
 }
 
+/* P46 · 46-1 · Tablas «tarjetas»: en pantallas angostas cada fila se ve como tarjeta (estilos.css). Aquí solo se etiqueta cada
+   celda con el encabezado de su columna (data-label), para no reescribir las plantillas. Solo aspecto; no cambia datos. */
+function etiquetarTablas(raiz){
+  raiz.querySelectorAll?.("table.tarjetas").forEach(t=>{ const hs=[...t.querySelectorAll("thead th")].map(th=>th.textContent.trim());
+    t.querySelectorAll("tbody tr").forEach(tr=>{ let i=0; [...tr.children].forEach(td=>{ const span=+td.getAttribute("colspan")||1;
+      if (span===1 && hs[i] && !td.hasAttribute("data-label")) td.setAttribute("data-label", hs[i]); i+=span; }); }); });
+}
+new MutationObserver(()=>etiquetarTablas(document.getElementById("detail")||document)).observe(document.getElementById("detail")||document.body, {childList:true, subtree:true});
+/* P46 · Candado único contra doble clic: mientras la acción de un botón sigue en curso, un segundo clic en el MISMO botón se
+   ignora (evita envíos y registros repetidos). Se libera al terminar, aunque la acción falle. */
 document.addEventListener("click", async ev => {
+  const b=ev.target.closest("button"); if(!b||b.disabled||!b.dataset.act&&!b.dataset.tab&&!b.classList.contains("row")) return;
+  if (b.dataset.ocupado) return;
+  b.dataset.ocupado="1"; b.setAttribute("aria-busy","true");
+  try{ await despacharClic(ev); } finally { delete b.dataset.ocupado; b.removeAttribute("aria-busy"); }
+});
+async function despacharClic(ev){
   const b=ev.target.closest("button"); if(!b||b.disabled) return;
   if (b.classList.contains("row")) return select(b.dataset.id);
   if (b.dataset.tab){ if((S.dirty||(S.gen?.contenido && !S.gen.guardado)) && !arm(b,"tab"+b.dataset.tab,"¿Descartar cambios?")) return; armed=null; S.ctl?.abort(); S.tab=b.dataset.tab; S.gen=null; S.firmaCI=null; return render(); }
@@ -9248,7 +9264,7 @@ document.addEventListener("click", async ev => {
          g.guardado=true; st.textContent="Guardado"; toast("Documento guardado en el expediente"); }
     catch(e){ st.textContent=""; toast(errMsg(e)); } return;
   }
-});
+}
 /* ---------- Preferencias de este dispositivo y modo privado (sistema visual, etapa 4) ---------- */
 const PREF={ get:k=>{ try{ return localStorage.getItem("cemepi."+k); }catch{ return null; } }, set:(k,v)=>{ try{ v==null?localStorage.removeItem("cemepi."+k):localStorage.setItem("cemepi."+k,v); }catch{} } };
 function aplicarPref(k, v){
