@@ -829,6 +829,15 @@ const cemepi = {
   async contHistorial(id){ const { data, error } = await sb.rpc("rend_seg_historial", { p_id: id }); if (error) fallo(error); return data || []; },
   async contCambiar(id, estado, nota, reanudar, canal){ const { data, error } = await sb.rpc("rend_seg_cambiar", { p_id: id, p_estado: estado, p_nota: nota || null, p_reanudar: reanudar || null, p_canal: canal || null }); if (error) fallo(error); return data; },
   async contUmbral(dias, ventana){ const { data, error } = await sb.rpc("rend_seg_umbral", { p_dias: dias, p_ventana: ventana }); if (error) fallo(error); return data; },
+  /* P41 · E2 · Casos de continuidad (106): folio opaco, sin seudónimo ni datos de contacto */
+  async casosLista(vista, ventana, sede, psicologo){ const { data, error } = await sb.rpc("rend_casos_lista", { p_vista: vista || "activos", p_ventana: ventana || 30, p_sede: sede || null, p_psicologo: psicologo || null }); if (error) fallo(error); return data || []; },
+  async casosResumen(){ const { data, error } = await sb.rpc("rend_casos_resumen"); if (error) fallo(error); return data || {}; },
+  async casosPsicologos(sede){ const { data, error } = await sb.rpc("rend_casos_psicologos", { p_sede: sede || null }); if (error) fallo(error); return data || []; },
+  async casosSincronizar(){ const { data, error } = await sb.rpc("rend_casos_sincronizar", { p_notificar: true }); if (error) fallo(error); return data; },
+  async casoHistorial(folio){ const { data, error } = await sb.rpc("rend_caso_historial", { p_folio: folio }); if (error) fallo(error); return data || []; },
+  async casoDestinos(folio){ const { data, error } = await sb.rpc("rend_caso_destinos", { p_folio: folio }); if (error) fallo(error); return data || []; },
+  async casoFrecuencia(folio, dias, hasta){ const { data, error } = await sb.rpc("rend_frecuencia_guardar", { p_folio: folio, p_dias: dias || null, p_hasta: hasta || null }); if (error) fallo(error); return data; },
+  async casoAccion(folio, accion, version, canal, nota, fecha, para, proxima){ const { data, error } = await sb.rpc("rend_caso_accion", { p_folio: folio, p_accion: accion, p_version: version, p_canal: canal || null, p_nota: nota || null, p_fecha: fecha || null, p_para: para || null, p_proxima: proxima || null }); if (error) fallo(error); return data; },
   /* Módulo 08 · F4: objetivos (100) */
   async objLista(col){ const { data, error } = await sb.rpc("obj_lista", col ? { p_col: col } : {}); if (error) fallo(error); return data || []; },
   async objSedes(){ const { data, error } = await sb.rpc("obj_mis_sedes_editables"); if (error) fallo(error); return data || []; },
@@ -989,6 +998,7 @@ const cemepi = {
   async rendFirmas(){ const { data, error } = await sb.rpc("rend_firmas"); if (error) fallo(error); return data || {}; },
   async rendImportarInicio(corte, filas, completo){ const { data, error } = await sb.rpc("rend_importar_inicio", { p_corte: corte, p_filas: filas, p_completo: completo }); if (error) fallo(error); return data; },
   async rendCitasLote(imp, lote){ const { data, error } = await sb.rpc("rend_citas_lote", { p_imp: imp, p_lote: lote }); if (error) fallo(error); return data; },
+  async rendImportarCobertura(imp, corte, sedes, desde, hasta, ultima, completo){ const { data, error } = await sb.rpc("rend_importar_cobertura", { p_imp: imp, p_corte: corte, p_sedes: sedes, p_desde: desde, p_hasta: hasta, p_ultima_pasada: ultima || null, p_completo: !!completo }); if (error) fallo(error); return data; },
   async rendImportarFin(imp, ids, desde, hasta){ const { data, error } = await sb.rpc("rend_importar_fin", { p_imp: imp, p_ids: ids, p_desde: desde, p_hasta: hasta }); if (error) fallo(error); return data; },
   async rendRecalcular(max){ const { data, error } = await sb.rpc("rend_recalcular", { p_max: max || 200 }); if (error) fallo(error); return data || 0; },
   async rendPendientes(){ const { data, error } = await sb.rpc("rend_pendientes"); if (error) fallo(error); return data || []; },

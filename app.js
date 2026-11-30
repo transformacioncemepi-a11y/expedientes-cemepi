@@ -1049,9 +1049,11 @@ async function cargarPendientes(){
       if (S.api.objLista){ const n=(await S.api.objLista().catch(()=>[])).filter(o=>o.acepto).length;
         if (n) pend.push({t:`${n} objetivo${n===1?"":"s"} por acordar`, d:"Te propusieron un objetivo o tu equipo propuso uno; acéptalo o conversen.", act:"desMio", b:"Ver"}); }
       if (d.equipo) pend.push({t:`${d.equipo} acción${d.equipo===1?"":"es"} de desarrollo de tu equipo por revisar esta semana`, d:"Planes que acompañas como jefatura, responsable o mentor(a).", act:"desMio", b:"Ver"}); }),
-    intenta(async()=>{ if (!S.api.contResumen||$("#contBtn")?.hidden) return; const r=await S.api.contResumen();   /* T-03 */
-      if (r.mios) pend.push({t:`${r.mios} proceso${r.mios===1?"":"s"} con 7 días o más sin sesión`, d:"Decide si conviene solicitar seguimiento a Administración. Es cuidado, no presión.", act:"continuidad", b:"Revisar"});
-      if (r.solicitados) pend.push({t:`${r.solicitados} seguimiento${r.solicitados===1?"":"s"} de continuidad solicitado${r.solicitados===1?"":"s"}`, d:"Contacta por la agenda oficial y registra cómo va.", act:"continuidad", b:"Atender"}); }),
+    intenta(async()=>{ if (!S.api.casosResumen||S.rol==="direccion") return; const r=await S.api.casosResumen();   /* P41 · E2 · P42 */
+      if (r.mios) pend.push({t:`${r.mios} caso${r.mios===1?"":"s"} de continuidad por revisar`, d:"Decide si conviene contactar o pedir a Administración. Es cuidado, no presión.", act:"continuidad", b:"Revisar"});
+      if (r.agenda) pend.push({t:`${r.agenda} revisión${r.agenda===1?"":"es"} de agenda (primera sesión sin segunda cita)`, d:"Preventivo: no es una alerta ni un abandono.", act:"continuidad", b:"Ver"});
+      if (r.asignados_sede) pend.push({t:`${r.asignados_sede} caso${r.asignados_sede===1?"":"s"} de continuidad asignado${r.asignados_sede===1?"":"s"} a la sede sin responsable`, d:"Toma la gestión y contacta por la agenda oficial.", act:"continuidad", b:"Atender"});
+      if (r.por_hacer) pend.push({t:`${r.por_hacer} acción${r.por_hacer===1?"":"es"} de continuidad para hoy`, d:"Próximas acciones que registraste.", act:"continuidad", b:"Ver"}); }),
     intenta(async()=>{ await lexCargar(); }),
     intenta(async()=>{ await acuCargar(); const a=ACU(); if (!a?.ok) return;
       const n=a.acuerdos.filter(x=>x.colaborador_id===a.yo&&["disponible_lectura","pendiente_firma_psicologo"].includes(x.estado)).length;
@@ -5578,8 +5580,10 @@ const GUIAS = [
   {t:"Importar el archivo de citas y actualizar los indicadores", si:()=>S.rol==="superusuario", pasos:[
     "Exporta del sistema de citas el archivo de ventas completo (el mismo de siempre). Puedes hacerlo cada día o cada semana: solo se aplica lo nuevo o lo que cambió.",
     "Entra a Mi espacio → «Estadísticas por sede». En «Importar el archivo de citas» elige el archivo; se procesa en tu computadora.",
+    "Al leer el archivo, la app calcula en tu computadora las iniciales del consultante (J.L.M.R.) y su seudónimo; el nombre, el celular y el correo nunca se envían. La primera importación después de este cambio actualiza todas las citas una sola vez para agregar las iniciales.",
     "Escribe la frase de la llave. La primera vez, crea una de al menos 12 caracteres, repítela y guárdala en tu gestor de contraseñas: sin ella no se puede continuar la continuidad de los procesos. La app no la guarda.",
     "Revisa la tabla de terapeutas: las equivalencias confirmadas se recuerdan; «sugerencia» es una propuesta por nombre que debes revisar. Lo que dejes «sin cuenta» queda en pendientes de conciliación.",
+    "En «Cobertura del archivo» revisa el corte validado: es hasta cuándo el archivo trae TODAS las citas, no la fecha de hoy. Por omisión es la última fecha con citas ya ocurridas. Marca si el archivo es completo (todas las sedes) o parcial (solo algunas sedes): con uno parcial solo esas sedes avanzan su cobertura y solo en ellas se marcan «ausentes».",
     "Pulsa «Revisar cambios»: verás cuántas citas son nuevas, cuántas cambiaron, cuántas siguen igual y cuántas ya no vienen en el archivo (quedan «ausentes», no se borran).",
     "Pulsa «Aplicar cambios» y espera a que termine «Actualizando indicadores». Importar dos veces el mismo archivo no duplica nada.",
     "En «Pendientes de conciliación» elige la cuenta de cada nombre (o «Ignorar») y pulsa «Confirmar»: sus citas se atribuyen y los indicadores se actualizan.",
@@ -5645,7 +5649,7 @@ const GUIAS = [
   {t:"Mi desarrollo profesional", si:()=>!!S.rol, pasos:["En «Mi espacio» abre Mi información → pestaña «Mi desarrollo».","Ves en un solo lugar tu puesto, tus sedes y a quién acudir; tu perfil y tus competencias (sin calificación global); tus planes de desarrollo con su próxima revisión; tu formación y, si eres psicóloga o psicólogo, tus indicadores como contexto.","Psicólogos: declara en «Perfil profesional» la población que atiendes. Con eso se te sugiere tu perfil clínico (infantil, adolescentes y adultos, parejas o familias), que confirma la Subdirección.","Independientes: tu desarrollo es acompañamiento profesional; no hay evaluación de jefatura ni metas obligatorias."]},
   {t:"Conversaciones de desarrollo y reconocimientos", si:()=>!!S.rol, pasos:["Jefaturas, RR. HH. y supervisión clínica: abre a la persona en Desarrollo del personal → Perfiles de puesto y competencias → pestaña Personas (o desde Mi información → Mi desarrollo → «Conversaciones con mi equipo») y usa «Reconocer», «Registrar conversación» u «Observación de mejora».","En la conversación anota los temas, los acuerdos (quién hace qué) y la próxima revisión. Sugerencia: al menos una cada trimestre; la guía breve aparece en el formulario.","Todo lo que registras lo ve la persona en Mi información → Mi desarrollo y puede responder una vez. No se edita ni se borra: una corrección es un registro nuevo.","Por omisión es privado (la persona, su jefatura, RR. HH. de su sede y su supervisión clínica). Un reconocimiento se muestra al equipo solo si quien lo recibe pulsa «Compartir con mi equipo»; las observaciones nunca.","Con psicólogos independientes no hay observaciones de jefatura: solo reconocimientos y conversaciones de acompañamiento con acuerdos que la persona decide.","Cada persona puede dejar una sugerencia a su jefatura desde Mi desarrollo."]},
   {t:"Planes de desarrollo: proponer, avanzar y enlazar formación", si:()=>!!S.rol, pasos:["Cada persona puede proponer una acción para sí: Mi información → Mi desarrollo → «Proponer una acción» (competencia, objetivo, qué hará, fecha de revisión y, si quiere, una formación).","La propuesta llega a su jefatura, que la pone «En curso» desde la ficha de la persona (Desarrollo del personal → Perfiles de puesto y competencias → Personas). Las acciones que propone la jefatura las acepta la persona.","En cada acción abierta, la persona y quienes la acompañan registran avances breves y pueden enlazar un manual o documento de formación publicado.","Inicio avisa cuando una revisión vence esta semana o ya venció, y a la jefatura cuando hay propuestas por revisar.","Cerrar una acción (completada o cancelada) lo hace quien acompaña, con el resultado. Los psicólogos independientes deciden y cierran sus propios acuerdos."]},
-  {t:"Dar seguimiento a la continuidad terapéutica", si:()=>["psicologo","administrativo","admin_sede","superusuario","direccion"].includes(S.rol), pasos:["Entra a Mi espacio → «Continuidad terapéutica». En Inicio también verás un aviso cuando haya procesos con 7 días o más sin sesión o seguimientos solicitados.","Cada fila muestra solo un código de 6 caracteres, la sede, el psicólogo(a), la fecha y hora de la última sesión y los días transcurridos. No hay nombres ni datos de contacto: reconoce a la persona por la fecha y la hora en tu agenda.","El aviso respeta el ritmo de cada proceso: con 3 sesiones o más, empieza en su ritmo habitual más una semana (si acude cada 14 días, a los 21); con menos sesiones, a los 7 días.","Dan seguimiento ambos: el psicólogo(a) y Administración de la sede, exclusivamente por canales oficiales de CEMEPI (teléfono o WhatsApp institucional; nunca números o cuentas personales).","Psicólogo(a): puedes «Solicitar seguimiento» para que Administración contacte, o contactar tú desde el canal institucional. La «Pausa acordada» (con fecha de reanudación) y el «Alta o cierre» los decides tú.","Cada contacto se registra («En contacto», «Reagendado» o «No desea continuar») con su canal oficial; el otro responsable recibe un aviso interno.","En la pantalla, «Pautas y mensajes de ejemplo» trae tres mensajes (WhatsApp de primer contacto, guion de llamada y último mensaje) para copiar y completar con la agenda oficial. Máximo dos intentos; si la persona no desea continuar, se respeta.","Las notas son breves y nunca llevan datos clínicos, teléfonos ni correos (el sistema las rechaza).","Si hay una nueva sesión realizada, el aviso se reinicia solo. Los días se cuentan hasta la fecha de corte de la última importación de la agenda.","La Dirección ajusta desde cuántos días se avisa (7 por omisión) y hasta cuántos (30 por omisión). Es una ayuda de cuidado, no una presión comercial; no se envían mensajes automáticos a consultantes."]},
+  {t:"Dar seguimiento a la continuidad terapéutica", si:()=>["psicologo","administrativo","admin_sede","superusuario","direccion"].includes(S.rol), pasos:["Psicólogo(a): Mi espacio → «Continuidad terapéutica». Cuenta de sede: Administración → «Seguimiento de consultantes» (es la misma pantalla). El personal administrativo y la Dirección la ven solo si tienen permiso en la sede (concesión de «rendimiento»). En Inicio verás un aviso cuando tengas casos por revisar, revisiones de agenda, casos asignados a tu sede o acciones para hoy.","Filtros en este orden: sede → psicólogo(a) («Todos los psicólogos de la sede» por omisión; la lista sale del directorio de Colaboradores) → periodo (30 o 60 días). Al cambiar de sede, la lista de psicólogos se actualiza; al cambiar de psicólogo se conserva el periodo.","Cada caso tiene un folio (CT-…), las iniciales del consultante, la sede, el psicólogo(a), la fecha y hora de la última sesión y el motivo. No hay nombres ni datos de contacto: reconoce a la persona por las iniciales, la fecha y la hora en la agenda oficial.","Motivos: A · inasistencia (el caso se abre de inmediato), B · primera sesión sin segunda cita (revisión preventiva de agenda, solo para el psicólogo) y C · el proceso rebasó su frecuencia más una semana. Un mismo proceso tiene un solo caso.","La frecuencia se decide así: 1) la frecuencia acordada que registre el psicólogo (en el caso, «Frecuencia acordada»); 2) la observada en las sesiones realizadas: «suficiente» con 3 intervalos o más y parejos, «provisional» con 2, e «irregular» si varían mucho (entonces se usa el intervalo largo habitual); 3) con menos de 3 sesiones, la regla inicial de 7 días. Cada caso explica por qué apareció.","Pulsa «Abrir» para ver por qué apareció, quién lleva la gestión y el historial compartido. «Tomar la gestión» te deja como responsable y avisa a la otra parte; también puedes transferirla o, si eres el psicólogo, pedirla a Administración. La gestión del contacto no cambia la responsabilidad clínica.","Registra lo que pase: contacto intentado o efectivo (con su canal oficial: queda como canal declarado, no verificado técnicamente), cita reagendada, no desea continuar o no desea recibir contacto. La pausa clínica y el alta las decide solo el psicólogo.","Una cita reagendada no cierra el caso: pasa a «Cita confirmada» cuando la importación la trae y se cierra como «Continuidad retomada» solo con la sesión realizada. «No desea continuar» no es un alta. «No desea recibir contacto» evita nuevos seguimientos rutinarios para esa persona.","Si otra persona registró algo en los últimos 2 días, la pantalla te avisa para evitar contactos duplicados; si dos guardan al mismo tiempo, el segundo debe recargar.","La ventana de 30 o 60 días solo filtra la vista. Los casos abiertos más antiguos están en «Pendientes históricos» y no se pierden; se cierran solos a los 180 días sin sesión. Administración puede filtrar por psicólogo(a).","«Pautas y mensajes de ejemplo» trae tres mensajes para copiar y completar con la agenda oficial. Máximo dos intentos; si la persona no desea continuar, se respeta. Es una ayuda de cuidado, no una presión comercial; no se envían mensajes automáticos."]},
   {t:"Objetivos de CEMEPI, de sede y personales", si:()=>!!S.rol, pasos:["Están en Mi información → Mi desarrollo → «Objetivos»: los de CEMEPI, los de tu sede, los tuyos y, si tienes equipo, los de tu equipo.","Cada objetivo tiene de 1 a 3 resultados observables (qué se verá cuando se logre) y, si quieres, a qué objetivo de sede o de CEMEPI contribuye.","La Dirección define los de CEMEPI; la responsable administrativa de cada sede (o su cuenta de sede) define los de su sede. Todo el equipo de la sede registra avances: son compartidos, no una competencia entre personas.","Los personales son acuerdos: si tú lo propones, lo acepta tu jefatura; si te lo propone tu jefatura (desde tu ficha en Perfiles de puesto y competencias → Personas), lo aceptas tú. A los psicólogos independientes no se les proponen objetivos: los deciden ellos.","Registra avances y marca los resultados logrados. Para cerrar o cancelar escribe una reflexión: los objetivos no se califican.","Los indicadores de rendimiento son contexto, no metas individuales."]},
   {t:"Ciclos de desarrollo y acta", si:()=>!!S.rol, pasos:["RR. HH. o la Dirección abren el ciclo en Mi información → Mi desarrollo → «Ciclos de desarrollo (gestión)» → «Abrir un ciclo» (anual; por sede o todas las de su alcance). A cada participante le llega un aviso.","1. La persona hace su autoevaluación: logros, fortalezas, lo que quiere fortalecer, contexto y lo que necesita.","2. Su responsable (supervisión clínica para psicólogos; jefatura para los demás) escribe su mirada en «Ciclos que acompaño»: fortalezas, conductas por fortalecer, contexto y apoyos. Las competencias se evalúan con evidencia en el perfil de la persona.","3. Tienen la conversación y el responsable la registra con sus acuerdos. 4. La persona escribe su respuesta.","5. RR. HH. o la Dirección pulsan «Generar acta»: queda en Documentos y firmas para enviarla a firma de la persona y su responsable.","Es cualitativo: no hay calificación global ni Nine Box. Los psicólogos independientes tienen acompañamiento profesional: sin mirada de jefatura y con acuerdos que deciden ellos."]},
   {t:"Informe del desarrollo y revisión colegiada", si:()=>cicGestiono(), pasos:["Para RR. HH. y la Dirección: Mi información → Mi desarrollo → «Informe del desarrollo (agregado)». Elige el alcance (todas las sedes o una) y pulsa «Ver informe».","Solo muestra cifras de 5 o más personas: competencias por categoría y las que más necesitan apoyo, planes, objetivos, conversaciones de los últimos 90 días y avance de los ciclos. Nunca nombres ni textos individuales.","Revisión colegiada: en cada ciclo (Ciclos de desarrollo · gestión) pulsa «Registrar revisión colegiada». Anota quiénes participaron (por función), los patrones que se repiten en el equipo y los apoyos de la organización acordados (formación, carga, procesos), con fecha de seguimiento.","No es un Nine Box: no se clasifica a nadie ni se habla de «potencial»; se decide qué apoyos necesita el equipo."]},
@@ -7942,8 +7946,14 @@ async function rdiLlave(frase, saltHex){
   const verif=rdiHex(await crypto.subtle.sign("HMAC", key, enc.encode("cemepi-verificador-rendimiento")));
   return {key, verif};
 }
+/* P42 · D2: iniciales del consultante (J.L.M.R.), calculadas aquí; el nombre nunca sale de esta computadora (regla 1) */
+const RDI_PARTICULAS=new Set(["de","del","la","las","los","y","e","da","das","do","dos","van","von","di","mc"]);
+function rdiIniciales(nombre){
+  const p=String(nombre||"").trim().split(/\s+/).map(w=>w.normalize("NFD").replace(/n\u0303/gi,"ñ").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-zñÑ]/g,"")).filter(w=>w&&!RDI_PARTICULAS.has(w.toLowerCase()));
+  const ini=p.slice(0,6).map(w=>w[0].toUpperCase()+".").join("");
+  return /^([A-ZÑ]\.){1,6}$/.test(ini)?ini:null; }
 function rdiFirma(o){ /* huella corta de los campos (FNV-1a doble): detecta si una cita cambió */
-  const s=[o.cod,o.ter,o.sede,o.fecha,o.hora,o.estado,o.motivo,o.tipo,o.garantia?1:0,o.comision,o.creado].join("|");
+  const s=[o.cod,o.ter,o.sede,o.fecha,o.hora,o.estado,o.motivo,o.tipo,o.garantia?1:0,o.comision,o.creado,o.ini||""].join("|");
   let a=0x811c9dc5, b=0x01000193^0x5bd1e995; for (let i=0;i<s.length;i++){ const c=s.charCodeAt(i); a=Math.imul(a^c,0x01000193)>>>0; b=Math.imul(b^c,0x5bd1e995)>>>0; }
   return a.toString(16).padStart(8,"0")+b.toString(16).padStart(8,"0"); }
 /* Filas del archivo → citas normalizadas. «ck» (nombre normalizado del consultante) solo vive en memoria hasta calcular el seudónimo. */
@@ -7964,7 +7974,7 @@ function rdiCitas(cab, filas){
     const conc=String(r[C["Concepto"]]||""), hora=String(C["Hora"]>=0?r[C["Hora"]]||"":"").trim(), cr=String(r[C["Creado el"]]||"").trim().slice(0,10);
     /* Seudónimo por nombre normalizado (sin acentos, mayúsculas ni espacios dobles). No se usa el celular: 118 consultantes tienen más de uno
        registrado y su proceso se partiría. El celular y el correo no se leen. */
-    out.push({id, ck:rdiNz(r[C["Cliente"]]), ter:String(r[C["Terapeuta"]]||"").trim().slice(0,160)||"(sin terapeuta)", sede, fecha, hora:/^\d{1,2}:\d{2}$/.test(hora)?hora:"",
+    out.push({id, ck:rdiNz(r[C["Cliente"]]), ini:rdiIniciales(r[C["Cliente"]]), ter:String(r[C["Terapeuta"]]||"").trim().slice(0,160)||"(sin terapeuta)", sede, fecha, hora:/^\d{1,2}:\d{2}$/.test(hora)?hora:"",
       estado, motivo, tipo:rdiTipo(conc), garantia:rdiNz(conc).includes("garant"), comision:Math.max(0,Number(String(r[C["Comisión"]]||"0").replace(/,/g,""))||0),
       creado:/^\d{4}-\d{2}-\d{2}$/.test(cr)?cr:""}); }
   return {citas:out, omit};
@@ -8000,7 +8010,14 @@ function rdImpHtml(){
     <p class="status" style="margin:0 0 6px">Las equivalencias confirmadas se recuerdan. «sugerencia» significa que la app propone una cuenta por el nombre: revísala antes de continuar. Si una misma persona aparece escrita de dos formas, elige la misma cuenta en ambas («misma cuenta que…»); verifica que de verdad sea la misma persona. Lo que dejes «sin cuenta» queda en pendientes de conciliación.</p>
     <div class="tbl-wrap" style="max-height:360px;overflow:auto"><table><thead><tr><th>Terapeuta en el archivo</th><th>Citas</th><th>Sede principal</th><th>Cuenta en la app</th></tr></thead>
       <tbody>${R.terapeutas.map((t,i)=>`<tr><td>${esc(t.nombre)}</td><td>${t.citas}</td><td>${esc(t.sede)}</td><td><select data-rdi="${i}" aria-label="Cuenta de ${esc(t.nombre)}">${opts(t)}</select>${conf(t)===null&&I.asig[t.nombre]?' <span class="pill">sugerencia</span>':""}${juntos(t)}</td></tr>`).join("")}</tbody></table></div>
-    ${D?`<h4 style="margin:12px 0 4px">3 · Cambios que se aplicarán</h4>
+    <h4 style="margin:12px 0 4px">3 · Cobertura del archivo</h4>
+    <p class="status" style="margin:0 0 6px">La fecha de corte dice hasta cuándo el archivo trae <b>todas</b> las citas. No es la fecha de hoy: con ella se cuentan los días sin sesión del aviso de continuidad. Por omisión es la última fecha con citas ya ocurridas en el archivo (${esc(fechaTxt(R.ultPasada)||"—")}).</p>
+    <div class="datos"><div class="fld"><label for="rdCorte">Corte validado</label><input id="rdCorte" type="date" value="${esc(R.corte)}" min="${esc(R.ultPasada||R.desde)}" max="${esc(R.hoy)}"></div>
+      <div class="fld"><label>¿Qué trae el archivo?</label>
+        <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="rdCompleto" value="1"${R.completo?" checked":""}> Completo: todas las sedes y todas las citas del periodo</label>
+        <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="rdCompleto" value="0"${R.completo?"":" checked"}> Parcial: solo estas sedes (${esc(R.sedes.join(", "))})</label></div></div>
+    <p class="status" style="margin:0">Periodo del archivo: ${esc(fechaTxt(R.desde))} al ${esc(fechaTxt(R.hasta))} · Sedes: ${esc(R.sedes.join(", "))}. Con un archivo parcial, solo esas sedes avanzan su cobertura y solo en ellas se marcan citas «ausentes».</p>
+    ${D?`<h4 style="margin:12px 0 4px">4 · Cambios que se aplicarán</h4>
       <p style="margin:0">Nuevas: <b>${D.nuevas.toLocaleString("es-MX")}</b> · cambiaron: <b>${D.cambiadas.toLocaleString("es-MX")}</b> · sin cambio: ${D.iguales.toLocaleString("es-MX")} · ya no vienen en el archivo (quedarán «ausentes», no se borran): <b>${D.ausentes.toLocaleString("es-MX")}</b>.</p>
       <p class="status">Cada cambio queda en el historial. Las cifras se recalculan solo para los consultantes y meses afectados.</p>
       <div class="actions"><button class="btn primary" type="button" data-act="rdImpGuardar"${D.nuevas+D.cambiadas+D.ausentes?"":" disabled"}>Aplicar ${(D.nuevas+D.cambiadas).toLocaleString("es-MX")} cambios</button><button class="btn" type="button" data-act="rdImpCancelar">Cancelar</button></div>`
@@ -8013,11 +8030,16 @@ document.addEventListener("change", async e=>{
       const res=rdiCalcular(cab, filas, hoyIso), C=rdiCitas(cab, filas);
       if (!C.citas.length) throw new Error("El archivo no tiene citas válidas.");
       const fechas=C.citas.map(c=>c.fecha).sort();
+      /* P41 · E1: el corte NO es la fecha de hoy, sino la última fecha con citas ya ocurridas en el archivo (la valida el Superusuario) */
+      const pasadas=C.citas.filter(c=>["realizada","inasistencia","cancelada"].includes(c.estado)&&c.fecha<=hoyIso).map(c=>c.fecha).sort();
+      const ultPasada=pasadas.length?pasadas[pasadas.length-1]:null, sedesArch=[...new Set(C.citas.map(c=>c.sede))].sort();
       const [psic, alias, llave]=await Promise.all([S.api.rendPsicologos(), S.api.rendAlias(), S.api.rendLlave()]);
-      S.rdImp={res:{...C, terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:hoyIso}, psic, alias, llave,
+      S.rdImp={res:{...C, terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:ultPasada||hoyIso, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso}, psic, alias, llave,
         asig:Object.fromEntries(res.terapeutas.map(t=>[t.nombre, rdiEmparejar(t.nombre, psic, alias)]))}; }
     catch(err){ S.rdImp={error:err?.message||"No se pudo leer el archivo."}; }
     render(); return; }
+  if (e.target?.id==="rdCorte" && S.rdImp?.res){ S.rdImp.res.corte=e.target.value; return; }
+  if (e.target?.name==="rdCompleto" && S.rdImp?.res){ S.rdImp.res.completo=e.target.value==="1"; return; }
   if (e.target?.dataset?.rdi!=null && S.rdImp?.res){ const t=S.rdImp.res.terapeutas[+e.target.dataset.rdi]; S.rdImp.asig[t.nombre]=e.target.value;
     const f1=$("#rdLlave")?.value, f2=$("#rdLlave2")?.value; render(); if (f1!=null&&$("#rdLlave")) $("#rdLlave").value=f1; if (f2!=null&&$("#rdLlave2")) $("#rdLlave2").value=f2; }
 });
@@ -8052,6 +8074,11 @@ async function rdRecalcularTodo(msg){
 }
 async function rdImpGuardar(){
   const I=S.rdImp, R=I.res, L=I.llave;
+  const corte=$("#rdCorte")?.value||R.corte;
+  if (!corte||corte>R.hoy) return toast("El corte validado no puede ser posterior a hoy.");
+  if (R.ultPasada&&corte<R.ultPasada) return toast(`El corte no puede ser anterior al ${fechaTxt(R.ultPasada)}: el archivo trae citas ya ocurridas hasta esa fecha.`);
+  if (R.ultPasada&&(new Date(corte)-new Date(R.ultPasada))/864e5>3&&!confirm(`El corte (${fechaTxt(corte)}) es más de 3 días posterior a la última cita ocurrida del archivo (${fechaTxt(R.ultPasada)}). ¿Confirmas que no hubo citas en esos días? Si no estás seguro, usa la fecha sugerida.`)) return;
+  R.corte=corte;
   try{
     if (L.verifNueva) await S.api.rendLlave(L.salt, L.verifNueva);
     /* 1 · Equivalencias confirmadas (solo las que cambiaron) */
@@ -8059,21 +8086,24 @@ async function rdImpGuardar(){
       if (v!==antes && v) await S.api.rendConciliar(t.nombre, v==="__ignorar"?null:v, v==="__ignorar"); }
     /* 2 · Solo lo nuevo o lo que cambió, por lotes */
     const env=R.citas.filter(c=>I.fir[c.id]!==c.firma), Lt=2500;
-    const imp=await S.api.rendImportarInicio(R.corte, R.citas.length, true);
+    const imp=await S.api.rendImportarInicio(R.corte, R.citas.length, !!R.completo);
     for (let k=0;k<env.length;k+=Lt){ S.rdImp={...I, guardando:`Enviando cambios: ${Math.min(k+Lt,env.length).toLocaleString("es-MX")} de ${env.length.toLocaleString("es-MX")}…`}; render();
       await S.api.rendCitasLote(imp, env.slice(k,k+Lt)); }
     /* 3 · Cierre: lo que ya no viene queda «ausente»; 4 · recálculo de lo afectado */
+    await S.api.rendImportarCobertura(imp, R.corte, R.sedes, R.desde, R.hasta, R.ultPasada, !!R.completo);   /* P41 · E1 */
     const fin=await S.api.rendImportarFin(imp, R.citas.map(c=>c.id), R.desde, R.hasta);
     S.rdImp={...I, guardando:"Actualizando indicadores…"}; render();
     await rdRecalcularTodo("Actualizando indicadores.");
-    S.rdImp=null; toast(`Importación aplicada: ${env.length.toLocaleString("es-MX")} citas nuevas o cambiadas y ${fin?.ausentes||0} ausentes.`);
+    S.rdImp={...I, guardando:"Actualizando casos de continuidad…"}; render();
+    const cs=await S.api.casosSincronizar?.().catch(()=>null);   /* P41 · E2 */
+    S.rdImp=null; toast(`Importación aplicada${cs?` (${cs.nuevos||0} casos de continuidad nuevos)`:""}: ${env.length.toLocaleString("es-MX")} citas nuevas o cambiadas y ${fin?.ausentes||0} ausentes.`);
     S.rdPend=await S.api.rendPendientes().catch(()=>[]); S.rd=null; render(); await rdCargar();
   }catch(e){ S.rdImp={...I, guardando:null}; toast(e?.message||"No se pudo guardar. Puedes repetir la importación: no se duplica nada."); render(); }
 }
 async function rdPendOk(b){
   const i=+b.dataset.i, p=S.rdPend[i], v=$("#rdPendSel"+i)?.value; if (!v) return toast("Elige la cuenta o «Ignorar».");
   try{ await S.api.rendConciliar(p.nombre, v==="__ignorar"?null:v, v==="__ignorar"); S.rdImp={...(S.rdImp||{}), guardando:"Actualizando indicadores…"}; render();
-    await rdRecalcularTodo("Actualizando indicadores."); S.rdImp=null; S.rdPend=await S.api.rendPendientes(); toast("Equivalencia confirmada."); render(); await rdCargar(); }
+    await rdRecalcularTodo("Actualizando indicadores."); await S.api.casosSincronizar?.().catch(()=>null); S.rdImp=null; S.rdPend=await S.api.rendPendientes(); toast("Equivalencia confirmada."); render(); await rdCargar(); }
   catch(e){ S.rdImp=null; toast(e?.message||"No se pudo guardar."); render(); }
 }
 
@@ -8234,83 +8264,140 @@ function porLeerHtml(){
     ${it.length?it.map(x=>`<section class="card" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><p class="status" style="margin:0">${esc(x.o)}${x.f?` · ${fechaTxt(x.f)}`:""}</p><b>${esc(x.t)}</b></div>
       <button class="btn sm primary" type="button" data-act="${x.act}"${x.p?` data-p="${x.p}"`:""}>${esc(x.b)}</button></section>`).join(""):`<section class="card"><p style="margin:0">No tienes lecturas pendientes. ✓</p></section>`}`);
 }
-/* ================= T-03 · Continuidad terapéutica (104, opción A del Director) =================
-   Solo el código corto del seudónimo, fechas y estado del seguimiento: nunca nombres ni datos de contacto (el sistema no los tiene).
-   El psicólogo solicita; Administración contacta por la agenda oficial. Sin mensajes automáticos a consultantes. */
-const CONT_ACC=new Set(["continuidad","contFiltro","contTodos","contAbrir","contCancelar","contGuardar","contHist","contUmbral","contCopiar"]);
-const CONT_CANAL={llamada:"Llamada",whatsapp:"WhatsApp",presencial:"Presencial"}, CONT_CONTACTO=["en_contacto","reagendado","no_continua"];
-const CONT_EST={pendiente:["Pendiente","estado-pendiente"],solicitado:["Seguimiento solicitado","estado-pendiente"],en_contacto:["En contacto","estado-activo"],reagendado:["Reagendado","estado-activo"],pausa:["Pausa acordada",""],alta:["Alta o cierre",""],no_continua:["No desea continuar",""]};
+/* ================= Continuidad terapéutica v2 (P41 · E2, migraciones 104–106) =================
+   Un caso por ausencia con FOLIO OPACO (CT-…): nunca nombres, seudónimos ni datos de contacto. Tres eventos (inasistencia,
+   continuidad inicial, ritmo) alimentan el mismo caso. Responsable de gestión distinto del responsable clínico; control de
+   versión; canal declarado (no verificado técnicamente). La ventana 30/60 solo filtra la vista. Sin mensajes automáticos. */
+const CONT_ACC=new Set(["continuidad","contVista","contAbrir","contCerrarDet","contForm","contCancelar","contGuardar","contUmbral","contCopiar","contSync","contFrec"]);
+const CONT_CANAL={llamada:"Llamada",whatsapp:"WhatsApp",presencial:"Presencial"};
+const CONT_EST={pendiente:["Pendiente de revisión","estado-pendiente"],revision_agenda:["Revisión de agenda (preventiva)",""],datos_insuficientes:["Datos insuficientes",""],
+  asignado:["Seguimiento asignado","estado-pendiente"],intentado:["Contacto intentado","estado-pendiente"],efectivo:["Contacto efectivo","estado-activo"],
+  reagendada:["Cita reagendada (declarada)","estado-activo"],confirmada:["Cita confirmada","estado-activo"],retomada:["Continuidad retomada","estado-activo"],
+  pausa:["Pausa clínica acordada",""],alta:["Alta clínica",""],no_continua:["No desea continuar",""],no_contacto:["No desea recibir contacto",""],inactivo_180:["Cerrado: 180 días sin sesión",""],dentro_frecuencia:["Dentro de la frecuencia acordada",""]};
+const CONT_ACCIONES={tomar:"Tomar la gestión",solicitar:"Pedir a Administración",transferir:"Transferir la gestión",intentado:"Contacto intentado",efectivo:"Contacto efectivo",
+  reagendada:"Cita reagendada",no_continua:"No desea continuar",no_contacto:"No desea recibir contacto",pausa:"Pausa clínica",alta:"Alta clínica",proxima:"Próxima acción",frecuencia:"Frecuencia acordada"};
+const contMotivo=x=>x.motivo==="inasistencia"?`A · Inasistencia${x.motivo_fecha?` del ${fechaTxt(x.motivo_fecha)}`:""}`:x.motivo==="agenda"?"B · Primera sesión sin segunda cita":x.motivo==="inicial"?"B · Continuidad inicial":"C · Interrupción del ritmo";
+const contMas=(f,n)=>{ const d=new Date(f+"T12:00"); d.setDate(d.getDate()+Number(n||0)); return isoDia(d); };
 async function contCargar(){
-  const c=S.cont||(S.cont={}); c.cargando=true;
-  try{ const [l,cfg]=await Promise.all([S.api.contLista(c.sede||null, !!c.todos), S.api.contConfig()]); c.lista=l; c.cfg=cfg; c.error=null; }
+  const c=S.cont||(S.cont={vista:"activos",ventana:30}); c.cargando=true;
+  try{ /* P42: primero los psicólogos de la sede elegida (directorio); si el elegido ya no pertenece, vuelve a «Todos» */
+    c.psis=S.rol==="psicologo"?[]:await S.api.casosPsicologos(c.sede||null).catch(()=>[]);
+    if (c.psi&&!c.psis.some(p=>p.id===c.psi)) c.psi=null;
+    const [l,cfg]=await Promise.all([S.api.casosLista(c.vista, c.ventana, c.sede||null, c.psi||null), S.api.contConfig()]);
+    c.lista=l; c.cfg=cfg; c.error=null; }
   catch(e){ c.error=e?.message||"No se pudo cargar."; }
   c.cargando=false; if (S.view==="continuidad") render();
 }
-function contAcciones(x){
-  const c=S.cont, su=S.rol==="superusuario", ops=[];
-  /* Ambos dan seguimiento (decisión del Director, 29/11/2026); la pausa y el alta son decisiones clínicas del psicólogo */
-  if ((x.mio||su)&&x.estado==="pendiente") ops.push(["solicitado","Solicitar seguimiento"]);
-  ops.push(["en_contacto","En contacto"],["reagendado","Reagendado"],["no_continua","No desea continuar"]);
-  if (x.mio||su) ops.push(["pausa","Pausa acordada"],["alta","Alta o cierre"]);
-  return ops.filter(([k])=>k!==x.estado).map(([k,t])=>`<button class="btn sm${k==="solicitado"?" primary":""}" type="button" data-act="contAbrir" data-id="${esc(x.id)}" data-e="${k}">${t}</button>`).join(" ")
-    +` <button class="btn sm ghost" type="button" data-act="contHist" data-id="${esc(x.id)}">${c.hist?.id===x.id?"Ocultar historial":"Historial"}</button>`;
+function contExplica(x){
+  const desde=contMas(x.ultima, x.desde);
+  return `<div class="note" style="margin:0"><b>Por qué apareció:</b> ${esc(contMotivo(x))}. Última sesión: ${fechaTxt(x.ultima)}${x.hora?` · ${esc(x.hora)}`:""}.
+    ${x.motivo==="inasistencia"?`La inasistencia abre el caso de inmediato, sin esperar.`:x.motivo==="agenda"?`Una sola sesión y sin segunda cita: revisión preventiva de agenda; no es una alerta ni un abandono.`:
+      x.calidad==="acordada"?`Frecuencia acordada por el psicólogo: cada ${x.ritmo} días${x.acordada_hasta?` (vigente hasta el ${fechaTxt(x.acordada_hasta)})`:""}. Margen: ${x.margen} días. Aviso desde: ${fechaTxt(desde)}.`:
+      x.calidad==="irregular"?`Ritmo irregular: los intervalos entre sesiones varían mucho (${x.intervalos} intervalos), así que se usa el intervalo largo habitual de ${x.ritmo} días. Margen: ${x.margen} días. Aviso desde: ${fechaTxt(desde)}.`:
+      x.ritmo?`Frecuencia estimada: cada ${x.ritmo} días · confianza de la estimación: ${x.calidad==="suficiente"?"suficiente":"provisional"} (${x.intervalos} intervalo${x.intervalos===1?"":"s"}). Margen: ${x.margen} días. Aviso desde: ${fechaTxt(desde)}.`:
+      `Menos de 3 sesiones: se usa la regla inicial de ${x.desde} días. Aviso desde: ${fechaTxt(desde)}.`}
+    Datos al corte validado del ${fechaTxt(x.corte)} (${Number(x.dias)||0} días).${x.estado==="datos_insuficientes"?` <b>La sede no tiene datos hasta el corte general: no se puede confirmar la ausencia.</b>`:""}</div>`;
+}
+function contDetalle(x){
+  const c=S.cont, su=S.rol==="superusuario", f=c.form, otro=x.ultima_accion_en&&!x.ultima_accion_mia&&(Date.now()-Date.parse(x.ultima_accion_en))<2*864e5;
+  const abierto=!x.cerrado_en, clin=x.mio||su;
+  const ops=!abierto?[]:x.estado==="datos_insuficientes"?["tomar","proxima"]:[
+    ...(x.soy_responsable?[]:["tomar"]), ...(clin&&x.responsable_tipo!=="administracion"?["solicitar"]:[]), "transferir", ...(clin&&x.motivo!=="inasistencia"?["frecuencia"]:[]),
+    "intentado","efectivo","reagendada",...(x.estado==="revision_agenda"?[]:["no_continua","no_contacto"]),...(clin?["pausa","alta"]:[]),"proxima"];
+  return `<tr><td colspan="6"><div class="card" style="display:flex;flex-direction:column;gap:8px">
+    <span style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Caso ${esc(x.folio)}${x.iniciales?` · ${esc(x.iniciales)}`:""} · ${esc(x.sede)}</b><button class="btn sm ghost" type="button" data-act="contCerrarDet">Cerrar</button></span>
+    ${contExplica(x)}
+    <p style="margin:0"><b>Responsable de la gestión:</b> ${x.responsable?esc(x.responsable):x.responsable_tipo==="administracion"?"Administración de la sede (sin persona asignada)":"sin asignar"} ·
+      <b>Responsable clínico:</b> ${esc(x.psicologo)} <span class="status">(la gestión del contacto no cambia la responsabilidad clínica)</span></p>
+    ${x.ultima_accion?`<p class="status" style="margin:0">Última acción: ${esc(x.ultima_accion)} · ${esc(x.ultima_accion_por||"")} · ${fechaHora(Date.parse(x.ultima_accion_en))}${x.proxima_accion?` · Próxima: ${esc(x.proxima_accion)}${x.proxima_fecha?` (${fechaTxt(x.proxima_fecha)})`:""}`:""}</p>`:""}
+    ${otro&&abierto?`<div class="banner">${esc(x.ultima_accion_por||"Otra persona")} registró una acción hace menos de 2 días. Revisa el historial antes de contactar: evita contactos duplicados.</div>`:""}
+    ${x.estado==="reagendada"?`<p class="status" style="margin:0">Una cita reagendada no es continuidad retomada: el caso se cierra solo cuando la importación traiga la sesión realizada.</p>`:""}
+    ${ops.length?`<p style="margin:0;display:flex;gap:6px;flex-wrap:wrap">${ops.map(k=>`<button class="btn sm${k==="tomar"||k==="efectivo"?" primary":""}" type="button" data-act="contForm" data-a="${k}">${CONT_ACCIONES[k]}</button>`).join("")}</p>`:""}
+    ${f?contFormHtml(x,f):""}
+    <div><b>Historial compartido</b>${c.hist?c.hist.length?`<ul style="margin:4px 0;padding-left:18px">${c.hist.map(h=>`<li>${fechaHora(Date.parse(h.en))} · ${esc(h.por)}: ${esc(CONT_ACCIONES[h.accion]||({sistema:"Sistema",abierto:"Caso abierto",motivo:"Cambio de motivo",transferido:"Consultante transferido",migrado:"Migrado"})[h.accion]||h.accion)}${h.despues?` → <b>${esc(CONT_EST[h.despues]?.[0]||h.despues)}</b>`:""}${h.canal?` · por ${esc(CONT_CANAL[h.canal]||h.canal)} (canal declarado, no verificado técnicamente)`:""}${h.nota?` · ${esc(h.nota)}`:""}</li>`).join("")}</ul>`:`<p class="status" style="margin:0">Sin acciones registradas.</p>`:`<p class="status" style="margin:0">Cargando…</p>`}</div>
+  </div></td></tr>`;
+}
+function contFormHtml(x,f){
+  const a=f.a, canal=["intentado","efectivo"].includes(a), canalOpc=["reagendada","no_continua","no_contacto"].includes(a);
+  return `<div class="card" style="display:flex;flex-direction:column;gap:6px;background:var(--soft,#f6f3ee)">
+    <b>${CONT_ACCIONES[a]}</b>
+    ${a==="transferir"?`<label>Transferir a <select id="contPara"><option value="">Elige…</option>${(f.destinos||[]).map(d=>`<option value="${d.id}">${esc(d.nombre)} (${d.tipo==="psicologo"?"psicólogo del caso":"Administración"})</option>`).join("")}</select></label>`:""}
+    ${canal||canalOpc?`<label>Canal oficial${canal?"":" (si hubo contacto)"} <select id="contCanal"><option value="">${canal?"Elige el canal":"Sin contacto directo"}</option>${Object.entries(CONT_CANAL).map(([k,t])=>`<option value="${k}">${t} institucional</option>`).join("")}</select></label>
+      <p class="status" style="margin:0">Registro manual auditable: el canal queda como <b>declarado, no verificado técnicamente</b>. Solo canales oficiales de CEMEPI, nunca números o cuentas personales.</p>`:""}
+    ${a==="frecuencia"?`<label>Cada cuántos días acordaron verse <select id="contFrecDias"><option value="">Sin frecuencia acordada</option>${[7,14,21,28,30,45,60].map(n=>`<option value="${n}"${x.acordada===n?" selected":""}>${n} días</option>`).join("")}</select></label>
+      <label>Vigente hasta (opcional) <input id="contFrecHasta" type="date" min="${isoDia(new Date(Date.now()+864e5))}" value="${esc(x.acordada_hasta||"")}"></label>
+      <p class="status" style="margin:0">Decisión clínica del psicólogo. El aviso empezará en esa frecuencia más 7 días. Si el caso todavía no tiene acciones y ya queda dentro de la frecuencia, se cierra como «Dentro de la frecuencia acordada».</p>`:""}
+    ${a==="pausa"?`<label>Fecha en que se reanuda <input id="contFecha" type="date" min="${isoDia(new Date(Date.now()+864e5))}"></label>`:""}
+    ${a==="proxima"?`<label>Próxima acción (breve) <input id="contProx" maxlength="120" placeholder="Por ejemplo: segundo intento por llamada"></label><label>Fecha <input id="contFecha" type="date"></label>`:""}
+    ${a==="no_continua"?`<p class="status" style="margin:0">Registra lo que la persona manifestó. No es un alta clínica: el psicólogo lo revisa.</p>`:""}
+    ${a==="no_contacto"?`<p class="status" style="margin:0">La persona pidió no recibir contacto de seguimiento: no se abrirán seguimientos rutinarios para ella.</p>`:""}
+    ${a==="alta"?`<p class="status" style="margin:0">Decisión clínica del psicólogo responsable.</p>`:""}
+    ${!["proxima","frecuencia"].includes(a)?`<label>Nota breve (opcional) <textarea id="contNota" maxlength="300" rows="2"></textarea></label><p class="status" style="margin:0">Sin datos clínicos, nombres, teléfonos ni correos.</p>`:""}
+    <span><button class="btn sm primary" type="button" data-act="${a==="frecuencia"?"contFrec":"contGuardar"}">Guardar</button> <button class="btn sm ghost" type="button" data-act="contCancelar">Cancelar</button></span></div>`;
 }
 function contHtml(){
-  const cab=`<div class="phead">${migas()}<h1>Continuidad terapéutica</h1><span><button class="btn sm" type="button" data-act="continuidad">Actualizar</button></span></div>`, env=x=>`<div class="wrap" style="padding-block:24px;display:flex;flex-direction:column;gap:12px">${cab}${x}</div>`;
+  const cab=`<div class="phead">${migas()}<h1>${esc(VISTA_TXT.continuidad)}</h1><span><button class="btn sm" type="button" data-act="continuidad">Actualizar</button></span></div>`, env=x=>`<div class="wrap" style="padding-block:24px;display:flex;flex-direction:column;gap:12px">${cab}${x}</div>`;
   const c=S.cont; if (!c||(!c.lista&&!c.error)){ if (!c?.cargando) contCargar(); return env(`<p class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>Cargando…</p>`); }
   if (c.error) return env(`<div class="banner bad">${esc(c.error)}</div>`);
-  const l=c.lista, cfg=c.cfg||{}, sedes=[...new Set(l.map(x=>x.sede))].sort(), n=k=>l.filter(x=>x.estado===k).length, ed=c.edit;
-  const fila=x=>`<tr><td class="mono"><b>${esc(x.codigo)}</b></td><td>${esc(x.sede)}</td><td>${esc(x.psicologo)}</td>
-      <td>${fechaTxt(x.ultima)}${x.hora?` · ${esc(x.hora)}`:""}</td><td><span class="mono">${Number(x.dias)||0}</span><br><span class="status">${x.ritmo?`Ritmo: cada ${x.ritmo} días · aviso desde el día ${x.desde}`:`Aviso desde el día ${x.desde||7}`}</span></td>
-      <td><span class="pill ${CONT_EST[x.estado]?.[1]||""}">${CONT_EST[x.estado]?.[0]||esc(x.estado)}</span>${x.estado==="pausa"&&x.reanudar?`<br><span class="status">Reanuda ${fechaTxt(x.reanudar)}</span>`:""}${x.canal?`<br><span class="status">Por ${CONT_CANAL[x.canal]||esc(x.canal)} oficial</span>`:""}${x.nota?`<br><span class="status">${esc(x.nota)}</span>`:""}</td>
-      <td style="min-width:220px">${contAcciones(x)}</td></tr>
-    ${ed?.id===x.id?`<tr><td colspan="7"><div class="card" style="display:flex;flex-direction:column;gap:8px">
-      <b>${CONT_EST[ed.e]?.[0]} · código ${esc(x.codigo)}</b>
-      ${CONT_CONTACTO.includes(ed.e)?`<label>Canal oficial <select id="contCanal"><option value="">${ed.e==="en_contacto"?"Elige el canal":"Sin contacto directo"}</option>${Object.entries(CONT_CANAL).map(([k,t])=>`<option value="${k}">${t} institucional</option>`).join("")}</select></label>
-      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="contOficial"> Confirmo que el contacto fue solo por un canal oficial de CEMEPI (nunca desde números o cuentas personales).</label>`:""}
-      ${ed.e==="pausa"?`<label>Fecha en que se reanuda <input id="contReanudar" type="date" min="${isoDia(new Date(Date.now()+864e5))}"></label>`:""}
-      <label>Nota breve (opcional, máximo 300 caracteres) <textarea id="contNota" maxlength="300" rows="2" placeholder="Por ejemplo: proponer horario de tarde"></textarea></label>
-      <p class="status" style="margin:0">Sin datos clínicos, nombres, teléfonos ni correos: el contacto se hace desde la agenda oficial.</p>
-      <span><button class="btn sm primary" type="button" data-act="contGuardar">Guardar</button> <button class="btn sm ghost" type="button" data-act="contCancelar">Cancelar</button></span></div></td></tr>`:""}
-    ${c.hist?.id===x.id?`<tr><td colspan="7"><div class="card">${c.hist.l?c.hist.l.length?`<ul style="margin:0;padding-left:18px">${c.hist.l.map(h=>`<li>${fechaHora(Date.parse(h.en))} · ${esc(h.por)}: ${CONT_EST[h.antes]?.[0]||"Pendiente"} → <b>${CONT_EST[h.estado]?.[0]||esc(h.estado)}</b>${h.canal?` · por ${CONT_CANAL[h.canal]||esc(h.canal)}`:""}${h.nota?` · ${esc(h.nota)}`:""}</li>`).join("")}</ul>`:`<p class="status" style="margin:0">Sin cambios registrados para esta sesión.</p>`:`<p class="status" style="margin:0">Cargando…</p>`}</div></td></tr>`:""}`;
-  return env(`<p class="status" style="margin:0;max-width:90ch">Procesos con <b>${cfg.umbral||7} días o más</b> sin sesión realizada y sin cita confirmada (hasta ${cfg.ventana||30} días, o más si tienen un seguimiento abierto). Datos al corte de la agenda del ${fechaTxt(cfg.corte)||"—"}.
-      El aviso respeta el <b>ritmo de cada proceso</b>: si alguien acude cada 14 días, avisa a los 21 (su ritmo más una semana).
-      Es una ayuda de <b>cuidado</b>, no una presión comercial. Dan seguimiento <b>el psicólogo y Administración de la sede</b>, exclusivamente por <b>canales oficiales</b> de CEMEPI. Aquí no hay nombres ni datos de contacto: reconoce a la persona por el código, la fecha y la hora en la agenda oficial.</p>
+  const l=c.lista, cfg=c.cfg||{}, n=(...k)=>l.filter(x=>k.includes(x.estado)).length, sedes=[...new Set(l.map(x=>x.sede))].sort();
+  const fila=x=>`<tr${c.sel===x.folio?' style="background:var(--soft,#f6f3ee)"':""}><td class="mono"><b>${esc(x.folio)}</b>${x.iniciales?` · <b>${esc(x.iniciales)}</b>`:""}<br><span class="status">${esc(x.sede)}</span></td>
+      <td>${esc(contMotivo(x))}<br><span class="status">${esc(x.psicologo)}</span></td>
+      <td>${fechaTxt(x.ultima)}${x.hora?` · ${esc(x.hora)}`:""}<br><span class="status">${Number(x.dias)||0} días</span></td>
+      <td>${x.responsable?esc(x.responsable):x.responsable_tipo==="administracion"?"Administración":"<span class='status'>Sin asignar</span>"}</td>
+      <td><span class="pill ${CONT_EST[x.estado]?.[1]||""}">${esc(CONT_EST[x.estado]?.[0]||x.estado)}</span>${x.intentos?`<br><span class="status">${x.intentos} intento${x.intentos===1?"":"s"}</span>`:""}</td>
+      <td><button class="btn sm" type="button" data-act="contAbrir" data-f="${esc(x.folio)}">${c.sel===x.folio?"Ocultar":"Abrir"}</button></td></tr>${c.sel===x.folio?contDetalle(x):""}`;
+  return env(`<p class="status" style="margin:0;max-width:95ch">Casos de continuidad: inasistencias, primera sesión sin segunda cita y procesos que rebasaron su ritmo habitual. Una alerta no es un diagnóstico; una ausencia no es necesariamente un abandono; una cita reagendada no significa que el proceso ya se retomó.
+      Dan seguimiento el psicólogo y Administración de la sede, exclusivamente por canales oficiales. Aquí no hay nombres ni datos de contacto: cada caso tiene un folio y las iniciales; reconoce a la persona por las iniciales, la fecha y la hora en la agenda oficial.</p>
     <details class="card"><summary><b>Pautas y mensajes de ejemplo</b> (llamada o WhatsApp institucional)</summary>
       <ul style="margin:8px 0;padding-left:18px">${CONT_PAUTAS.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
       ${CONT_MENSAJES.map((m,i)=>`<div class="note" style="margin-top:8px"><p style="margin:0"><b>${esc(m.t)}</b> · <span class="status">${esc(m.quien)}</span></p><p style="margin:6px 0;white-space:pre-wrap">${esc(m.txt)}</p><button class="btn sm" type="button" data-act="contCopiar" data-i="${i}">Copiar</button></div>`).join("")}
       <p class="status" style="margin:8px 0 0">Los corchetes se llenan con la agenda oficial. Propuesta de la Dirección: puede ajustarse.</p></details>
-    <div class="kpis">${[["Pendientes",n("pendiente")],["Solicitados",n("solicitado")],["En contacto",n("en_contacto")],["Reagendados",n("reagendado")]].map(([t,k])=>`<div class="kpi"><span>${t}</span><b>${k}</b></div>`).join("")}</div>
+    <div class="tabs" role="tablist">${[["activos","Casos activos"],["historicos","Pendientes históricos"],["cerrados","Cerrados (90 días)"]].map(([k,t])=>`<button class="tab${c.vista===k?" on":""}" type="button" role="tab" aria-selected="${c.vista===k}" data-act="contVista" data-v="${k}">${t}</button>`).join("")}</div>
     <section class="card filtros" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
-      ${sedes.length>1||c.sede?`<label>Sede <select id="contSede"><option value="">Todas</option>${[...new Set([...sedes, c.sede].filter(Boolean))].map(x=>`<option${x===c.sede?" selected":""}>${esc(x)}</option>`).join("")}</select></label>`:""}
-      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="contTodos" data-act="contTodos"${c.todos?" checked":""}> Ver también pausas acordadas y cerrados</label>
-      ${cfg.ajusta?`<span style="display:flex;gap:6px;align-items:end;margin-left:auto"><label>Avisar desde (días) <input id="contU" type="number" min="3" max="60" value="${cfg.umbral}" style="width:70px"></label><label>Hasta (días) <input id="contV" type="number" min="14" max="180" value="${cfg.ventana}" style="width:70px"></label><button class="btn sm" type="button" data-act="contUmbral">Guardar</button></span>`:""}
+      ${sedes.length>1||c.sede?`<label>Sede <select id="contSede"><option value="">Todas mis sedes</option>${[...new Set([...sedes, c.sede].filter(Boolean))].map(x=>`<option${x===c.sede?" selected":""}>${esc(x)}</option>`).join("")}</select></label>`:""}
+      ${S.rol!=="psicologo"&&(c.psis||[]).length?`<label>Psicólogo(a) <select id="contPsi"><option value="">Todos los psicólogos${c.sede?" de la sede":""}</option>${c.psis.map(p=>`<option value="${p.id}"${p.id===c.psi?" selected":""}>${esc(p.nombre)}</option>`).join("")}</select></label>`:""}
+      ${c.vista!=="cerrados"?`<label>${c.vista==="activos"?"Periodo":"Más antiguos que"} <select id="contVentana"><option value="30"${c.ventana===30?" selected":""}>30 días</option><option value="60"${c.ventana===60?" selected":""}>60 días</option></select></label>`:""}
+      <span class="status">La ventana solo filtra lo que ves: no cambia las reglas ni genera avisos. Datos al corte validado del ${fechaTxt(cfg.corte)||"—"}${cfg.importacion?.fecha?` (importado el ${fechaTxt(cfg.importacion.fecha)})`:""}.</span>
+      ${S.rol==="superusuario"?`<button class="btn sm" type="button" data-act="contSync">Sincronizar casos</button>`:""}
+      ${cfg.ajusta?`<span style="display:flex;gap:6px;align-items:end;margin-left:auto"><label>Regla inicial (días) <input id="contU" type="number" min="3" max="60" value="${cfg.umbral}" style="width:70px"></label><button class="btn sm" type="button" data-act="contUmbral">Guardar</button></span>`:""}
     </section>
-    ${l.length?`<div class="tbl-wrap"><table><thead><tr><th>Código</th><th>Sede</th><th>Psicólogo(a)</th><th>Última sesión</th><th>Días</th><th>Seguimiento</th><th>Acciones</th></tr></thead><tbody>${l.map(fila).join("")}</tbody></table></div>`
-      :`<section class="card"><p style="margin:0">No hay procesos con aviso de continuidad${c.sede?" en esta sede":""}. ✓</p></section>`}`);
+    ${c.vista==="activos"?`<div class="kpis">${[["Pendientes",n("pendiente")],["Revisión de agenda",n("revision_agenda")],["Asignados",n("asignado")],["En gestión",n("intentado","efectivo","reagendada")],["Cita confirmada",n("confirmada")],["Datos insuficientes",n("datos_insuficientes")]].map(([t,k])=>`<div class="kpi"><span>${t}</span><b>${k}</b></div>`).join("")}</div>`:""}
+    ${c.vista==="historicos"?`<p class="status" style="margin:0">Casos abiertos con más de ${c.ventana} días sin sesión: no se pierden ni se borran; quedan aquí hasta que alguien los cierre o se cumplan 180 días sin sesión.</p>`:""}
+    ${l.length?`<div class="tbl-wrap"><table><thead><tr><th>Folio · iniciales</th><th>Motivo · psicólogo(a)</th><th>Última sesión</th><th>Gestión</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(fila).join("")}</tbody></table></div>`
+      :`<section class="card"><p style="margin:0">No hay casos con estos filtros. ✓</p></section>`}`);
 }
-document.addEventListener("change", e=>{ if (e.target?.id==="contSede") contAccion("contFiltro"); });
+document.addEventListener("change", e=>{ const id=e.target?.id, c=S.cont; if (!c) return;
+  if (id==="contVentana"){ c.ventana=Number(e.target.value)||30; c.lista=null; c.sel=null; render(); contCargar(); }
+  else if (id==="contSede"){ c.sede=e.target.value||null; c.lista=null; c.psis=null; c.sel=null; render(); contCargar(); }
+  else if (id==="contPsi"){ c.psi=e.target.value||null; c.lista=null; c.sel=null; render(); contCargar(); } });
 async function contAccion(a, b){
-  const c=S.cont||(S.cont={});
-  if (a==="continuidad"){ S.view="continuidad"; c.lista=null; c.edit=null; c.hist=null; render(); return contCargar(); }
-  if (a==="contFiltro"){ c.sede=$("#contSede").value||null; c.lista=null; render(); return contCargar(); }
-  if (a==="contTodos"){ c.todos=$("#contTodos").checked; c.lista=null; render(); return contCargar(); }
-  if (a==="contAbrir"){ c.edit={id:b.dataset.id, e:b.dataset.e}; c.hist=null; return render(); }
-  if (a==="contCancelar"){ c.edit=null; return render(); }
-  if (a==="contHist"){ if (c.hist?.id===b.dataset.id){ c.hist=null; return render(); } c.hist={id:b.dataset.id}; render();
-    try{ c.hist.l=await S.api.contHistorial(b.dataset.id); }catch{ c.hist.l=[]; } return render(); }
-  if (a==="contGuardar"){ const ed=c.edit; if (!ed) return; const nota=($("#contNota")?.value||"").trim(), re=$("#contReanudar")?.value||null;
-    if (/[0-9][0-9 .()-]{6,}[0-9]/.test(nota)||nota.includes("@")) return toast("La nota no puede llevar teléfonos ni correos.");
-    if (ed.e==="pausa"&&!re) return toast("Indica la fecha en que se reanuda.");
-    const canal=$("#contCanal")?.value||null;
-    if (ed.e==="en_contacto"&&!canal) return toast("Indica el canal oficial por el que se hizo el contacto.");
-    if (canal&&!$("#contOficial")?.checked) return toast("Confirma que el contacto fue por un canal oficial de CEMEPI.");
-    try{ await S.api.contCambiar(ed.id, ed.e, nota, re, canal); toast(`Registrado: ${CONT_EST[ed.e]?.[0]}. Quedó en el historial.`); c.edit=null; return contCargar(); }
+  const c=S.cont||(S.cont={vista:"activos",ventana:30});
+  if (a==="continuidad"){ S.view="continuidad"; c.lista=null; c.sel=null; c.form=null; render(); return contCargar(); }
+  if (a==="contVista"){ c.vista=b.dataset.v; c.lista=null; c.sel=null; c.form=null; render(); return contCargar(); }
+  if (a==="contAbrir"){ if (c.sel===b.dataset.f){ c.sel=null; return render(); } c.sel=b.dataset.f; c.form=null; c.hist=null; render();
+    try{ c.hist=await S.api.casoHistorial(c.sel); }catch{ c.hist=[]; } return render(); }
+  if (a==="contCerrarDet"){ c.sel=null; c.form=null; return render(); }
+  if (a==="contForm"){ c.form={a:b.dataset.a}; if (b.dataset.a==="transferir"){ try{ c.form.destinos=await S.api.casoDestinos(c.sel); }catch{ c.form.destinos=[]; } } return render(); }
+  if (a==="contCancelar"){ c.form=null; return render(); }
+  if (a==="contGuardar"){ const x=(c.lista||[]).find(y=>y.folio===c.sel), f=c.form; if (!x||!f) return;
+    const canal=$("#contCanal")?.value||null, nota=($("#contNota")?.value||"").trim(), fecha=$("#contFecha")?.value||null, prox=($("#contProx")?.value||"").trim(), para=$("#contPara")?.value||null;
+    if (/[0-9][0-9 .()-]{6,}[0-9]/.test(nota+" "+prox)||(nota+prox).includes("@")) return toast("Las notas no pueden llevar teléfonos ni correos.");
+    if (["intentado","efectivo"].includes(f.a)&&!canal) return toast("Indica el canal oficial por el que se hizo el contacto.");
+    if (f.a==="pausa"&&!fecha) return toast("Indica la fecha en que se reanuda.");
+    if (f.a==="transferir"&&!para) return toast("Elige a quién transferir la gestión.");
+    if (f.a==="proxima"&&!prox) return toast("Escribe la próxima acción.");
+    try{ await S.api.casoAccion(x.folio, f.a, x.version, canal, nota, fecha, para, prox); toast(`Registrado: ${CONT_ACCIONES[f.a]}. Quedó en el historial compartido.`);
+      c.form=null; const sel=c.sel; await contCargar(); if ((c.lista||[]).some(y=>y.folio===sel)){ c.sel=sel; try{ c.hist=await S.api.casoHistorial(sel); }catch{} render(); } return; }
+    catch(e){ toast(e?.message||"No se pudo guardar."); if (/Recarga/.test(e?.message||"")){ c.form=null; await contCargar(); } return; } }
+  if (a==="contFrec"){ const x=(c.lista||[]).find(y=>y.folio===c.sel); if (!x) return; const dias=Number($("#contFrecDias")?.value)||null, hasta=$("#contFrecHasta")?.value||null;
+    try{ const r=await S.api.casoFrecuencia(x.folio, dias, dias?hasta:null); toast(dias?`Frecuencia acordada: cada ${dias} días.${r?.cerrado?" El caso quedó dentro de la frecuencia y se cerró.":""}`:"Se quitó la frecuencia acordada.");
+      c.form=null; const sel=c.sel; await contCargar(); if ((c.lista||[]).some(y=>y.folio===sel)){ c.sel=sel; try{ c.hist=await S.api.casoHistorial(sel); }catch{} render(); } else c.sel=null; return; }
     catch(e){ return toast(e?.message||"No se pudo guardar."); } }
   if (a==="contCopiar"){ const m=CONT_MENSAJES[Number(b.dataset.i)]; if (!m) return;
     try{ await navigator.clipboard.writeText(m.txt); toast("Copiado. Llena los corchetes con la agenda oficial y envíalo desde el canal institucional."); }catch{ toast("No se pudo copiar; selecciona el texto manualmente."); } return; }
-  if (a==="contUmbral"){ const u=Number($("#contU").value), w=Number($("#contV").value);
-    try{ await S.api.contUmbral(u, w); toast("Umbral actualizado. Quedó en la bitácora."); return contCargar(); }catch(e){ return toast(e?.message||"No se pudo guardar."); } }
+  if (a==="contSync"){ try{ const r=await S.api.casosSincronizar(); toast(`Casos sincronizados: ${r?.nuevos||0} nuevos, ${r?.cerrados||0} cerrados y ${r?.cambios||0} cambios.`); c.lista=null; return contCargar(); }catch(e){ return toast(e?.message||"No se pudo sincronizar."); } }
+  if (a==="contUmbral"){ const u=Number($("#contU").value);
+    try{ await S.api.contUmbral(u, null); toast("Regla inicial actualizada. Quedó en la bitácora."); return contCargar(); }catch(e){ return toast(e?.message||"No se pudo guardar."); } }
 }
 /* Salud integral de CEMEPI APP (076, auditoría P23 §50): comprobaciones automáticas, solo conteos */
 async function saludCargar(){ try{ S.salud=await S.api.saludIntegral(); }catch(e){ S.salud={error:e?.message||"No se pudo cargar."}; } if (S.view==="salud") render(); }
@@ -9340,7 +9427,12 @@ render();
       else if (!S.api.rendTengoDatos){ if (S.rol==="psicologo") ver(); }
       else Promise.all([S.api.rendTengoDatos().catch(()=>false), S.api.rendMisSedes?S.api.rendMisSedes().then(e=>e.length>0).catch(()=>false):false]).then(([a,b])=>{ if (a||b) ver(); }); }
     $("#micalBtn").hidden = !S.rol; $("#comuBtn").hidden = !S.rol;   /* Módulo 06 · P5 */
-    $("#contBtn").hidden = !S.api?.contLista || !["psicologo","administrativo","admin_sede","superusuario","direccion"].includes(S.rol);   /* T-03 */
+    /* P42: el psicólogo y el Superusuario la ven en Mi espacio; la cuenta de sede, en Administración («Seguimiento de consultantes»);
+       Dirección y personal administrativo solo si tienen permiso en alguna sede (concesión de «rendimiento»). */
+    $("#contBtn").hidden = !S.api?.casosLista || !["psicologo","superusuario"].includes(S.rol);
+    $("#segcBtn").hidden = !S.api?.casosLista || S.rol!=="admin_sede";
+    if (S.rol==="admin_sede"){ VISTA_BTN.continuidad="segcBtn"; VISTA_TXT.continuidad="Seguimiento de consultantes"; GRUPO_VISTA.continuidad="Administración"; }
+    if (S.api?.casosResumen && ["direccion","administrativo"].includes(S.rol)) S.api.casosResumen().then(r=>{ if (r?.veo_sedes){ $("#contBtn").hidden=false; if (S.view==="inicio") render(); } }).catch(()=>{});
     if (S.rol){ solCargar().catch(()=>{}); notifCargar().catch(()=>{}); setInterval(()=>{ if (!document.hidden) notifCargar().catch(()=>{}); }, 120000); }
     if (S.rol && S.api.recorrido) S.api.recorrido().then(r=>{ S.tour=r||{}; if (S.view==="inicio") render(); }).catch(()=>{});
     $("#docsBtn").hidden = !((S.api.docNivel||0)>=1 || S.rol==="superusuario");   /* Módulo 05 */
