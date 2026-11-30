@@ -837,6 +837,7 @@ const cemepi = {
   async casoHistorial(folio){ const { data, error } = await sb.rpc("rend_caso_historial", { p_folio: folio }); if (error) fallo(error); return data || []; },
   async casoDestinos(folio){ const { data, error } = await sb.rpc("rend_caso_destinos", { p_folio: folio }); if (error) fallo(error); return data || []; },
   async casoFrecuencia(folio, dias, hasta){ const { data, error } = await sb.rpc("rend_frecuencia_guardar", { p_folio: folio, p_dias: dias || null, p_hasta: hasta || null }); if (error) fallo(error); return data; },
+  async casosIndicadores(dias, sede, por){ const { data, error } = await sb.rpc("rend_casos_indicadores", { p_dias: dias || 90, p_sede: sede || null, p_por: por || "sede" }); if (error) fallo(error); return data; },
   async casoAccion(folio, accion, version, canal, nota, fecha, para, proxima){ const { data, error } = await sb.rpc("rend_caso_accion", { p_folio: folio, p_accion: accion, p_version: version, p_canal: canal || null, p_nota: nota || null, p_fecha: fecha || null, p_para: para || null, p_proxima: proxima || null }); if (error) fallo(error); return data; },
   /* Módulo 08 · F4: objetivos (100) */
   async objLista(col){ const { data, error } = await sb.rpc("obj_lista", col ? { p_col: col } : {}); if (error) fallo(error); return data || []; },
