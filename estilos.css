@@ -588,3 +588,18 @@ details.plegable[open]>summary::before{transform:rotate(90deg)}
   table.tarjetas td:empty{display:none}
   table.tarjetas td .btn{min-height:36px}
 }
+
+/* P47 · Acceso directo del Superusuario a los colaboradores */
+.su-filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.su-filtros input[type=search]{flex:1 1 260px;min-height:40px}
+.su-cats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.su-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.su-col{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface)}
+.su-col[hidden]{display:none}
+.su-inactivo{opacity:.7}
+.su-av{flex:0 0 40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:700}
+.su-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.su-info b,.su-info span{overflow:hidden;text-overflow:ellipsis}
+.su-acc{display:flex;flex-direction:column;gap:4px;align-items:stretch}
+.su-fav{min-width:36px}
+@media (max-width:640px){ .su-grid{grid-template-columns:1fr} }
