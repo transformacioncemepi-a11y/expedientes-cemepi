@@ -445,6 +445,20 @@ window.__com={docs:[{id:"cd1",folio:"CEMEPI-INS-2026-00010",nombre:"Circular: ho
 const __M=window.__com;
 cemepi.sedes=async()=>[{id:"s1",nombre:"Lindavista",clave:"LIN",activa:true},{id:"s3",nombre:"Victoria",clave:"VIC",activa:true}];
 cemepi.miCalendario=async(d,h)=>[{fecha:__d(3),fin:__d(5),tipo:"ausencia",titulo:"Vacaciones",vista:"miasis"},{fecha:__d(8),fin:null,tipo:"firma",titulo:"Fecha límite para firmar: Plan de capacitación",vista:"documentacion"},{fecha:__d(1),fin:null,tipo:"tramite",titulo:"Permiso personal (en trámite)",vista:"miasis"},{fecha:__d(0),fin:null,tipo:"comunicado",titulo:"Comunicado: Horario de fin de año",vista:"comunidad"}].filter(x=>x.fecha>=d&&x.fecha<=h);
+/* Módulo 14 · canal confidencial en memoria (datos ficticios). &comite=1 simula a una persona del comité. */
+window.__can=window.__can||{n:1,casos:[{folio:"CEMEPI-CAN-2026-00001",creado:new Date(Date.now()-2*864e5).toISOString(),categoria:"acoso_laboral",estado:"recibida",destino:"comite",via:"confidencial",mio:false,
+  relato:"Relato ficticio de ejemplo para el simulador: comentarios reiterados que incomodan en la recepción.",fecha_hechos:null,lugar:"Sede ficticia",medidas:"",personas:[{papel:"senalada",nombre:"Persona Ficticia"}],mensajes:[],bitacora:[{accion:"recibido",en:new Date().toISOString()}],reporta:"Colaboradora Ficticia"}]};
+cemepi.canPersonas=async()=>[{id:"c2",nombre:"Coordinadora Ejemplo"},{id:"c3",nombre:"Administrativa Ejemplo"}];
+cemepi.canResumen=async()=>({comite:__P("comite")==="1", nuevos:__P("comite")==="1"?__can.casos.filter(c=>c.destino==="comite"&&!c.mio&&c.estado==="recibida").length:0, respuestas:0});
+cemepi.canEnviar=async o=>{ if (ROL==="admin_sede") throw {message:"Las cuentas de sede no son personas."}; if ((o.relato||"").length<20) throw {message:"El relato es muy corto."};
+  const folio="CEMEPI-CAN-2026-"+String(++__can.n).padStart(5,"0"), destino=o.direccion?"externa":"comite";
+  __can.casos.unshift({folio,creado:new Date().toISOString(),categoria:o.categoria,estado:"recibida",destino,via:"confidencial",mio:true,relato:o.relato,lugar:o.lugar,medidas:o.medidas,personas:[],mensajes:[],bitacora:[{accion:"recibido",en:new Date().toISOString()}],reporta:"Tú"});
+  return {folio,destino}; };
+cemepi.canMisCasos=async()=>__can.casos.filter(c=>c.mio).map(c=>({folio:c.folio,creado:c.creado,categoria:c.categoria,estado:c.estado,destino:c.destino,resultado:c.resultado,mensajes:c.mensajes}));
+cemepi.canBandeja=async()=>{ if (__P("comite")!=="1") throw {message:"Solo el comité del canal consulta la bandeja."}; return __can.casos.filter(c=>c.destino==="comite"&&!c.mio).map(c=>({folio:c.folio,creado:c.creado,categoria:c.categoria,estado:c.estado,via:c.via,dias:2,mensajes:c.mensajes.length})); };
+cemepi.canCaso=async f=>{ const c=__can.casos.find(x=>x.folio===f&&!x.mio&&x.destino==="comite"); if (!c||__P("comite")!=="1") throw {message:"No tienes acceso a ese caso."}; c.bitacora.push({accion:"consultado",en:new Date().toISOString()}); return {...c}; };
+cemepi.canMensaje=async(f,t)=>{ const c=__can.casos.find(x=>x.folio===f); if (!c) throw {message:"Folio no válido."}; c.mensajes.push({de:c.mio?"denunciante":"comite",texto:t,en:new Date().toISOString()}); };
+cemepi.canEstado=async(f,e,n)=>{ const c=__can.casos.find(x=>x.folio===f); if (["resuelta","no_procede"].includes(e)&&(n||"").length<10) throw {message:"Explica el resultado o el motivo (al menos 10 caracteres)."}; c.estado=e; if (n) c.resultado=n; c.bitacora.push({accion:"estado: "+e,en:new Date().toISOString()}); };
 cemepi.erroresApp=async()=>[{mensaje:"TypeError: ejemplo ficticio",vista:"continuidad",version:"cemepi-v81",fuente:"app.js",veces:3,personas:1,ultimo:new Date().toISOString()}];
 cemepi.puedeLeerNotas=async()=>!["admin_sede","direccion"].includes(ROL);
 cemepi.misComunicados=async()=>__M.todos.filter(x=>!x.retirado_en).map(x=>({id:x.id,doc_id:x.doc_id,titulo:x.titulo,resumen:x.resumen,requiere_acuse:x.requiere_acuse,vigente_hasta:x.vigente_hasta,publicado_en:x.publicado_en,folio:(__M.docs.find(d=>d.id===x.doc_id)||{}).folio,tipo:"circular",leido_en:__M.acuses[x.id]||null}));

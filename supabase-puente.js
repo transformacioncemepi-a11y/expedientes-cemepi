@@ -856,6 +856,16 @@ const cemepi = {
   /* T-03 · Continuidad terapéutica (104): solo código del seudónimo, sin datos de contacto */
   async contLista(sede, todos){ const { data, error } = await sb.rpc("rend_seg_lista", { p_sede: sede || null, p_todos: !!todos }); if (error) fallo(error); return data || []; },
   /* P45 · H-046 (113): ¿esta cuenta puede leer el contenido de las notas del expediente? Si la función aún no existe, la base decide. */
+  /* Módulo 14 · Canal confidencial (116): todo pasa por funciones; el servidor decide quién ve qué */
+  async canPersonas(){ const { data, error } = await sb.rpc("can_personas_lista"); if (error) fallo(error); return data || []; },
+  async canEnviar(o){ const { data, error } = await sb.rpc("can_enviar", { p_categoria: o.categoria, p_relato: o.relato, p_fecha: o.fecha || null, p_lugar: o.lugar || null,
+    p_senaladas: o.senaladas || [], p_testigos: o.testigos || [], p_otras: o.otras || null, p_medidas: o.medidas || null, p_involucra_direccion: !!o.direccion }); if (error) fallo(error); return data; },
+  async canMisCasos(){ const { data, error } = await sb.rpc("can_mis_casos"); if (error) fallo(error); return data || []; },
+  async canBandeja(){ const { data, error } = await sb.rpc("can_bandeja"); if (error) fallo(error); return data || []; },
+  async canCaso(f){ const { data, error } = await sb.rpc("can_caso", { p_folio: f }); if (error) fallo(error); return data; },
+  async canMensaje(f, t){ const { error } = await sb.rpc("can_mensaje", { p_folio: f, p_texto: t }); if (error) fallo(error); },
+  async canEstado(f, e, n){ const { error } = await sb.rpc("can_estado", { p_folio: f, p_estado: e, p_nota: n || null }); if (error) fallo(error); },
+  async canResumen(){ const { data, error } = await sb.rpc("can_resumen"); if (error) return {}; return data || {}; },
   async puedeLeerNotas(e){ const { data, error } = await sb.rpc("puede_leer_notas", { e }); if (error) return null; return data; },
   async contResumen(){ const { data, error } = await sb.rpc("rend_seg_resumen"); if (error) fallo(error); return data || {}; },
   async contConfig(){ const { data, error } = await sb.rpc("rend_seg_config"); if (error) fallo(error); return data || {}; },
