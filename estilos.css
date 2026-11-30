@@ -603,3 +603,6 @@ details.plegable[open]>summary::before{transform:rotate(90deg)}
 .su-acc{display:flex;flex-direction:column;gap:4px;align-items:stretch}
 .su-fav{min-width:36px}
 @media (max-width:640px){ .su-grid{grid-template-columns:1fr} }
+
+/* P47 · Modo de revisión del Superusuario (revision.html): aviso permanente, imposible de ocultar */
+.revision-aviso{position:sticky;top:0;z-index:9999;background:var(--warn-soft);color:var(--fg);border-bottom:2px solid var(--warn);padding:8px 14px;font-weight:700;font-size:13px;text-align:center}
