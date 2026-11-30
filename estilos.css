@@ -48,6 +48,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nav-i:hover{background:var(--sunk);color:var(--fg)}
 .nav-i[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
 .nav-i[hidden]{display:none}
+.aviso-ctx{margin:0 0 10px;font-size:12px;color:var(--muted)}
+.lg-legal{margin:10px 0 0;font-size:11px;line-height:1.45;color:var(--muted);text-align:justify}
+.side-legal{font-size:11px;padding:4px 0 0;text-align:left}
 .side-foot{border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));font-size:11.5px;color:var(--muted)}
 .topbar{grid-column:2;display:flex;align-items:center;gap:10px;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 20px;background:var(--surface);border-bottom:1px solid var(--line);min-width:0}
 .top-t{font:800 17px var(--f-display);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -369,11 +369,24 @@ const user = {
   canEdit: async () => ["superusuario", "direccion"].includes(rol),
   profiles: async () => ({}),
 };
+/* P44 · Registro de exportaciones (110): solo módulo y formato, nunca el nombre del archivo ni su contenido.
+   No bloquea la descarga: si la función aún no existe o falla, se ignora. */
+function registrarExportacion(filename){
+  try{
+    const ext = String(filename || "").split(".").pop().toLowerCase();
+    const formato = ({ docx: "word", doc: "word", pdf: "pdf", csv: "csv", zip: "zip", json: "json", png: "imagen", jpg: "imagen", jpeg: "imagen" })[ext];
+    if (!formato) return;
+    const v = String((typeof window.__cemepiVista === "function" && window.__cemepiVista()) || "general").replace(/[^A-Za-z_]/g, "").toLowerCase();
+    const modulo = /^[a-z_]{3,30}$/.test(v) ? v : "general";
+    sb.rpc("registrar_exportacion", { p_modulo: modulo, p_formato: formato }).then(() => {}, () => {});
+  }catch(_){}
+}
 const downloads = {
   async save({ filename, data }){
     const blob = data instanceof Blob ? data : new Blob([data]);
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    registrarExportacion(filename);
     return { status: "saved" };
   },
 };
