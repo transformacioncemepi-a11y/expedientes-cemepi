@@ -1,0 +1,200 @@
+<!-- GENERADO por pruebas/simulador/armar_revision.py desde web/index.html: no editar aquí. -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+</head>
+<body class="modo-revision">
+<div class="revision-aviso" id="revisionAviso" role="status">MODO DE REVISIÓN DEL SUPERUSUARIO — Datos ficticios · solo lectura · nada se guarda</div>
+<a class="saltar" href="#detail">Saltar al contenido</a>
+<script src="inicio.js"></script>
+<title>Revisión · Tonalli CEMEPI</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0560bd">
+<link rel="icon" type="image/png" sizes="192x192" href="iconos/icono-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="iconos/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CEMEPIAPP">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="estilos.css">
+
+<div class="shell">
+<aside class="side" id="side" aria-label="Menú principal">
+  <div class="brand"><img id="logoApp" src="iconos/logo.png" width="160" height="137" alt="Logotipo de CEMEPI"><button class="ttl" type="button" data-act="back" title="Ir al inicio"><b>Tonalli CEMEPI</b><small>Cultura Organizacional</small></button></div>
+  <div class="navs">
+  <nav class="nav-g nav-ini" aria-label="Inicio">
+    <button class="nav-i" id="iniBtn" type="button" data-act="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></button>
+    <div id="navFav" class="nav-sub" hidden></div>
+    <div id="navRec" class="nav-sub" hidden></div></nav>
+  <nav class="nav-g" aria-label="Atención"><span class="nav-l">Atención</span>
+    <button class="nav-i" id="expBtn" type="button" data-act="expedientes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Expedientes</span></button>
+    <button class="nav-i" id="terBtn" type="button" data-act="terapeutas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg><span>Terapeutas</span></button>
+    <button class="nav-i" id="newBtn" type="button" data-act="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg><span>Nuevo expediente</span></button></nav>
+  <nav class="nav-g ges" aria-label="Personas"><span class="nav-l">Personas</span>
+    <button class="nav-i" id="bsolBtn" type="button" data-act="bandejaSol" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h4l2 3h4l2-3h4M5 5h14l2 8v6H3v-6z"/><path d="M9 9l2 2 4-4"/></svg><span>Bandeja de solicitudes</span></button>
+    <button class="nav-i" id="colBtn" type="button" data-act="colaboradores" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg><span>Colaboradores</span></button>
+    <button class="nav-i" id="ogBtn" type="button" data-act="organigrama" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg><span>Organigrama</span></button>
+    <button class="nav-i" id="supBtn" type="button" data-act="supervision" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 9v3M12 12l-6 4M12 12l6 4"/></svg><span>Supervisión</span></button>
+    <button class="nav-i" id="asjBtn" type="button" data-act="asistencia" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14l2 2 4-4"/></svg><span>Asistencia y jornadas</span></button></nav>
+  <nav class="nav-g ges" aria-label="Desarrollo del personal"><span class="nav-l">Desarrollo del personal</span>
+    <button class="nav-i" id="incBtn" type="button" data-act="incorporacion" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 18l9 5 9-5"/></svg><span>Incorporación</span></button>
+    <button class="nav-i" id="acuBtn" type="button" data-act="acuerdos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h4"/><path d="M4 7v14h3"/></svg><span>Acuerdos y documentos</span></button>
+    <button class="nav-i" id="ppBtn" type="button" data-act="perfprof" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 11-4.7"/><path d="M15 18l2 2 4-4"/></svg><span>Perfiles profesionales</span></button>
+    <button class="nav-i" id="catBtn" type="button" data-act="catalogo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg><span>Perfiles de puesto</span></button></nav>
+  <nav class="nav-g" aria-label="Documentos"><span class="nav-l">Documentos</span>
+    <button class="nav-i" id="docsBtn" type="button" data-act="docs" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M7 17c1.5-2 2.5 1 4-1s1-3 2.5-3 .5 3 2.5 2"/></svg><span>Documentos y firmas</span></button>
+    <button class="nav-i" id="ctrBtn" type="button" data-act="contratos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c3-4 5 2 8-2s2-7 5-7 1 7 5 5"/><path d="M3 21h18"/></svg><span>Contratos</span></button>
+    <button class="nav-i" id="docpBtn" type="button" data-act="documentacion" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span>Documentación</span></button>
+    <button class="nav-i" id="regBtn" type="button" data-act="reglamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg><span>Reglamento</span></button></nav>
+  <nav class="nav-g" aria-label="Mi espacio"><span class="nav-l">Mi espacio</span>
+    <button class="nav-i" id="miinfBtn" type="button" data-act="miinfo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M17 4h4M19 2v4"/></svg><span>Mi información</span></button>
+    <button class="nav-i" id="rendBtn" type="button" data-act="rendimiento" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Mis resultados</button>
+    <button class="nav-i" id="contBtn" type="button" data-act="continuidad" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg><span>Continuidad terapéutica</span></button>
+    <button class="nav-i" id="misolBtn" type="button" data-act="misol" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h4l2 3h4l2-3h4M5 5h14l2 8v6H3v-6z"/></svg><span>Mis solicitudes</span></button>
+    <button class="nav-i" id="micalBtn" type="button" data-act="micalendario" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Mi calendario</span></button>
+    <button class="nav-i" id="misacuBtn" type="button" data-act="misacuerdos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18H7z"/><path d="M10 8h4M10 12h4M10 16h2"/></svg><span>Mis acuerdos y compromisos</span></button>
+    <button class="nav-i" id="masBtn" type="button" data-act="miasis" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span>Mi asistencia</span></button>
+    <button class="nav-i" id="miincBtn" type="button" data-act="miinc" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Mi proceso de contratación</span></button></nav>
+  <nav class="nav-g" aria-label="Comunidad y desarrollo"><span class="nav-l">Comunidad y desarrollo</span>
+    <button class="nav-i" id="manBtn" type="button" data-act="miintegracion" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 1-2-2z"/><path d="M13 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg><span>Mi integración y desarrollo</span></button>
+    <button class="nav-i" id="raiBtn" type="button" data-act="raices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11"/><path d="M12 11c0-4 3-7 7-7 0 4-3 7-7 7zM12 13c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/><path d="M7 21h10"/></svg><span>Cultura organizacional</span></button>
+    <button class="nav-i" id="comuBtn" type="button" data-act="comunidad" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11v3a1 1 0 0 0 1 1h2l5 4V6L7 10H5a1 1 0 0 0-1 1z"/><path d="M16 9a3 3 0 0 1 0 6M18.5 6.5a6.5 6.5 0 0 1 0 11"/></svg><span>Comunidad</span></button></nav>
+  <nav class="nav-g ges" aria-label="Administración"><span class="nav-l">Administración</span>
+    <button class="nav-i" id="tabBtn" type="button" data-act="tablero" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span>Tablero</span></button>
+    <button class="nav-i" id="saludBtn" type="button" data-act="salud" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Salud integral</span></button>
+    <button class="nav-i" id="resBtn" type="button" data-act="orgresumen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Resumen de la organización</span></button>
+    <button class="nav-i" id="indBtn" type="button" data-act="indicadores" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span>Indicadores</span></button>
+    <button class="nav-i" id="segcBtn" type="button" data-act="continuidad" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg><span>Seguimiento de consultantes</span></button>
+    <button class="nav-i" id="usoBtn" type="button" data-act="uso" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><span>Tiempo de uso</span></button></nav>
+  <nav class="nav-g ges" aria-label="Configuración"><span class="nav-l">Configuración</span>
+    <button class="nav-i" id="sedBtn" type="button" data-act="sedes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg><span>Estructura</span></button>
+    <button class="nav-i" id="segBtn" type="button" data-act="seguridad" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Usuarios y permisos</span></button>
+    <button class="nav-i" id="entBtn" type="button" data-act="entidades" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l4-2 4 2 4-2 4 2v16l-4-2-4 2-4-2z"/><path d="M8 9h8M8 13h8M8 17h4"/></svg><span>Entidades fiscales</span></button>
+    <button class="nav-i" id="areBtn" type="button" data-act="areas" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Áreas</span></button>
+    <button class="nav-i" id="pueBtn" type="button" data-act="puestos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Puestos y funciones</span></button>
+    <button class="nav-i" id="vacBtn" type="button" data-act="vacantes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" stroke-dasharray="3 2"/><path d="M4 21a8 8 0 0 1 16 0" stroke-dasharray="3 2"/></svg><span>Vacantes</span></button>
+    <button class="nav-i" id="usrBtn" type="button" data-act="usuarios" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Usuarios</span></button>
+    <button class="nav-i" id="permBtn" type="button" data-act="permisos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Permisos</span></button></nav>
+  <nav class="nav-g" aria-label="Mi cuenta"><span class="nav-l">Mi cuenta</span>
+    <button class="nav-i" id="ayudaBtn" type="button" data-act="ayuda"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg><span>Ayuda</span></button>
+    <button class="nav-i" id="perfilBtn" type="button" data-act="perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Mi perfil</span></button>
+    <button class="nav-i" id="instalarBtn" type="button" data-act="instalar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6"/><path d="M4 20h16"/></svg><span>Instalar app</span></button>
+    <button class="nav-i" id="salirBtn" type="button" data-act="salir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span>Cerrar sesión</span></button></nav>
+  </div>
+  <div class="side-foot">Solo iniciales y folio del consultante.<br><button class="link side-legal" type="button" data-guia="Aviso de confidencialidad y protección integral">Aviso de confidencialidad · CEMEPI-DG-PI-CI-2026-001</button></div>
+</aside>
+<header class="topbar">
+  <button class="ibtn burger" id="burger" type="button" aria-label="Abrir menú" aria-controls="side"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <b class="top-t" id="topTitulo">Inicio</b>
+  <div class="ctx" id="ctxBox" role="group" aria-label="Cambiar de espacio" hidden><button type="button" data-act="ctx" data-c="mi" aria-pressed="false">Mi espacio</button><button type="button" data-act="ctx" data-c="ges" aria-pressed="true">Gestión</button></div>
+  <div class="gsearch" id="gsearch">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <label class="sr" for="gq">Buscar en la plataforma</label>
+    <input id="gq" type="search" autocomplete="off" placeholder="Busca expedientes, personas o escribe tu pregunta…" role="combobox" aria-expanded="false" aria-controls="gres" aria-autocomplete="list">
+    <kbd>Ctrl K</kbd>
+    <div class="gres" id="gres" role="listbox" aria-label="Resultados" hidden></div>
+  </div>
+  <button class="ibtn gsearch-m" id="gsearchM" type="button" aria-label="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+  <span class="spacer"></span>
+  <button class="ibtn" id="btnPrivado" type="button" aria-pressed="false" title="Modo privado: ocultar datos sensibles en pantalla" aria-label="Modo privado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button class="ibtn" id="notifBtn" type="button" data-act="notif" aria-label="Notificaciones" hidden style="position:relative"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="ndot" hidden></span></button>
+  <span class="rol-chip" id="rolChip" hidden></span>
+  <span class="sesion" id="sesionInfo" hidden></span>
+  <button class="avatar" id="avatarBtn" type="button" data-act="perfil" title="Mi perfil" aria-label="Mi perfil"></button>
+</header>
+<dialog class="dlg-firma" id="dlgTexto" aria-labelledby="dtT" aria-describedby="dtD"><form method="dialog" id="dtForm" novalidate><h3 id="dtT" style="margin:0 0 6px"></h3><p class="status" id="dtD" style="margin:0 0 8px"></p>
+  <div class="fld"><label for="dtTxt">Escribe aquí</label><textarea id="dtTxt" rows="3" data-noborrador></textarea><span class="status" id="dtC" aria-live="polite"></span></div>
+  <p class="banner" id="dtE" role="alert" hidden></p><div class="actions"><button class="btn" type="button" id="dtCancel">Cancelar</button><button class="btn primary" type="submit">Aceptar</button></div></form></dialog>
+<dialog class="dlg-firma" id="dlgNotif" aria-labelledby="ntT"><h3 id="ntT" style="margin:0 0 8px">Notificaciones</h3><div class="body"></div>
+  <div class="actions"><button class="btn" type="button" data-act="notifLeidas">Marcar todas como leídas</button><button class="btn" type="button" data-act="notifCerrar">Cerrar</button></div></dialog>
+<div class="app" id="app">
+  <aside class="roster">
+    <div class="tools">
+      <select class="search" id="sedeF" aria-label="Filtrar por sede"></select>
+      <select class="search" id="terF" aria-label="Filtrar por terapeuta"></select>
+      <input class="search" id="q" type="search" placeholder="Iniciales, folio o fecha de nacimiento" aria-label="Buscar expediente por iniciales, folio o fecha de nacimiento (dd/mm/aaaa)">
+    </div>
+    <div class="list" id="list"><div class="empty-list">Cargando expedientes…</div></div>
+    <div class="notice">Solo iniciales y folio. Nunca nombres completos, teléfonos, correos ni domicilios.</div>
+  </aside>
+  <main class="detail" id="detail" tabindex="-1"></main>
+</div>
+</div>
+<div class="scrim-side" id="scrimSide"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="librerias.js"></script>
+
+<script src="contenidos.js"></script>
+<script src="app.js"></script>
+
+<!-- Estilos de la pantalla de acceso: en estilos.css (H-007) -->
+<div class="login" id="login" hidden>
+  <div class="login-card">
+    <div class="marca"><img id="lgLogo" width="160" height="137" alt="Logotipo de CEMEPI"><div><h1>Tonalli CEMEPI</h1><small>Acceso para el equipo</small></div></div>
+    <form id="lgForm">
+      <div class="fld"><label for="lgEmail">Correo</label><input id="lgEmail" type="email" autocomplete="username" required></div>
+      <div class="fld"><label for="lgPass">Contraseña</label><input id="lgPass" type="password" autocomplete="current-password" required></div>
+      <button class="btn primary" id="lgBtn" type="submit">Entrar</button>
+      <button class="link" id="lgOlvide" type="button">Olvidé mi contraseña</button>
+      <p class="lg-alt">¿Eres nuevo en el equipo? <button class="link" id="lgIrRegistro" type="button">Solicita tu cuenta</button></p>
+      <p class="lg-alt">¿Eres consultante? <a href="consulta.html">Consulta tus reportes</a></p>
+    </form>
+    <form id="lgRegistro" hidden>
+      <h2 class="lg-h">Solicitud de cuenta</h2>
+      <p class="lg-nota">Tu cuenta quedará <b>pendiente</b> hasta que la autorice un administrativo de tu sede, la Dirección o el superusuario.</p>
+      <div class="fld"><label for="rgNombre">Nombre completo *</label><input id="rgNombre" type="text" autocomplete="name" required minlength="5" maxlength="120" placeholder="Psic. Nombre Apellido Apellido"></div>
+      <div class="fld"><label for="rgTipo">Tipo de usuario *</label><select id="rgTipo" required><option value="psicologo|nomina">Psicólogo base</option><option value="psicologo|comision">Psicólogo independiente</option><option value="admin_sede">Administración de sede</option><option value="administrativo">Administrativo</option><option value="direccion">Directivo</option></select>
+        <small class="hint" id="rgSedeNota" hidden>Administración de sede: crea y gestiona los expedientes de tu sede, autoriza a su personal y consulta su documentación clínica y laboral. La autoriza la Dirección o el superusuario.</small>
+        <small class="hint" id="rgEmpNota" hidden>Administrativo: cuenta de empleado(a) para consultar tu contrato, el reglamento, tu documentación y tus datos.</small>
+        <small class="hint" id="rgDirNota" hidden>Los directivos ven y editan toda la plataforma. Esta solicitud solo la autoriza el superusuario. La sede es opcional.</small>
+        <small class="hint" id="rgModNota" hidden>Como psicólogo independiente colaboras por comisión, sin contrato individual de trabajo ni sueldo. La Dirección confirma tu modalidad al autorizar tu cuenta.</small></div>
+      <div class="fld" id="rgCedulaFld"><label for="rgCedula">Cédula profesional *</label><input id="rgCedula" type="text" inputmode="numeric" maxlength="20"></div>
+      <div class="fld"><label for="rgSede">Sede *</label><select id="rgSede" required><option value="">Cargando sedes…</option></select></div>
+      <div class="fld"><label for="rgTel">Teléfono *</label><input id="rgTel" type="tel" autocomplete="tel" required maxlength="20" placeholder="10 dígitos"></div>
+      <div class="fld"><label for="rgEmail">Correo *</label><input id="rgEmail" type="email" autocomplete="email" required></div>
+      <div class="fld"><label for="rgPass">Contraseña * (mínimo 10 caracteres)</label><input id="rgPass" type="password" autocomplete="new-password" required minlength="10"></div>
+      <label class="lg-check"><input id="rgAcepto" type="checkbox" required><span>Acepto que CEMEPI use estos datos profesionales para gestionar mi acceso y que la app registre mi <b>tiempo de uso</b> con fines de administración.</span></label>
+      <button class="btn primary" id="rgBtn" type="submit">Enviar solicitud</button>
+      <button class="link" id="lgIrEntrar" type="button">Ya tengo cuenta: entrar</button>
+    </form>
+    <div id="lgPendiente" hidden>
+      <h2 class="lg-h" id="pdTitulo">Cuenta pendiente de autorización</h2>
+      <p class="lg-nota" id="pdTexto">Tu solicitud ya está registrada. Cuando un administrativo de tu sede, la Dirección o el superusuario la autorice, podrás entrar con tu correo y contraseña.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="pdRevisar" type="button">Revisar de nuevo</button><button class="btn" id="pdSalir" type="button">Cerrar sesión</button></div>
+    </div>
+    <form id="lgNueva" hidden>
+      <div class="fld"><label for="lgPass2">Nueva contraseña (mínimo 10 caracteres)</label><input id="lgPass2" type="password" autocomplete="new-password" required></div>
+      <button class="btn primary" type="submit">Guardar contraseña</button>
+    </form>
+    <form id="lgMfa" hidden>
+      <p style="margin:0">Escribe el número de 6 dígitos que muestra tu aplicación de autenticación (Google o Microsoft Authenticator).</p>
+      <div class="fld"><label for="mfCodigo">Código de verificación</label><input id="mfCodigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></div>
+      <button class="btn primary" type="submit" id="mfBtn">Verificar</button>
+      <button class="btn" type="button" id="mfSalir">Usar otra cuenta</button>
+    </form>
+    <form id="lgMfaAlta" hidden>
+      <p style="margin:0"><b>Registra tu código de verificación.</b> La Dirección activó el código para tu tipo de cuenta. 1) Abre Google o Microsoft Authenticator en tu celular. 2) Toca “+” y escanea este código. 3) Escribe el número de 6 dígitos que aparece.</p>
+      <img id="maQr" alt="Código QR para la aplicación de autenticación" style="width:180px;height:180px;background:#fff;border-radius:8px;align-self:center">
+      <p class="status" style="margin:0">¿No puedes escanear? Escribe esta clave en la aplicación: <span class="mono" id="maClave"></span></p>
+      <div class="fld"><label for="maCodigo">Código de 6 dígitos</label><input id="maCodigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></div>
+      <button class="btn primary" type="submit">Activar y entrar</button>
+      <button class="btn" type="button" id="maSalir">Salir</button>
+    </form>
+    <div class="lg-msg" id="lgMsg" role="alert"></div>
+    <small>Información clínica confidencial. Solo personal autorizado de CEMEPI.</small>
+    <p class="lg-legal">Aviso de confidencialidad y protección integral · clave de control interno <span class="mono">CEMEPI-DG-PI-CI-2026-001</span>. La información, el software CEMEPIAPP y los materiales de esta plataforma son confidenciales o están protegidos; su uso se limita a las funciones autorizadas y los accesos y exportaciones quedan registrados. Este aviso es informativo y no crea obligaciones nuevas: las de cada persona son las de su contrato o acuerdo firmado.</p>
+  </div>
+</div>
+<script src="revision-mock.js"></script>
+<script src="revision.js"></script>
+</body>
+</html>
