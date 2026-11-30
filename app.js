@@ -678,13 +678,13 @@ function renderList(){
   el.innerHTML=grupos.map(s=>{ const g=arr.filter(p=>(p.ficha?.sede||"")===s); if(!g.length) return "";
     return `<div class="grupo"><span>${esc(s||"Sin sede")}</span><b>${g.length}</b></div>${porTerapeuta(g)}`; }).join("");
 }
-const VISTA_TXT={inicio:"Inicio",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
+const VISTA_TXT={inicio:"Inicio",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
   reglamento:"Reglamento",contratos:"Contratos",permisos:"Usuarios y permisos",documentacion:"Documentación",ayuda:"Ayuda"};
 /* Estructura de la organización: un solo botón con pestañas (2026-11-22) */
 const ESTR_VISTAS=[["sedes","Sedes"],["entidades","Entidades fiscales"],["areas","Áreas"],["puestos","Puestos y funciones"],["vacantes","Vacantes"]];
-const VISTA_BTN={inicio:"iniBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
+const VISTA_BTN={inicio:"iniBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
 const GRUPO_VISTA={exp:"Atención",terapeutas:"Atención",colaboradores:"Personas",organigrama:"Personas",supervision:"Personas",incorporacion:"Desarrollo del personal",asistencia:"Personas",
-  docs:"Documentos",contratos:"Documentos",documentacion:"Documentos",reglamento:"Documentos",miasis:"Mi espacio",miinc:"Mi espacio",miinfo:"Mi espacio",misol:"Mi espacio",rendimiento:"Mi espacio",micalendario:"Mi espacio",comunidad:"Comunidad y desarrollo",raices:"Comunidad y desarrollo",misacuerdos:"Mi espacio",miintegracion:"Comunidad y desarrollo",porleer:"Mi espacio",acuerdos:"Desarrollo del personal",bandejaSol:"Personas",perfprof:"Desarrollo del personal",catalogo:"Desarrollo del personal",
+  docs:"Documentos",contratos:"Documentos",documentacion:"Documentos",reglamento:"Documentos",miasis:"Mi espacio",continuidad:"Mi espacio",miinc:"Mi espacio",miinfo:"Mi espacio",misol:"Mi espacio",rendimiento:"Mi espacio",micalendario:"Mi espacio",comunidad:"Comunidad y desarrollo",raices:"Comunidad y desarrollo",misacuerdos:"Mi espacio",miintegracion:"Comunidad y desarrollo",porleer:"Mi espacio",acuerdos:"Desarrollo del personal",bandejaSol:"Personas",perfprof:"Desarrollo del personal",catalogo:"Desarrollo del personal",
   tablero:"Administración",salud:"Administración",orgresumen:"Administración",indicadores:"Administración",uso:"Administración",
   sedes:"Configuración",entidades:"Configuración",areas:"Configuración",puestos:"Configuración",vacantes:"Configuración",seguridad:"Configuración",usuarios:"Configuración",permisos:"Configuración",
   ayuda:"Mi cuenta",perfil:"Mi cuenta"};
@@ -945,6 +945,7 @@ const VISTA_AYUDA={
   seguridad:()=>["Cuentas, roles, permisos por sede, solicitudes de acceso y sesiones.", S.rol==="superusuario"?"Responder solicitudes de acceso":"Pedir un acceso que no tengo"],
   perfil:()=>["Tus datos de firma, tu contraseña, la apariencia de la app y tu código de verificación.","Cambiar mi contraseña o mi firma"],
   tablero:()=>["Indicadores generales de la operación: solo conteos, nunca contenido clínico.",null],
+  continuidad:()=>["Procesos con 7 días o más sin sesión y su seguimiento. Es una ayuda de cuidado, no una presión comercial: el psicólogo decide si conviene contactar y Administración contacta por la agenda oficial.","Dar seguimiento a la continuidad terapéutica"],
   porleer:()=>["Comunicados, documentos de cultura, acuerdos y el Manual de Bienvenida que tienes por leer o confirmar, en un solo lugar.",null],
   salud:()=>["Comprobaciones automáticas de consistencia, seguridad, IA e integración. Solo conteos: nunca nombres ni contenido clínico.",null],
   uso:()=>["Minutos de uso activo de la app por persona (solo con el permiso correspondiente).",null],
@@ -968,7 +969,7 @@ function render(){ borAntes(); renderVista(); vistaExtras();
 function renderVista(){
   const d=$("#detail"); S.dirty=false; S.stale=false; S.editado=false; marcarNav(); document.body.classList.remove("menu-abierto");
   const p=S.pacientes.get(S.sel);
-  $("#app").classList.toggle("open", !!p || ["perfil","rendimiento","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
+  $("#app").classList.toggle("open", !!p || ["perfil","rendimiento","continuidad","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
   if (S.view==="perfil"){ d.innerHTML=perfilHtml(); activarPad(); return; }
   if (S.view==="terapeutas"){ d.innerHTML=terapeutasHtml(); return; }
   if (S.view==="usuarios"){ d.innerHTML=usuariosHtml(); return; }
@@ -1001,6 +1002,7 @@ function renderVista(){
   if (S.view==="tablero"){ d.innerHTML=tableroHtml(); return; }
   if (S.view==="salud"){ d.innerHTML=saludHtml(); return; }
   if (S.view==="porleer"){ d.innerHTML=porLeerHtml(); return; }
+  if (S.view==="continuidad"){ d.innerHTML=contHtml(); return; }
   if (S.view==="permisos"){ d.innerHTML=permisosHtml(); return; }
   if (S.view==="documentacion"){ d.innerHTML=documentacionHtml(); return; }
   if (S.view==="ayuda"){ d.innerHTML=ayudaHtml(); return; }
@@ -1047,6 +1049,9 @@ async function cargarPendientes(){
       if (S.api.objLista){ const n=(await S.api.objLista().catch(()=>[])).filter(o=>o.acepto).length;
         if (n) pend.push({t:`${n} objetivo${n===1?"":"s"} por acordar`, d:"Te propusieron un objetivo o tu equipo propuso uno; acéptalo o conversen.", act:"desMio", b:"Ver"}); }
       if (d.equipo) pend.push({t:`${d.equipo} acción${d.equipo===1?"":"es"} de desarrollo de tu equipo por revisar esta semana`, d:"Planes que acompañas como jefatura, responsable o mentor(a).", act:"desMio", b:"Ver"}); }),
+    intenta(async()=>{ if (!S.api.contResumen||$("#contBtn")?.hidden) return; const r=await S.api.contResumen();   /* T-03 */
+      if (r.mios) pend.push({t:`${r.mios} proceso${r.mios===1?"":"s"} con 7 días o más sin sesión`, d:"Decide si conviene solicitar seguimiento a Administración. Es cuidado, no presión.", act:"continuidad", b:"Revisar"});
+      if (r.solicitados) pend.push({t:`${r.solicitados} seguimiento${r.solicitados===1?"":"s"} de continuidad solicitado${r.solicitados===1?"":"s"}`, d:"Contacta por la agenda oficial y registra cómo va.", act:"continuidad", b:"Atender"}); }),
     intenta(async()=>{ await lexCargar(); }),
     intenta(async()=>{ await acuCargar(); const a=ACU(); if (!a?.ok) return;
       const n=a.acuerdos.filter(x=>x.colaborador_id===a.yo&&["disponible_lectura","pendiente_firma_psicologo"].includes(x.estado)).length;
@@ -1395,6 +1400,7 @@ async function solAccion(a,b){
     if (n.vista==="comunidad"){ S.comTab="com"; return comAccion("comunidad"); }
     if (n.vista==="miinc"){ return incAccion("miinc"); }
     if (n.vista==="midesarrollo"){ S.miTab="desarrollo"; return miAccion("miinfo"); }
+    if (n.vista==="continuidad"){ return contAccion("continuidad"); }
     if (n.vista==="desequipo"&&n.ref){ return desAccion("desAbrir",{dataset:{id:n.ref}}); }
     if (n.vista==="incorporacion"){ await incAccion("incorporacion"); if (n.ref&&(S.ix?.incs||[]).some(x=>x.id===n.ref)){ S.ixSel=n.ref; S.ixTab="plan"; render(); } return; }
     await solAccion(n.vista==="bandejaSol"?"bandejaSol":"misol"); if (n.ref) solVer(n.ref, n.vista==="bandejaSol"); return; }
@@ -5639,6 +5645,7 @@ const GUIAS = [
   {t:"Mi desarrollo profesional", si:()=>!!S.rol, pasos:["En «Mi espacio» abre Mi información → pestaña «Mi desarrollo».","Ves en un solo lugar tu puesto, tus sedes y a quién acudir; tu perfil y tus competencias (sin calificación global); tus planes de desarrollo con su próxima revisión; tu formación y, si eres psicóloga o psicólogo, tus indicadores como contexto.","Psicólogos: declara en «Perfil profesional» la población que atiendes. Con eso se te sugiere tu perfil clínico (infantil, adolescentes y adultos, parejas o familias), que confirma la Subdirección.","Independientes: tu desarrollo es acompañamiento profesional; no hay evaluación de jefatura ni metas obligatorias."]},
   {t:"Conversaciones de desarrollo y reconocimientos", si:()=>!!S.rol, pasos:["Jefaturas, RR. HH. y supervisión clínica: abre a la persona en Desarrollo del personal → Perfiles de puesto y competencias → pestaña Personas (o desde Mi información → Mi desarrollo → «Conversaciones con mi equipo») y usa «Reconocer», «Registrar conversación» u «Observación de mejora».","En la conversación anota los temas, los acuerdos (quién hace qué) y la próxima revisión. Sugerencia: al menos una cada trimestre; la guía breve aparece en el formulario.","Todo lo que registras lo ve la persona en Mi información → Mi desarrollo y puede responder una vez. No se edita ni se borra: una corrección es un registro nuevo.","Por omisión es privado (la persona, su jefatura, RR. HH. de su sede y su supervisión clínica). Un reconocimiento se muestra al equipo solo si quien lo recibe pulsa «Compartir con mi equipo»; las observaciones nunca.","Con psicólogos independientes no hay observaciones de jefatura: solo reconocimientos y conversaciones de acompañamiento con acuerdos que la persona decide.","Cada persona puede dejar una sugerencia a su jefatura desde Mi desarrollo."]},
   {t:"Planes de desarrollo: proponer, avanzar y enlazar formación", si:()=>!!S.rol, pasos:["Cada persona puede proponer una acción para sí: Mi información → Mi desarrollo → «Proponer una acción» (competencia, objetivo, qué hará, fecha de revisión y, si quiere, una formación).","La propuesta llega a su jefatura, que la pone «En curso» desde la ficha de la persona (Desarrollo del personal → Perfiles de puesto y competencias → Personas). Las acciones que propone la jefatura las acepta la persona.","En cada acción abierta, la persona y quienes la acompañan registran avances breves y pueden enlazar un manual o documento de formación publicado.","Inicio avisa cuando una revisión vence esta semana o ya venció, y a la jefatura cuando hay propuestas por revisar.","Cerrar una acción (completada o cancelada) lo hace quien acompaña, con el resultado. Los psicólogos independientes deciden y cierran sus propios acuerdos."]},
+  {t:"Dar seguimiento a la continuidad terapéutica", si:()=>["psicologo","administrativo","admin_sede","superusuario","direccion"].includes(S.rol), pasos:["Entra a Mi espacio → «Continuidad terapéutica». En Inicio también verás un aviso cuando haya procesos con 7 días o más sin sesión o seguimientos solicitados.","Cada fila muestra solo un código de 6 caracteres, la sede, el psicólogo(a), la fecha y hora de la última sesión y los días transcurridos. No hay nombres ni datos de contacto: reconoce a la persona por la fecha y la hora en tu agenda.","El aviso respeta el ritmo de cada proceso: con 3 sesiones o más, empieza en su ritmo habitual más una semana (si acude cada 14 días, a los 21); con menos sesiones, a los 7 días.","Dan seguimiento ambos: el psicólogo(a) y Administración de la sede, exclusivamente por canales oficiales de CEMEPI (teléfono o WhatsApp institucional; nunca números o cuentas personales).","Psicólogo(a): puedes «Solicitar seguimiento» para que Administración contacte, o contactar tú desde el canal institucional. La «Pausa acordada» (con fecha de reanudación) y el «Alta o cierre» los decides tú.","Cada contacto se registra («En contacto», «Reagendado» o «No desea continuar») con su canal oficial; el otro responsable recibe un aviso interno.","En la pantalla, «Pautas y mensajes de ejemplo» trae tres mensajes (WhatsApp de primer contacto, guion de llamada y último mensaje) para copiar y completar con la agenda oficial. Máximo dos intentos; si la persona no desea continuar, se respeta.","Las notas son breves y nunca llevan datos clínicos, teléfonos ni correos (el sistema las rechaza).","Si hay una nueva sesión realizada, el aviso se reinicia solo. Los días se cuentan hasta la fecha de corte de la última importación de la agenda.","La Dirección ajusta desde cuántos días se avisa (7 por omisión) y hasta cuántos (30 por omisión). Es una ayuda de cuidado, no una presión comercial; no se envían mensajes automáticos a consultantes."]},
   {t:"Objetivos de CEMEPI, de sede y personales", si:()=>!!S.rol, pasos:["Están en Mi información → Mi desarrollo → «Objetivos»: los de CEMEPI, los de tu sede, los tuyos y, si tienes equipo, los de tu equipo.","Cada objetivo tiene de 1 a 3 resultados observables (qué se verá cuando se logre) y, si quieres, a qué objetivo de sede o de CEMEPI contribuye.","La Dirección define los de CEMEPI; la responsable administrativa de cada sede (o su cuenta de sede) define los de su sede. Todo el equipo de la sede registra avances: son compartidos, no una competencia entre personas.","Los personales son acuerdos: si tú lo propones, lo acepta tu jefatura; si te lo propone tu jefatura (desde tu ficha en Perfiles de puesto y competencias → Personas), lo aceptas tú. A los psicólogos independientes no se les proponen objetivos: los deciden ellos.","Registra avances y marca los resultados logrados. Para cerrar o cancelar escribe una reflexión: los objetivos no se califican.","Los indicadores de rendimiento son contexto, no metas individuales."]},
   {t:"Ciclos de desarrollo y acta", si:()=>!!S.rol, pasos:["RR. HH. o la Dirección abren el ciclo en Mi información → Mi desarrollo → «Ciclos de desarrollo (gestión)» → «Abrir un ciclo» (anual; por sede o todas las de su alcance). A cada participante le llega un aviso.","1. La persona hace su autoevaluación: logros, fortalezas, lo que quiere fortalecer, contexto y lo que necesita.","2. Su responsable (supervisión clínica para psicólogos; jefatura para los demás) escribe su mirada en «Ciclos que acompaño»: fortalezas, conductas por fortalecer, contexto y apoyos. Las competencias se evalúan con evidencia en el perfil de la persona.","3. Tienen la conversación y el responsable la registra con sus acuerdos. 4. La persona escribe su respuesta.","5. RR. HH. o la Dirección pulsan «Generar acta»: queda en Documentos y firmas para enviarla a firma de la persona y su responsable.","Es cualitativo: no hay calificación global ni Nine Box. Los psicólogos independientes tienen acompañamiento profesional: sin mirada de jefatura y con acuerdos que deciden ellos."]},
   {t:"Informe del desarrollo y revisión colegiada", si:()=>cicGestiono(), pasos:["Para RR. HH. y la Dirección: Mi información → Mi desarrollo → «Informe del desarrollo (agregado)». Elige el alcance (todas las sedes o una) y pulsa «Ver informe».","Solo muestra cifras de 5 o más personas: competencias por categoría y las que más necesitan apoyo, planes, objetivos, conversaciones de los últimos 90 días y avance de los ciclos. Nunca nombres ni textos individuales.","Revisión colegiada: en cada ciclo (Ciclos de desarrollo · gestión) pulsa «Registrar revisión colegiada». Anota quiénes participaron (por función), los patrones que se repiten en el equipo y los apoyos de la organización acordados (formación, carga, procesos), con fecha de seguimiento.","No es un Nine Box: no se clasifica a nadie ni se habla de «potencial»; se decide qué apoyos necesita el equipo."]},
@@ -8227,6 +8234,84 @@ function porLeerHtml(){
     ${it.length?it.map(x=>`<section class="card" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><p class="status" style="margin:0">${esc(x.o)}${x.f?` · ${fechaTxt(x.f)}`:""}</p><b>${esc(x.t)}</b></div>
       <button class="btn sm primary" type="button" data-act="${x.act}"${x.p?` data-p="${x.p}"`:""}>${esc(x.b)}</button></section>`).join(""):`<section class="card"><p style="margin:0">No tienes lecturas pendientes. ✓</p></section>`}`);
 }
+/* ================= T-03 · Continuidad terapéutica (104, opción A del Director) =================
+   Solo el código corto del seudónimo, fechas y estado del seguimiento: nunca nombres ni datos de contacto (el sistema no los tiene).
+   El psicólogo solicita; Administración contacta por la agenda oficial. Sin mensajes automáticos a consultantes. */
+const CONT_ACC=new Set(["continuidad","contFiltro","contTodos","contAbrir","contCancelar","contGuardar","contHist","contUmbral","contCopiar"]);
+const CONT_CANAL={llamada:"Llamada",whatsapp:"WhatsApp",presencial:"Presencial"}, CONT_CONTACTO=["en_contacto","reagendado","no_continua"];
+const CONT_EST={pendiente:["Pendiente","estado-pendiente"],solicitado:["Seguimiento solicitado","estado-pendiente"],en_contacto:["En contacto","estado-activo"],reagendado:["Reagendado","estado-activo"],pausa:["Pausa acordada",""],alta:["Alta o cierre",""],no_continua:["No desea continuar",""]};
+async function contCargar(){
+  const c=S.cont||(S.cont={}); c.cargando=true;
+  try{ const [l,cfg]=await Promise.all([S.api.contLista(c.sede||null, !!c.todos), S.api.contConfig()]); c.lista=l; c.cfg=cfg; c.error=null; }
+  catch(e){ c.error=e?.message||"No se pudo cargar."; }
+  c.cargando=false; if (S.view==="continuidad") render();
+}
+function contAcciones(x){
+  const c=S.cont, su=S.rol==="superusuario", ops=[];
+  /* Ambos dan seguimiento (decisión del Director, 29/11/2026); la pausa y el alta son decisiones clínicas del psicólogo */
+  if ((x.mio||su)&&x.estado==="pendiente") ops.push(["solicitado","Solicitar seguimiento"]);
+  ops.push(["en_contacto","En contacto"],["reagendado","Reagendado"],["no_continua","No desea continuar"]);
+  if (x.mio||su) ops.push(["pausa","Pausa acordada"],["alta","Alta o cierre"]);
+  return ops.filter(([k])=>k!==x.estado).map(([k,t])=>`<button class="btn sm${k==="solicitado"?" primary":""}" type="button" data-act="contAbrir" data-id="${esc(x.id)}" data-e="${k}">${t}</button>`).join(" ")
+    +` <button class="btn sm ghost" type="button" data-act="contHist" data-id="${esc(x.id)}">${c.hist?.id===x.id?"Ocultar historial":"Historial"}</button>`;
+}
+function contHtml(){
+  const cab=`<div class="phead">${migas()}<h1>Continuidad terapéutica</h1><span><button class="btn sm" type="button" data-act="continuidad">Actualizar</button></span></div>`, env=x=>`<div class="wrap" style="padding-block:24px;display:flex;flex-direction:column;gap:12px">${cab}${x}</div>`;
+  const c=S.cont; if (!c||(!c.lista&&!c.error)){ if (!c?.cargando) contCargar(); return env(`<p class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>Cargando…</p>`); }
+  if (c.error) return env(`<div class="banner bad">${esc(c.error)}</div>`);
+  const l=c.lista, cfg=c.cfg||{}, sedes=[...new Set(l.map(x=>x.sede))].sort(), n=k=>l.filter(x=>x.estado===k).length, ed=c.edit;
+  const fila=x=>`<tr><td class="mono"><b>${esc(x.codigo)}</b></td><td>${esc(x.sede)}</td><td>${esc(x.psicologo)}</td>
+      <td>${fechaTxt(x.ultima)}${x.hora?` · ${esc(x.hora)}`:""}</td><td><span class="mono">${Number(x.dias)||0}</span><br><span class="status">${x.ritmo?`Ritmo: cada ${x.ritmo} días · aviso desde el día ${x.desde}`:`Aviso desde el día ${x.desde||7}`}</span></td>
+      <td><span class="pill ${CONT_EST[x.estado]?.[1]||""}">${CONT_EST[x.estado]?.[0]||esc(x.estado)}</span>${x.estado==="pausa"&&x.reanudar?`<br><span class="status">Reanuda ${fechaTxt(x.reanudar)}</span>`:""}${x.canal?`<br><span class="status">Por ${CONT_CANAL[x.canal]||esc(x.canal)} oficial</span>`:""}${x.nota?`<br><span class="status">${esc(x.nota)}</span>`:""}</td>
+      <td style="min-width:220px">${contAcciones(x)}</td></tr>
+    ${ed?.id===x.id?`<tr><td colspan="7"><div class="card" style="display:flex;flex-direction:column;gap:8px">
+      <b>${CONT_EST[ed.e]?.[0]} · código ${esc(x.codigo)}</b>
+      ${CONT_CONTACTO.includes(ed.e)?`<label>Canal oficial <select id="contCanal"><option value="">${ed.e==="en_contacto"?"Elige el canal":"Sin contacto directo"}</option>${Object.entries(CONT_CANAL).map(([k,t])=>`<option value="${k}">${t} institucional</option>`).join("")}</select></label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="contOficial"> Confirmo que el contacto fue solo por un canal oficial de CEMEPI (nunca desde números o cuentas personales).</label>`:""}
+      ${ed.e==="pausa"?`<label>Fecha en que se reanuda <input id="contReanudar" type="date" min="${isoDia(new Date(Date.now()+864e5))}"></label>`:""}
+      <label>Nota breve (opcional, máximo 300 caracteres) <textarea id="contNota" maxlength="300" rows="2" placeholder="Por ejemplo: proponer horario de tarde"></textarea></label>
+      <p class="status" style="margin:0">Sin datos clínicos, nombres, teléfonos ni correos: el contacto se hace desde la agenda oficial.</p>
+      <span><button class="btn sm primary" type="button" data-act="contGuardar">Guardar</button> <button class="btn sm ghost" type="button" data-act="contCancelar">Cancelar</button></span></div></td></tr>`:""}
+    ${c.hist?.id===x.id?`<tr><td colspan="7"><div class="card">${c.hist.l?c.hist.l.length?`<ul style="margin:0;padding-left:18px">${c.hist.l.map(h=>`<li>${fechaHora(Date.parse(h.en))} · ${esc(h.por)}: ${CONT_EST[h.antes]?.[0]||"Pendiente"} → <b>${CONT_EST[h.estado]?.[0]||esc(h.estado)}</b>${h.canal?` · por ${CONT_CANAL[h.canal]||esc(h.canal)}`:""}${h.nota?` · ${esc(h.nota)}`:""}</li>`).join("")}</ul>`:`<p class="status" style="margin:0">Sin cambios registrados para esta sesión.</p>`:`<p class="status" style="margin:0">Cargando…</p>`}</div></td></tr>`:""}`;
+  return env(`<p class="status" style="margin:0;max-width:90ch">Procesos con <b>${cfg.umbral||7} días o más</b> sin sesión realizada y sin cita confirmada (hasta ${cfg.ventana||30} días, o más si tienen un seguimiento abierto). Datos al corte de la agenda del ${fechaTxt(cfg.corte)||"—"}.
+      El aviso respeta el <b>ritmo de cada proceso</b>: si alguien acude cada 14 días, avisa a los 21 (su ritmo más una semana).
+      Es una ayuda de <b>cuidado</b>, no una presión comercial. Dan seguimiento <b>el psicólogo y Administración de la sede</b>, exclusivamente por <b>canales oficiales</b> de CEMEPI. Aquí no hay nombres ni datos de contacto: reconoce a la persona por el código, la fecha y la hora en la agenda oficial.</p>
+    <details class="card"><summary><b>Pautas y mensajes de ejemplo</b> (llamada o WhatsApp institucional)</summary>
+      <ul style="margin:8px 0;padding-left:18px">${CONT_PAUTAS.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
+      ${CONT_MENSAJES.map((m,i)=>`<div class="note" style="margin-top:8px"><p style="margin:0"><b>${esc(m.t)}</b> · <span class="status">${esc(m.quien)}</span></p><p style="margin:6px 0;white-space:pre-wrap">${esc(m.txt)}</p><button class="btn sm" type="button" data-act="contCopiar" data-i="${i}">Copiar</button></div>`).join("")}
+      <p class="status" style="margin:8px 0 0">Los corchetes se llenan con la agenda oficial. Propuesta de la Dirección: puede ajustarse.</p></details>
+    <div class="kpis">${[["Pendientes",n("pendiente")],["Solicitados",n("solicitado")],["En contacto",n("en_contacto")],["Reagendados",n("reagendado")]].map(([t,k])=>`<div class="kpi"><span>${t}</span><b>${k}</b></div>`).join("")}</div>
+    <section class="card filtros" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+      ${sedes.length>1||c.sede?`<label>Sede <select id="contSede"><option value="">Todas</option>${[...new Set([...sedes, c.sede].filter(Boolean))].map(x=>`<option${x===c.sede?" selected":""}>${esc(x)}</option>`).join("")}</select></label>`:""}
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="contTodos" data-act="contTodos"${c.todos?" checked":""}> Ver también pausas acordadas y cerrados</label>
+      ${cfg.ajusta?`<span style="display:flex;gap:6px;align-items:end;margin-left:auto"><label>Avisar desde (días) <input id="contU" type="number" min="3" max="60" value="${cfg.umbral}" style="width:70px"></label><label>Hasta (días) <input id="contV" type="number" min="14" max="180" value="${cfg.ventana}" style="width:70px"></label><button class="btn sm" type="button" data-act="contUmbral">Guardar</button></span>`:""}
+    </section>
+    ${l.length?`<div class="tbl-wrap"><table><thead><tr><th>Código</th><th>Sede</th><th>Psicólogo(a)</th><th>Última sesión</th><th>Días</th><th>Seguimiento</th><th>Acciones</th></tr></thead><tbody>${l.map(fila).join("")}</tbody></table></div>`
+      :`<section class="card"><p style="margin:0">No hay procesos con aviso de continuidad${c.sede?" en esta sede":""}. ✓</p></section>`}`);
+}
+document.addEventListener("change", e=>{ if (e.target?.id==="contSede") contAccion("contFiltro"); });
+async function contAccion(a, b){
+  const c=S.cont||(S.cont={});
+  if (a==="continuidad"){ S.view="continuidad"; c.lista=null; c.edit=null; c.hist=null; render(); return contCargar(); }
+  if (a==="contFiltro"){ c.sede=$("#contSede").value||null; c.lista=null; render(); return contCargar(); }
+  if (a==="contTodos"){ c.todos=$("#contTodos").checked; c.lista=null; render(); return contCargar(); }
+  if (a==="contAbrir"){ c.edit={id:b.dataset.id, e:b.dataset.e}; c.hist=null; return render(); }
+  if (a==="contCancelar"){ c.edit=null; return render(); }
+  if (a==="contHist"){ if (c.hist?.id===b.dataset.id){ c.hist=null; return render(); } c.hist={id:b.dataset.id}; render();
+    try{ c.hist.l=await S.api.contHistorial(b.dataset.id); }catch{ c.hist.l=[]; } return render(); }
+  if (a==="contGuardar"){ const ed=c.edit; if (!ed) return; const nota=($("#contNota")?.value||"").trim(), re=$("#contReanudar")?.value||null;
+    if (/[0-9][0-9 .()-]{6,}[0-9]/.test(nota)||nota.includes("@")) return toast("La nota no puede llevar teléfonos ni correos.");
+    if (ed.e==="pausa"&&!re) return toast("Indica la fecha en que se reanuda.");
+    const canal=$("#contCanal")?.value||null;
+    if (ed.e==="en_contacto"&&!canal) return toast("Indica el canal oficial por el que se hizo el contacto.");
+    if (canal&&!$("#contOficial")?.checked) return toast("Confirma que el contacto fue por un canal oficial de CEMEPI.");
+    try{ await S.api.contCambiar(ed.id, ed.e, nota, re, canal); toast(`Registrado: ${CONT_EST[ed.e]?.[0]}. Quedó en el historial.`); c.edit=null; return contCargar(); }
+    catch(e){ return toast(e?.message||"No se pudo guardar."); } }
+  if (a==="contCopiar"){ const m=CONT_MENSAJES[Number(b.dataset.i)]; if (!m) return;
+    try{ await navigator.clipboard.writeText(m.txt); toast("Copiado. Llena los corchetes con la agenda oficial y envíalo desde el canal institucional."); }catch{ toast("No se pudo copiar; selecciona el texto manualmente."); } return; }
+  if (a==="contUmbral"){ const u=Number($("#contU").value), w=Number($("#contV").value);
+    try{ await S.api.contUmbral(u, w); toast("Umbral actualizado. Quedó en la bitácora."); return contCargar(); }catch(e){ return toast(e?.message||"No se pudo guardar."); } }
+}
 /* Salud integral de CEMEPI APP (076, auditoría P23 §50): comprobaciones automáticas, solo conteos */
 async function saludCargar(){ try{ S.salud=await S.api.saludIntegral(); }catch(e){ S.salud={error:e?.message||"No se pudo cargar."}; } if (S.view==="salud") render(); }
 function saludHtml(){
@@ -8692,6 +8777,7 @@ document.addEventListener("click", async ev => {
   if (DES_ACC.has(a)) return desAccion(a, b);   /* Módulo 08 · F2 */
   if (OBJ_ACC.has(a)) return objAccion(a, b);   /* Módulo 08 · F4 */
   if (CIC_ACC.has(a)) return cicAccion(a, b);   /* Módulo 08 · F5 */
+  if (CONT_ACC.has(a)) return contAccion(a, b);   /* T-03 · Continuidad terapéutica */
   if (RAI_ACC.has(a)) return raiAccion(a, b);   /* Raíces y comunidad */
   if (MAN_ACC.has(a)) return manAccion(a, b);
   if (FORM_ACC.has(a)) return formAccion(a, b);
@@ -9254,6 +9340,7 @@ render();
       else if (!S.api.rendTengoDatos){ if (S.rol==="psicologo") ver(); }
       else Promise.all([S.api.rendTengoDatos().catch(()=>false), S.api.rendMisSedes?S.api.rendMisSedes().then(e=>e.length>0).catch(()=>false):false]).then(([a,b])=>{ if (a||b) ver(); }); }
     $("#micalBtn").hidden = !S.rol; $("#comuBtn").hidden = !S.rol;   /* Módulo 06 · P5 */
+    $("#contBtn").hidden = !S.api?.contLista || !["psicologo","administrativo","admin_sede","superusuario","direccion"].includes(S.rol);   /* T-03 */
     if (S.rol){ solCargar().catch(()=>{}); notifCargar().catch(()=>{}); setInterval(()=>{ if (!document.hidden) notifCargar().catch(()=>{}); }, 120000); }
     if (S.rol && S.api.recorrido) S.api.recorrido().then(r=>{ S.tour=r||{}; if (S.view==="inicio") render(); }).catch(()=>{});
     $("#docsBtn").hidden = !((S.api.docNivel||0)>=1 || S.rol==="superusuario");   /* Módulo 05 */

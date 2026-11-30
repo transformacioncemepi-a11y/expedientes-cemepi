@@ -234,3 +234,22 @@ const RD_COHORTE_RECOMIENDA = {
   organizacionales:["Factores administrativos: confirmación de citas, asignación y comunicación con el consultante","Factores económicos: costo y formas de pago","Factores organizacionales: horarios disponibles, sede y continuidad del mismo terapeuta"],
   frase:"Una interrupción no se atribuye automáticamente al desempeño del psicólogo: la continuidad depende también del consultante, de sus circunstancias y de condiciones administrativas, económicas y organizacionales."
 };
+/* ===== T-03 · Continuidad terapéutica: pautas y mensajes de ejemplo (propuesta 29/11/2026; la Dirección puede ajustarlos) =====
+   Los datos entre corchetes los llena quien contacta desde la AGENDA OFICIAL: el sistema no tiene nombres ni datos de contacto. */
+const CONT_PAUTAS = [
+  "Solo por canales oficiales de CEMEPI: el teléfono o el WhatsApp institucional de la sede (o el institucional asignado). Nunca desde números o cuentas personales.",
+  "Discreción: otra persona puede ver el mensaje o contestar la llamada. No se menciona el motivo de consulta, diagnósticos, temas de las sesiones ni la palabra «terapia»; basta con «CEMEPI» y «su cita».",
+  "Si contesta otra persona, solo se dice que llaman de CEMEPI para confirmar una cita y se pide que la persona se comunique. Ningún otro dato.",
+  "Si el consultante es menor de edad, el contacto es con su madre, padre o tutor, adaptando el mensaje.",
+  "Máximo dos intentos, en horario de 9:00 a 20:00. Si la persona pide no ser contactada o no desea continuar, se respeta, se registra «No desea continuar» y no se insiste.",
+  "Si durante el contacto aparece cualquier señal de riesgo, se avisa de inmediato al psicólogo(a) responsable o a Coordinación clínica conforme al protocolo. Administración no hace contención clínica.",
+  "Sin mensajes automáticos ni masivos. Cada contacto se registra en la app con su canal."
+];
+const CONT_MENSAJES = [
+  {t:"WhatsApp · primer contacto", quien:"Administración de la sede", canal:"whatsapp",
+   txt:"Hola, [nombre]. Le saludamos de CEMEPI, sede [sede]. Notamos que su última cita fue el [fecha] y queremos saber cómo se encuentra. Si desea agendar su próxima cita, con gusto le compartimos los horarios disponibles con [nombre del psicólogo(a)]. Si prefiere hacer una pausa, también lo respetamos; solo díganos para tenerlo presente. Quedamos atentos."},
+  {t:"Llamada · guion breve", quien:"Administración o psicólogo(a)", canal:"llamada",
+   txt:"Buenos días (buenas tardes). ¿Hablo con [nombre]? Le llamo de CEMEPI, sede [sede]. No hemos coincidido desde su cita del [fecha] y queríamos saber cómo se encuentra. ¿Le gustaría que agendáramos su siguiente cita? [Si dice que sí: ofrecer dos opciones de horario.] [Si dice que por ahora no: «Lo entendemos. Si más adelante desea retomar, puede comunicarse a este mismo número.»] Gracias por su tiempo. [Si contesta otra persona: «Le llamo de CEMEPI para confirmar una cita. ¿Podría pedirle que se comunique con nosotros cuando le sea posible? Gracias.» Ningún otro dato.]"},
+  {t:"WhatsApp · segundo y último mensaje", quien:"Psicólogo(a), desde el canal institucional", canal:"whatsapp",
+   txt:"Hola, [nombre]. Soy [nombre del psicólogo(a)], de CEMEPI. Le escribo para recordarle que su espacio sigue disponible cuando usted lo decida. Si desea retomar, responda a este mensaje y buscamos un horario que le acomode. Si prefiere no continuar por ahora, también está bien; le agradecemos su confianza. Que tenga un buen día."}
+];

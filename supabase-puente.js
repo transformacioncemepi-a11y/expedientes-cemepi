@@ -822,6 +822,13 @@ const cemepi = {
   async desRevisiones(ciclo){ const { data, error } = await sb.rpc("des_revisiones_lista", { p_ciclo: ciclo || null }); if (error) fallo(error); return data || []; },
   async cicRpc(fn, args){ if (!["des_ciclo_abrir", "des_revision_guardar", "des_part_autoevaluar", "des_part_mirada", "des_part_conversacion", "des_part_responder", "des_part_acta", "des_part_cancelar", "des_ciclo_cerrar"].includes(fn)) throw new Error("Función no permitida.");
     const { data, error } = await sb.rpc(fn, args); if (error) fallo(error); return data; },
+  /* T-03 · Continuidad terapéutica (104): solo código del seudónimo, sin datos de contacto */
+  async contLista(sede, todos){ const { data, error } = await sb.rpc("rend_seg_lista", { p_sede: sede || null, p_todos: !!todos }); if (error) fallo(error); return data || []; },
+  async contResumen(){ const { data, error } = await sb.rpc("rend_seg_resumen"); if (error) fallo(error); return data || {}; },
+  async contConfig(){ const { data, error } = await sb.rpc("rend_seg_config"); if (error) fallo(error); return data || {}; },
+  async contHistorial(id){ const { data, error } = await sb.rpc("rend_seg_historial", { p_id: id }); if (error) fallo(error); return data || []; },
+  async contCambiar(id, estado, nota, reanudar, canal){ const { data, error } = await sb.rpc("rend_seg_cambiar", { p_id: id, p_estado: estado, p_nota: nota || null, p_reanudar: reanudar || null, p_canal: canal || null }); if (error) fallo(error); return data; },
+  async contUmbral(dias, ventana){ const { data, error } = await sb.rpc("rend_seg_umbral", { p_dias: dias, p_ventana: ventana }); if (error) fallo(error); return data; },
   /* Módulo 08 · F4: objetivos (100) */
   async objLista(col){ const { data, error } = await sb.rpc("obj_lista", col ? { p_col: col } : {}); if (error) fallo(error); return data || []; },
   async objSedes(){ const { data, error } = await sb.rpc("obj_mis_sedes_editables"); if (error) fallo(error); return data || []; },
