@@ -623,3 +623,7 @@ details.plegable[open]>summary::before{transform:rotate(90deg)}
 .tudia ul.hecho s{color:var(--ok)}
 .tudia .link{background:none;border:0;padding:0;margin-left:8px;color:var(--muted);text-decoration:underline;font-size:.85em;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#celebra{transition:none}#celebra.ver path{animation:none;stroke-dashoffset:0}.tudia .avance{transition:none}}
+
+/* P51 · X6: bloques de pendientes */
+.pend-bloque{margin:12px 0 6px;font-size:.8em;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pend-bloque:first-of-type{margin-top:4px}

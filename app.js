@@ -70,6 +70,14 @@ function pedirTexto(msg){
     $("#dtCancel").onclick=()=>fin(null); d.oncancel=e=>{ e.preventDefault(); fin(null); };
     d.showModal(); tx.focus(); });
 }
+/* P51 · X4: confirmación propia (en lugar de (await confirmar()) del navegador, que algunos visores no muestran). Devuelve true o false. */
+function confirmar(msg){
+  const d=$("#dlgConf"); if (!d) return Promise.resolve(window.confirm(msg));
+  const [t,...resto]=String(msg||"").split("\n"); $("#dcfT").textContent=t.trim(); $("#dcfD").textContent=resto.join(" ").trim();
+  return new Promise(res=>{ let hecho=false; const fin=v=>{ if (hecho) return; hecho=true; d.close(); res(v); };
+    $("#dcfForm").onsubmit=e=>{ e.preventDefault(); fin(true); }; $("#dcfNo").onclick=()=>fin(false); d.oncancel=e=>{ e.preventDefault(); fin(false); };
+    d.showModal(); $("#dcfSi").focus(); });
+}
 /* Estados de interfaz únicos (P28 · Fase 2): usar en vistas nuevas y al rediseñar las existentes */
 const cargandoHtml=(t="Cargando…")=>`<p class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>${esc(t)}</p>`;
 const vacioHtml=(titulo,detalle="",accion="")=>`<div class="est-vacio"><b>${esc(titulo)}</b>${detalle?`<span class="status">${esc(detalle)}</span>`:""}${accion}</div>`;
@@ -826,7 +834,7 @@ window.addEventListener("beforeunload", e=>{ if (window.cemepiSaliendo || !hayCa
 document.addEventListener("click", e=>{
   const b=e.target.closest?.(".nav-i, .crumbs button, .ttl, #gres [data-act], #gres button");
   if (!b || !hayCambios() || b.closest(".dlg-firma")) return;
-  if (confirm("Tienes cambios sin guardar en esta pantalla.\n\n¿Salir sin guardarlos?")) { borDescartar(BOR.actual); S.editado=false; S.dirty=false; if (S.gen) S.gen.guardado=true; return; }
+  if (window.confirm("Tienes cambios sin guardar en esta pantalla.\n\n¿Salir sin guardarlos?")) {   /* debe decidir en el mismo clic (antes de navegar) */ borDescartar(BOR.actual); S.editado=false; S.dirty=false; if (S.gen) S.gen.guardado=true; return; }
   e.preventDefault(); e.stopImmediatePropagation(); }, true);
 /* ---------- Borradores automáticos (migración 037) ----------
    Mientras se escribe, guarda cada pocos segundos un borrador en la base de datos (solo lo ve quien lo escribe;
@@ -1034,6 +1042,11 @@ const PEND_GRACIAS={miasis:"Listo, buen día.", porleer:"Tu palabra también es 
   canal:"Gracias por atenderlo con cuidado.", solNueva:"Gracias. Tu firma ya puede ir en tus documentos.", colaboradores:"Gracias por revisarlo.", documentacionFirma:"Gracias. Documento firmado."};
 const PEND_INFO=/^(Llevas |Avisos de jornada|Documentos de la sede disponibles)/;   /* avisos informativos: no se «resuelven» */
 const hoyLocal=()=>new Date().toLocaleDateString("en-CA");
+/* P51 · X6: tres bloques. «Hoy»: lo del día o lo que detiene a otra persona; «Esta semana»: lecturas, revisiones y acompañamiento; «Cuando puedas»: documentos y perfil */
+const pendBloque=x=>{ const t=String(x.t);
+  if (/^Registra tu entrada|por firmar|esperan tu firma|^Falta tu nombre|canal confidencial|^Tienes una respuesta|para hoy|listo para firmar|de cuenta por autorizar/.test(t)) return "hoy";
+  if (["docreq","documentacion","perfprof","miintegracion","solNueva"].includes(x.act) || /^Te falta|documento.*obligatorio|competencia/.test(t)) return "luego";
+  return "semana"; };
 const lsGet=(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch{ return d; } };
 const lsSet=(k,v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} };
 const celebrarOn=()=>lsGet("cemepi.celebrar", true)!==false;
@@ -1454,7 +1467,7 @@ async function solAccion(a,b){
   if (a==="solVer") return solVer(b.dataset.id,false);
   if (a==="bsVer") return solVer(b.dataset.id,true);
   if (a==="solCerrarVer"){ S.solVer=null; return render(); }
-  if (a==="solCancelar"){ const s=S.solVer?.s; if (!s||!confirm(s.estado==="borrador"?"¿Descartar este borrador?":"¿Cancelar esta solicitud? Quedará en tu historial.")) return;
+  if (a==="solCancelar"){ const s=S.solVer?.s; if (!s||!(await confirmar(s.estado==="borrador"?"¿Descartar este borrador?":"¿Cancelar esta solicitud? Quedará en tu historial."))) return;
     try{ await S.api.cancelarSolicitud(s.id,null); S.solVer=null; toast("Listo. Queda en tu historial."); return solCargar(); }catch(e){ return err(e); } }
   if (a==="solEnviarBorrador"){ try{ const f=await S.api.enviarSolicitud(S.solVer.s.id); S.solVer=null; toast(`Enviada con folio ${f}.`); return solCargar(); }catch(e){ return err(e); } }
   if (a==="solResponder"){ const t=v("solResp"); if (t.length<3) return toast("Escribe tu respuesta.");
@@ -1462,7 +1475,7 @@ async function solAccion(a,b){
   if (a==="bsAccion"){ const acc=b.dataset.a, t=v("bsTxt");
     if (acc==="rechazar"&&t.length<10) return toast("Explica a la persona el motivo (10 caracteres o más).");
     if (acc==="pedir_info"&&t.length<5) return toast("Escribe qué información necesitas.");
-    if (acc==="aprobar"&&!confirm("¿Aprobar esta solicitud?")) return;
+    if (acc==="aprobar"&&!(await confirmar("¿Aprobar esta solicitud?"))) return;
     try{ const r=await S.api.resolverSolicitud(S.solVer.s.id,acc,t); S.solVer=null; S.editado=false;
       toast({tomar:"La tomaste en revisión.",pedir_info:"Se pidió información a la persona.",rechazar:"Registrado con tu respuesta.",aprobar:r==="siguiente_paso"?"Aprobada en tu paso; pasa al siguiente.":"Aprobada. La persona ya lo ve."}[acc]); return solCargar(); }catch(e){ return err(e); } }
   if (a==="bsTipos"){ S.bsTipos=!S.bsTipos; S.solVer=null; return render(); }
@@ -1639,10 +1652,10 @@ async function canAccion(a, b){
 }
 function inicioHtml(){
   if (!S.api) return `<div class="wrap"><div class="welcome"><h2>Expedientes y documentos psicológicos</h2><p class="status">Cargando tu espacio…</p></div></div>`;
-  if (!S.pend && !S.pendCargando) setTimeout(cargarPendientes, 0);
+  if ((!S.pend||S.pendRefrescar) && !S.pendCargando){ S.pendRefrescar=false; setTimeout(cargarPendientes, 0); }   /* P51 · X1: lo último conocido se ve al instante y se actualiza en segundo plano */
   const info=ROLES_INFO[rolClave()]||{}, perms=misPermisos(), nombre=(S.perfil?.nombre||S.api?.nombre||"").split(" ")[0];
   const pend = S.pend===undefined || S.pend===null ? `<p class="status" style="margin:0">Revisando tus pendientes…</p>`
-    : S.pend.length ? `<ul class="pend">${S.pend.map(x=>`<li><div><b>${esc(x.t)}</b><br><span class="status">${esc(x.d)}</span></div><button class="btn sm primary" type="button" data-act="${x.act}">${esc(x.b)}</button></li>`).join("")}</ul>`
+    : S.pend.length ? [["hoy","Hoy"],["semana","Esta semana"],["luego","Cuando puedas"]].map(([k,n])=>{ const xs=S.pend.filter(x=>pendBloque(x)===k); return xs.length?`<p class="pend-bloque">${n}</p><ul class="pend">${xs.map(x=>`<li><div><b>${esc(x.t)}</b><br><span class="status">${esc(x.d)}</span></div><button class="btn sm primary" type="button" data-act="${x.act}">${esc(x.b)}</button></li>`).join("")}</ul>`:""; }).join("")
     : `<p style="margin:0">✓ Todo al día${pendHechos().length?`: hoy resolviste ${pendHechos().length} pendiente${pendHechos().length===1?"":"s"}`:""}. Gracias por cuidar lo que construimos juntos.</p>`;
   /* P28 · Fase 3: el instructivo se pliega cuando ya hay expedientes o la persona lo cerró (se recuerda en este dispositivo) */
   const pasosAbierto = (()=>{ try{ return localStorage.getItem("cemepi.pasos"); }catch{ return null; } })()!=="cerrado" && S.pacientes.size<3;
@@ -1666,7 +1679,7 @@ function inicioHtml(){
       ${perms.length?`<p class="status" style="margin:6px 0 0">Permisos adicionales: ${esc(perms.join(" · "))}.</p>`:""}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${esClinico()&&!ES_EMPLEADO()?`<button class="btn primary" type="button" data-act="expedientes">Ver expedientes</button>`:""}<button class="btn" type="button" data-act="ayuda">¿Qué puedo hacer?</button></div></section>
     ${suDirHtml()}
-    <section class="note"><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${S.pend?tuDiaHtml():""}${pend}</section>
+    <section class="note"><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}${S.pend&&S.pendCargando?` <span class="status" role="status">Actualizando…</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${S.pend?tuDiaHtml():""}${pend}</section>
     ${miHoyHtml()}
     ${proxFechasHtml()}
     ${continuar}${formRepasoInvHtml()}
@@ -3770,7 +3783,7 @@ async function comAccion(a,b){
     if (a==="comTab"){ S.comTab=b.dataset.t; S.comSeg=null; return render(); }
     if (a==="comAbrir"){ const w=window.open("","_blank"); try{ const d=(S.com?.mios||[]).find(x=>x.doc_id===id); const docs=await S.api.docsComunicables(); const v=docs.find(x=>x.id===id)?.version||1;
         const url=await S.api.urlDoc(id,v); if (w) w.location.href=url; else location.assign(url); }catch(e){ if (w) w.close(); throw e; } return; }
-    if (a==="comAcuse"){ const x=(S.com?.mios||[]).find(c=>c.id===id); if (!confirm(`¿Confirmas que leíste completo «${x?.titulo||"el comunicado"}»?\n\nQuedará registrado con la fecha de hoy.`)) return;
+    if (a==="comAcuse"){ const x=(S.com?.mios||[]).find(c=>c.id===id); if (!(await confirmar(`¿Confirmas que leíste completo «${x?.titulo||"el comunicado"}»?\n\nQuedará registrado con la fecha de hoy.`))) return;
       await S.api.acusarComunicado(id); toast("Lectura confirmada."); return comCargar(); }
     if (a==="comPubForm"){ S.comForm={alcance:"sedes", sedes:S.rol==="admin_sede"?(S.sedesL||[]).filter(s=>s.nombre===S.miSede).map(s=>s.id):[]}; return render(); }
     if (a==="comPubCancelar"){ S.comForm=null; S.editado=false; return render(); }
@@ -3780,7 +3793,7 @@ async function comAccion(a,b){
       S.comForm={...S.comForm,...c};
       if (!c.doc) return toast("Elige el documento."); if (c.titulo.length<3) return toast("Escribe el título.");
       if (c.alcance==="sedes"&&!c.sedes.length) return toast("Elige al menos una sede."); if (c.alcance==="roles"&&!c.roles.length) return toast("Elige al menos un tipo de usuario.");
-      if (!confirm(`¿Publicar «${c.titulo}»?\n\nCada destinatario recibirá un aviso dentro de la app.`)) return;
+      if (!(await confirmar(`¿Publicar «${c.titulo}»?\n\nCada destinatario recibirá un aviso dentro de la app.`))) return;
       await S.api.publicarComunicado(c); S.comForm=null; S.editado=false; toast("Comunicado publicado."); return comCargar(); }
     if (a==="comSeg"){ const x=(S.com?.todos||[]).find(c=>c.id===id); S.comSeg={id, titulo:x?.titulo||""}; render(); S.comSeg.l=await S.api.comunicadoSeguimiento(id); return render(); }
     if (a==="comSegCerrar"){ S.comSeg=null; return render(); }
@@ -3898,7 +3911,7 @@ async function ppAccion(a,b){
       if (valor.length<2) return toast("Escribe la competencia.");
       if (f.id) await S.api.editarCompetencia(f.id, valor, det, doc, f.actualizado); else await S.api.declararCompetencia(f.tipo, valor, det, doc);
       S.compForm=null; S.editado=false; toast(f.id?"Cambios guardados.":"Guardada. Queda por verificar."); return compCargar(); }
-    if (a==="ppRetirar"){ const c=buscar(id); if (!c||!confirm(`¿Retirar «${c.valor}» de tu perfil profesional?${c.estado==="verificada"?"\n\nEstá verificada: si la vuelves a agregar, tendrá que verificarse de nuevo.":""}`)) return;
+    if (a==="ppRetirar"){ const c=buscar(id); if (!c||!(await confirmar(`¿Retirar «${c.valor}» de tu perfil profesional?${c.estado==="verificada"?"\n\nEstá verificada: si la vuelves a agregar, tendrá que verificarse de nuevo.":""}`))) return;
       await S.api.retirarCompetencia(id); toast("Retirada."); return compCargar(); }
     if (a==="ppFormacion"){ await solAccion("solTipo",{dataset:{t:"apoyo"}}); if (S.solForm){ S.solForm.area="Capacitación"; S.solForm.detalle=S.solForm.detalle||"Necesito formación en: "; render(); } return; }
     if (a==="perfprof"){ S.view="perfprof"; S.ppSel=null; S.ppNota=null; render(); return ppCargar(); }
@@ -3907,13 +3920,13 @@ async function ppAccion(a,b){
     if (a==="ppVer"){ S.ppSel=id; S.ppNota=null; if (S.view!=="perfprof"){ S.view="perfprof"; render(); return ppCargar(); } return render(); }
     if (a==="ppVolver"){ S.ppSel=null; S.ppNota=null; return render(); }
     const enP=x=>(S.pp?.lista||[]).find(c=>c.id===x);
-    if (a==="ppVerificar"){ const c=enP(id); if (!c||!confirm(`¿Verificar «${c.valor}»?\n\nConfirma que lo cotejaste con el documento original o la constancia.`)) return;
+    if (a==="ppVerificar"){ const c=enP(id); if (!c||!(await confirmar(`¿Verificar «${c.valor}»?\n\nConfirma que lo cotejaste con el documento original o la constancia.`))) return;
       await S.api.verificarCompetencia(id,"verificada",null); toast("Verificada."); return ppCargar(); }
     if (a==="ppNoVerif"){ if (!id){ S.ppNota=null; return render(); }
       if (!b.dataset.ok){ const c=enP(id); S.ppNota={id, valor:c?.valor||""}; render(); return $("#ppNotaTx")?.focus(); }
       const nota=ppVal("ppNotaTx"); if (nota.length<10) return toast("Explica qué falta (10 caracteres o más).");
       await S.api.verificarCompetencia(id,"no_verificada",nota); S.ppNota=null; S.editado=false; toast("Guardada como no verificada. La persona verá qué falta."); return ppCargar(); }
-    if (a==="ppRevision"){ if (!confirm("¿Regresar esta competencia a «Por verificar»?")) return; await S.api.verificarCompetencia(id,"declarada",null); toast("Regresó a revisión."); return ppCargar(); }
+    if (a==="ppRevision"){ if (!(await confirmar("¿Regresar esta competencia a «Por verificar»?"))) return; await S.api.verificarCompetencia(id,"declarada",null); toast("Regresó a revisión."); return ppCargar(); }
     if (a==="ppDoc"){ const c=enP(id); if (!c?.documento_id) return;
       const d=(await S.api.docsPersonal(c.perfil_id)).find(x=>x.id===c.documento_id);
       if (!d) return toast("No tienes acceso a ese documento. Pide a RR. HH. que lo coteje.");
@@ -4584,7 +4597,7 @@ async function cicAccion(a,b){
     if (a==="cicResp"){ await S.api.cicRpc("des_part_responder",{p_id:id,p_respuesta:v("cf_resp")}); return rec("Respuesta enviada. Sigue el acta."); }
     if (a==="cicCancelar"){ const m=await pedirTexto("¿Por qué se cancela esta participación? (por ejemplo, incapacidad o baja; 10 caracteres o más)"); if (m===null) return;
       await S.api.cicRpc("des_part_cancelar",{p_id:id,p_motivo:m.trim()}); return rec("Participación cancelada."); }
-    if (a==="cicCerrar"){ if (!confirm("¿Cerrar el ciclo? Ya no se podrán entregar pasos pendientes.")) return; await S.api.cicRpc("des_ciclo_cerrar",{p_id:id}); return rec("Ciclo cerrado."); }
+    if (a==="cicCerrar"){ if (!(await confirmar("¿Cerrar el ciclo? Ya no se podrán entregar pasos pendientes."))) return; await S.api.cicRpc("des_ciclo_cerrar",{p_id:id}); return rec("Ciclo cerrado."); }
     if (a==="cicActa"){ const z=part(id); if (!z) return; b.disabled=true; b.textContent="Generando…";
       try{ const f=await cicActaArchivo(z.c,z.p); if (!f) return;
         const doc=await S.api.crearDoc({tipo:"acta_desarrollo",nombre:`Acta de ciclo de desarrollo · ${z.c.nombre} · ${z.p.persona}`,sede:z.p.sede_id,colaborador:z.p.colaborador_id,confidencialidad:"confidencial"});
@@ -4912,15 +4925,15 @@ async function catAccion(a,b){
     if (a==="catCompGuardar"){ const x=c.pcomps.find(z=>z.id===id);
       await rpc("guardar_competencia_perfil",{p_version:x.version_id,p_competencia:x.competencia,p_nivel:+catVal("cn_"+id),p_importancia:catVal("ci_"+id),p_evidencia:catVal("ce_"+id)||null,p_metodo:catVal("cm_"+id)||null,p_evaluador:catVal("cr_"+id)||null,p_frecuencia:catVal("cf_"+id)||null,p_verificacion:null});
       S.editado=false; toast("Guardado en el borrador."); return catCargar(); }
-    if (a==="catCompQuitar"){ const x=c.pcomps.find(z=>z.id===id); if (!confirm(`¿Quitar ${x.competencia} del borrador?`)) return;
+    if (a==="catCompQuitar"){ const x=c.pcomps.find(z=>z.id===id); if (!(await confirmar(`¿Quitar ${x.competencia} del borrador?`))) return;
       await rpc("quitar_competencia_perfil",{p_version:x.version_id,p_competencia:x.competencia}); toast("Quitada del borrador."); return catCargar(); }
     if (a==="catPublicar"){ const m=await pedirTexto("Motivo del cambio (10 caracteres o más). La versión vigente pasará al historial."); if (m===null) return;
       if (m.trim().length<10) return toast("Escribe el motivo (10 caracteres o más)."); await rpc("publicar_version_perfil",{p_version:id,p_motivo:m.trim()});
       S.catVerBor=false; toast("Versión publicada."); return catCargar(); }
-    if (a==="catDescartar"){ if (!confirm("¿Descartar el borrador? Se pierden sus cambios; la versión vigente no cambia.")) return;
+    if (a==="catDescartar"){ if (!(await confirmar("¿Descartar el borrador? Se pierden sus cambios; la versión vigente no cambia."))) return;
       await rpc("descartar_borrador_perfil",{p_version:id}); S.catVerBor=false; S.catEditV=null; toast("Borrador descartado."); return catCargar(); }
-    if (a==="catValidar"){ if (!confirm("¿Validar este perfil? Quedará como vigente para la organización.")) return; await rpc("validar_perfil_ideal",{p_perfil:id,p_estado:"vigente"}); toast("Perfil validado."); return catCargar(); }
-    if (a==="catInactivar"){ if (!confirm("¿Desactivar este perfil? No se borra; ya no se podrá asignar.")) return; await rpc("validar_perfil_ideal",{p_perfil:id,p_estado:"inactivo"}); toast("Perfil desactivado."); return catCargar(); }
+    if (a==="catValidar"){ if (!(await confirmar("¿Validar este perfil? Quedará como vigente para la organización."))) return; await rpc("validar_perfil_ideal",{p_perfil:id,p_estado:"vigente"}); toast("Perfil validado."); return catCargar(); }
+    if (a==="catInactivar"){ if (!(await confirmar("¿Desactivar este perfil? No se borra; ya no se podrá asignar."))) return; await rpc("validar_perfil_ideal",{p_perfil:id,p_estado:"inactivo"}); toast("Perfil desactivado."); return catCargar(); }
     if (a==="catWord") return catWord(id);
     if (a==="catCsv") return catCsv(b.dataset.t);
     if (a==="catCmp"){ S.catCmp=[0,1,2].map(i=>catVal("catCmp"+i)).filter(Boolean); if (S.catCmp.length<2) return toast("Elige al menos dos perfiles."); return render(); }
@@ -6085,13 +6098,13 @@ async function lexAccion(a,b){
       S.lexProp=false; S.editado=false; toast("Propuesta enviada. La Dirección la verificará."); return lexCargar(); }
     if (a==="lexEstado"){ const t=b.dataset.t; let nota=null;
       if (t==="retirada"){ nota=await pedirTexto("¿Por qué se retira? (10 caracteres o más)"); if (nota===null) return; if (nota.trim().length<10) return toast("Escribe el motivo (10 caracteres o más)."); }
-      if (t==="aprobada"&&!confirm("¿Aprobar esta palabra? Podrá mostrarse en la app, siempre junto a su español.")) return;
+      if (t==="aprobada"&&!(await confirmar("¿Aprobar esta palabra? Podrá mostrarse en la app, siempre junto a su español."))) return;
       await rpc("estado_palabra",{p_id:id,p_estado:t,p_nota:nota}); S.lexAb=id; toast("Estado actualizado."); return lexCargar(); }
     if (a==="lexEditar"){ S.lexEd=id; S.lexProp=false; render(); return $("#leS")?.focus(); }
     if (a==="lexEditGuardar"){ if (!lines("leF").length) return toast("Indica al menos una fuente.");
       await rpc("editar_palabra",{p_id:id,p_significado:v("leS"),p_variante:v("leV"),p_grafias:v("leG")?v("leG").split(",").map(x=>x.trim()).filter(Boolean):[],p_pronunciacion:v("leN")||null,p_literal:v("leL")||null,p_contexto:v("leX")||null,p_relacion:v("leR"),p_categoria:v("leC"),p_fuentes:lines("leF"),p_cautela:v("leK")||null});
       S.lexEd=null; S.lexAb=id; S.editado=false; toast("Guardado. La versión anterior queda en el historial."); return lexCargar(); }
-    if (a==="lexApl"){ if (b.dataset.t==="aprobada"&&!confirm("¿Mostrar esta denominación en la app? Siempre aparecerá junto al nombre en español.")) return;
+    if (a==="lexApl"){ if (b.dataset.t==="aprobada"&&!(await confirmar("¿Mostrar esta denominación en la app? Siempre aparecerá junto al nombre en español."))) return;
       await rpc("estado_aplicacion",{p_id:id,p_estado:b.dataset.t}); toast(b.dataset.t==="aprobada"?"Denominación aprobada.":"Denominación retirada."); return lexCargar(); }
     if (a==="lexHist"){ S.lexHist={id, items:await S.api.lexicoHistorial(id)}; S.lexAb=id; return render(); }
   }catch(e){ toast(e?.message||"No se pudo completar."); }
@@ -6406,12 +6419,12 @@ async function manAccion(a,b){
       await rpc("man_cuaderno_guardar",{p_id:b.dataset.id||null,p_version:v?.id||null,p_unidad:S.manTab==="unidades"?S.manU||null:null,p_tipo:b.dataset.tipo?catVal("cnTipo"):"reflexion",p_pregunta:b.dataset.q||null,p_texto:txt,p_compartida:!!(b.dataset.c&&$("#"+b.dataset.c)?.checked)});
       toast("Guardado en tu Cuaderno."); return manCargar(); }
     if (a==="manCompartir"){ const c=m.cuaderno.find(x=>x.id===b.dataset.id); await rpc("man_cuaderno_guardar",{p_id:c.id,p_version:null,p_unidad:null,p_tipo:c.tipo,p_pregunta:null,p_texto:c.texto,p_compartida:!c.compartida}); toast(c.compartida?"Ahora es privada.":"Compartida: la verán RR. HH., la administración de tu sede y la Dirección."); return manCargar(); }
-    if (a==="manBorrar"){ if (!confirm("¿Borrar esta entrada de tu Cuaderno?")) return; await rpc("man_cuaderno_borrar",{p_id:b.dataset.id}); toast("Entrada borrada."); return manCargar(); }
+    if (a==="manBorrar"){ if (!(await confirmar("¿Borrar esta entrada de tu Cuaderno?"))) return; await rpc("man_cuaderno_borrar",{p_id:b.dataset.id}); toast("Entrada borrada."); return manCargar(); }
     if (a==="manBuscar"){ S.manQ=catVal("manQ"); return render(); }
     if (a==="manReconocer"){ const d={}; MAN_DECL.forEach(([k])=>d[k]=!!$("#mdc_"+k)?.checked); if (Object.values(d).some(x=>!x)) return toast("Marca cada una de las declaraciones para continuar.");
       await rpc("man_reconocer",{p_version:v.id,p_declaraciones:d,p_comentario:catVal("mdcCom")||null}); toast("Gracias. Registramos tu reconocimiento de lectura."); return manCargar(); }
     if (a==="manAcomp"){ S.solForm={tipo:"apoyo", clave:crypto.randomUUID()}; S.solVer=null; S.view="misol"; render(); toast("Elige «Necesito apoyo» y cuéntanos qué acompañamiento necesitas."); return solCargar(); }
-    if (a==="manAvisar"){ const bien=acuPl()?.clave==="manual_bienvenida_psicologos"; if (!confirm(bien?"Se enviará un aviso dentro de la app a los psicólogos activos. ¿Continuar?":"Se enviará un aviso dentro de la app a las personas a quienes aplica este documento. ¿Continuar?")) return; const n=await rpc("man_avisar",{p_version:b.dataset.id}); toast(`Aviso enviado a ${n} ${bien?"psicólogos":"personas"}.`); return manCargar(); }
+    if (a==="manAvisar"){ const bien=acuPl()?.clave==="manual_bienvenida_psicologos"; if (!(await confirmar(bien?"Se enviará un aviso dentro de la app a los psicólogos activos. ¿Continuar?":"Se enviará un aviso dentro de la app a las personas a quienes aplica este documento. ¿Continuar?"))) return; const n=await rpc("man_avisar",{p_version:b.dataset.id}); toast(`Aviso enviado a ${n} ${bien?"psicólogos":"personas"}.`); return manCargar(); }
   }catch(e){ toast(e?.message||"No se pudo completar."); }
 }
 /* ====================================================================================
@@ -7178,12 +7191,12 @@ async function dispAccion(a,b){
     const pr=dispAbierta(d.yo), tipo=pr?.tipo||(dispProps(d.yo).some(p=>p.estado==="aceptada")?"modificacion":"inicial");
     if (tipo!=="inicial"&&a==="dispEnviar"&&(catVal("dispMotivo")||"").trim().length<5) return toast("Explica brevemente el motivo de la modificación.");
     const pid=await rpc("disp_guardar",{p_items:its,p_tipo:tipo,p_motivo:catVal("dispMotivo")||null,p_temporal_hasta:catVal("dispTemp")||null});
-    if (a==="dispEnviar"){ if (!confirm("Se enviará tu propuesta para valoración. Mientras tanto no podrás editarla. ¿Continuar?")) { toast("Avance guardado."); return acuCargar(); }
+    if (a==="dispEnviar"){ if (!(await confirmar("Se enviará tu propuesta para valoración. Mientras tanto no podrás editarla. ¿Continuar?"))) { toast("Avance guardado."); return acuCargar(); }
       await rpc("disp_enviar",{p_id:pid}); S.dispMod=false; S.dispEd=null; toast("Propuesta enviada. Te avisaremos cuando sea valorada."); }
     else toast("Avance guardado.");
     return acuCargar(); }
-  if (a==="dispRetirar"){ if (!confirm("¿Retirar esta propuesta?")) return; await rpc("disp_retirar",{p_id:id}); S.dispEd=null; toast("Propuesta retirada."); return acuCargar(); }
-  if (a==="dispAxAceptar"){ if (!confirm("Al aceptar, este anexo (con sus horarios definitivos) se integrará a tu Carta Compromiso. ¿Aceptas?")) return; await rpc("disp_responder_anexo",{p_id:id,p_acepto:true,p_comentario:catVal("axCom")||null}); toast("Anexo aceptado."); return acuCargar(); }
+  if (a==="dispRetirar"){ if (!(await confirmar("¿Retirar esta propuesta?"))) return; await rpc("disp_retirar",{p_id:id}); S.dispEd=null; toast("Propuesta retirada."); return acuCargar(); }
+  if (a==="dispAxAceptar"){ if (!(await confirmar("Al aceptar, este anexo (con sus horarios definitivos) se integrará a tu Carta Compromiso. ¿Aceptas?"))) return; await rpc("disp_responder_anexo",{p_id:id,p_acepto:true,p_comentario:catVal("axCom")||null}); toast("Anexo aceptado."); return acuCargar(); }
   if (a==="dispAxRegresar"){ await rpc("disp_responder_anexo",{p_id:id,p_acepto:false,p_comentario:catVal("axCom")}); toast("Anexo regresado con tus comentarios."); return acuCargar(); }
   if (a==="dispVer"){ S.dispVer=id; try{ S.dispConf={...(S.dispConf||{}),[id]:await rpc("disp_conflictos",{p_id:id})||[]}; }catch{} return render(); }
   if (a==="dispVerCerrar"){ S.dispVer=null; return render(); }
@@ -7195,7 +7208,7 @@ async function dispAccion(a,b){
   if (a==="dispBloque"){ const dd=b.dataset.d, t=b.dataset.t; await rpc("disp_bloque_guardar",{p_sede:S.dispCfgSede||null,p_dia:+dd,p_turno:t,p_inicio:$(`#bi_${dd}_${t}`).value,p_fin:$(`#bf_${dd}_${t}`).value,p_activo:$(`#ba_${dd}_${t}`).checked}); toast("Bloque guardado."); return acuCargar(); }
   if (a==="dispCfgGuardar"){ const cambios=[["flex_max_min",+catVal("cfgFlex")],["flex_intervalo_min",+catVal("cfgInt")],["traslado_min",+catVal("cfgTras")],["recordatorios_dias",(catVal("cfgRec")||"").split(/[,\s]+/).filter(Boolean).map(Number)]]
       .filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(dispCfg(k)));
-    if (cambios.some(([k])=>k==="flex_max_min")&&!confirm("Cambiar la flexibilidad máxima es una decisión de la Dirección. ¿Confirmas el cambio?")) return;
+    if (cambios.some(([k])=>k==="flex_max_min")&&!(await confirmar("Cambiar la flexibilidad máxima es una decisión de la Dirección. ¿Confirmas el cambio?"))) return;
     for (const [k,v] of cambios) await rpc("disp_config_guardar",{p_clave:k,p_valor:v}); toast(cambios.length?"Parámetros guardados.":"Sin cambios."); return acuCargar(); }
   if (a==="dispConsEd"){ S.dispCons=id; return render(); }
   if (a==="dispConsNo"){ S.dispCons=null; return render(); }
@@ -7233,15 +7246,15 @@ async function acuAccion(a,b){
     if (a==="acuNuevoPl"){ S.acuNuevoPl=true; return render(); }
     if (a==="acuNuevoPlOk"){ await rpc("acu_crear_plantilla",{p_clave:catVal("npClave"),p_nombre:catVal("npNombre"),p_subtitulo:catVal("npSub"),p_categoria:catVal("npCat"),p_modalidad:catVal("npMod")});
       S.acuPlCl=catVal("npClave"); S.acuNuevoPl=null; S.acuTab="plantilla"; toast("Documento creado. Sube su contenido."); return acuCargar(); }
-    if (a==="acuSolLectura"){ if (!confirm("Se enviará un aviso dentro de la app a todas las cuentas activas. ¿Continuar?")) return; const n=await rpc("acu_solicitar_lectura",{p_version:id,p_mensaje:catVal("acuLecMsg")||null}); toast(`Aviso enviado a ${n} cuentas.`); return acuCargar(); }
+    if (a==="acuSolLectura"){ if (!(await confirmar("Se enviará un aviso dentro de la app a todas las cuentas activas. ¿Continuar?"))) return; const n=await rpc("acu_solicitar_lectura",{p_version:id,p_mensaje:catVal("acuLecMsg")||null}); toast(`Aviso enviado a ${n} cuentas.`); return acuCargar(); }
     if (a==="acuAlcance"){ const r=await rpc("acu_alcance",{p_version:id}); S.acuAlc={...(S.acuAlc||{}),[id]:r||[]}; return render(); }
     if (a==="culEditar"){ if (S.rol!=="superusuario") return; const v=acuVer(id), pl=acuPlDe(v); S.culEdit={clave:pl.clave,version:v.version,secs:JSON.parse(JSON.stringify((v.contenido?.secciones||[]).filter(x=>!x.sistema)))}; return render(); }
     if (a==="culEdCancelar"){ S.culEdit=null; return render(); }
     if (a==="culEdAgregar"){ S.culEdit.secs=culEdLeer(); S.culEdit.secs.push({titulo:"Nuevo apartado",nivel:2,texto:""}); render(); $("#ce_t"+(S.culEdit.secs.length-1))?.focus(); return; }
-    if (a==="culEdQuitar"){ const s2=culEdLeer(); if (!confirm(`¿Quitar el apartado «${s2[+b.dataset.i]?.titulo||""}»?`)) return; s2.splice(+b.dataset.i,1); S.culEdit.secs=s2; return render(); }
+    if (a==="culEdQuitar"){ const s2=culEdLeer(); if (!(await confirmar(`¿Quitar el apartado «${s2[+b.dataset.i]?.titulo||""}»?`))) return; s2.splice(+b.dataset.i,1); S.culEdit.secs=s2; return render(); }
     if (a==="culEdGuardar"){ if (S.rol!=="superusuario") return; const e=S.culEdit, secs=culEdLeer().filter(x=>x.titulo.trim()||x.texto.trim());
       if (!secs.length) return toast("El documento necesita al menos un apartado.");
-      if (!confirm("Se publicará como nueva versión para toda la comunidad. ¿Continuar?")) return;
+      if (!(await confirmar("Se publicará como nueva versión para toda la comunidad. ¿Continuar?"))) return;
       const pl=ACU().plantillas.find(x=>x.clave===e.clave);
       const vid=await rpc("acu_guardar_version",{p_plantilla:e.clave,p_contenido:{secciones:secs,encabezado:"",pie:""},p_fuente:{archivo:"Edición en la app",formato:"edicion",nota:"Editado directamente por el Superusuario."},p_resumen:catVal("ce_res")||"Edición directa del Superusuario."});
       await rpc("acu_estado_version",{p_version:vid,p_estado:"aprobada"});
@@ -7283,19 +7296,19 @@ async function acuAccion(a,b){
     if (a==="acuRecordar"){ await rpc("acu_recordar",{p_id:id}); toast("Recordatorio enviado dentro de la app."); return acuCargar(); }
     if (a==="acuVincular"){ const doc=catVal("acuDoc"); if (!doc) return toast("Elige el documento."); await rpc("acu_vincular_doc",{p_id:id,p_doc:doc}); toast("Documento vinculado."); return acuCargar(); }
     if (a==="acuVEditar"){ S.acuEdit=id; return render(); }
-    if (a==="acuVNueva"){ const v=acuVer(id); if (!confirm(`Se creará un borrador de la versión ${v.version+1} con el mismo contenido de la versión ${v.version}. La versión aprobada y los documentos ya generados o firmados no cambian. ¿Continuar?`)) return;
+    if (a==="acuVNueva"){ const v=acuVer(id); if (!(await confirmar(`Se creará un borrador de la versión ${v.version+1} con el mismo contenido de la versión ${v.version}. La versión aprobada y los documentos ya generados o firmados no cambian. ¿Continuar?`))) return;
       const nid=await rpc("acu_guardar_version",{p_plantilla:acuPl().clave,p_contenido:v.contenido,p_fuente:v.fuente||null,p_resumen:`Nueva versión basada en la v${v.version}.`}); S.acuEdit=nid; toast("Borrador creado."); return acuCargar(); }
     if (a==="acuVGuardar"){ const v=acuVer(id), sec=(v.contenido.secciones||[]).map((x,i)=>({...x,titulo:catVal("vs_t"+i),texto:$("#vs_x"+i)?.value||""}));
       await rpc("acu_guardar_version",{p_plantilla:acuPl().clave,p_contenido:{...v.contenido,secciones:sec},p_fuente:null,p_resumen:catVal("vs_res")||null}); S.acuEdit=null; toast("Borrador guardado."); return acuCargar(); }
     if (a==="acuVEstado"){ const e=b.dataset.e; let nota=null, ases=null;
       if (e==="pendiente_aprobacion"){ ases=await pedirTexto("¿Quién realizó la revisión jurídica? (asesor o despacho)"); if (!ases) return; nota=await pedirTexto("Conclusión de la revisión jurídica (10 caracteres o más):"); if (!nota) return; }
       if (["borrador","retirada"].includes(e)){ nota=await pedirTexto("Motivo (10 caracteres o más):"); if (!nota) return; }
-      if (e==="aprobada"&&!confirm("¿Aprobar esta versión de la plantilla? A partir de ahora podrá publicarse y firmarse. La versión aprobada anterior quedará sustituida.")) return;
+      if (e==="aprobada"&&!(await confirmar("¿Aprobar esta versión de la plantilla? A partir de ahora podrá publicarse y firmarse. La versión aprobada anterior quedará sustituida."))) return;
       await rpc("acu_estado_version",{p_version:id,p_estado:e,p_nota:nota,p_asesor:ases}); toast("Plantilla: "+ACU_VEST[e][0]); return acuCargar(); }
     if (a==="acuAnexoNuevo"){ S.acuAnx=true; return render(); }
     if (a==="acuAnexoGuardar"){ await rpc("acu_guardar_anexo",{p:{clave:catVal("anClave"),tipo:catVal("anTipo"),nombre:catVal("anNombre"),entidad_id:catVal("anEnt")||"",vigente_desde:catVal("anDesde"),vigente_hasta:catVal("anHasta"),contenido:{texto:$("#anTexto")?.value||""}}});
       S.acuAnx=null; toast("Anexo guardado como borrador."); return acuCargar(); }
-    if (a==="acuAnexoAprobar"){ if (!confirm("¿Aprobar este anexo? No modifica acuerdos ya firmados.")) return; await rpc("acu_aprobar_anexo",{p_id:id}); toast("Anexo aprobado."); return acuCargar(); }
+    if (a==="acuAnexoAprobar"){ if (!(await confirmar("¿Aprobar este anexo? No modifica acuerdos ya firmados."))) return; await rpc("acu_aprobar_anexo",{p_id:id}); toast("Anexo aprobado."); return acuCargar(); }
     if (a==="acuContGuardar"){ const c=d.contenidos.find(x=>x.id===id); await rpc("acu_guardar_contenido",{p_plantilla:ACU_CARTA,p_etapa:c.etapa,p_orden:c.orden,p_titulo:catVal("ct_t_"+id),p_cuerpo:$("#ct_c_"+id)?.value||""}); toast("Contenido guardado."); return acuCargar(); }
     if (a==="acuRetro"){ await rpc("acu_retroalimentar",{p_id:id,p_texto:$("#rt_"+id)?.value||""}); toast("Retroalimentación enviada."); return acuCargar(); }
     if (a==="acuCampana"){ await rpc("acu_crear_campana",{p_nombre:catVal("cpNom"),p_version:catVal("cpVer"),p_mensaje:$("#cpMsg")?.value||""}); toast("Campaña creada. Genera la Carta de cada persona desde «Psicólogos independientes»."); return acuCargar(); }
@@ -8411,7 +8424,7 @@ async function rdImpGuardar(){
   const corte=$("#rdCorte")?.value||R.corte;
   if (!corte||corte>R.hoy) return toast("El corte validado no puede ser posterior a hoy.");
   if (R.ultPasada&&corte<R.ultPasada) return toast(`El corte no puede ser anterior al ${fechaTxt(R.ultPasada)}: el archivo trae citas ya ocurridas hasta esa fecha.`);
-  if (R.ultPasada&&(new Date(corte)-new Date(R.ultPasada))/864e5>3&&!confirm(`El corte (${fechaTxt(corte)}) es más de 3 días posterior a la última cita ocurrida del archivo (${fechaTxt(R.ultPasada)}). ¿Confirmas que no hubo citas en esos días? Si no estás seguro, usa la fecha sugerida.`)) return;
+  if (R.ultPasada&&(new Date(corte)-new Date(R.ultPasada))/864e5>3&&!(await confirmar(`El corte (${fechaTxt(corte)}) es más de 3 días posterior a la última cita ocurrida del archivo (${fechaTxt(R.ultPasada)}). ¿Confirmas que no hubo citas en esos días? Si no estás seguro, usa la fecha sugerida.`))) return;
   R.corte=corte;
   try{
     if (L.verifNueva) await S.api.rendLlave(L.salt, L.verifNueva);
@@ -9565,7 +9578,7 @@ async function despacharClic(ev){
       S.expExport=null; render(); toast("Expediente exportado y registrado en la bitácora. Guárdalo en un lugar seguro."); }
     catch(e){ b.disabled=false; b.textContent="Generar PDF"; if (e?.code!=="declined"){ console.warn(e); toast(e?.message||"No se pudo generar el PDF."); } } return; }
   if (a==="hoja"){ const c=ctxOf(p); return descargar(`Hoja-administrativa-${p?.folio||"en-blanco"}.docx`, p?.folio||"", hojaAdminXml(c)); }
-  if (a==="back"||a==="expedientes"){ S.movLista=a==="expedientes"; S.ctl?.abort(); S.sel=null; S.view="inicio"; S.gen=null; S.pend=null; watch(); renderList(); render(); $("#detail").scrollTop=0;
+  if (a==="back"||a==="expedientes"){ S.movLista=a==="expedientes"; S.ctl?.abort(); S.sel=null; S.view="inicio"; S.gen=null; S.pendRefrescar=true; watch(); renderList(); render(); $("#detail").scrollTop=0;
     if (a==="expedientes" && innerWidth>760) $("#q")?.focus();   /* en escritorio la lista ya está a la izquierda: se enfoca su buscador */
     return; }
   if (a==="reload"){ S.gen=null; return render(); }
