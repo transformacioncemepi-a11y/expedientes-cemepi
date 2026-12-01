@@ -1024,6 +1024,52 @@ function renderVista(){
   d.innerHTML=expedienteHtml(p); if (S.firmaCI) activarPad("padCI");
 }
 /* ---------- Inicio por rol: qué tengo pendiente y qué puedo hacer ---------- */
+/* ================= P51 · Paquete 1: reconocer cada pendiente realizado =================
+   Privado y breve: compara los pendientes con los de la última vez (por persona, en este dispositivo) y celebra lo que
+   disminuyó o desapareció. Sin puntos, rankings ni listas de quién falta (cultura y NOM-035). Se puede apagar. */
+const PEND_GRACIAS={miasis:"Listo, buen día.", porleer:"Tu palabra también es tu contribución. Gracias.", comunidad:"Tu palabra también es tu contribución. Gracias.",
+  reglamento:"Gracias por confirmarlo.", documentacion:"Gracias por mantener tu información al día.", docreq:"Gracias por cuidar lo que construimos juntos.",
+  contratos:"Gracias. Un paso más en orden.", desMio:"Gracias por cuidar tu desarrollo.", continuidad:"Gracias por cuidar la continuidad de cada proceso.",
+  usuarios:"Gracias: el equipo crece con cuidado.", perfprof:"Gracias por revisar con cuidado.", miintegracion:"Gracias por avanzar en tu integración.",
+  canal:"Gracias por atenderlo con cuidado.", solNueva:"Gracias. Tu firma ya puede ir en tus documentos.", colaboradores:"Gracias por revisarlo.", documentacionFirma:"Gracias. Documento firmado."};
+const PEND_INFO=/^(Llevas |Avisos de jornada|Documentos de la sede disponibles)/;   /* avisos informativos: no se «resuelven» */
+const hoyLocal=()=>new Date().toLocaleDateString("en-CA");
+const lsGet=(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch{ return d; } };
+const lsSet=(k,v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} };
+const celebrarOn=()=>lsGet("cemepi.celebrar", true)!==false;
+const pendHechos=()=>{ const h=lsGet("cemepi.hecho."+(S.uid||""), {}); return h.dia===hoyLocal()?(h.l||[]):[]; };
+const pendClave=x=>x.act+"|"+String(x.t).replace(/\d+/g,"#");
+const pendNum=x=>{ const m=String(x.t).match(/\d+/); return m?Number(m[0]):1; };
+function pendCelebrar(nuevo){
+  if (!S.uid) return; const kp="cemepi.pendPrev."+S.uid, prev=lsGet(kp, null);
+  lsSet(kp, nuevo.map(x=>({k:pendClave(x), n:pendNum(x), t:x.t, act:x.act})));
+  if (!prev) return;
+  const hechos=[];
+  prev.forEach(x=>{ if (PEND_INFO.test(x.t)) return; const y=nuevo.find(z=>pendClave(z)===x.k), ahora=y?pendNum(y):0;
+    if (ahora<x.n) hechos.push({t:x.t, act:x.act, n:x.n-ahora, quedan:ahora}); });
+  if (!hechos.length) return;
+  const l=pendHechos(); hechos.forEach(h=>l.push({t:h.t.replace(/^(Te falta[n]?|Tienes) /,""), hora:new Date().toTimeString().slice(0,5)}));
+  lsSet("cemepi.hecho."+S.uid, {dia:hoyLocal(), l:l.slice(-30)});
+  if (!celebrarOn()) return;
+  const h=hechos[0], extra=h.quedan>0&&h.act==="docreq"?` Uno menos: quedan ${h.quedan}.`:hechos.length>1?` Y ${hechos.length-1} más.`:"";
+  celebrar((PEND_GRACIAS[h.act]||"Hecho. Gracias.")+extra);
+}
+/* Posponer un aviso («Enterado») no es resolverlo: se quita de la comparación para no celebrarlo */
+const pendOlvidar=act=>{ if (!S.uid) return; const kp="cemepi.pendPrev."+S.uid; lsSet(kp, (lsGet(kp, [])||[]).filter(x=>x.act!==act)); };
+function celebrar(txt){
+  let el=$("#celebra"); if (!el){ el=document.createElement("div"); el.id="celebra"; el.setAttribute("role","status"); el.setAttribute("aria-live","polite"); document.body.appendChild(el); }
+  el.innerHTML=`<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg><span>${esc(txt)}</span>`;
+  el.classList.remove("ver"); void el.offsetWidth; el.classList.add("ver");
+  clearTimeout(celebrar.t); celebrar.t=setTimeout(()=>el.classList.remove("ver"), 2600);
+}
+function tuDiaHtml(){
+  const h=pendHechos(), quedan=(S.pend||[]).filter(x=>!PEND_INFO.test(x.t)).length, tot=h.length+quedan;
+  if (!tot) return "";
+  const p=Math.round(h.length/tot*100), r=16, c=2*Math.PI*r;
+  return `<div class="tudia"><svg viewBox="0 0 40 40" role="img" aria-label="Tu día: ${h.length} de ${tot} hechos"><circle class="fondo" cx="20" cy="20" r="${r}"/><circle class="avance" cx="20" cy="20" r="${r}" stroke-dasharray="${(c*p/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 20 20)"/></svg>
+    <div><b>Tu día: ${h.length} de ${tot}</b>${h.length?`<details><summary class="status">Hecho hoy (${h.length})</summary><ul class="hecho">${h.map(x=>`<li><s>${esc(x.t)}</s> <span class="status">${esc(x.hora||"")}</span></li>`).join("")}</ul></details>`:`<br><span class="status">Cada pendiente resuelto se celebra aquí.</span>`}
+    <button class="link" type="button" data-act="celebrarAlternar">${celebrarOn()?"Apagar celebraciones":"Encender celebraciones"}</button></div></div>`;
+}
 async function cargarPendientes(){
   if (!S.api || S.pendCargando) return; S.pendCargando=true; const pend=[];
   const intenta = async f => { try{ await f(); }catch(e){ console.warn("pendientes", e); } };
@@ -1118,6 +1164,8 @@ async function cargarPendientes(){
       if ((S.avisos.domicilio||[]).some(x=>x.user_id!==S.uid) && !S.usuarios) S.usuarios = await S.api.usuarios(); }),
   ]);
   if (esClinico() && S.rol!=="admin_sede" && !(S.perfil?.nombre && S.perfil?.cedula)) pend.unshift({t:"Falta tu nombre o tu cédula", d:"Aparecen en la firma de cada documento clínico. Pide que los registren con una solicitud.", act:"solNueva", b:"Pedir"});
+  pend.sort((a,b)=>(/^Registra tu entrada/.test(a.t)?0:1)-(/^Registra tu entrada/.test(b.t)?0:1));   /* P51 · X11: la jornada va primero */
+  pendCelebrar(pend);
   S.pend=pend; S.pendCargando=false;
   if (!S.sel && S.view==="inicio") render();
 }
@@ -1595,7 +1643,7 @@ function inicioHtml(){
   const info=ROLES_INFO[rolClave()]||{}, perms=misPermisos(), nombre=(S.perfil?.nombre||S.api?.nombre||"").split(" ")[0];
   const pend = S.pend===undefined || S.pend===null ? `<p class="status" style="margin:0">Revisando tus pendientes…</p>`
     : S.pend.length ? `<ul class="pend">${S.pend.map(x=>`<li><div><b>${esc(x.t)}</b><br><span class="status">${esc(x.d)}</span></div><button class="btn sm primary" type="button" data-act="${x.act}">${esc(x.b)}</button></li>`).join("")}</ul>`
-    : `<p style="margin:0">✓ Todo al día. No tienes pendientes.</p>`;
+    : `<p style="margin:0">✓ Todo al día${pendHechos().length?`: hoy resolviste ${pendHechos().length} pendiente${pendHechos().length===1?"":"s"}`:""}. Gracias por cuidar lo que construimos juntos.</p>`;
   /* P28 · Fase 3: el instructivo se pliega cuando ya hay expedientes o la persona lo cerró (se recuerda en este dispositivo) */
   const pasosAbierto = (()=>{ try{ return localStorage.getItem("cemepi.pasos"); }catch{ return null; } })()!=="cerrado" && S.pacientes.size<3;
   const pasos = esClinico() ? `<details class="note plegable" data-recuerda="pasos"${pasosAbierto?" open":""}><summary><h3 style="display:inline">${ES_SEDE()?"Cómo dar de alta a un consultante":"Cómo trabajar un expediente"}</h3> <span class="status">(guía breve)</span></summary>${ES_SEDE()?`<ol class="steps">
@@ -1618,7 +1666,7 @@ function inicioHtml(){
       ${perms.length?`<p class="status" style="margin:6px 0 0">Permisos adicionales: ${esc(perms.join(" · "))}.</p>`:""}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${esClinico()&&!ES_EMPLEADO()?`<button class="btn primary" type="button" data-act="expedientes">Ver expedientes</button>`:""}<button class="btn" type="button" data-act="ayuda">¿Qué puedo hacer?</button></div></section>
     ${suDirHtml()}
-    <section class="note"><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${pend}</section>
+    <section class="note"><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${S.pend?tuDiaHtml():""}${pend}</section>
     ${miHoyHtml()}
     ${proxFechasHtml()}
     ${continuar}${formRepasoInvHtml()}
@@ -5899,6 +5947,7 @@ const GUIAS = [
   {t:"Agregar un documento a la biblioteca", si:()=>dxPuedeGestionar(), pasos:["Entra a Documentos → Documentos y firmas y pulsa + Nuevo documento.","Elige el tipo, escribe el nombre y elige la sede (la entidad fiscal se toma de la sede) o, si es un documento de la entidad, la entidad fiscal. Si es de una persona, elígela para que quede en su expediente.","Pulsa Crear borrador y sube el archivo (PDF, Word, PNG o JPG, máx. 20 MB). La app calcula su huella digital antes de subirlo.","Pulsa Publicar con folio. Un documento publicado no se elimina: si deja de valer, se archiva con un motivo."]},
   {t:"Corregir un documento sin perder el anterior", si:()=>dxPuedeGestionar(), pasos:["Abre el documento en Documentos y firmas.","En Versiones elige el archivo nuevo, escribe el motivo y pulsa Subir versión.","La versión anterior se conserva con su huella; la nueva queda como vigente."]},
   {t:"Comprobar que un archivo no se alteró", si:()=>dxPuedeGestionar(), pasos:["Abre el documento y, en Versiones, pulsa Verificar integridad.","La app vuelve a calcular la huella del archivo guardado y la compara con la registrada al subirlo."]},
+  {t:"Ver lo que resolví hoy y apagar las celebraciones", si:()=>!!S.rol, pasos:["En Inicio, «Lo que te toca hoy» muestra «Tu día»: cuántos pendientes resolviste de los que tenías hoy.","Al resolver un pendiente, aparece una palomita con un breve agradecimiento. Es privado: nadie más lo ve y no se usa para evaluarte.","Abre «Hecho hoy» para ver lo que ya resolviste.","Si prefieres no ver las celebraciones, pulsa «Apagar celebraciones» (se recuerda en este dispositivo)."]},
   {t:"Permitir que una sede descargue sus documentos para una verificación", si:()=>S.rol==="superusuario", pasos:["Entra a Documentos de los establecimientos (Mi espacio → Mi información o desde el aviso de Inicio).","Abre la sede y pulsa «Permitir descarga para una verificación».","Elige la cuenta de la sede o a la persona administrativa de esa sede, la fecha límite (máximo 30 días) y el motivo, y pulsa Otorgar permiso.","Esa cuenta verá en Inicio «Documentos para verificación» y podrá descargar los documentos ya subidos de su sede y los comunes de su entidad. No puede subir ni cambiar nada.","Pulsa Revocar cuando termine la verificación. Cada descarga queda en la bitácora."]},
   {t:"Descargar documentos de la sede para una verificación", si:()=>["admin_sede","administrativo"].includes(S.rol), pasos:["Cuando la Dirección te da acceso, aparece en Inicio «Documentos de la sede disponibles para una verificación» y recibes una notificación.","Pulsa Ver y luego Descargar en cada documento.","El acceso dura hasta la fecha indicada. Cada descarga queda registrada; no compartas los documentos por mensajería."]},
   {t:"Subir los documentos de los establecimientos", si:()=>!!S.docreqN, pasos:["Entra a Mi espacio → Mi información y pulsa Ver en «Documentos de los establecimientos». También llegas desde el aviso en Inicio o desde la notificación.","Elige el archivo (PDF, Word, PNG o JPG) del documento que falta y pulsa Subir.","Queda «por verificar» hasta que el Superusuario lo revise.","Mientras falte alguno, recibirás un aviso cada 3 meses. Si ya lo sabes, pulsa «Enterado, recuérdamelo en 3 meses».","Solo tú y el Superusuario ven esta lista."]},
@@ -8608,7 +8657,7 @@ async function docreqAccion(a, b){
     if (a==="docreqSubir"){ const f=$("#dr-f-"+b.dataset.id)?.files?.[0]; if (!f) return toast("Elige el archivo primero.");
       b.disabled=true; await S.api.subirVersionDoc(b.dataset.doc, f, "Subido desde Documentos de los establecimientos"); toast("Archivo subido. Queda por verificar."); return docreqCargar(); }
     if (a==="docreqVer"){ const u=await S.api.urlDoc(b.dataset.doc, Number(b.dataset.v)); window.open(u, "_blank", "noopener"); return; }
-    if (a==="docreqEnterado"){ await S.api.acuRpc("docreq_enterado",{}); toast("Listo. Te lo recordaremos en 3 meses."); return docreqCargar(); }
+    if (a==="docreqEnterado"){ await S.api.acuRpc("docreq_enterado",{}); pendOlvidar("docreq"); toast("Listo. Te lo recordaremos en 3 meses."); return docreqCargar(); }
     if (a==="docreqVerif"){ await S.api.verificarDoc(b.dataset.doc); toast("Verificado."); return docreqCargar(); }
     if (a==="docrvForm"){ S.docrvForm=b.dataset.sede; return render(); }
     if (a==="docrvCancelar"){ S.docrvForm=null; S.editado=false; return render(); }
@@ -9343,6 +9392,7 @@ async function despacharClic(ev){
     catch(e){ if(e?.code!=="declined") toast("No se pudo descargar el contrato."); } return; }
   if (a==="ayuda"){ S.view="ayuda"; render(); $("#detail").scrollTop=0; return; }
   if (a==="refrescarPend"){ S.pend=null; S.avisos=null; render(); return cargarPendientes(); }
+  if (a==="celebrarAlternar"){ lsSet("cemepi.celebrar", !celebrarOn()); toast(celebrarOn()?"Celebraciones encendidas.":"Celebraciones apagadas."); return render(); }
   if (a==="abrirExp"){ if (!S.pacientes.has(b.dataset.id)){ toast("No encuentro ese expediente en tu lista."); return; }
     select(b.dataset.id); if (b.dataset.tabIr){ S.tab=b.dataset.tabIr; render(); } return; }
   if (a==="abrirDocp"){ S.view="documentacion"; S.docpSel=b.dataset.id; S.docp=undefined; S.docpTodos=null; render(); return cargarAdmin("documentacion"); }

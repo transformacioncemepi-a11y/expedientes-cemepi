@@ -606,3 +606,20 @@ details.plegable[open]>summary::before{transform:rotate(90deg)}
 
 /* P47 · Modo de revisión del Superusuario (revision.html): aviso permanente, imposible de ocultar */
 .revision-aviso{position:sticky;top:0;z-index:9999;background:var(--warn-soft);color:var(--fg);border-bottom:2px solid var(--warn);padding:8px 14px;font-weight:700;font-size:13px;text-align:center}
+
+/* P51 · Reconocimiento de pendientes (privado, breve, se puede apagar) */
+#celebra{position:fixed;left:50%;top:18px;transform:translate(-50%,-140%);display:flex;align-items:center;gap:10px;max-width:min(92vw,460px);padding:10px 16px;border-radius:999px;background:var(--surface);border:1px solid var(--ok);box-shadow:0 6px 24px rgba(0,0,0,.18);color:var(--fg);z-index:9999;transition:transform .35s ease;pointer-events:none}
+#celebra.ver{transform:translate(-50%,0)}
+#celebra svg{width:28px;height:28px;flex:none}
+#celebra circle{fill:var(--ok-soft);stroke:var(--ok);stroke-width:3}
+#celebra path{fill:none;stroke:var(--ok);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:36;stroke-dashoffset:36}
+#celebra.ver path{animation:palomita .45s .15s ease forwards}
+@keyframes palomita{to{stroke-dashoffset:0}}
+.tudia{display:flex;gap:12px;align-items:flex-start;margin:0 0 10px}
+.tudia svg{width:44px;height:44px;flex:none}
+.tudia .fondo{fill:none;stroke:var(--line);stroke-width:5}
+.tudia .avance{fill:none;stroke:var(--ok);stroke-width:5;stroke-linecap:round;transition:stroke-dasharray .6s ease}
+.tudia ul.hecho{margin:6px 0 0;padding-left:18px}
+.tudia ul.hecho s{color:var(--ok)}
+.tudia .link{background:none;border:0;padding:0;margin-left:8px;color:var(--muted);text-decoration:underline;font-size:.85em;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#celebra{transition:none}#celebra.ver path{animation:none;stroke-dashoffset:0}.tudia .avance{transition:none}}
