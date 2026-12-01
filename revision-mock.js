@@ -1179,6 +1179,10 @@ cemepi.urlDoc=async()=>"about:blank";
     if (fn==="docreq_permisos") return ROLQ==="admin_sede"?[{id:"p1",sede_id:"s-FIC",sede:"Ficticia",perfil_id:"me",persona:"Cuenta de sede ficticia",hasta:hoy,motivo:"Verificación ficticia",vigente:true}]:[];
     if (fn==="docreq_para_verificar") return ROLQ==="admin_sede"?[{doc_id:"dd2",entidad:"Entidad ficticia A",sede:"Ficticia",nombre:"Aviso de funcionamiento del establecimiento (ficticio)",version:1,vence:null,hasta:hoy}]:[];
     if (fn==="docreq_otorgar"||fn==="docreq_revocar") return;
+    if (fn==="mi_semana") return {jornadas:4, lecturas:2, notas:6, firmas:1, documentos:0};
+    if (fn==="logros_sede") return [{comunicado_id:"c1",titulo:"Horario de fin de año",sede:"Lindavista",total:12,confirmados:12},{comunicado_id:"c1",titulo:"Horario de fin de año",sede:"Reforma",total:9,confirmados:6}];
+    if (fn==="agradecimientos_propuestos") return ROLQ==="superusuario"?[{clave:"com:c1:Lindavista",motivo:"La sede Lindavista completó la lectura de «Horario de fin de año»",texto:"Gracias, equipo de Lindavista: todas y todos confirmaron la lectura de «Horario de fin de año». Su palabra también es su contribución. Dirección General",destinatarios:12}]:[];
+    if (fn==="enviar_agradecimiento") return 12;
     if (fn==="eliminar_expediente") throw {message:"No se puede eliminar: el expediente se conserva al menos 5 años desde su último registro (NOM-004). Podrá eliminarse a partir del 01/12/2031."};
     if (fn==="docreq_quitar"){ const i=R.findIndex(x=>x.id===a.p_req); if (i>=0) R.splice(i,1); return; }
     return prev(fn,a); };

@@ -627,3 +627,10 @@ details.plegable[open]>summary::before{transform:rotate(90deg)}
 /* P51 · X6: bloques de pendientes */
 .pend-bloque{margin:12px 0 6px;font-size:.8em;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .pend-bloque:first-of-type{margin-top:4px}
+
+/* P51 · Paquete 3: logros de las sedes y «Tu semana» */
+.logros .logro{margin:10px 0}
+.logros .barra{height:8px;border-radius:999px;background:var(--sunk);overflow:hidden;margin:4px 0}
+.logros .barra span{display:block;height:100%;background:var(--accent,var(--ok));border-radius:999px}
+.logros .completo .barra span{background:var(--ok)}
+.tudia .link + .link{margin-left:12px}

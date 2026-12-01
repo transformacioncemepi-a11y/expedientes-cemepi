@@ -61,10 +61,10 @@ document.querySelector(".saltar")?.addEventListener("click", e=>{ e.preventDefau
 document.addEventListener("toggle", e=>{ const d=e.target; if (d?.dataset?.recuerda) try{ localStorage.setItem("cemepi."+d.dataset.recuerda, d.open?"abierto":"cerrado"); }catch{} }, true);
 /* P28 · Fase 4: cuadro propio para escribir un motivo o una nota, en lugar del await pedirTexto() del navegador.
    Accesible (etiqueta, contador, error en texto), valida el mínimo de caracteres sin cerrar y devuelve el texto o null si se cancela. */
-function pedirTexto(msg){
+function pedirTexto(msg, inicial=""){
   const d=$("#dlgTexto"), [t,...resto]=String(msg||"").split("\n"), min=+(String(msg).match(/(\d+) caracteres o más/)?.[1]||1), tx=$("#dtTxt");
   $("#dtT").textContent=t.replace(/\s*\(\d+ caracteres o más\)\s*/,"").trim(); $("#dtD").textContent=resto.join(" ").trim()||(min>1?`Escribe al menos ${min} caracteres.`:"");
-  tx.value=""; $("#dtE").hidden=true; const cont=()=>{ $("#dtC").textContent=min>1?`${tx.value.trim().length} de ${min} caracteres como mínimo`:""; }; cont(); tx.oninput=cont;
+  tx.value=inicial||""; $("#dtE").hidden=true; const cont=()=>{ $("#dtC").textContent=min>1?`${tx.value.trim().length} de ${min} caracteres como mínimo`:""; }; cont(); tx.oninput=cont;
   return new Promise(res=>{ let hecho=false; const fin=v=>{ if (hecho) return; hecho=true; d.close(); res(v); };
     $("#dtForm").onsubmit=e=>{ e.preventDefault(); const v=tx.value.trim(); if (v.length<min){ $("#dtE").textContent=`Escribe al menos ${min} caracteres para continuar.`; $("#dtE").hidden=false; tx.focus(); return; } fin(v); };
     $("#dtCancel").onclick=()=>fin(null); d.oncancel=e=>{ e.preventDefault(); fin(null); };
@@ -1081,7 +1081,7 @@ function tuDiaHtml(){
   const p=Math.round(h.length/tot*100), r=16, c=2*Math.PI*r;
   return `<div class="tudia"><svg viewBox="0 0 40 40" role="img" aria-label="Tu día: ${h.length} de ${tot} hechos"><circle class="fondo" cx="20" cy="20" r="${r}"/><circle class="avance" cx="20" cy="20" r="${r}" stroke-dasharray="${(c*p/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 20 20)"/></svg>
     <div><b>Tu día: ${h.length} de ${tot}</b>${h.length?`<details><summary class="status">Hecho hoy (${h.length})</summary><ul class="hecho">${h.map(x=>`<li><s>${esc(x.t)}</s> <span class="status">${esc(x.hora||"")}</span></li>`).join("")}</ul></details>`:`<br><span class="status">Cada pendiente resuelto se celebra aquí.</span>`}
-    <button class="link" type="button" data-act="celebrarAlternar">${celebrarOn()?"Apagar celebraciones":"Encender celebraciones"}</button></div></div>`;
+    <button class="link" type="button" data-act="semanaVer">Ver mi semana</button><button class="link" type="button" data-act="celebrarAlternar">${celebrarOn()?"Apagar celebraciones":"Encender celebraciones"}</button></div></div>`;
 }
 async function cargarPendientes(){
   if (!S.api || S.pendCargando) return; S.pendCargando=true; const pend=[];
@@ -1178,7 +1178,7 @@ async function cargarPendientes(){
   ]);
   if (esClinico() && S.rol!=="admin_sede" && !(S.perfil?.nombre && S.perfil?.cedula)) pend.unshift({t:"Falta tu nombre o tu cédula", d:"Aparecen en la firma de cada documento clínico. Pide que los registren con una solicitud.", act:"solNueva", b:"Pedir"});
   pend.sort((a,b)=>(/^Registra tu entrada/.test(a.t)?0:1)-(/^Registra tu entrada/.test(b.t)?0:1));   /* P51 · X11: la jornada va primero */
-  pendCelebrar(pend);
+  pendCelebrar(pend); semanaCargar(); graciasCargar();
   S.pend=pend; S.pendCargando=false;
   if (!S.sel && S.view==="inicio") render();
 }
@@ -1491,6 +1491,7 @@ async function solAccion(a,b){
     if (n.vista==="comunidad"){ S.comTab="com"; return comAccion("comunidad"); }
     if (n.vista==="miinc"){ return incAccion("miinc"); }
     if (n.vista==="docreq"){ return docreqAccion("docreq"); }
+    if (n.vista==="gracias"){ celebrar("Gracias de parte de la Dirección General."); return; }
     if (n.vista==="docrv"){ return docreqAccion("docrv"); }
     if (n.vista==="midesarrollo"){ S.miTab="desarrollo"; return miAccion("miinfo"); }
     if (n.vista==="continuidad"){ return contAccion("continuidad"); }
@@ -1679,7 +1680,7 @@ function inicioHtml(){
       ${perms.length?`<p class="status" style="margin:6px 0 0">Permisos adicionales: ${esc(perms.join(" · "))}.</p>`:""}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${esClinico()&&!ES_EMPLEADO()?`<button class="btn primary" type="button" data-act="expedientes">Ver expedientes</button>`:""}<button class="btn" type="button" data-act="ayuda">¿Qué puedo hacer?</button></div></section>
     ${suDirHtml()}
-    <section class="note"><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}${S.pend&&S.pendCargando?` <span class="status" role="status">Actualizando…</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${S.pend?tuDiaHtml():""}${pend}</section>
+    ${tuSemanaHtml()}${graciasHtml()}<section class="note"><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}${S.pend&&S.pendCargando?` <span class="status" role="status">Actualizando…</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${S.pend?tuDiaHtml():""}${pend}</section>
     ${miHoyHtml()}
     ${proxFechasHtml()}
     ${continuar}${formRepasoInvHtml()}
@@ -3724,10 +3725,47 @@ function proxFechasHtml(){
   return `<section class="note"><div class="note-h"><h3>Próximas fechas</h3><button class="btn sm" type="button" data-act="micalendario">Ver calendario</button></div>
     <ul class="pend">${l.map(it=>`<li><div><b>${esc(fechaTxt(it.fecha))}</b> · ${esc(it.titulo)}</div></li>`).join("")}</ul></section>`;
 }
+/* ================= P51 · Paquete 3: cultura =================
+   Logros de las sedes (agregados, grupos de 5 o más, sin nombres ni quién falta), «Tu semana» privada y agradecimientos
+   que la app propone y la Dirección aprueba. No se usan para evaluar. */
+function logrosHtml(l){
+  if (!l?.length) return "";
+  return `<section class="card logros"><h3 style="margin:0 0 4px">Logros de las sedes</h3><p class="status" style="margin:0 0 8px">Avance colectivo de lectura de los comunicados. Nunca se muestra quién falta.</p>
+    ${l.map(x=>{ const p=x.total?Math.round(x.confirmados/x.total*100):0, ok=x.confirmados===x.total;
+      return `<div class="logro${ok?" completo":""}"><div class="logro-t"><b>${esc(x.sede)}</b> · <span class="status">${esc(x.titulo)}</span></div>
+        <div class="barra" role="img" aria-label="${p} % confirmó la lectura"><span style="width:${p}%"></span></div>
+        <span class="status">${ok?"✓ ¡Completo! Gracias, equipo: su palabra también es su contribución.":`${p} % confirmó la lectura`}</span></div>`; }).join("")}</section>`;
+}
+const lunesDe=d=>{ const x=new Date(d); const k=(x.getDay()+6)%7; x.setDate(x.getDate()-k); return x.toLocaleDateString("en-CA"); };
+function tuSemanaHtml(){
+  const w=S.semana; if (!w) return "";
+  const partes=[[w.jornadas,"registraste","jornada","jornadas"],[w.lecturas,"confirmaste","lectura","lecturas"],[w.notas,"escribiste","nota clínica","notas clínicas"],[w.firmas,"firmaste","documento","documentos"],[w.documentos,"subiste","archivo","archivos"]]
+    .filter(([n])=>n>0).map(([n,v,s1,s2])=>`${v} ${n} ${n===1?s1:s2}`);
+  if (!partes.length) return "";
+  const txt=partes.length>1?partes.slice(0,-1).join(", ")+" y "+partes.slice(-1):partes[0];
+  return `<section class="note tusemana"><div class="note-h"><h3>Tu semana</h3><button class="btn sm" type="button" data-act="semanaCerrar">Cerrar</button></div>
+    <p style="margin:0">En los últimos 7 días ${esc(txt)}. Gracias por tu constancia: cuidar lo que construimos juntos es cuidar nuestras posibilidades de desarrollo.</p>
+    <p class="status" style="margin:6px 0 0">Solo tú ves este resumen. No se usa para evaluarte.</p></section>`;
+}
+async function semanaCargar(forzar){
+  if (!S.api?.acuRpc||!S.uid) return; const k="cemepi.semana."+S.uid, lun=lunesDe(new Date());
+  if (!forzar && (new Date().getDay()!==1 || lsGet(k,"")===lun)) return;   /* los lunes, una vez por semana; o cuando la persona lo pide */
+  try{ S.semana=await S.api.acuRpc("mi_semana",{}); }catch{ S.semana=null; }
+  if (S.view==="inicio"&&!S.sel) render();
+}
+function graciasHtml(){
+  const l=S.graciasProp; if (!l?.length) return "";
+  return `<section class="note"><div class="note-h"><h3>Agradecimientos por enviar <span class="pill">${l.length}</span></h3></div>
+    <p class="status" style="margin:0 0 8px">La app detectó logros completos. Revisa el mensaje y envíalo a nombre de la Dirección General; nada se envía solo.</p>
+    <ul class="pend">${l.map(x=>`<li><div><b>${esc(x.motivo)}</b><br><span class="status">${esc(x.texto)}</span></div><button class="btn sm primary" type="button" data-act="graciasEnviar" data-c="${esc(x.clave)}">Revisar y enviar</button></li>`).join("")}</ul></section>`;
+}
+async function graciasCargar(){ if (!S.api?.acuRpc||!["superusuario","direccion"].includes(S.rol)) return;
+  try{ S.graciasProp=(await S.api.acuRpc("agradecimientos_propuestos",{}))||[]; }catch{ S.graciasProp=[]; } if (S.view==="inicio"&&!S.sel) render(); }
 async function comCargar(){
   try{ const g=dxPuedeGestionar();
     const [mios,todos,docs,sedes]=await Promise.all([S.api.misComunicados(), g?S.api.comunicados():[], g?S.api.docsComunicables():[], g&&!S.sedesL?S.api.sedes():S.sedesL]);
-    S.com={mios, todos, docs, error:null}; if (sedes) S.sedesL=sedes; }
+    S.com={mios, todos, docs, error:null}; if (sedes) S.sedesL=sedes;
+    try{ S.com.logros=(await S.api.acuRpc("logros_sede",{}))||[]; }catch{ S.com.logros=[]; }   /* P51 · Paquete 3 */ }
   catch(e){ S.com={error:e?.message||"No se pudo cargar."}; }
   if (S.view==="comunidad") render();
 }
@@ -3741,7 +3779,7 @@ function comunidadHtml(){
   if (!c) return env(`${tabs}<p class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>Cargando…</p>`);
   if (c.error) return env(`${tabs}<div class="banner">No se pudo cargar. <button class="btn sm" type="button" data-act="comunidad">Reintentar</button></div>`);
   if (t==="com"){ const l=c.mios||[];
-    return env(`${tabs}${l.length?l.map(x=>`<section class="card"><div class="note-h" style="align-items:flex-start"><div><h3 style="margin:0">${esc(x.titulo)}</h3><span class="status">${esc(x.folio||"")} · ${fechaTxt(x.publicado_en)}${x.vigente_hasta?` · vigente hasta el ${fechaTxt(x.vigente_hasta)}`:""}</span></div>
+    return env(`${tabs}${logrosHtml(c.logros)}${l.length?l.map(x=>`<section class="card"><div class="note-h" style="align-items:flex-start"><div><h3 style="margin:0">${esc(x.titulo)}</h3><span class="status">${esc(x.folio||"")} · ${fechaTxt(x.publicado_en)}${x.vigente_hasta?` · vigente hasta el ${fechaTxt(x.vigente_hasta)}`:""}</span></div>
         ${x.requiere_acuse?(x.leido_en?`<span class="pill estado-activo">Leído el ${fechaTxt(x.leido_en)}</span>`:`<span class="pill estado-pendiente">Requiere confirmar lectura</span>`):""}</div>
         ${x.resumen?`<p style="margin:8px 0;white-space:pre-line;max-width:75ch">${esc(x.resumen)}</p>`:""}
         <div class="actions" style="border-top:0;padding-top:0"><button class="btn sm" type="button" data-act="comAbrir" data-id="${x.doc_id}">Abrir documento</button>${x.requiere_acuse&&!x.leido_en?`<button class="btn sm primary" type="button" data-act="comAcuse" data-id="${x.id}">Confirmo que lo leí</button>`:""}</div></section>`).join("")
@@ -5960,6 +5998,8 @@ const GUIAS = [
   {t:"Agregar un documento a la biblioteca", si:()=>dxPuedeGestionar(), pasos:["Entra a Documentos → Documentos y firmas y pulsa + Nuevo documento.","Elige el tipo, escribe el nombre y elige la sede (la entidad fiscal se toma de la sede) o, si es un documento de la entidad, la entidad fiscal. Si es de una persona, elígela para que quede en su expediente.","Pulsa Crear borrador y sube el archivo (PDF, Word, PNG o JPG, máx. 20 MB). La app calcula su huella digital antes de subirlo.","Pulsa Publicar con folio. Un documento publicado no se elimina: si deja de valer, se archiva con un motivo."]},
   {t:"Corregir un documento sin perder el anterior", si:()=>dxPuedeGestionar(), pasos:["Abre el documento en Documentos y firmas.","En Versiones elige el archivo nuevo, escribe el motivo y pulsa Subir versión.","La versión anterior se conserva con su huella; la nueva queda como vigente."]},
   {t:"Comprobar que un archivo no se alteró", si:()=>dxPuedeGestionar(), pasos:["Abre el documento y, en Versiones, pulsa Verificar integridad.","La app vuelve a calcular la huella del archivo guardado y la compara con la registrada al subirlo."]},
+  {t:"Ver mi semana y los logros de mi sede", si:()=>!!S.rol, pasos:["Los lunes, el Inicio muestra «Tu semana»: lo que hiciste en los últimos 7 días (jornadas, lecturas, notas, firmas, archivos). Solo tú lo ves y no se usa para evaluarte.","Cualquier día puedes verlo con «Ver mi semana», en «Tu día».","En Comunidad → Comunicados, «Logros de las sedes» muestra el avance colectivo de lectura de tu sede (grupos de 5 o más). Nunca se muestra quién falta."]},
+  {t:"Enviar un agradecimiento por un logro completo", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["Cuando una sede completa la lectura de un comunicado (o se completan los documentos de los establecimientos), aparece en Inicio «Agradecimientos por enviar».","Pulsa «Revisar y enviar»: puedes ajustar el mensaje propuesto.","Al aceptar, llega como notificación a cada persona del logro, a nombre de la Dirección General. Nada se envía solo y no se repite."]},
   {t:"Ver lo que resolví hoy y apagar las celebraciones", si:()=>!!S.rol, pasos:["En Inicio, «Lo que te toca hoy» muestra «Tu día»: cuántos pendientes resolviste de los que tenías hoy.","Al resolver un pendiente, aparece una palomita con un breve agradecimiento. Es privado: nadie más lo ve y no se usa para evaluarte.","Abre «Hecho hoy» para ver lo que ya resolviste.","Si prefieres no ver las celebraciones, pulsa «Apagar celebraciones» (se recuerda en este dispositivo)."]},
   {t:"Permitir que una sede descargue sus documentos para una verificación", si:()=>S.rol==="superusuario", pasos:["Entra a Documentos de los establecimientos (Mi espacio → Mi información o desde el aviso de Inicio).","Abre la sede y pulsa «Permitir descarga para una verificación».","Elige la cuenta de la sede o a la persona administrativa de esa sede, la fecha límite (máximo 30 días) y el motivo, y pulsa Otorgar permiso.","Esa cuenta verá en Inicio «Documentos para verificación» y podrá descargar los documentos ya subidos de su sede y los comunes de su entidad. No puede subir ni cambiar nada.","Pulsa Revocar cuando termine la verificación. Cada descarga queda en la bitácora."]},
   {t:"Descargar documentos de la sede para una verificación", si:()=>["admin_sede","administrativo"].includes(S.rol), pasos:["Cuando la Dirección te da acceso, aparece en Inicio «Documentos de la sede disponibles para una verificación» y recibes una notificación.","Pulsa Ver y luego Descargar en cada documento.","El acceso dura hasta la fecha indicada. Cada descarga queda registrada; no compartas los documentos por mensajería."]},
@@ -9405,6 +9445,12 @@ async function despacharClic(ev){
     catch(e){ if(e?.code!=="declined") toast("No se pudo descargar el contrato."); } return; }
   if (a==="ayuda"){ S.view="ayuda"; render(); $("#detail").scrollTop=0; return; }
   if (a==="refrescarPend"){ S.pend=null; S.avisos=null; render(); return cargarPendientes(); }
+  if (a==="semanaVer"){ await semanaCargar(true); if (!tuSemanaHtml()) toast("Aún no hay actividad registrada en los últimos 7 días."); return; }
+  if (a==="semanaCerrar"){ if (S.uid) lsSet("cemepi.semana."+S.uid, lunesDe(new Date())); S.semana=null; return render(); }
+  if (a==="graciasEnviar"){ const x=(S.graciasProp||[]).find(g=>g.clave===b.dataset.c); if (!x) return;
+    const t=await pedirTexto(`Revisa el agradecimiento (10 caracteres o más)\n${x.motivo}. Se enviará como notificación dentro de la app.`, x.texto); if (t==null) return;
+    try{ const n=await S.api.acuRpc("enviar_agradecimiento",{p_clave:x.clave, p_texto:t}); toast(`Agradecimiento enviado a ${n} persona${n===1?"":"s"}.`); celebrar("Gracias por reconocer el trabajo del equipo."); }catch(e){ return err(e); }
+    return graciasCargar(); }
   if (a==="celebrarAlternar"){ lsSet("cemepi.celebrar", !celebrarOn()); toast(celebrarOn()?"Celebraciones encendidas.":"Celebraciones apagadas."); return render(); }
   if (a==="abrirExp"){ if (!S.pacientes.has(b.dataset.id)){ toast("No encuentro ese expediente en tu lista."); return; }
     select(b.dataset.id); if (b.dataset.tabIr){ S.tab=b.dataset.tabIr; render(); } return; }
