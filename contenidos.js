@@ -200,7 +200,7 @@ const MANUALES = {
     "Puedes abrir cualquier expediente, sus notas y documentos. Usa el buscador (Ctrl K) para encontrarlo.",
     "Los documentos de riesgo alto requieren revisión humana especializada antes de emitirse.",
     "Las notas NOM-004 con indicadores de riesgo deben activar la valoración y las medidas de protección que correspondan.",
-    "Solo la Dirección puede eliminar un expediente completo."]},
+    "Solo la Dirección de la sede puede eliminar un expediente completo, y solo cuando su último registro tiene más de 5 años (NOM-004). Antes de ese plazo el expediente se conserva."]},
    {t:"Contratos del personal", p:[
     "En «Contratos» abre el contrato de cada persona y registra la fecha de alta ante el IMSS, el salario diario y, si cambian, los datos del empleador (RFC, razón social y registro patronal).",
     "Cuando la persona firme, el superusuario firma por CEMEPI. Cualquier cambio posterior anula las firmas.",

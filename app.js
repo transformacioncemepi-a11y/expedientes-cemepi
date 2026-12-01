@@ -310,15 +310,22 @@ const CEMEPI_NOMBRE = "CEMEPI · Centro Mexicano de Psicología Integrativa";
 const CEMEPI_NOMBRE_LARGO = "Centro Mexicano de Psicología Integrativa";   /* encabezados de dos líneas: la segunda dice «CEMEPI · …» */
 const CEMEPI_EN_TEXTO = "el Centro Mexicano de Psicología Integrativa (CEMEPI)";
 const CEMEPI_CONTACTO = "Tel. 55 9506 9766 · Dirección administrativa: Av. Victoria 18, Industrial, Gustavo A. Madero, 07800 Ciudad de México, CDMX.";
+/* 122 · P50 (NOM-004): los documentos clínicos identifican el establecimiento con la sede del expediente y su domicilio.
+   Los documentos contractuales y de gestión conservan la línea de la Dirección administrativa. */
+let SEDES_DIR=null;
+async function sedesDirCargar(){ if (SEDES_DIR) return; try{ SEDES_DIR=Object.fromEntries(((await S.api.sedes(true))||[]).map(x=>[x.nombre,x])); }catch{ SEDES_DIR={}; } }
+const sedeDocActual = () => S.sel&&S.pacientes?.get?.(S.sel)?.ficha?.sede || null;
+const contactoDe = sede => { const x=sede&&SEDES_DIR?.[sede]; if (!x?.direccion) return CEMEPI_CONTACTO;
+  return `CEMEPI Sede ${x.nombre} · ${[x.direccion, x.alcaldia_municipio, x.estado_republica].filter(Boolean).join(", ")} · Tel. 55 9506 9766`; };
 /* PDF: línea de contacto centrada bajo el encabezado; reduce el tamaño si no cabe */
-const pdfContacto = (page, font, y, W, M, color) => { const t=CEMEPI_CONTACTO; let sz=8; while (sz>6 && font.widthOfTextAtSize(t,sz)>W-2*M) sz-=0.25; page.drawText(t,{x:(W-font.widthOfTextAtSize(t,sz))/2, y, size:sz, font, color}); };
+const pdfContacto = (page, font, y, W, M, color, txt) => { const t=limpiarPdf(txt||CEMEPI_CONTACTO); let sz=8; while (sz>6 && font.widthOfTextAtSize(t,sz)>W-2*M) sz-=0.25; page.drawText(t,{x:(W-font.widthOfTextAtSize(t,sz))/2, y, size:sz, font, color}); };
 const encabezado = (folio, etiqueta="Folio") => { const cx=640080, cy=552000; const legal = folio==="Contrato individual" || etiqueta==="Carta";
   const logo = `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="Logotipo CEMEPI"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="1" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
   return `<w:tbl><w:tblPr><w:tblW w:w="9900" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="1300"/><w:gridCol w:w="5200"/><w:gridCol w:w="3400"/></w:tblGrid><w:tr>
     <w:tc><w:tcPr><w:tcW w:w="1300" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${P(logo)}</w:tc>
     <w:tc><w:tcPr><w:tcW w:w="5200" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${P(R(legal?CEMEPI_RAZON:CEMEPI_NOMBRE_LARGO,{b:1,sz:24,color:"0560BD"}))}${P(R("CEMEPI · Atención psicológica · www.cemepi.com.mx",{sz:17,color:"55688A"}))}</w:tc>
     <w:tc><w:tcPr><w:tcW w:w="3400" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${P(R(etiqueta,{sz:17,color:"55688A"}),{jc:"right"})}${P(R(folio||"________________",{b:1,sz:20}),{jc:"right"})}</w:tc>
-  </w:tr></w:tbl>${P(R(CEMEPI_CONTACTO,{color:"55688A"}),{jc:"center",border:1,after:160})}`; };
+  </w:tr></w:tbl>${P(R(legal?CEMEPI_CONTACTO:contactoDe(etiqueta?null:sedeDocActual()),{color:"55688A"}),{jc:"center",border:1,after:160})}`; };
 const imgXml = (rid, cx, cy, id, name) => `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="${name}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="${name}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
 /* Firma: si el profesional cargó una, va centrada sobre la línea (máx. 1.9" de ancho y 0.75" de alto) */
 const firmaImgXml = c => { if (!c.firma) return ""; const r=c.firmaH/c.firmaW, maxW=1737360, maxH=685800;
@@ -367,7 +374,7 @@ function hojaAdminXml(c){
     </w:tr></w:tbl>`;
 }
 async function docxBlob(folio, cuerpoXml, extras=[], etiqueta, sinNota=false){
-  await libCargar("zip");
+  await libCargar("zip"); if (!etiqueta) await sedesDirCargar();
   const firmaB64 = cuerpoXml.includes('r:embed="rIdFirma"') ? ((S.perfil.firma||"").split(",")[1]||"") : "";
   const NS = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"`;
   const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${encabezado(folio, etiqueta)}${cuerpoXml}<w:sectPr><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1000" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>`;
@@ -416,7 +423,7 @@ function envolver(text, font, size, maxW){
 const EXP_FIN = {continuidad:"Continuidad o cambio de terapeuta", autoridad:"Solicitud de autoridad (verificada)", consultante:"Solicitud del consultante o su representante",
   resguardo:"Resguardo o archivo", supervision:"Supervisión clínica", otra:"Otra finalidad autorizada por la Dirección"};
 async function pdfExpediente(p, finalidad, generado){
-  await libCargar("pdf");
+  await libCargar("pdf"); await sedesDirCargar();
   const {PDFDocument, StandardFonts, rgb} = PDFLib;
   const c=ctxOf(p), f=p.ficha||{};
   const notas=[...S.notas].sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||"")||(a.creado||0)-(b.creado||0));
@@ -456,7 +463,7 @@ async function pdfExpediente(p, finalidad, generado){
   if (logo) page.drawImage(logo,{x:M, y:y-42, width:48, height:42});
   y-=15; T(CEMEPI_NOMBRE_LARGO,{x:M+58, b:1, size:13, color:azul});
   y-=14; T("CEMEPI · Atención psicológica · www.cemepi.com.mx",{x:M+58, size:8.5, color:gris});
-  y-=26; pdfContacto(page, font, y, W, M, gris);
+  y-=26; pdfContacto(page, font, y, W, M, gris, contactoDe(p.ficha?.sede));
   y-=8; page.drawLine({start:{x:M,y}, end:{x:W-M,y}, thickness:1.5, color:azul});
   y-=34; { const t="EXPEDIENTE CLÍNICO COMPLETO"; page.drawText(t,{x:(W-bold.widthOfTextAtSize(t,15))/2, y, size:15, font:bold, color:azul}); }
   y-=16; { const t="Documento de uso interno · Confidencial"; page.drawText(t,{x:(W-font.widthOfTextAtSize(t,10))/2, y, size:10, font, color:rojo}); }
@@ -509,7 +516,7 @@ async function pdfExpediente(p, finalidad, generado){
   return pdf.save();
 }
 async function pdfEditable(g, c){
-  await libCargar("pdf");
+  await libCargar("pdf"); await sedesDirCargar();
   const {PDFDocument, StandardFonts, rgb, TextAlignment} = PDFLib;
   const t=FORMATOS[g.tipo], k=g.contenido||{};
   const pdf = await PDFDocument.create();
@@ -561,7 +568,7 @@ async function pdfEditable(g, c){
   const fol = c.folio||"________________";
   page.drawText("Folio",{x:W-M-font.widthOfTextAtSize("Folio",8), y:y+16, size:8, font, color:gris});
   page.drawText(limpiarPdf(fol),{x:W-M-bold.widthOfTextAtSize(limpiarPdf(fol),11), y:y+2, size:11, font:bold, color:tinta});
-  y -= 26; pdfContacto(page, font, y, W, M, gris);
+  y -= 26; pdfContacto(page, font, y, W, M, gris, contactoDe(c.sede));
   y -= 8; page.drawLine({start:{x:M,y}, end:{x:W-M,y}, thickness:1.5, color:azul});
   if (c.marca){ const mt=limpiarPdf(marcaTexto(c.marca)), sz=c.marca.t==="emitido"?9:10, rojo=rgb(0.776,0.157,0.157);
     for (const ln of envolver(mt, bold, sz, CW)){ y -= 14;
@@ -9035,7 +9042,7 @@ function firmaCIHtml(p){
 }
 /* PDF del consentimiento firmado (texto aceptado + firma + quién firmó) */
 async function pdfConsentimiento(p, x){
-  await libCargar("pdf");
+  await libCargar("pdf"); await sedesDirCargar();
   const {PDFDocument, StandardFonts, rgb} = PDFLib;
   const pdf=await PDFDocument.create(); pdf.setTitle("Consentimiento informado"); pdf.setAuthor(CEMEPI_NOMBRE); pdf.setLanguage("es-MX");
   const font=await pdf.embedFont(StandardFonts.Helvetica), bold=await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -9058,7 +9065,7 @@ async function pdfConsentimiento(p, x){
   y-=14; page.drawText("CEMEPI · Atención psicológica · www.cemepi.com.mx",{x:M+58, y, size:8.5, font, color:gris});
   page.drawText("Folio",{x:W-M-font.widthOfTextAtSize("Folio",8), y:y+16, size:8, font, color:gris});
   page.drawText(limpiarPdf(p.folio),{x:W-M-bold.widthOfTextAtSize(limpiarPdf(p.folio),11), y:y+2, size:11, font:bold, color:tinta});
-  y-=26; pdfContacto(page, font, y, W, M, gris);
+  y-=26; pdfContacto(page, font, y, W, M, gris, contactoDe(p.ficha?.sede));
   y-=8; page.drawLine({start:{x:M,y}, end:{x:W-M,y}, thickness:1.5, color:azul});
   if (x.estado==="revocado"){ y-=16; centro(`CONSENTIMIENTO REVOCADO el ${fechaHora(Date.parse(x.revocado_en))}`, 10, bold, rojo); }
   y-=28; centro((x.texto?.titulo||"Consentimiento informado").toUpperCase(), 12, bold, azul); y-=8;
@@ -9531,8 +9538,8 @@ async function despacharClic(ev){
   }
   if (a==="del"){
     if(!arm(b,"del","Confirmar: eliminar todo")) return; armed=null;
-    try{ for (const col of ["notas","documentos"]){ const ss=await S.db.collection(col).where("pacienteId","==",S.sel).get(); for (const d of ss.docs) await S.db.doc(`${col}/${d.id}`).delete(); }
-      await S.db.doc("pacientes/"+S.sel).delete(); S.pacientes.delete(S.sel); S.sel=null; S.view="inicio"; watch(); renderList(); render(); toast("Expediente eliminado"); }
+    /* 122 · NOM-004: el servidor elimina todo junto y solo si el último registro tiene más de 5 años; si no, explica desde cuándo podrá eliminarse */
+    try{ await S.api.acuRpc("eliminar_expediente",{p_exp:S.sel}); S.pacientes.delete(S.sel); S.sel=null; S.view="inicio"; watch(); renderList(); render(); toast("Expediente eliminado"); }
     catch(e){ toast(errMsg(e)); } return;
   }
   /* Notas */
