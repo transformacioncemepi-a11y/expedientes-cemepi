@@ -1042,6 +1042,7 @@ const PEND_GRACIAS={miasis:"Listo, buen día.", porleer:"Tu palabra también es 
   canal:"Gracias por atenderlo con cuidado.", solNueva:"Gracias. Tu firma ya puede ir en tus documentos.", colaboradores:"Gracias por revisarlo.", documentacionFirma:"Gracias. Documento firmado."};
 const PEND_INFO=/^(Llevas |Avisos de jornada|Documentos de la sede disponibles)/;   /* avisos informativos: no se «resuelven» */
 const hoyLocal=()=>new Date().toLocaleDateString("en-CA");
+const pendAltoGuardado=()=>{ try{ return Math.max(120, Number(JSON.parse(localStorage.getItem("cemepi.pendAlto."+(S.uid||""))||"0"))||0); }catch{ return 120; } };   /* P52 · evita que el Inicio «salte» al llegar los pendientes */
 /* P51 · X6: tres bloques. «Hoy»: lo del día o lo que detiene a otra persona; «Esta semana»: lecturas, revisiones y acompañamiento; «Cuando puedas»: documentos y perfil */
 const pendBloque=x=>{ const t=String(x.t);
   if (/^Registra tu entrada|por firmar|esperan tu firma|^Falta tu nombre|canal confidencial|^Tienes una respuesta|para hoy|listo para firmar|de cuenta por autorizar/.test(t)) return "hoy";
@@ -1182,6 +1183,7 @@ async function cargarPendientes(){
   pendCelebrar(pend); semanaCargar(); graciasCargar();
   S.pend=pend; S.pendCargando=false;
   if (!S.sel && S.view==="inicio") render();
+  setTimeout(()=>{ const h=$("#pendSec")?.offsetHeight; if (h&&S.uid) lsSet("cemepi.pendAlto."+S.uid, Math.min(h, 1400)); }, 0);   /* P52 · CLS: se reserva este alto la próxima vez */
 }
 const ACCESOS = () => [
   {t:"Nuevo expediente", d:"Abre el expediente de un consultante con sus iniciales y fecha de nacimiento.", act:"new", si:esClinico() && S.canWrite},
@@ -1681,7 +1683,7 @@ function inicioHtml(){
       ${perms.length?`<p class="status" style="margin:6px 0 0">Permisos adicionales: ${esc(perms.join(" · "))}.</p>`:""}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${esClinico()&&!ES_EMPLEADO()?`<button class="btn primary" type="button" data-act="expedientes">Ver expedientes</button>`:""}<button class="btn" type="button" data-act="ayuda">¿Qué puedo hacer?</button></div></section>
     ${suDirHtml()}
-    ${tuSemanaHtml()}${graciasHtml()}<section class="note"><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}${S.pend&&S.pendCargando?` <span class="status" role="status">Actualizando…</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${S.pend?tuDiaHtml():""}${pend}</section>
+    <section class="note" id="pendSec"${S.pend?"":` style="min-height:${pendAltoGuardado()}px"`}><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}${S.pend&&S.pendCargando?` <span class="status" role="status">Actualizando…</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${S.pend?tuDiaHtml():""}${pend}</section>${tuSemanaHtml()}${graciasHtml()}
     ${miHoyHtml()}
     ${proxFechasHtml()}
     ${continuar}${formRepasoInvHtml()}
