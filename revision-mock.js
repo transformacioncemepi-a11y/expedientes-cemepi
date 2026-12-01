@@ -1166,3 +1166,19 @@ cemepi.urlDoc=async()=>"about:blank";
     if (["alta","no_continua","no_contacto"].includes(x.estado)){ x.cerrado_en=new Date().toISOString(); C.splice(C.indexOf(x),1); CER.unshift(x); }
     return {folio:f, version:x.version}; };
 })();
+/* 121 · P50 · Documentos requeridos de un establecimiento (datos ficticios). Psicólogo = responsable de ejemplo; Superusuario ve todo. */
+(function(){
+  const ROLQ=(__P("rol")||"psicologo"), ve=ROLQ==="psicologo"||ROLQ==="superusuario", hoy=new Date().toISOString().slice(0,10);
+  const R=ve?[{id:"dr1",entidad:"Entidad ficticia A",sede:null,sede_id:null,nombre:"Constancia de situación fiscal vigente",indicaciones:"De la persona titular del establecimiento (ficticio).",doc_id:"dd1",tipo:"constancia_fiscal",version:0,vence:null,verificado:false,falta:true,toca_aviso:true,enterado_en:null,proximo_aviso:hoy,es_mio:ROLQ==="psicologo"},
+    {id:"dr2",entidad:"Entidad ficticia A",sede:"Ficticia",sede_id:"s-FIC",nombre:"Aviso de funcionamiento del establecimiento (ficticio)",indicaciones:null,doc_id:"dd2",tipo:"documento_sede",version:1,vence:null,verificado:false,falta:false,toca_aviso:false,enterado_en:null,proximo_aviso:hoy,es_mio:ROLQ==="psicologo"}]:[];
+  const prev=cemepi.acuRpc;
+  cemepi.acuRpc=async(fn,a)=>{
+    if (fn==="docreq_lista") return JSON.parse(JSON.stringify(R));
+    if (fn==="docreq_avisar") return R.filter(x=>x.falta&&x.toca_aviso).length;
+    if (fn==="docreq_enterado"){ R.forEach(x=>{ if (x.falta){ x.toca_aviso=false; x.enterado_en=new Date().toISOString(); } }); return R.filter(x=>x.falta).length; }
+    if (fn==="docreq_permisos") return ROLQ==="admin_sede"?[{id:"p1",sede_id:"s-FIC",sede:"Ficticia",perfil_id:"me",persona:"Cuenta de sede ficticia",hasta:hoy,motivo:"Verificación ficticia",vigente:true}]:[];
+    if (fn==="docreq_para_verificar") return ROLQ==="admin_sede"?[{doc_id:"dd2",entidad:"Entidad ficticia A",sede:"Ficticia",nombre:"Aviso de funcionamiento del establecimiento (ficticio)",version:1,vence:null,hasta:hoy}]:[];
+    if (fn==="docreq_otorgar"||fn==="docreq_revocar") return;
+    if (fn==="docreq_quitar"){ const i=R.findIndex(x=>x.id===a.p_req); if (i>=0) R.splice(i,1); return; }
+    return prev(fn,a); };
+})();

@@ -680,13 +680,13 @@ function renderList(){
   el.innerHTML=grupos.map(s=>{ const g=arr.filter(p=>(p.ficha?.sede||"")===s); if(!g.length) return "";
     return `<div class="grupo"><span>${esc(s||"Sin sede")}</span><b>${g.length}</b></div>${porTerapeuta(g)}`; }).join("");
 }
-const VISTA_TXT={inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
+const VISTA_TXT={inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
   reglamento:"Reglamento",contratos:"Contratos",permisos:"Usuarios y permisos",documentacion:"Documentación",ayuda:"Ayuda"};
 /* Estructura de la organización: un solo botón con pestañas (2026-11-22) */
 const ESTR_VISTAS=[["sedes","Sedes"],["entidades","Entidades fiscales"],["areas","Áreas"],["puestos","Puestos y funciones"],["vacantes","Vacantes"]];
 const VISTA_BTN={inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
 const GRUPO_VISTA={canal:"Mi espacio",exp:"Atención",terapeutas:"Atención",colaboradores:"Personas",organigrama:"Personas",supervision:"Personas",incorporacion:"Desarrollo del personal",asistencia:"Personas",
-  docs:"Documentos",contratos:"Documentos",documentacion:"Documentos",reglamento:"Documentos",miasis:"Mi espacio",continuidad:"Mi espacio",miinc:"Mi espacio",miinfo:"Mi espacio",misol:"Mi espacio",rendimiento:"Mi espacio",micalendario:"Mi espacio",comunidad:"Comunidad y desarrollo",raices:"Comunidad y desarrollo",misacuerdos:"Mi espacio",miintegracion:"Comunidad y desarrollo",porleer:"Mi espacio",acuerdos:"Desarrollo del personal",bandejaSol:"Personas",perfprof:"Desarrollo del personal",catalogo:"Desarrollo del personal",
+  docs:"Documentos",contratos:"Documentos",documentacion:"Documentos",reglamento:"Documentos",miasis:"Mi espacio",continuidad:"Mi espacio",miinc:"Mi espacio",miinfo:"Mi espacio",misol:"Mi espacio",rendimiento:"Mi espacio",micalendario:"Mi espacio",comunidad:"Comunidad y desarrollo",raices:"Comunidad y desarrollo",misacuerdos:"Mi espacio",miintegracion:"Comunidad y desarrollo",porleer:"Mi espacio",docreq:"Mi espacio",docrv:"Mi espacio",acuerdos:"Desarrollo del personal",bandejaSol:"Personas",perfprof:"Desarrollo del personal",catalogo:"Desarrollo del personal",
   tablero:"Administración",salud:"Administración",orgresumen:"Administración",indicadores:"Administración",uso:"Administración",
   sedes:"Configuración",entidades:"Configuración",areas:"Configuración",puestos:"Configuración",vacantes:"Configuración",seguridad:"Configuración",usuarios:"Configuración",permisos:"Configuración",
   ayuda:"Mi cuenta",perfil:"Mi cuenta"};
@@ -971,7 +971,7 @@ function render(){ borAntes(); renderVista(); vistaExtras();
 function renderVista(){
   const d=$("#detail"); S.dirty=false; S.stale=false; S.editado=false; marcarNav(); document.body.classList.remove("menu-abierto");
   const p=S.pacientes.get(S.sel);
-  $("#app").classList.toggle("open", !!p || ["perfil","rendimiento","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
+  $("#app").classList.toggle("open", !!p || ["perfil","rendimiento","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
   if (S.view==="perfil"){ d.innerHTML=perfilHtml(); activarPad(); return; }
   if (S.view==="terapeutas"){ d.innerHTML=terapeutasHtml(); return; }
   if (S.view==="usuarios"){ d.innerHTML=usuariosHtml(); return; }
@@ -1005,6 +1005,8 @@ function renderVista(){
   if (S.view==="tablero"){ d.innerHTML=tableroHtml(); return; }
   if (S.view==="salud"){ d.innerHTML=saludHtml(); return; }
   if (S.view==="porleer"){ d.innerHTML=porLeerHtml(); return; }
+  if (S.view==="docreq"){ d.innerHTML=docreqHtml(); return; }
+  if (S.view==="docrv"){ d.innerHTML=docrvHtml(); return; }
   if (S.view==="continuidad"){ d.innerHTML=contHtml(); return; }
   if (S.view==="permisos"){ d.innerHTML=permisosHtml(); return; }
   if (S.view==="documentacion"){ d.innerHTML=documentacionHtml(); return; }
@@ -1076,6 +1078,12 @@ async function cargarPendientes(){
     intenta(async()=>{ const it=(await porLeerCargar()).filter(x=>x.o!=="Manual de Bienvenida"); if (!it.length) return;   /* la bienvenida tiene su propia tarjeta */
       const tipos=[...new Set(it.map(x=>x.o))].join(", ");
       pend.push({t:`Tienes ${it.length} lectura${it.length===1?"":"s"} por confirmar`, d:`${tipos}. Todo en un solo lugar.`, act:"porleer", b:"Ver"}); }),
+    intenta(async()=>{ if (!S.api.acuRpc||!["admin_sede","administrativo"].includes(S.rol)) return;   /* 121 · permiso de verificación */
+      const ps=((await S.api.acuRpc("docreq_permisos",{}))||[]).filter(p=>p.vigente); if (!ps.length) return; const h=ps.map(p=>p.hasta).sort().pop();
+      pend.push({t:"Documentos de la sede disponibles para una verificación", d:`Acceso temporal hasta el ${fechaTxt(h)}. Cada descarga queda registrada.`, act:"docrv", b:"Ver"}); }),
+    intenta(async()=>{ if (!S.api.acuRpc) return; const l=(await S.api.acuRpc("docreq_lista",{}))||[]; S.docreq=l; S.docreqN=l.length; if (!l.length) return;   /* 121 · P50 */
+      const n=await S.api.acuRpc("docreq_avisar",{}); if (!n) return; const su=S.rol==="superusuario";
+      pend.push({t:su?`${n} documento${n===1?"":"s"} requerido${n===1?"":"s"} sin subir`:`Te falta${n===1?"":"n"} subir ${n} documento${n===1?"":"s"} de los establecimientos`, d:su?"Documentos para operar las sedes. Aviso cada 3 meses.":"Recordatorio cada 3 meses. Súbelos o pulsa «Enterado».", act:"docreq", b:"Ver"}); }),
     intenta(async()=>{ const rv=(await S.api.revisionesPendientes?.())||[]; if (!rv.length) return;
       pend.push({t:`${rv.length} aviso${rv.length===1?"":"s"} por cambio de sede o de puesto`, d:"Revisa permisos o capacitación. Nada cambia automáticamente.", act:"colaboradores", b:"Revisar"}); }),
     intenta(async()=>{ const fs=(await S.api.misFirmasPendientes?.())||[]; const n=fs.filter(f=>f.mi_turno).length;
@@ -1182,6 +1190,7 @@ function miInfoHtml(){
   const f=S.mi.ficha, eq=S.mi.equipo||{};
   if (!f) return envol(`<div class="banner">Tu cuenta todavía no está autorizada. Cuando la autoricen verás aquí tu información.</div>`);
   const c=f.cuenta||{}, col=f.colaborador, pu=f.puestos||[], t=S.miTab||"perfil", psi=c.rol==="psicologo";
+  const drq=S.docreqN?`<section class="card" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>Documentos de los establecimientos</b><p class="status" style="margin:0">Documentos que te pidieron subir para operar las sedes.</p></div><button class="btn sm" type="button" data-act="docreq">Ver</button></section>`:"";
   const sinCol=!col?`<div class="banner">Tu cuenta aún no está en el directorio de colaboradores, por eso no aparecen tu puesto ni tu equipo. La Dirección te agrega en Personas → Colaboradores.</div>`:"";
   const tabs=`<div class="tabs" role="tablist" aria-label="Mi información">${[["perfil","Mi perfil"],...(col?[["desarrollo","Mi desarrollo"]]:[]),["puesto","Mi puesto y sedes"],["equipo","Mi equipo"],...(col?[["ideal","Mi perfil ideal"]]:[]),...(psi||c.cedula?[["prof","Perfil profesional"]]:[])].map(([k,x])=>`<button class="tab" role="tab" type="button" data-act="miTab" data-t="${k}" aria-selected="${t===k}">${x}</button>`).join("")}</div>`;
   let cuerpo="";
@@ -1212,7 +1221,7 @@ function miInfoHtml(){
   if (t==="prof") cuerpo=perfilProfHtml();
   if (t==="ideal") cuerpo=miPerfilIdealHtml();
   if (t==="desarrollo") cuerpo=miDesarrolloHtml(f, psi);
-  return envol(`${tabs}${cuerpo}<p class="status" style="margin:0"><button class="btn sm" type="button" data-act="tourVer">Ver el recorrido de bienvenida</button></p>`);
+  return envol(`${drq}${tabs}${cuerpo}<p class="status" style="margin:0"><button class="btn sm" type="button" data-act="tourVer">Ver el recorrido de bienvenida</button></p>`);
 }
 /* Recorrido de primer ingreso: 6 pasos, se pausa y se retoma; nunca bloquea nada. El avance se guarda en el servidor. */
 const TOUR=[
@@ -1413,6 +1422,8 @@ async function solAccion(a,b){
     if (n.vista==="miinfo"){ S.miTab="prof"; return miAccion("miinfo"); }
     if (n.vista==="comunidad"){ S.comTab="com"; return comAccion("comunidad"); }
     if (n.vista==="miinc"){ return incAccion("miinc"); }
+    if (n.vista==="docreq"){ return docreqAccion("docreq"); }
+    if (n.vista==="docrv"){ return docreqAccion("docrv"); }
     if (n.vista==="midesarrollo"){ S.miTab="desarrollo"; return miAccion("miinfo"); }
     if (n.vista==="continuidad"){ return contAccion("continuidad"); }
     if (n.vista==="desequipo"&&n.ref){ return desAccion("desAbrir",{dataset:{id:n.ref}}); }
@@ -5881,6 +5892,9 @@ const GUIAS = [
   {t:"Agregar un documento a la biblioteca", si:()=>dxPuedeGestionar(), pasos:["Entra a Documentos → Documentos y firmas y pulsa + Nuevo documento.","Elige el tipo, escribe el nombre y elige la sede (la entidad fiscal se toma de la sede) o, si es un documento de la entidad, la entidad fiscal. Si es de una persona, elígela para que quede en su expediente.","Pulsa Crear borrador y sube el archivo (PDF, Word, PNG o JPG, máx. 20 MB). La app calcula su huella digital antes de subirlo.","Pulsa Publicar con folio. Un documento publicado no se elimina: si deja de valer, se archiva con un motivo."]},
   {t:"Corregir un documento sin perder el anterior", si:()=>dxPuedeGestionar(), pasos:["Abre el documento en Documentos y firmas.","En Versiones elige el archivo nuevo, escribe el motivo y pulsa Subir versión.","La versión anterior se conserva con su huella; la nueva queda como vigente."]},
   {t:"Comprobar que un archivo no se alteró", si:()=>dxPuedeGestionar(), pasos:["Abre el documento y, en Versiones, pulsa Verificar integridad.","La app vuelve a calcular la huella del archivo guardado y la compara con la registrada al subirlo."]},
+  {t:"Permitir que una sede descargue sus documentos para una verificación", si:()=>S.rol==="superusuario", pasos:["Entra a Documentos de los establecimientos (Mi espacio → Mi información o desde el aviso de Inicio).","Abre la sede y pulsa «Permitir descarga para una verificación».","Elige la cuenta de la sede o a la persona administrativa de esa sede, la fecha límite (máximo 30 días) y el motivo, y pulsa Otorgar permiso.","Esa cuenta verá en Inicio «Documentos para verificación» y podrá descargar los documentos ya subidos de su sede y los comunes de su entidad. No puede subir ni cambiar nada.","Pulsa Revocar cuando termine la verificación. Cada descarga queda en la bitácora."]},
+  {t:"Descargar documentos de la sede para una verificación", si:()=>["admin_sede","administrativo"].includes(S.rol), pasos:["Cuando la Dirección te da acceso, aparece en Inicio «Documentos de la sede disponibles para una verificación» y recibes una notificación.","Pulsa Ver y luego Descargar en cada documento.","El acceso dura hasta la fecha indicada. Cada descarga queda registrada; no compartas los documentos por mensajería."]},
+  {t:"Subir los documentos de los establecimientos", si:()=>!!S.docreqN, pasos:["Entra a Mi espacio → Mi información y pulsa Ver en «Documentos de los establecimientos». También llegas desde el aviso en Inicio o desde la notificación.","Elige el archivo (PDF, Word, PNG o JPG) del documento que falta y pulsa Subir.","Queda «por verificar» hasta que el Superusuario lo revise.","Mientras falte alguno, recibirás un aviso cada 3 meses. Si ya lo sabes, pulsa «Enterado, recuérdamelo en 3 meses».","Solo tú y el Superusuario ven esta lista."]},
   {t:"Registrar mi entrada y salida", si:()=>!!S.rol&&S.rol!=="admin_sede", pasos:["Entra a Mi espacio → Mi asistencia.","En la sede, escanea con la cámara de tu celular el código QR de la recepción: se abre la app y confirma la sede. También puedes pulsar Registrar entrada desde la app.","Al terminar tu jornada, pulsa Registrar salida. La hora la pone el servidor, no tu celular.","Si olvidaste registrar o te equivocaste, pulsa Pedir corrección o permiso. Tu registro original no se borra: la corrección aprobada queda como ajuste.","Si eres psicólogo(a) independiente, el control no te aplica; puedes registrar actividades de forma voluntaria."]},
   {t:"Pedir un permiso, vacaciones o justificar una incidencia", si:()=>!!S.rol, pasos:["En Mi asistencia pulsa Pedir corrección o permiso.","Elige el tipo, la fecha y explica brevemente. En incapacidades no escribas el diagnóstico.","Tu jefe directo la revisa. Nada cambia hasta que se apruebe; verás la respuesta en Mis solicitudes."]},
   {t:"Supervisar la asistencia de mi equipo", si:()=>asisSupervisa(), pasos:["Entra a Personas → Asistencia y jornadas. Solo ves a las personas que te corresponden.","En Resumen eliges sede y fecha. Fuera de horario y Sin entrada son datos por revisar, nunca faltas ni descuentos automáticos.","En Permisos y solicitudes e Incidencias revisa y resuelve con un motivo. No puedes resolver lo tuyo.","En Actividades complementarias valida el tiempo reportado (notas, supervisión, capacitación: son tiempo de trabajo)."]},
@@ -8528,6 +8542,79 @@ function porLeerHtml(){
     ${it.length?it.map(x=>`<section class="card" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><p class="status" style="margin:0">${esc(x.o)}${x.f?` · ${fechaTxt(x.f)}`:""}</p><b>${esc(x.t)}</b></div>
       <button class="btn sm primary" type="button" data-act="${x.act}"${x.p?` data-p="${x.p}"`:""}>${esc(x.b)}</button></section>`).join(""):`<section class="card"><p style="margin:0">No tienes lecturas pendientes. ✓</p></section>`}`);
 }
+/* ================= Documentos requeridos de un establecimiento (121 · P50) =================
+   Los define el Superusuario; los ve solo él y la persona responsable (reserva de Corina). La responsable sube el archivo
+   de sus requisitos; aviso cada 3 meses mientras falten («Enterado» lo pospone). El documento vive en Documentos y firmas. */
+const DOCREQ_ACC=new Set(["docreq","docreqSubir","docreqVer","docreqEnterado","docreqVerif","docreqQuitar","docrvForm","docrvCancelar","docrvOtorgar","docrvRevocar","docrv","docrvBajar"]);
+async function docreqCargar(){ try{ S.docreq=(await S.api.acuRpc("docreq_lista",{}))||[]; S.docreqN=S.docreq.length;
+    if (S.rol==="superusuario"){ S.docreqPerm=(await S.api.acuRpc("docreq_permisos",{}))||[]; if (!S.usuarios) S.usuarios=await S.api.usuarios().catch(()=>[]); } }catch(e){ S.docreq={error:1}; } if (S.view==="docreq") render(); }
+const fechaMas=d=>{ const f=new Date(); f.setDate(f.getDate()+d); return f.toISOString().slice(0,10); };
+/* Permiso temporal de descarga para la administración de una sede (verificaciones). Solo el Superusuario lo otorga. */
+function docrvBloque(sedeId, sedeNom){
+  const ps=(S.docreqPerm||[]).filter(p=>p.sede_id===sedeId&&p.vigente), f=S.docrvForm===sedeId;
+  const cuentas=(S.usuarios||[]).filter(u=>u.estado==="activo"&&["admin_sede","administrativo"].includes(u.rol)&&u.sede===sedeNom);
+  return `<div class="note" style="margin:0"><p style="margin:0 0 6px"><b>Verificaciones</b> <span class="status">· la administración de la sede puede descargar los documentos subidos de esta sede y los comunes de su entidad, solo mientras dure el permiso.</span></p>
+    ${ps.map(p=>`<p style="margin:0 0 6px">${esc(p.persona||"Cuenta")} · hasta ${fechaTxt(p.hasta)} · <span class="status">${esc(p.motivo)}</span> <button class="btn sm danger" type="button" data-act="docrvRevocar" data-id="${p.id}">Revocar</button></p>`).join("")}
+    ${f?`<form class="datos" data-sin-envio>
+        ${fld("drvCta","Cuenta de la sede *","",{opts:[["","Elige la cuenta"],...cuentas.map(u=>[u.id,`${u.nombre||"Cuenta"} (${u.rol==="admin_sede"?"cuenta de sede":"administrativo"})`])]})}
+        ${fld("drvHasta","Permiso hasta *",fechaMas(7),{type:"date"})}
+        ${fld("drvMot","Motivo (por ejemplo, la visita de verificación) *","",{span:3,max:300})}
+      </form>${cuentas.length?"":`<p class="status" style="margin:0">Esta sede no tiene cuenta de sede ni personal administrativo activo.</p>`}
+      <div class="actions"><button class="btn sm primary" type="button" data-act="docrvOtorgar" data-sede="${sedeId}">Otorgar permiso</button><button class="btn sm" type="button" data-act="docrvCancelar">Cancelar</button></div>`
+     :`<button class="btn sm" type="button" data-act="docrvForm" data-sede="${sedeId}">Permitir descarga para una verificación</button>`}</div>`;
+}
+function docrvHtml(){
+  const cab=`<div class="phead">${migas()}<h1>Documentos para verificación</h1></div>`, env=x=>`<div class="wrap" style="padding-block:24px;display:flex;flex-direction:column;gap:12px">${cab}${x}</div>`;
+  if (!S.docrv){ (async()=>{ try{ S.docrv=(await S.api.acuRpc("docreq_para_verificar",{}))||[]; }catch{ S.docrv={error:1}; } if (S.view==="docrv") render(); })(); return env(`<p class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>Cargando…</p>`); }
+  if (S.docrv.error) return env(`<div class="banner">No se pudo cargar. <button class="btn sm" type="button" data-act="docrv">Reintentar</button></div>`);
+  const l=S.docrv, h=l.map(x=>x.hasta).sort().pop();
+  return env(`<p class="status" style="margin:0;max-width:85ch">La Dirección te dio acceso temporal${h?` hasta el ${fechaTxt(h)}`:""} para descargar estos documentos ante una verificación. Cada descarga queda registrada. No los compartas por mensajería.</p>
+    ${l.length?l.map(x=>`<section class="card" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><p class="status" style="margin:0">${x.sede?`Sede ${esc(x.sede)}`:`${esc(x.entidad)} · común`}${x.vence?` · vence ${fechaTxt(x.vence)}`:""}</p><b>${esc(x.nombre)}</b></div>
+      <button class="btn sm primary" type="button" data-act="docrvBajar" data-doc="${x.doc_id}" data-v="${x.version}">Descargar</button></section>`).join("")
+      :`<section class="card"><p style="margin:0">No hay documentos disponibles (aún no se han subido o tu permiso terminó).</p></section>`}`);
+}
+function docreqHtml(){
+  const cab=`<div class="phead">${migas()}<h1>Documentos de los establecimientos</h1></div>`, env=x=>`<div class="wrap" style="padding-block:24px;display:flex;flex-direction:column;gap:12px">${cab}${x}</div>`;
+  if (!S.docreq) { docreqCargar(); return env(`<p class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>Cargando…</p>`); }
+  if (S.docreq.error) return env(`<div class="banner">No se pudo cargar la lista. <button class="btn sm" type="button" data-act="docreq">Reintentar</button></div>`);
+  const l=S.docreq, su=S.rol==="superusuario", mios=l.filter(x=>x.es_mio&&x.falta);
+  const prox=mios.map(x=>x.proximo_aviso).filter(Boolean).sort()[0];
+  const est=x=>x.falta?(x.version>0?["Vencido","estado-pendiente"]:["Falta subirlo","estado-pendiente"]):x.verificado?["Verificado","estado-activo"]:["Subido · por verificar",""];
+  return env(`<p class="status" style="margin:0;max-width:85ch">Documentos que se necesitan para operar cada sede. Lo que es de toda una entidad (por ejemplo, su constancia fiscal) se pide una sola vez y sirve para todas sus sedes. Solo los ven la persona responsable y el Superusuario. Mientras falte alguno, recibirás un aviso cada 3 meses.</p>
+    ${mios.length?`<section class="note"><p style="margin:0 0 8px">Te falta${mios.length===1?"":"n"} <b>${mios.length}</b> documento${mios.length===1?"":"s"}.${prox&&mios.every(x=>!x.toca_aviso)?` Próximo aviso: ${fechaTxt(prox)}.`:""}</p>${mios.some(x=>x.toca_aviso)?`<button class="btn sm" type="button" data-act="docreqEnterado">Enterado, recuérdamelo en 3 meses</button>`:""}</section>`:""}
+    ${l.length?[...new Set(l.map(x=>x.entidad+"|"+(x.sede||"")))].map(g=>{ const [en,se]=g.split("|"), xs=l.filter(x=>x.entidad===en&&(x.sede||"")===se), nf=xs.filter(x=>x.falta).length;
+      return `<details class="card"${nf?" open":""}><summary><b>${se?`Sede ${esc(se)}`:`${esc(en)} · documentos comunes de todas sus sedes`}</b> <span class="status">(${nf?`${nf} por subir`:"completo"} · ${se?esc(en):`${xs.length} documento${xs.length===1?"":"s"}`})</span></summary>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${su&&se&&xs[0].sede_id?docrvBloque(xs[0].sede_id, se):""}${xs.map(x=>{ const [et,ec]=est(x), puede=x.es_mio||su;
+      return `<section class="card" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${esc(x.nombre)}</b><span class="pill ${ec}">${et}</span></div>
+        ${x.indicaciones?`<p class="status" style="margin:0">${esc(x.indicaciones)}</p>`:""}${x.vence?`<p class="status" style="margin:0">Vence: ${fechaTxt(x.vence)}</p>`:""}
+        <div class="actions" style="flex-wrap:wrap;gap:8px">
+          ${puede?`<input type="file" id="dr-f-${x.id}" accept=".pdf,.docx,.png,.jpg,.jpeg" aria-label="Archivo para ${esc(x.nombre)}" style="max-width:100%"><button class="btn sm${x.falta?" primary":""}" type="button" data-act="docreqSubir" data-id="${x.id}" data-doc="${x.doc_id}">${x.version>0?"Subir otra versión":"Subir"}</button>`:""}
+          ${x.version>0?`<button class="btn sm" type="button" data-act="docreqVer" data-doc="${x.doc_id}" data-v="${x.version}">Ver archivo</button>`:""}
+          ${su&&x.version>0&&!x.verificado?`<button class="btn sm" type="button" data-act="docreqVerif" data-doc="${x.doc_id}">Verificar</button>`:""}
+          ${su?`<button class="btn sm danger" type="button" data-act="docreqQuitar" data-id="${x.id}">Quitar</button>`:""}
+        </div></section>`; }).join("")}</div></details>`; }).join(""):`<section class="card"><p style="margin:0">No hay documentos requeridos. ✓</p></section>`}
+    <p class="status" style="margin:0">PDF, Word, PNG o JPG de hasta 20 MB. Se guarda una huella SHA-256 de cada archivo; las versiones anteriores no se borran.</p>`);
+}
+async function docreqAccion(a, b){
+  if (a==="docreq"){ S.view="docreq"; S.docreq=null; render(); return docreqCargar(); }
+  try{
+    if (a==="docreqSubir"){ const f=$("#dr-f-"+b.dataset.id)?.files?.[0]; if (!f) return toast("Elige el archivo primero.");
+      b.disabled=true; await S.api.subirVersionDoc(b.dataset.doc, f, "Subido desde Documentos de los establecimientos"); toast("Archivo subido. Queda por verificar."); return docreqCargar(); }
+    if (a==="docreqVer"){ const u=await S.api.urlDoc(b.dataset.doc, Number(b.dataset.v)); window.open(u, "_blank", "noopener"); return; }
+    if (a==="docreqEnterado"){ await S.api.acuRpc("docreq_enterado",{}); toast("Listo. Te lo recordaremos en 3 meses."); return docreqCargar(); }
+    if (a==="docreqVerif"){ await S.api.verificarDoc(b.dataset.doc); toast("Verificado."); return docreqCargar(); }
+    if (a==="docrvForm"){ S.docrvForm=b.dataset.sede; return render(); }
+    if (a==="docrvCancelar"){ S.docrvForm=null; S.editado=false; return render(); }
+    if (a==="docrvOtorgar"){ const v=k=>($("#"+k)?.value||"").trim(), c=v("drvCta"), h=v("drvHasta"), m=v("drvMot");
+      if (!c) return toast("Elige la cuenta de la sede."); if (!h) return toast("Indica hasta cuándo."); if (m.length<10) return toast("Explica el motivo (10 caracteres o más).");
+      await S.api.acuRpc("docreq_otorgar",{p_sede:b.dataset.sede, p_perfil:c, p_hasta:h, p_motivo:m}); S.docrvForm=null; S.editado=false; toast("Permiso otorgado. La cuenta recibió un aviso."); return docreqCargar(); }
+    if (a==="docrvRevocar"){ if (!arm(b,"rv"+b.dataset.id,"¿Revocar?")) return; armed=null; await S.api.acuRpc("docreq_revocar",{p_permiso:b.dataset.id}); toast("Permiso revocado."); return docreqCargar(); }
+    if (a==="docrv"){ S.view="docrv"; S.docrv=null; return render(); }
+    if (a==="docrvBajar"){ const u=await S.api.urlDoc(b.dataset.doc, Number(b.dataset.v)); window.open(u, "_blank", "noopener"); return; }
+    if (a==="docreqQuitar"){ const m=await pedirTexto("¿Por qué ya no se requiere este documento? (10 caracteres o más)\nEl documento no se borra."); if (m==null) return;
+      if (m.trim().length<10) return toast("Explica el motivo (10 caracteres o más)."); await S.api.acuRpc("docreq_quitar",{p_req:b.dataset.id, p_motivo:m.trim()}); toast("Quitado. Quedó en la bitácora."); return docreqCargar(); }
+  }catch(e){ if (b) b.disabled=false; err(e); }
+}
 /* ================= Continuidad terapéutica v2 (P41 · E2, migraciones 104–106) =================
    Un caso por ausencia con FOLIO OPACO (CT-…): nunca nombres, seudónimos ni datos de contacto. Tres eventos (inasistencia,
    continuidad inicial, ritmo) alimentan el mismo caso. Responsable de gestión distinto del responsable clínico; control de
@@ -9191,6 +9278,7 @@ async function despacharClic(ev){
   if (FORM_ACC.has(a)) return formAccion(a, b);
   if (a==="salud"){ S.view="salud"; S.salud=null; render(); return saludCargar(); }
   if (a==="porleer"){ S.view="porleer"; S.porLeer=null; render(); return porLeerCargar(); }
+  if (DOCREQ_ACC.has(a)) return docreqAccion(a, b);   /* 121 · P50 */
   if (a==="iaCfgGuardar") return iaAccion(a);
   if (ACU_ACC.has(a)) return acuAccion(a, b);   /* Carta Compromiso y acuerdos profesionales */
   if (LEX_ACC.has(a)) return lexAccion(a, b);   /* Diccionario vivo */   /* Catálogo de puestos y competencias */
