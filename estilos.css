@@ -634,3 +634,18 @@ details.plegable[open]>summary::before{transform:rotate(90deg)}
 .logros .barra span{display:block;height:100%;background:var(--accent,var(--ok));border-radius:999px}
 .logros .completo .barra span{background:var(--ok)}
 .tudia .link + .link{margin-left:12px}
+
+/* P52 · Tonalli fase A: planta de etapa, modo sin animación y modo completo */
+#celebra .planta .tallo,#celebra .planta .hoja{fill:none;stroke:var(--ok);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60}
+#celebra .planta .hoja{fill:var(--ok-soft)}
+#celebra.ver .planta .tallo{animation:crece .5s ease forwards}
+#celebra.ver .planta .h1{animation:crece .45s .45s ease forwards}
+#celebra.ver .planta .h2{animation:crece .45s .75s ease forwards}
+@keyframes crece{to{stroke-dashoffset:0}}
+#celebra.quieto{transition:none}
+#celebra.quieto path,#celebra.quieto .planta *{animation:none!important;stroke-dashoffset:0!important}
+#celebra.completo.ver svg{animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.tonalli-pref{display:inline-flex;align-items:center;gap:6px;margin-left:12px;font-size:.85em}
+.tonalli-pref select{font-size:1em;padding:2px 6px;min-height:28px}
+@media (prefers-reduced-motion:reduce){#celebra .planta *{animation:none!important;stroke-dashoffset:0!important}#celebra.completo.ver svg{animation:none}}

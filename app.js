@@ -58,6 +58,8 @@ const terEtiqueta = t => t ? `${t.nombre||"Sin nombre"}${t.cedula?` · Céd. ${t
 new MutationObserver(()=>document.querySelectorAll(".tbl-wrap:not([tabindex])").forEach(w=>{ if (w.scrollWidth<=w.clientWidth+1) return; w.tabIndex=0; w.setAttribute("role","region");
   if (!w.hasAttribute("aria-label")) w.setAttribute("aria-label","Tabla con desplazamiento horizontal"); })).observe(document.documentElement,{childList:true,subtree:true});
 document.querySelector(".saltar")?.addEventListener("click", e=>{ e.preventDefault(); $("#detail")?.focus(); $("#detail")?.scrollIntoView({block:"start"}); });
+document.addEventListener("change", e=>{ const t=e.target; if (!t?.matches?.("[data-tonalli]")) return;   /* P52 · preferencia de reconocimientos (en este dispositivo) */
+  try{ localStorage.setItem("cemepi.tonalli", JSON.stringify(t.value)); }catch{} toast(t.value==="solo"?"Listo: solo verás confirmaciones.":"Preferencia guardada."); });
 document.addEventListener("toggle", e=>{ const d=e.target; if (d?.dataset?.recuerda) try{ localStorage.setItem("cemepi."+d.dataset.recuerda, d.open?"abierto":"cerrado"); }catch{} }, true);
 /* P28 · Fase 4: cuadro propio para escribir un motivo o una nota, en lugar del await pedirTexto() del navegador.
    Accesible (etiqueta, contador, error en texto), valida el mínimo de caracteres sin cerrar y devuelve el texto o null si se cancela. */
@@ -1041,6 +1043,37 @@ const PEND_GRACIAS={miasis:"Listo, buen día.", porleer:"Tu palabra también es 
   contratos:"Gracias. Un paso más en orden.", desMio:"Gracias por cuidar tu desarrollo.", continuidad:"Gracias por cuidar la continuidad de cada proceso.",
   usuarios:"Gracias: el equipo crece con cuidado.", perfprof:"Gracias por revisar con cuidado.", miintegracion:"Gracias por avanzar en tu integración.",
   canal:"Gracias por atenderlo con cuidado.", solNueva:"Gracias. Tu firma ya puede ir en tus documentos.", colaboradores:"Gracias por revisarlo.", documentacionFirma:"Gracias. Documento firmado."};
+/* ================= P52 · Tonalli — Reconocimiento y progreso (fase A) =================
+   Todo ocurre en el dispositivo de la persona: sin tablas nuevas, sin IA y sin datos en el servidor.
+   Nivel 1: la confirmación funcional de cada acción (los avisos de siempre). Nivel 2: reconocimiento con frase del catálogo
+   cuando el servidor ya no reporta el pendiente. Nivel 3: celebración de etapa (todo al día; documentos completos), una vez al día.
+   Modo por defecto «discreto» (decisión del Director, 01/12/2026): máximo 3 reconocimientos expresivos al día; después, confirmación
+   sencilla. Respeta «movimiento reducido». Sin puntos, rachas, rankings ni sonidos. */
+const TONALLI_FRASES={
+  hecho:["✅ Listo, una actividad menos en tu lista.","🌱 Buen trabajo: cada paso cuenta.","🙌 Conseguido. Sigue avanzando a tu ritmo.","🌿 Un paso más hacia una jornada organizada."],
+  lectura:["💚 Tu palabra también es tu contribución. Gracias.","🌿 Gracias por leerlo con atención."],
+  jornada:["☀️ Listo, buen día.","🌿 Registrado. Que tengas una buena jornada."],
+  coordinacion:["🤝 Buen trabajo en equipo.","🌿 La coordinación también es una forma de cuidado.","✨ Gracias por facilitar el trabajo de los demás."],
+  aprendizaje:["📚 Aprendizaje completado.","🌟 Aprender también es cuidar la calidad de nuestro servicio."],
+  documentos:["🗂️ Uno menos.","✨ Tu organización hace la diferencia."],
+  varias:["🌻 Has avanzado mucho hoy.","✨ Se nota tu constancia.","🌱 Paso a paso estás construyendo un buen resultado."],
+  completos:["🗂️ Los documentos quedaron completos. Tu organización hace la diferencia."],
+  aldia:["🌅 Tus pendientes programados están al día.","💚 Gracias por tu trabajo de hoy. El descanso también forma parte del cuidado."]};
+const TONALLI_CAT={miasis:"jornada",porleer:"lectura",comunidad:"lectura",reglamento:"lectura",documentacion:"documentos",docreq:"documentos",
+  desMio:"aprendizaje",miintegracion:"aprendizaje",miinc:"aprendizaje",continuidad:"coordinacion",usuarios:"coordinacion",bandejaSol:"coordinacion",
+  colaboradores:"coordinacion",perfprof:"coordinacion",canal:"coordinacion",incorporacion:"coordinacion"};
+const TONALLI_MODOS=[["discreto","Discreto"],["completo","Completo"],["sin_animacion","Sin animación"],["solo","Solo confirmaciones"]];
+const tonalliModo=()=>{ const m=lsGet("cemepi.tonalli", null); if (m) return m; return lsGet("cemepi.celebrar", true)===false?"solo":"discreto"; };
+function tonalliFrase(cat){ const l=TONALLI_FRASES[cat]||TONALLI_FRASES.hecho, k="cemepi.tonalliUlt"; let i=Math.floor(Math.random()*l.length);
+  if (l.length>1 && l[i]===lsGet(k,"")) i=(i+1)%l.length; lsSet(k,l[i]); return l[i]; }
+function reconocer(nivel, cat, extra=""){
+  const modo=tonalliModo(); if (modo==="solo") return;
+  const hoy=hoyLocal(), kd="cemepi.tonalliDia."+(S.uid||""), d=lsGet(kd,{}), n=d.dia===hoy?(d.n||0):0;
+  if (nivel===3){ const ke="cemepi.tonalliEtapa."+(S.uid||"")+"."+cat, e=lsGet(ke,""); if (e===hoy) nivel=2; else lsSet(ke,hoy); }
+  const expresiva=nivel===3||n<3; if (nivel===2) lsSet(kd,{dia:hoy,n:n+1});
+  const txt=(expresiva?tonalliFrase(cat):"✓ Hecho. Gracias.")+(extra?" "+extra:"");
+  celebrar(txt, {etapa:nivel===3&&modo!=="sin_animacion", quieto:modo==="sin_animacion"||!expresiva, completo:modo==="completo"});
+}
 const PEND_INFO=/^(Llevas |Avisos de jornada|Documentos de la sede disponibles)/;   /* avisos informativos: no se «resuelven» */
 const hoyLocal=()=>new Date().toLocaleDateString("en-CA");
 const pendAltoGuardado=()=>{ try{ return Math.max(120, Number(JSON.parse(localStorage.getItem("cemepi.pendAlto."+(S.uid||""))||"0"))||0); }catch{ return 120; } };   /* P52 · evita que el Inicio «salte» al llegar los pendientes */
@@ -1051,7 +1084,7 @@ const pendBloque=x=>{ const t=String(x.t);
   return "semana"; };
 const lsGet=(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch{ return d; } };
 const lsSet=(k,v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} };
-const celebrarOn=()=>lsGet("cemepi.celebrar", true)!==false;
+const celebrarOn=()=>tonalliModo()!=="solo";
 const pendHechos=()=>{ const h=lsGet("cemepi.hecho."+(S.uid||""), {}); return h.dia===hoyLocal()?(h.l||[]):[]; };
 const pendClave=x=>x.act+"|"+String(x.t).replace(/\d+/g,"#");
 const pendNum=x=>{ const m=String(x.t).match(/\d+/); return m?Number(m[0]):1; };
@@ -1066,16 +1099,23 @@ function pendCelebrar(nuevo){
   const l=pendHechos(); hechos.forEach(h=>l.push({t:h.t.replace(/^(Te falta[n]?|Tienes) /,""), hora:new Date().toTimeString().slice(0,5)}));
   lsSet("cemepi.hecho."+S.uid, {dia:hoyLocal(), l:l.slice(-30)});
   if (!celebrarOn()) return;
-  const h=hechos[0], extra=h.quedan>0&&h.act==="docreq"?` Uno menos: quedan ${h.quedan}.`:hechos.length>1?` Y ${hechos.length-1} más.`:"";
-  celebrar((PEND_GRACIAS[h.act]||"Hecho. Gracias.")+extra);
+  const cuenta=l=>l.filter(x=>!PEND_INFO.test(x.t)).length, h=hechos[0];
+  if (cuenta(nuevo)===0 && cuenta(prev)>0) return reconocer(3,"aldia");
+  if (h.act==="docreq" && h.quedan===0) return reconocer(3,"completos");
+  const kv="cemepi.tonalliVarias."+S.uid; if (pendHechos().length>=3 && lsGet(kv,"")!==hoyLocal()){ lsSet(kv,hoyLocal()); return reconocer(2,"varias"); }
+  reconocer(2, TONALLI_CAT[h.act]||"hecho", h.quedan>0&&h.act==="docreq"?`Quedan ${h.quedan}.`:hechos.length>1?`Y ${hechos.length-1} más.`:"");
 }
 /* Posponer un aviso («Enterado») no es resolverlo: se quita de la comparación para no celebrarlo */
 const pendOlvidar=act=>{ if (!S.uid) return; const kp="cemepi.pendPrev."+S.uid; lsSet(kp, (lsGet(kp, [])||[]).filter(x=>x.act!==act)); };
-function celebrar(txt){
+function celebrar(txt, o={}){
+  if (tonalliModo()==="solo") return;
   let el=$("#celebra"); if (!el){ el=document.createElement("div"); el.id="celebra"; el.setAttribute("role","status"); el.setAttribute("aria-live","polite"); document.body.appendChild(el); }
-  el.innerHTML=`<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg><span>${esc(txt)}</span>`;
+  const icono=o.etapa?`<svg class="planta" viewBox="0 0 52 52" aria-hidden="true"><path class="tallo" d="M26 46V22"/><path class="hoja h1" d="M26 32c-8 0-12-5-12-11 7 0 12 4 12 11z"/><path class="hoja h2" d="M26 26c0-8 5-12 12-12 0 7-4 12-12 12z"/></svg>`
+    :`<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>`;
+  el.innerHTML=`${icono}<span>${esc(txt)}</span>`;
+  el.classList.toggle("quieto", !!o.quieto); el.classList.toggle("etapa", !!o.etapa); el.classList.toggle("completo", !!o.completo);
   el.classList.remove("ver"); void el.offsetWidth; el.classList.add("ver");
-  clearTimeout(celebrar.t); celebrar.t=setTimeout(()=>el.classList.remove("ver"), 2600);
+  clearTimeout(celebrar.t); celebrar.t=setTimeout(()=>el.classList.remove("ver"), o.etapa?3600:2600);
 }
 function tuDiaHtml(){
   const h=pendHechos(), quedan=(S.pend||[]).filter(x=>!PEND_INFO.test(x.t)).length, tot=h.length+quedan;
@@ -1083,7 +1123,7 @@ function tuDiaHtml(){
   const p=Math.round(h.length/tot*100), r=16, c=2*Math.PI*r;
   return `<div class="tudia"><svg viewBox="0 0 40 40" role="img" aria-label="Tu día: ${h.length} de ${tot} hechos"><circle class="fondo" cx="20" cy="20" r="${r}"/><circle class="avance" cx="20" cy="20" r="${r}" stroke-dasharray="${(c*p/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 20 20)"/></svg>
     <div><b>Tu día: ${h.length} de ${tot}</b>${h.length?`<details><summary class="status">Hecho hoy (${h.length})</summary><ul class="hecho">${h.map(x=>`<li><s>${esc(x.t)}</s> <span class="status">${esc(x.hora||"")}</span></li>`).join("")}</ul></details>`:`<br><span class="status">Cada pendiente resuelto se celebra aquí.</span>`}
-    <button class="link" type="button" data-act="semanaVer">Ver mi semana</button><button class="link" type="button" data-act="celebrarAlternar">${celebrarOn()?"Apagar celebraciones":"Encender celebraciones"}</button></div></div>`;
+    <button class="link" type="button" data-act="semanaVer">Ver mi semana</button><label class="tonalli-pref status">Reconocimientos: <select data-tonalli aria-label="Cómo quieres ver los reconocimientos">${TONALLI_MODOS.map(([k,n])=>`<option value="${k}"${tonalliModo()===k?" selected":""}>${n}</option>`).join("")}</select></label></div></div>`;
 }
 async function cargarPendientes(){
   if (!S.api || S.pendCargando) return; S.pendCargando=true; const pend=[];
@@ -6008,7 +6048,7 @@ const GUIAS = [
   {t:"Comprobar que un archivo no se alteró", si:()=>dxPuedeGestionar(), pasos:["Abre el documento y, en Versiones, pulsa Verificar integridad.","La app vuelve a calcular la huella del archivo guardado y la compara con la registrada al subirlo."]},
   {t:"Ver mi semana y los logros de mi sede", si:()=>!!S.rol, pasos:["Los lunes, el Inicio muestra «Tu semana»: lo que hiciste en los últimos 7 días (jornadas, lecturas, notas, firmas, archivos). Solo tú lo ves y no se usa para evaluarte.","Cualquier día puedes verlo con «Ver mi semana», en «Tu día».","En Comunidad → Comunicados, «Logros de las sedes» muestra el avance colectivo de lectura de tu sede (grupos de 5 o más). Nunca se muestra quién falta."]},
   {t:"Enviar un agradecimiento por un logro completo", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["Cuando una sede completa la lectura de un comunicado (o se completan los documentos de los establecimientos), aparece en Inicio «Agradecimientos por enviar».","Pulsa «Revisar y enviar»: puedes ajustar el mensaje propuesto.","Al aceptar, llega como notificación a cada persona del logro, a nombre de la Dirección General. Nada se envía solo y no se repite."]},
-  {t:"Ver lo que resolví hoy y apagar las celebraciones", si:()=>!!S.rol, pasos:["En Inicio, «Lo que te toca hoy» muestra «Tu día»: cuántos pendientes resolviste de los que tenías hoy.","Al resolver un pendiente, aparece una palomita con un breve agradecimiento. Es privado: nadie más lo ve y no se usa para evaluarte.","Abre «Hecho hoy» para ver lo que ya resolviste.","Si prefieres no ver las celebraciones, pulsa «Apagar celebraciones» (se recuerda en este dispositivo)."]},
+  {t:"Ver lo que resolví hoy y elegir cómo ver los reconocimientos", si:()=>!!S.rol, pasos:["En Inicio, «Lo que te toca hoy» muestra «Tu día»: cuántos pendientes resolviste de los que tenías hoy. Abre «Hecho hoy» para verlos.","Al resolver un pendiente aparece una palomita con una frase breve. Al quedar todo al día, o al completar los documentos, una pequeña planta que crece. Es privado: nadie más lo ve y no se usa para evaluarte.","En «Reconocimientos» eliges: Discreto (recomendado: frase con emoji y hasta 3 al día), Completo, Sin animación o Solo confirmaciones. Se recuerda en este dispositivo.","Nunca hay sonidos, puntos, rachas ni comparaciones con otras personas. Si tu dispositivo pide reducir el movimiento, no hay animaciones."]},
   {t:"Permitir que una sede descargue sus documentos para una verificación", si:()=>S.rol==="superusuario", pasos:["Entra a Documentos de los establecimientos (Mi espacio → Mi información o desde el aviso de Inicio).","Abre la sede y pulsa «Permitir descarga para una verificación».","Elige la cuenta de la sede o a la persona administrativa de esa sede, la fecha límite (máximo 30 días) y el motivo, y pulsa Otorgar permiso.","Esa cuenta verá en Inicio «Documentos para verificación» y podrá descargar los documentos ya subidos de su sede y los comunes de su entidad. No puede subir ni cambiar nada.","Pulsa Revocar cuando termine la verificación. Cada descarga queda en la bitácora."]},
   {t:"Descargar documentos de la sede para una verificación", si:()=>["admin_sede","administrativo"].includes(S.rol), pasos:["Cuando la Dirección te da acceso, aparece en Inicio «Documentos de la sede disponibles para una verificación» y recibes una notificación.","Pulsa Ver y luego Descargar en cada documento.","El acceso dura hasta la fecha indicada. Cada descarga queda registrada; no compartas los documentos por mensajería."]},
   {t:"Subir los documentos de los establecimientos", si:()=>!!S.docreqN, pasos:["Entra a Mi espacio → Mi información y pulsa Ver en «Documentos de los establecimientos». También llegas desde el aviso en Inicio o desde la notificación.","Elige el archivo (PDF, Word, PNG o JPG) del documento que falta y pulsa Subir.","Queda «por verificar» hasta que el Superusuario lo revise.","Mientras falte alguno, recibirás un aviso cada 3 meses. Si ya lo sabes, pulsa «Enterado, recuérdamelo en 3 meses».","Solo tú y el Superusuario ven esta lista."]},
@@ -9459,7 +9499,7 @@ async function despacharClic(ev){
     const t=await pedirTexto(`Revisa el agradecimiento (10 caracteres o más)\n${x.motivo}. Se enviará como notificación dentro de la app.`, x.texto); if (t==null) return;
     try{ const n=await S.api.acuRpc("enviar_agradecimiento",{p_clave:x.clave, p_texto:t}); toast(`Agradecimiento enviado a ${n} persona${n===1?"":"s"}.`); celebrar("Gracias por reconocer el trabajo del equipo."); }catch(e){ return err(e); }
     return graciasCargar(); }
-  if (a==="celebrarAlternar"){ lsSet("cemepi.celebrar", !celebrarOn()); toast(celebrarOn()?"Celebraciones encendidas.":"Celebraciones apagadas."); return render(); }
+  if (a==="celebrarAlternar"){ lsSet("cemepi.tonalli", celebrarOn()?"solo":"discreto"); toast(celebrarOn()?"Reconocimientos encendidos.":"Solo confirmaciones."); return render(); }
   if (a==="abrirExp"){ if (!S.pacientes.has(b.dataset.id)){ toast("No encuentro ese expediente en tu lista."); return; }
     select(b.dataset.id); if (b.dataset.tabIr){ S.tab=b.dataset.tabIr; render(); } return; }
   if (a==="abrirDocp"){ S.view="documentacion"; S.docpSel=b.dataset.id; S.docp=undefined; S.docpTodos=null; render(); return cargarAdmin("documentacion"); }
