@@ -1542,12 +1542,16 @@ function suDirHtml(){
       <label class="lg-check" style="margin:0"><input id="suDirInact" type="checkbox"${S.suDirInact?" checked":""}><span>Incluir inactivos</span></label></div>
     <div class="su-cats" role="group" aria-label="Categoría">${SUDIR_CATS.map(([k,t])=>`<button type="button" class="f-chip" data-su-cat-btn="${k}" aria-pressed="${(S.suDirCat||"todos")===k}">${t}</button>`).join("")}</div>
     ${fila("Frecuentes",fav)}${fila("Consultados recientemente",rec.filter(id=>!fav.includes(id)).slice(0,6))}
-    <p class="status" style="margin:8px 0 4px"><b>Directorio general</b> <span id="suDirN"></span></p>
+    <details id="suDirDet" data-recuerda="suDirDet"${suDirAbierto()?" open":""}><summary class="status" style="margin:8px 0 4px;cursor:pointer"><b>Directorio general</b> <span id="suDirN"></span> <span class="status">· se abre al buscar</span></summary>
     <div class="su-grid" id="suDirTodos">${cols.map(tarjeta).join("")}</div>
-    <p class="status" id="suDirVacio" hidden style="margin:6px 0 0">No hay coincidencias. Prueba con otro nombre, sede o categoría.</p></section>`;
+    <p class="status" id="suDirVacio" hidden style="margin:6px 0 0">No hay coincidencias. Prueba con otro nombre, sede o categoría.</p></details></section>`;
 }
+/* P52 · el directorio general (unos 6,500 px) va plegado; se abre al buscar o filtrar, o si la persona lo dejó abierto */
+const suDirFiltroActivo=()=>!!((S.suDirQ||"").trim()||S.suDirSede||(S.suDirCat&&S.suDirCat!=="todos")||S.suDirInact);
+const suDirAbierto=()=>suDirFiltroActivo()||(()=>{ try{ return localStorage.getItem("cemepi.suDirDet")==="abierto"; }catch{ return false; } })();
 function suDirFiltrar(){
   const box=document.getElementById("suDirTodos"); if (!box) return;
+  if (suDirFiltroActivo()){ const dt=document.getElementById("suDirDet"); if (dt&&!dt.open) dt.open=true; }
   const q=(S.suDirQ||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim(), cat=S.suDirCat||"todos", sede=S.suDirSede||"", inact=!!S.suDirInact;
   let n=0; box.querySelectorAll(".su-col").forEach(el=>{ const ok=(!q||q.split(/\s+/).every(w=>el.dataset.suTxt.includes(w))) && (cat==="todos"||el.dataset.suCat===cat)
       && (!sede||el.dataset.suSede.split("|").includes(sede)) && (inact||el.dataset.suActivo==="1"); el.hidden=!ok; if (ok) n++; });
@@ -9969,7 +9973,12 @@ render();
       S.api.recorrido().then(r=>{ const antes=JSON.stringify(S.tour||{}); S.tour=r||{}; lsSet(kt, S.tour); if (S.view==="inicio" && JSON.stringify(S.tour)!==antes) render(); }).catch(()=>{}); }
     $("#docsBtn").hidden = !((S.api.docNivel||0)>=1 || S.rol==="superusuario");   /* Módulo 05 */
     $("#incBtn").hidden = !((S.api.rhNivel||0)>=1 || S.rol==="superusuario");   /* Incorporación (jefes directos y la persona se ajustan al cargar) */
-    if (S.rol) incCargar().catch(()=>{});   /* Módulo 03: cada quien ve su asistencia */
+    if (S.rol) (async()=>{ try{   /* P52 · 125: al entrar basta un resumen ligero; Incorporación completa se carga al abrir su pantalla */
+        const r=await S.api.acuRpc("inc_resumen_entrada",{}); if (!r) throw 0;
+        if ($("#miincBtn")) $("#miincBtn").hidden=!r.mia_abierta;
+        if ($("#incBtn")) $("#incBtn").hidden=!(S.rol==="superusuario"||(S.api?.rhNivel||0)>=1||r.participo);
+        if (r.ajenas&&!S.ixAvisosHechos&&S.api.incGenerarAvisos){ S.ixAvisosHechos=true; S.api.incGenerarAvisos().then(()=>{ if (typeof notifCargar==="function") notifCargar().catch(()=>{}); }).catch(()=>{}); }
+      }catch{ incCargar().catch(()=>{}); } })();
     $("#asjBtn").hidden = !((S.api.asisNivel||0)>=1 || S.rol==="superusuario");
     { const q=new URLSearchParams(location.search).get("qr"); if (q){ S.qrPend=q; history.replaceState(null,"",location.pathname); setTimeout(()=>asisAccion("miasis",null),0); } }
     if (S.rol && !S.qrPend) asisCargar().catch(()=>{});   /* también muestra el botón de supervisión a jefes directos */

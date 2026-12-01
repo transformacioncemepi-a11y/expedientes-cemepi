@@ -39,7 +39,7 @@ async function fetchCache(input, init = {}){
   const rest = p.startsWith("/rest/v1/"), rpc = p.startsWith("/rest/v1/rpc/") ? p.slice(13) : null, tabla = rest && !rpc ? p.slice(9) : null;
   const lectura = (met === "GET" || met === "HEAD") || (met === "POST" && rpc && RPC_LECTURA.has(rpc));
   if (!CACHE_ON || !rest) return fetch(input, init);
-  if (!lectura){ _cache.clear(); return fetch(input, init); }
+  if (!lectura){ _cache.clear(); catVaciar(); return fetch(input, init); }
   const h = new Headers(init.headers || {});
   const k = [met, url, h.get("Authorization") || "", h.get("Accept") || "", h.get("Prefer") || "", h.get("Range") || "", typeof init.body === "string" ? init.body : ""].join("\u0001");
   const guardable = (tabla && CACHE_TABLAS.has(tabla)) || (rpc && RPC_LECTURA.has(rpc));
@@ -48,6 +48,18 @@ async function fetchCache(input, init = {}){
       if (guardable && r.ok) _cache.set(k, o); return o; } finally { _vuelo.delete(k); } })());
   return _resp(await _vuelo.get(k));
 }
+/* P52 · Catálogos compartidos: sedes, entidades fiscales y su relación vigente se piden UNA vez (60 s) y cada pantalla
+   toma lo que necesita. Antes se pedían hasta 7 veces con columnas distintas. Cualquier escritura los vuelve a pedir. */
+var _cat = {};
+function catVaciar(){ _cat = {}; }
+function catalogo(t){ const c = _cat[t]; if (c && Date.now() - c.t < 60000) return c.p;
+  const p = (async () => { let q = sb.from(t).select("*"); if (t === "sede_entidad") q = q.is("hasta", null); const r = await q; if (r.error) delete _cat[t]; return r; })();
+  _cat[t] = { p, t: Date.now() }; return p; }
+async function catQ(t, f = {}){ const r = await catalogo(t); if (r.error) return r; let d = (r.data || []).slice();
+  if (f.activa) d = d.filter(x => x.activa);
+  if (f.orden) d.sort((a, b) => String(a[f.orden] ?? "").localeCompare(String(b[f.orden] ?? ""), "es"));
+  if (f.principalPrimero) d.sort((a, b) => (b.principal ? 1 : 0) - (a.principal ? 1 : 0));
+  return { data: d, error: null }; }
 const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: fetchCache } });
 
 /* ---------- Avisos de cambio: cada vista se vuelve a consultar al guardar ---------- */
@@ -448,8 +460,7 @@ const cemepi = {
   async permisosTodos(){ const { data, error } = await sb.from("permisos").select("user_id,permiso,otorgado_en"); if (error) fallo(error); return data || []; },
   async otorgarPermiso(id, permiso, activo){ const { error } = await sb.rpc("otorgar_permiso", { p_id: id, p_permiso: permiso, p_activo: !!activo }); if (error) fallo(error); },
   async cambiarModalidad(id, m){ const { error } = await sb.rpc("cambiar_modalidad", { p_id: id, p_modalidad: m }); if (error) fallo(error); },
-  async sedes(todas){ let q = sb.from("sedes").select("*").order("nombre"); if (!todas) q = q.eq("activa", true);
-    const { data, error } = await q; if (error) fallo(error); return data || []; },
+  async sedes(todas){ const { data, error } = await catQ("sedes", { activa: !todas, orden: "nombre" }); if (error) fallo(error); return data || []; },
   async guardarSede(s){ const row = { nombre: s.nombre.trim(), clave: s.clave.trim().toUpperCase(), activa: s.activa !== false };
     if (s.id){ await actualizarV("sedes", s.id, row); return; } const { error } = await sb.from("sedes").insert(row); if (error) fallo(error); },
   /* ---------- Módulo 03 · Asistencia y jornadas (todo se valida en la base: RLS + funciones) ---------- */
@@ -469,9 +480,9 @@ const cemepi = {
       sb.from("politicas_asistencia").select("*").order("desde", { ascending: false }),
       sb.from("cortes_asistencia").select("id,entidad_id,desde,hasta,estado,validado_en"),
       sb.rpc("resumen_asistencia", { p_desde: desde, p_hasta: hasta, p_sede: null }),
-      sb.from("sedes").select("id,nombre,clave").eq("activa", true).order("nombre"),
-      sb.from("sede_entidad").select("sede_id,entidad_id").is("hasta", null),
-      sb.from("entidades_fiscales").select("id,nombre_corto,principal"),
+      catQ("sedes", { activa: true, orden: "nombre" }),
+      catQ("sede_entidad"),
+      catQ("entidades_fiscales"),
       sb.from("horarios_acordados").select("*").order("propuesto_en", { ascending: false }).limit(500),   /* 117 · P49 */
       sb.rpc("avisos_jornada", { p_desde: desde, p_hasta: hasta })]);
     const val = r => r.error ? [] : (r.data ?? []);
@@ -518,9 +529,9 @@ const cemepi = {
       sb.from("doc_versiones").select("*").order("version", { ascending: false }),
       sb.from("doc_tipos").select("*").order("orden"),
       sb.from("doc_categorias").select("*").order("orden"),
-      sb.from("sedes").select("id,nombre,clave").order("nombre"),
-      sb.from("sede_entidad").select("sede_id,entidad_id,hasta").is("hasta", null),
-      sb.from("entidades_fiscales").select("id,nombre_corto,principal"),
+      catQ("sedes", { orden: "nombre" }),
+      catQ("sede_entidad"),
+      catQ("entidades_fiscales"),
       sb.from("colaboradores").select("id,nombre,sede_principal_id,perfil_id,estatus").order("nombre"),
       sb.rpc("mi_colaborador"),
       sb.from("firma_solicitudes").select("*").order("creado_en", { ascending: false }),
@@ -580,9 +591,9 @@ const cemepi = {
       sb.from("inc_criterios").select("*").order("orden"),
       sb.from("inc_escala").select("*").order("nivel"),
       sb.from("colaboradores").select("id,nombre,sede_principal_id,perfil_id,estatus,fecha_incorporacion,tipo_funcion").order("nombre"),
-      sb.from("sedes").select("id,nombre"),
-      sb.from("sede_entidad").select("sede_id,entidad_id").is("hasta", null),
-      sb.from("entidades_fiscales").select("id,nombre_corto"),
+      catQ("sedes"),
+      catQ("sede_entidad"),
+      catQ("entidades_fiscales"),
       sb.rpc("mi_colaborador")]);
     for (const x of r) if (x.error) fallo(x.error);
     const [i, t, e, pa, re, hi, ru, cr, es, c, s, se, en, yo] = r.map(x => x.data);
@@ -661,9 +672,9 @@ const cemepi = {
       amplio ? sb.rpc("usuarios_seguridad") : Promise.resolve({ data: [] }),
       amplio ? sb.rpc("sesiones_activas") : sb.rpc("mis_sesiones"),
       sb.from("perfiles").select("id,email,nombre,sede,rol,estado,modalidad,created_at,desactivado_en,invitado_en").order("nombre"),
-      sb.from("sedes").select("id,nombre,clave"),
-      sb.from("sede_entidad").select("sede_id,entidad_id").is("hasta", null),
-      sb.from("entidades_fiscales").select("id,nombre_corto,principal")]);
+      catQ("sedes"),
+      catQ("sede_entidad"),
+      catQ("entidades_fiscales")]);
     for (const r of q) if (r.error) fallo(r.error);
     const [ro, ra, ur, ac, so, ev, cf, us, se, pf, sd, sx, en] = q.map(r => r.data || []);
     return { roles: ro, rolAccesos: ra, usuarioRoles: ur, accesos: ac, solicitudes: so, eventos: ev,
@@ -699,9 +710,9 @@ const cemepi = {
   /* ---------- Módulo 01 · Organización (catálogos). Todo pasa por RLS y el servicio de permisos de la base ---------- */
   async orgCatalogos(){
     const q = await Promise.all([
-      sb.from("sedes").select("*").order("nombre"),
-      sb.from("sede_entidad").select("id,sede_id,entidad_id,desde,hasta").is("hasta", null),
-      sb.from("entidades_fiscales").select("*").order("principal", { ascending: false }),
+      catQ("sedes", { orden: "nombre" }),
+      catQ("sede_entidad"),
+      catQ("entidades_fiscales", { principalPrimero: true }),
       sb.from("entidades_fiscales_datos").select("*"),
       sb.from("areas").select("*").order("nombre"),
       sb.from("puestos").select("*").order("codigo"),
@@ -803,7 +814,7 @@ const cemepi = {
       sb.from("cat_cargas").select("*").order("fecha", { ascending: false }).limit(20),
       sb.rpc("cat_edito"), sb.rpc("cat_valido"), sb.rpc("mi_colaborador"),
       sb.from("desarrollo_acciones").select("*").order("creado_en", { ascending: false }),
-      sb.from("sedes").select("id,nombre,clave")]);
+      catQ("sedes")]);
     for (const r of q.slice(0, 6)) if (r.error) fallo(r.error);
     const d = q.map(r => r.data);
     return { dic: d[0] || [], perfiles: d[1] || [], versiones: d[2] || [], pcomps: d[3] || [], puestos: d[4] || [], areas: d[5] || [],
@@ -835,8 +846,8 @@ const cemepi = {
       sb.from("acu_campanas").select("*").order("creado_en", { ascending: false }), sb.from("sel_casos").select("*").eq("familia", "comunidad").order("id"),
       sb.rpc("acu_configuro"), sb.rpc("acu_apruebo"), sb.rpc("mi_colaborador"),
       sb.from("colaboradores").select("id,nombre,perfil_id,sede_principal_id,estatus").order("nombre"),
-      sb.from("perfiles").select("id,nombre,rol,modalidad,estado"), sb.from("sedes").select("id,nombre,clave"),
-      sb.from("entidades_fiscales").select("id,nombre_corto"),
+      sb.from("perfiles").select("id,nombre,rol,modalidad,estado"), catQ("sedes"),
+      catQ("entidades_fiscales"),
       sb.from("docs").select("id,folio,nombre,tipo,colaborador_id,estado,version").eq("tipo", "contrato_servicios_prof"),
       sb.from("acu_lecturas").select("version_id,perfil_id,leido_en"), sb.from("acu_solicitudes_lectura").select("*"),
       /* Carta 2026 (064): bloques, flexibilidad, consultorios, anexo individual y datos de la parte */
