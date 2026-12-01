@@ -50,7 +50,7 @@ function consentHtml(c, datos){
     <div class="texto" tabindex="0" role="region" aria-label="Texto del consentimiento informado"><b>${esc(c.texto?.titulo || "")}</b><p class="status">Folio ${esc(datos.folio)} · Profesional: ${esc(c.profesional || "")}</p>${secs}</div>
     <label class="ck"><input type="checkbox" class="ck1" value="leido"> He leído la información, pude hacer preguntas y se resolvieron mis dudas.</label>
     <label class="ck"><input type="checkbox" class="ck1" value="confidencialidad"> Entiendo la confidencialidad y sus excepciones legales.</label>
-    <label class="ck"><input type="checkbox" class="ck1" value="datos"> Acepto el tratamiento de mis datos personales conforme al aviso de privacidad de CEMEPI.</label>
+    <label class="ck"><input type="checkbox" class="ck1" value="datos"> Otorgo mi consentimiento expreso para el tratamiento de mis datos personales, incluidos los de salud, para recibir atención psicológica. El aviso de privacidad completo estará disponible en la recepción de mi sede.</label>
     ${menor ? `<label class="ck"><input type="checkbox" class="ck1" value="representacion"> Declaro ser representante legal de la persona menor de edad y contar con facultades para otorgar este consentimiento.</label>` : ""}
     <label for="ci-f">¿Quién firma?</label><select id="ci-f">${menor ? "" : `<option value="consultante">Yo, la persona consultante</option>`}<option value="representante"${menor ? " selected" : ""}>Representante legal</option></select>
     <div id="ci-pf"${menor ? "" : " hidden"}><label for="ci-p">Parentesco o calidad</label><select id="ci-p"><option value="">Elige…</option>${PARENT.map(x => `<option>${esc(x)}</option>`).join("")}</select></div>
