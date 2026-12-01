@@ -53,11 +53,14 @@ async function fetchCache(input, init = {}){
 var _cat = {};
 function catVaciar(){ _cat = {}; }
 function catalogo(t){ const c = _cat[t]; if (c && Date.now() - c.t < 60000) return c.p;
-  const p = (async () => { let q = sb.from(t).select("*"); if (t === "sede_entidad") q = q.is("hasta", null); const r = await q; if (r.error) delete _cat[t]; return r; })();
+  const p = (async () => { let q = sb.from(t).select(t === "perfiles" ? PERFILES_COLS : "*"); if (t === "sede_entidad") q = q.is("hasta", null); const r = await q; if (r.error) delete _cat[t]; return r; })();
   _cat[t] = { p, t: Date.now() }; return p; }
+const PERFILES_COLS = "id,email,nombre,cedula,telefono,sede,rol,rol_solicitado,modalidad,estado,created_at,autorizado_en,desactivado_en,invitado_en";
 async function catQ(t, f = {}){ const r = await catalogo(t); if (r.error) return r; let d = (r.data || []).slice();
   if (f.activa) d = d.filter(x => x.activa);
+  if (f.roles) d = d.filter(x => f.roles.includes(x.rol));
   if (f.orden) d.sort((a, b) => String(a[f.orden] ?? "").localeCompare(String(b[f.orden] ?? ""), "es"));
+  if (f.desc) d.reverse();
   if (f.principalPrimero) d.sort((a, b) => (b.principal ? 1 : 0) - (a.principal ? 1 : 0));
   return { data: d, error: null }; }
 const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: fetchCache } });
@@ -320,14 +323,16 @@ sb.auth.onAuthStateChange((evento) => {
 
 const { usuario, perfil } = await esperarAcceso();
 /* Permisos adicionales que el superusuario le otorgó a esta persona */
-const { data: permRows } = await sb.from("permisos").select("permiso").eq("user_id", usuario.id);
-const { data: orgNivel } = await sb.rpc("nivel_maximo", { p_modulo: "organizacion" });
-const { data: rolesRows } = await sb.from("usuario_roles").select("rol,hasta").eq("user_id", usuario.id).is("revocado_en", null);
-const misRoles = (rolesRows || []).filter(r => !r.hasta || r.hasta >= new Date().toISOString().slice(0, 10)).map(r => r.rol);
-const { data: cfgInact } = await sb.from("config_seguridad").select("valor").eq("clave", "inactividad_min").maybeSingle();
-const { data: asisNivel } = await sb.rpc("nivel_maximo", { p_modulo: "asistencia" });
-const { data: docNivel } = await sb.rpc("nivel_maximo", { p_modulo: "documentos" });   /* Módulo 05 */
-const { data: rhNivel } = await sb.rpc("nivel_maximo", { p_modulo: "recursos_humanos" });   /* Incorporación */   /* Módulo 03 */   /* Módulo 01: 0 sin acceso · 1 lectura · 2 operación · 3 admin · 4 superusuario */
+/* P52: estas siete consultas se hacían una tras otra (~2.8 s); ahora van en paralelo con el mismo resultado */
+const [{ data: permRows }, { data: orgNivel }, { data: rolesRows }, { data: cfgInact }, { data: asisNivel }, { data: docNivel }, { data: rhNivel }] = await Promise.all([
+  sb.from("permisos").select("permiso").eq("user_id", usuario.id),
+  sb.rpc("nivel_maximo", { p_modulo: "organizacion" }),
+  sb.from("usuario_roles").select("rol,hasta").eq("user_id", usuario.id).is("revocado_en", null),
+  sb.from("config_seguridad").select("valor").eq("clave", "inactividad_min").maybeSingle(),
+  sb.rpc("nivel_maximo", { p_modulo: "asistencia" }),
+  sb.rpc("nivel_maximo", { p_modulo: "documentos" }),   /* Módulo 05 */
+  sb.rpc("nivel_maximo", { p_modulo: "recursos_humanos" })]);
+const misRoles = (rolesRows || []).filter(r => !r.hasta || r.hasta >= new Date().toISOString().slice(0, 10)).map(r => r.rol);   /* Incorporación */   /* Módulo 03 */   /* Módulo 01: 0 sin acceso · 1 lectura · 2 operación · 3 admin · 4 superusuario */
 login.hidden = true;
 const rol = perfil.rol;
 const ROL_TXT = { superusuario: "Superusuario", direccion: "Directivo(a)", admin_sede: "Administración de sede", administrativo: "Administrativo", psicologo: "Psicólogo(a)" };
@@ -671,7 +676,7 @@ const cemepi = {
       sb.from("config_seguridad").select("*"),
       amplio ? sb.rpc("usuarios_seguridad") : Promise.resolve({ data: [] }),
       amplio ? sb.rpc("sesiones_activas") : sb.rpc("mis_sesiones"),
-      sb.from("perfiles").select("id,email,nombre,sede,rol,estado,modalidad,created_at,desactivado_en,invitado_en").order("nombre"),
+      catQ("perfiles", { orden: "nombre" }),
       catQ("sedes"),
       catQ("sede_entidad"),
       catQ("entidades_fiscales")]);
@@ -726,7 +731,9 @@ const cemepi = {
     verAnotar("sedes", sd); verAnotar("entidades_fiscales", en); verAnotar("areas", ar); verAnotar("puestos", pu); verAnotar("posiciones", po); verAnotar("colaboradores", co);
     const aut = au.map(x => typeof x === "string" ? x : x.sedes_autorizadas);
     const niveles = {};
-    await Promise.all(aut.map(async id => { const { data } = await sb.rpc("nivel_acceso", { p_modulo: "organizacion", p_sede: id }); niveles[id] = data || 0; }));
+    { const { data: ns, error: ne } = await sb.rpc("niveles_sedes", { p_modulo: "organizacion", p_sedes: aut });   /* P52 · 126: una consulta en lugar de una por sede */
+      if (!ne && Array.isArray(ns)) ns.forEach(x => { niveles[x.sede_id] = x.nivel || 0; });
+      else await Promise.all(aut.map(async id => { const { data } = await sb.rpc("nivel_acceso", { p_modulo: "organizacion", p_sede: id }); niveles[id] = data || 0; })); }
     /* Avisos por cambio de sede o puesto (migración 039): cada quien recibe solo los que le tocan */
     const { data: rv } = await sb.from("revisiones").select("*").order("creado_en", { ascending: false }).limit(500);
     /* P38: pendientes de la estructura (solo Superusuario y Dirección; a los demás la función les responde con error y se omite) */
@@ -846,7 +853,7 @@ const cemepi = {
       sb.from("acu_campanas").select("*").order("creado_en", { ascending: false }), sb.from("sel_casos").select("*").eq("familia", "comunidad").order("id"),
       sb.rpc("acu_configuro"), sb.rpc("acu_apruebo"), sb.rpc("mi_colaborador"),
       sb.from("colaboradores").select("id,nombre,perfil_id,sede_principal_id,estatus").order("nombre"),
-      sb.from("perfiles").select("id,nombre,rol,modalidad,estado"), catQ("sedes"),
+      catQ("perfiles"), catQ("sedes"),
       catQ("entidades_fiscales"),
       sb.from("docs").select("id,folio,nombre,tipo,colaborador_id,estado,version").eq("tipo", "contrato_servicios_prof"),
       sb.from("acu_lecturas").select("version_id,perfil_id,leido_en"), sb.from("acu_solicitudes_lectura").select("*"),
@@ -874,7 +881,7 @@ const cemepi = {
       sb.from("man_avance").select("*"), sb.from("man_cuaderno").select("*").order("actualizado_en", { ascending: false }),
       sb.from("man_reconocimientos").select("*"), sb.from("man_avisos").select("*"),
       sb.from("acu_plantillas").select("id,clave,nombre,categoria").in("categoria", ["cultura", "servicios_profesionales_independientes"]),
-      sb.from("perfiles").select("id,nombre,rol,sede,estado,modalidad").in("rol", ["psicologo", "administrativo", "direccion"]),
+      catQ("perfiles", { roles: ["psicologo", "administrativo", "direccion"] }),
       sb.rpc("mi_colaborador"), sb.from("colaboradores").select("id,perfil_id,nombre,sede_principal_id,fecha_incorporacion")]);
     const d = q.map(r => r.error ? null : r.data);
     const otros = d[5] || [], oIds = otros.map(x => x.id);
@@ -996,7 +1003,7 @@ const cemepi = {
     const row = { puesto_id: p.puesto_id, sede_id: p.sede_id, estado: p.estado || "vacante", prioridad: p.prioridad || null, abierta_en: p.abierta_en || null };
     if (p.id){ await actualizarV("posiciones", p.id, row); return p.id; }
     const { data, error } = await sb.from("posiciones").insert(row).select("id").single(); if (error) fallo(error); return data.id; },
-  async usuarios(){ const { data, error } = await sb.from("perfiles").select("id,email,nombre,cedula,telefono,sede,rol,rol_solicitado,modalidad,estado,created_at,autorizado_en").order("created_at", { ascending: false });
+  async usuarios(){ const { data, error } = await catQ("perfiles", { orden: "created_at", desc: true });
     if (error) fallo(error); return data || []; },
   async gestionar(id, estado, nuevoRol, sede){ const { error } = await sb.rpc("gestionar_usuario", { p_id: id, p_estado: estado, p_rol: nuevoRol, p_sede: sede || "" });
     if (error) fallo(error); avisar("terapeutas"); },
@@ -1082,7 +1089,7 @@ const cemepi = {
   async rendTengoDatos(){ const { count } = await sb.from("rend_mensual").select("perfil_id", { count: "exact", head: true }).eq("perfil_id", usuario.id); return (count || 0) > 0; },
   /* P35: el tablero propio también sale del motor único (rend_consulta), con los últimos 3 meses cerrados */
   async rendimiento(id){ return this.rendConsulta({ perfil: id || usuario.id, per: 3, etiqueta: "" }); },
-  async rendPsicologos(){ const { data, error } = await sb.from("perfiles").select("id,nombre,sede,modalidad,estado").eq("rol", "psicologo").order("nombre"); if (error) fallo(error); return data || []; },
+  async rendPsicologos(){ const { data, error } = await catQ("perfiles", { roles: ["psicologo"], orden: "nombre" }); if (error) fallo(error); return data || []; },
   async rendAlias(){ const { data } = await sb.from("rend_alias").select("nombre_archivo,perfil_id,ignorar"); return data || []; },
   /* P35 · importación por diferencias (solo Superusuario; el servidor lo valida) */
   async rendLlave(salt, verif){ const { data, error } = await sb.rpc("rend_llave", { p_salt: salt || null, p_verif: verif || null }); if (error) fallo(error); return data || {}; },
