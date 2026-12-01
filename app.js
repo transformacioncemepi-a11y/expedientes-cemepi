@@ -1087,7 +1087,8 @@ async function cargarPendientes(){
   if (!S.api || S.pendCargando) return; S.pendCargando=true; const pend=[];
   const intenta = async f => { try{ await f(); }catch(e){ console.warn("pendientes", e); } };
   await Promise.all([
-    intenta(async()=>{ const x=await S.api.incDatos?.(); if (!x) return; const yo=x.yo, hoy=asisHoy();
+    intenta(async()=>{ try{ const l=await S.api.acuRpc?.("inc_mis_pendientes",{}); if (Array.isArray(l)){ l.forEach(x=>pend.push(x)); return; } }catch{}   /* 124 · P52 · B: el servidor calcula sin descargar 10 tablas; si la función aún no existe, se usa el cálculo anterior */
+      const x=await S.api.incDatos?.(); if (!x) return; const yo=x.yo, hoy=asisHoy();
       for (const i of x.incs.filter(i=>["en_proceso","revision_adicional"].includes(i.estado)&&i.clase!=="psicologo_comision"&&i.inicio)){
         const dia=Math.round((new Date(hoy+"T12:00")-new Date(i.inicio+"T12:00"))/864e5), ev=x.evals.filter(e=>e.inc_id===i.id&&e.cerrada);
         const evalua=x.participantes.some(p=>p.inc_id===i.id&&p.colaborador_id===yo&&["responsable","supervisor"].includes(p.papel))&&i.colaborador_id!==yo;

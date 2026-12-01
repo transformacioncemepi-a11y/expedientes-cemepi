@@ -21,7 +21,34 @@ if (!cfg.supabaseUrl || !cfg.supabaseAnonKey){
   throw new Error("Sin configuración de Supabase");
 }
 
-const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+/* ---------- P52 · A: caché en memoria por sesión y unión de peticiones idénticas ----------
+   Medido el 01/12/2026: el Inicio hacía 170 peticiones (sedes ×7, perfiles ×6, entidades ×6, colaboradores ×5…).
+   · Peticiones de lectura idénticas y simultáneas se hacen UNA vez y se comparte la respuesta.
+   · Catálogos que casi no cambian se reutilizan 30 s. La llave incluye el token de la persona: nunca se mezclan usuarios.
+   · Cualquier escritura (o RPC que no sea de lectura) vacía la caché: no se muestra nada viejo después de guardar.
+   · Solo en memoria: se pierde al recargar o cerrar sesión. Se apaga con CACHE_ON = false. */
+const CACHE_ON = true, CACHE_TTL = 30000;
+const CACHE_TABLAS = new Set(["sedes","entidades_fiscales","sede_entidad","colaboradores","perfiles","asignaciones","areas","puestos","posiciones",
+  "sol_tipos","acu_plantillas","acu_plantilla_versiones","acu_anexos","config_seguridad","doc_tipos","doc_categorias","inc_rutas","inc_criterios","inc_escala","terapeutas"]);
+const RPC_LECTURA = new Set(["mi_colaborador","nivel_maximo"]);
+const _cache = new Map(), _vuelo = new Map();
+const _resp = o => new Response([101,204,205,304].includes(o.status) ? null : o.body, { status: o.status, headers: o.headers });
+async function fetchCache(input, init = {}){
+  const url = typeof input === "string" ? input : input.url, met = String(init.method || (typeof input === "string" ? "GET" : input.method) || "GET").toUpperCase();
+  let p = ""; try{ p = new URL(url).pathname; }catch{}
+  const rest = p.startsWith("/rest/v1/"), rpc = p.startsWith("/rest/v1/rpc/") ? p.slice(13) : null, tabla = rest && !rpc ? p.slice(9) : null;
+  const lectura = (met === "GET" || met === "HEAD") || (met === "POST" && rpc && RPC_LECTURA.has(rpc));
+  if (!CACHE_ON || !rest) return fetch(input, init);
+  if (!lectura){ _cache.clear(); return fetch(input, init); }
+  const h = new Headers(init.headers || {});
+  const k = [met, url, h.get("Authorization") || "", h.get("Accept") || "", h.get("Prefer") || "", h.get("Range") || "", typeof init.body === "string" ? init.body : ""].join("\u0001");
+  const guardable = (tabla && CACHE_TABLAS.has(tabla)) || (rpc && RPC_LECTURA.has(rpc));
+  const c = guardable && _cache.get(k); if (c && Date.now() - c.t < CACHE_TTL) return _resp(c);
+  if (!_vuelo.has(k)) _vuelo.set(k, (async () => { try{ const r = await fetch(input, init); const o = { body: await r.text(), status: r.status, headers: [...r.headers.entries()], t: Date.now() };
+      if (guardable && r.ok) _cache.set(k, o); return o; } finally { _vuelo.delete(k); } })());
+  return _resp(await _vuelo.get(k));
+}
+const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: fetchCache } });
 
 /* ---------- Avisos de cambio: cada vista se vuelve a consultar al guardar ---------- */
 const subs = new Map();
