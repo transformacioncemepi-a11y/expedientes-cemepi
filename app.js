@@ -905,7 +905,8 @@ function borInicio(){
     <div class="list-plain">${xs.slice(0,10).map(b=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)">
       <span style="flex:1;min-width:180px"><b class="sens">${esc(b.datos?.titulo||"Formulario")}</b><br><small class="hint">${esc(borFmt(b.actualizado_en))}</small></span>
       <button class="btn sm" type="button" data-bor="ir" data-clave="${esc(b.clave)}">Abrir</button><button class="btn sm" type="button" data-bor="descartar" data-clave="${esc(b.clave)}">Descartar</button></div>`).join("")}</div>`;
-  const ph=$("#detail .phead"); ph ? ph.insertAdjacentElement("afterend", box) : $("#detail").prepend(box);
+  const ps=$("#pendSec"), ph=$("#detail .phead");   /* P52 · CLS: en el Inicio va debajo de «Lo que te toca hoy» para no empujar lo de arriba */
+  ps ? ps.insertAdjacentElement("afterend", box) : ph ? ph.insertAdjacentElement("afterend", box) : $("#detail").prepend(box);
 }
 document.addEventListener("click", e=>{ const b=e.target.closest?.("[data-bor]"); if (!b) return;
   const clave=b.dataset.clave||b.closest("#borBanner")?.dataset.clave, x=BOR.lista.get(clave);
@@ -9964,7 +9965,8 @@ render();
     if (S.rol==="admin_sede"){ VISTA_BTN.continuidad="segcBtn"; VISTA_TXT.continuidad="Seguimiento de consultantes"; GRUPO_VISTA.continuidad="Administración"; }
     if (S.api?.casosResumen && ["direccion","administrativo"].includes(S.rol)) S.api.casosResumen().then(r=>{ if (r?.veo_sedes){ $("#contBtn").hidden=false; if (S.view==="inicio") render(); } }).catch(()=>{});
     if (S.rol){ solCargar().catch(()=>{}); notifCargar().catch(()=>{}); setInterval(()=>{ if (!document.hidden) notifCargar().catch(()=>{}); }, 120000); }
-    if (S.rol && S.api.recorrido) S.api.recorrido().then(r=>{ S.tour=r||{}; if (S.view==="inicio") render(); }).catch(()=>{});
+    if (S.rol && S.api.recorrido){ const kt="cemepi.tour."+(S.uid||""); if (!S.tour) S.tour=lsGet(kt, null);   /* P52 · CLS: el recorrido se dibuja desde el primer momento con el último estado conocido */
+      S.api.recorrido().then(r=>{ const antes=JSON.stringify(S.tour||{}); S.tour=r||{}; lsSet(kt, S.tour); if (S.view==="inicio" && JSON.stringify(S.tour)!==antes) render(); }).catch(()=>{}); }
     $("#docsBtn").hidden = !((S.api.docNivel||0)>=1 || S.rol==="superusuario");   /* Módulo 05 */
     $("#incBtn").hidden = !((S.api.rhNivel||0)>=1 || S.rol==="superusuario");   /* Incorporación (jefes directos y la persona se ajustan al cargar) */
     if (S.rol) incCargar().catch(()=>{});   /* Módulo 03: cada quien ve su asistencia */
