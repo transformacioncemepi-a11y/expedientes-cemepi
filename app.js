@@ -1071,7 +1071,7 @@ function reconocer(nivel, cat, extra=""){
   const hoy=hoyLocal(), kd="cemepi.tonalliDia."+(S.uid||""), d=lsGet(kd,{}), n=d.dia===hoy?(d.n||0):0;
   if (nivel===3){ const ke="cemepi.tonalliEtapa."+(S.uid||"")+"."+cat, e=lsGet(ke,""); if (e===hoy) nivel=2; else lsSet(ke,hoy); }
   const expresiva=nivel===3||n<3; if (nivel===2) lsSet(kd,{dia:hoy,n:n+1});
-  const txt=(expresiva?tonalliFrase(cat):"✓ Hecho. Gracias.")+(extra?" "+extra:"");
+  const txt=(expresiva?tonalliFrase(cat):"Hecho. Gracias.")+(extra?" "+extra:"");
   celebrar(txt, {etapa:nivel===3&&modo!=="sin_animacion", quieto:modo==="sin_animacion"||!expresiva, completo:modo==="completo"});
 }
 const PEND_INFO=/^(Llevas |Avisos de jornada|Documentos de la sede disponibles)/;   /* avisos informativos: no se «resuelven» */
