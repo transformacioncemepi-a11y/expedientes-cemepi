@@ -617,6 +617,11 @@ details.plegable[open]>summary::before{transform:rotate(90deg)}
 #celebra.ver path{animation:palomita .45s .15s ease forwards}
 @keyframes palomita{to{stroke-dashoffset:0}}
 .tudia{display:flex;gap:12px;align-items:flex-start;margin:0 0 10px}
+/* P58 · Mi siguiente actividad: una línea discreta, sin animación */
+.siguiente{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--sunk)}
+.siguiente p{margin:0;min-width:0;overflow-wrap:anywhere}
+.siguiente-b{display:flex;gap:8px;flex-wrap:wrap}
+p.siguiente{display:block}
 .tudia svg{width:44px;height:44px;flex:none}
 .tudia .fondo{fill:none;stroke:var(--line);stroke-width:5}
 .tudia .avance{fill:none;stroke:var(--ok);stroke-width:5;stroke-linecap:round;transition:stroke-dasharray .6s ease}

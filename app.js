@@ -1101,6 +1101,7 @@ function pendCelebrar(nuevo){
   if (!hechos.length) return;
   const l=pendHechos(); hechos.forEach(h=>l.push({t:h.t.replace(/^(Te falta[n]?|Tienes) /,""), hora:new Date().toTimeString().slice(0,5)}));
   lsSet("cemepi.hecho."+S.uid, {dia:hoyLocal(), l:l.slice(-30)});
+  S.siguiente=true;   /* P58 · Mi siguiente actividad: se ofrece en el Inicio después de resolver algo, nunca se abre sola */
   if (!celebrarOn()) return;
   const cuenta=l=>l.filter(x=>!PEND_INFO.test(x.t)).length, h=hechos[0];
   if (cuenta(nuevo)===0 && cuenta(prev)>0) return reconocer(3,"aldia");
@@ -1120,6 +1121,22 @@ function celebrar(txt, o={}){
   el.classList.remove("ver"); void el.offsetWidth; el.classList.add("ver");
   clearTimeout(celebrar.t); celebrar.t=setTimeout(()=>el.classList.remove("ver"), o.etapa?3600:2600);
 }
+/* ================= P58 · Mi siguiente actividad =================
+   Después de resolver un pendiente, el Inicio ofrece UNA siguiente actividad (la primera de «Hoy», luego «Esta semana», luego
+   «Cuando puedas»), con «Terminar por ahora». Nunca se abre sola, no cuenta tiempo ni compara personas; si no queda nada, no aparece.
+   «Terminar por ahora» la oculta el resto del día en este dispositivo. */
+const sigFinClave=()=>"cemepi.sigFin."+(S.uid||"");
+function siguientePend(l){ const xs=(l||[]).filter(x=>!PEND_INFO.test(x.t)); return ["hoy","semana","luego"].map(k=>xs.find(x=>pendBloque(x)===k)).find(Boolean)||null; }
+function siguienteHtml(){
+  if (S.sigFinMsg) return `<p class="siguiente status" role="status">🌿 Listo por ahora. Tus pendientes siguen aquí cuando vuelvas.</p>`;
+  if (!S.siguiente || lsGet(sigFinClave(),"")===hoyLocal()) return "";
+  const x=siguientePend(S.pend); if (!x) return "";
+  return `<div class="siguiente" role="group" aria-label="Siguiente actividad"><p><span class="status">Siguiente actividad, si quieres:</span> <b>${esc(x.t)}</b></p>
+    <div class="siguiente-b"><button class="btn sm primary" type="button" data-act="${x.act}" data-sig="ir">${esc(x.b)}</button><button class="btn sm" type="button" data-act="sigFin" data-sig="fin">Terminar por ahora</button></div></div>`;
+}
+document.addEventListener("click", e=>{ const b=e.target.closest?.("[data-sig]"); if (!b) return;   /* captura: corre antes que la acción */
+  S.siguiente=false; S.sigFinMsg=false;
+  if (b.dataset.sig==="fin"){ lsSet(sigFinClave(), hoyLocal()); S.sigFinMsg=true; } }, true);
 function tuDiaHtml(){
   const h=pendHechos(), quedan=(S.pend||[]).filter(x=>!PEND_INFO.test(x.t)).length, tot=h.length+quedan;
   if (!tot) return "";
@@ -1236,7 +1253,7 @@ async function cargarPendientes(){
   if (esClinico() && S.rol!=="admin_sede" && !(S.perfil?.nombre && S.perfil?.cedula)) pend.unshift({t:"Falta tu nombre o tu cédula", d:"Aparecen en la firma de cada documento clínico. Pide que los registren con una solicitud.", act:"solNueva", b:"Pedir"});
   pend.sort((a,b)=>(/^Registra tu entrada/.test(a.t)?0:1)-(/^Registra tu entrada/.test(b.t)?0:1));   /* P51 · X11: la jornada va primero */
   pendCelebrar(pend); semanaCargar(); graciasCargar();
-  S.pend=pend; S.pendCargando=false;
+  S.pend=pend; S.pendCargando=false; S.sigFinMsg=false;
   if (!S.sel && S.view==="inicio") render();
   setTimeout(()=>{ const h=$("#pendSec")?.offsetHeight; if (h&&S.uid) lsSet("cemepi.pendAlto."+S.uid, Math.min(h, 1400)); }, 0);   /* P52 · CLS: se reserva este alto la próxima vez */
 }
@@ -1742,7 +1759,7 @@ function inicioHtml(){
       ${perms.length?`<p class="status" style="margin:6px 0 0">Permisos adicionales: ${esc(perms.join(" · "))}.</p>`:""}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${esClinico()&&!ES_EMPLEADO()?`<button class="btn primary" type="button" data-act="expedientes">Ver expedientes</button>`:""}<button class="btn" type="button" data-act="ayuda">¿Qué puedo hacer?</button></div></section>
     ${suDirHtml()}
-    <section class="note" id="pendSec"${S.pend?"":` style="min-height:${pendAltoGuardado()}px"`}><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}${S.pend&&S.pendCargando?` <span class="status" role="status">Actualizando…</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${S.pend?tuDiaHtml():""}${pend}</section>${tuSemanaHtml()}${graciasHtml()}
+    <section class="note" id="pendSec"${S.pend?"":` style="min-height:${pendAltoGuardado()}px"`}><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}${S.pend&&S.pendCargando?` <span class="status" role="status">Actualizando…</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${S.pend?tuDiaHtml():""}${S.pend?siguienteHtml():""}${pend}</section>${tuSemanaHtml()}${graciasHtml()}
     ${miHoyHtml()}
     ${proxFechasHtml()}
     ${continuar}${formRepasoInvHtml()}
@@ -6102,6 +6119,7 @@ const GUIAS = [
   {t:"Comprobar que un archivo no se alteró", si:()=>dxPuedeGestionar(), pasos:["Abre el documento y, en Versiones, pulsa Verificar integridad.","La app vuelve a calcular la huella del archivo guardado y la compara con la registrada al subirlo."]},
   {t:"Ver mi semana y los logros de mi sede", si:()=>!!S.rol, pasos:["Los lunes, el Inicio muestra «Tu semana»: lo que hiciste en los últimos 7 días (jornadas, lecturas, notas, firmas, archivos). Solo tú lo ves y no se usa para evaluarte.","Cualquier día puedes verlo con «Ver mi semana», en «Tu día».","En Comunidad → Comunicados, «Logros de las sedes» muestra el avance colectivo de lectura de tu sede (grupos de 5 o más). Nunca se muestra quién falta."]},
   {t:"Enviar un agradecimiento por un logro completo", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["Cuando una sede completa la lectura de un comunicado (o se completan los documentos de los establecimientos), aparece en Inicio «Agradecimientos por enviar».","Pulsa «Revisar y enviar»: puedes ajustar el mensaje propuesto.","Al aceptar, llega como notificación a cada persona del logro, a nombre de la Dirección General. Nada se envía solo y no se repite."]},
+  {t:"Mi siguiente actividad: seguir o terminar por ahora", si:()=>!!S.rol, pasos:["Cuando resuelves un pendiente y regresas a Inicio, arriba de «Lo que te toca hoy» aparece una sola sugerencia: «Siguiente actividad, si quieres», con su botón.","Se elige en orden: primero lo de «Hoy», luego «Esta semana» y al final «Cuando puedas». Nunca se abre sola.","«Terminar por ahora» la oculta el resto del día en este dispositivo. Tus pendientes siguen en su lugar.","Si ya no tienes pendientes, no aparece. No cuenta tu tiempo ni te compara con nadie."]},
   {t:"Ver lo que resolví hoy y elegir cómo ver los reconocimientos", si:()=>!!S.rol, pasos:["En Inicio, «Lo que te toca hoy» muestra «Tu día»: cuántos pendientes resolviste de los que tenías hoy. Abre «Hecho hoy» para verlos.","Al resolver un pendiente aparece una palomita con una frase breve. Al quedar todo al día, o al completar los documentos, una pequeña planta que crece. Es privado: nadie más lo ve y no se usa para evaluarte.","En «Reconocimientos» eliges: Discreto (recomendado: frase con emoji y hasta 3 al día), Completo, Sin animación o Solo confirmaciones. Se recuerda en este dispositivo.","Nunca hay sonidos, puntos, rachas ni comparaciones con otras personas. Si tu dispositivo pide reducir el movimiento, no hay animaciones."]},
   {t:"Permitir que una sede descargue sus documentos para una verificación", si:()=>S.rol==="superusuario", pasos:["Entra a Documentos de los establecimientos (Mi espacio → Mi información o desde el aviso de Inicio).","Abre la sede y pulsa «Permitir descarga para una verificación».","Elige la cuenta de la sede o a la persona administrativa de esa sede, la fecha límite (máximo 30 días) y el motivo, y pulsa Otorgar permiso.","Esa cuenta verá en Inicio «Documentos para verificación» y podrá descargar los documentos ya subidos de su sede y los comunes de su entidad. No puede subir ni cambiar nada.","Pulsa Revocar cuando termine la verificación. Cada descarga queda en la bitácora."]},
   {t:"Descargar documentos de la sede para una verificación", si:()=>["admin_sede","administrativo"].includes(S.rol), pasos:["Cuando la Dirección te da acceso, aparece en Inicio «Documentos de la sede disponibles para una verificación» y recibes una notificación.","Pulsa Ver y luego Descargar en cada documento.","El acceso dura hasta la fecha indicada. Cada descarga queda registrada; no compartas los documentos por mensajería."]},
@@ -10092,6 +10110,7 @@ async function despacharClic(ev){
     try{ const blob=await docxBlob("Contrato individual", xml, ext, "Documento", true); /* Los contratos laborales no llevan la nota aclaratoria (decisión del Director, 2026-11-20) */ await dl.save({filename:`Contrato-${slug(ctrNombre(c.datos||{})||"profesionista")}.docx`, data:blob}); toast("Contrato descargado. Contiene datos personales: resguárdalo y no lo envíes por mensajería."); }
     catch(e){ if(e?.code!=="declined") toast("No se pudo descargar el contrato."); } return; }
   if (a==="ayuda"){ S.view="ayuda"; render(); $("#detail").scrollTop=0; return; }
+  if (a==="sigFin"){ render(); return; }
   if (a==="refrescarPend"){ S.pend=null; S.avisos=null; render(); return cargarPendientes(); }
   if (a==="semanaVer"){ await semanaCargar(true); if (!tuSemanaHtml()) toast("Aún no hay actividad registrada en los últimos 7 días."); return; }
   if (a==="semanaCerrar"){ if (S.uid) lsSet("cemepi.semana."+S.uid, lunesDe(new Date())); S.semana=null; return render(); }
