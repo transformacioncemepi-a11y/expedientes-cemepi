@@ -7893,8 +7893,8 @@ function rdPeriodoHtml(D, modo){
   const vc=vari("citas"), vn=vari("nuevos");
   const card=(t,v,x)=>`<div class="rd-card"><small>${t}</small><b>${v}</b><span class="status">${x||""}</span></div>`;
   const PS=P.por_sede, comp=PS?`<div class="tbl-wrap" style="margin-top:12px"><table><caption class="status" style="text-align:left">Comparativa entre las sedes elegidas · ${esc(rango)}. Cada tasa se calcula con los totales de su sede. No hay una «mejor» sede: la demanda, los horarios y el tipo de servicios son distintos.${segMadTodo&&quiMadTodo?"":" Las tasas de segunda (30 días) y quinta sesión (90 días) aparecen cuando todos los meses del periodo ya maduraron."}</caption>
-      <thead><tr><th>Sede</th><th>Citas realizadas</th><th>Consultantes únicos</th><th>Nuevos</th><th>2.ª sesión / primeras</th><th>Quinta / primeras</th><th>Salieron con siguiente cita</th><th>Cancelaciones</th><th>Reagendamientos</th><th>Inasistencias</th><th>Terapeutas (prom.)</th><th>Citas por terapeuta al mes</th><th>Comisión generada</th></tr></thead>
-      <tbody>${Object.entries(PS).sort((a,b)=>a[0].localeCompare(b[0])).map(([se,x])=>{ const pr=x.citas+x.cancel+x.inasist; return `<tr><td><b>${esc(se)}</b></td><td>${x.citas}</td><td>${x.unicos}</td><td>${x.nuevos}</td><td>${segMadTodo?pc(x.seg_realizada,x.primeras):"en maduración"}</td><td>${quiMadTodo?pc(x.quinta,x.primeras):"en maduración"}</td><td>${pc(x.sig_cita,x.citas)}</td><td>${pc(x.cancel,pr)}</td><td>${x.reagenda}</td><td>${pc(x.inasist,pr)}</td><td>${x.terapeutas_prom??"—"}</td><td>${x.terapeutas_prom?(x.citas/x.terapeutas_prom/P.meses.length).toFixed(1):"—"}</td><td>${rdPesos(x.comision)}</td></tr>`; }).join("")}</tbody></table></div>`:"";
+      <thead><tr><th>Sede</th><th>Citas realizadas</th><th>Consultantes únicos</th><th>Nuevos</th><th>2.ª sesión / primeras</th><th>Quinta / primeras</th><th>Salieron con siguiente cita</th><th>Cancelaciones</th><th>Reagendamientos</th><th>Inasistencias</th><th>Terapeutas (prom.)</th><th>Citas por terapeuta al mes</th>${P.comision?"<th>Comisión generada</th>":""}</tr></thead>
+      <tbody>${Object.entries(PS).sort((a,b)=>a[0].localeCompare(b[0])).map(([se,x])=>{ const pr=x.citas+x.cancel+x.inasist; return `<tr><td><b>${esc(se)}</b></td><td>${x.citas}</td><td>${x.unicos}</td><td>${x.nuevos}</td><td>${segMadTodo?pc(x.seg_realizada,x.primeras):"en maduración"}</td><td>${quiMadTodo?pc(x.quinta,x.primeras):"en maduración"}</td><td>${pc(x.sig_cita,x.citas)}</td><td>${pc(x.cancel,pr)}</td><td>${x.reagenda}</td><td>${pc(x.inasist,pr)}</td><td>${x.terapeutas_prom??"—"}</td><td>${x.terapeutas_prom?(x.citas/x.terapeutas_prom/P.meses.length).toFixed(1):"—"}</td>${P.comision?`<td>${rdPesos(x.comision)}</td>`:""}</tr>`; }).join("")}</tbody></table></div>`:"";
   if (modo==="sedes") return `<section class="note rd-periodo" style="margin-bottom:14px"><div class="note-h"><h3>Comparativa por sede · ${esc(rango)}</h3></div>
     ${comp||`<p class="status" style="margin:0">Elige «Toda CEMEPI» o «Todas mis sedes» en los filtros para comparar las sedes entre sí.</p>`}
     ${(S.rd?.f?.sedes||[]).includes(RD_BSF)||!(S.rd?.misSedes||[]).some(x=>x.sede===RD_BSF)?"":`<p class="status" style="margin:8px 0 0">Bosques de Santa Fe es otra entidad fiscal: no se suma a los totales de CEMEPI. Se consulta por separado con su propio botón.</p>`}</section>`;
@@ -7913,10 +7913,10 @@ function rdPeriodoHtml(D, modo){
       ${card("Cancelaciones", sum("cancel").toLocaleString("es-MX"), `${pc(sum("cancel"), prog)} de las citas programadas`)}
       ${card("Reagendamientos", sum("reagenda").toLocaleString("es-MX"), "Se leen como neutros: pueden cuidar la continuidad.")}
       ${card("Inasistencias", sum("inasist").toLocaleString("es-MX"), `${pc(sum("inasist"), prog)} de las citas programadas`)}
-      ${card("Comisión generada", rdPesos(com), "Calculada por las citas realizadas; el estado de validación y pago no está en los datos.")}</div>
+      ${P.comision?card("Comisión generada", rdPesos(com), "Calculada por las citas realizadas; el estado de validación y pago no está en los datos."):""}</div>
     <details style="margin-top:10px"${P.meses.length>1?" open":""}><summary>Variaciones mensuales absolutas y porcentuales</summary>
-      <div class="tbl-wrap"><table><thead><tr><th>Mes</th><th>Citas realizadas</th><th>Cambio</th><th>Nuevos</th><th>Cambio</th><th>Comisión generada</th></tr></thead>
-      <tbody>${P.meses.map((m,j)=>`<tr><td>${rdMesTxt(m)}</td><td>${ser("citas")[j]}</td><td>${vc[j]}</td><td>${ser("nuevos")[j]}</td><td>${vn[j]}</td><td>${rdPesos(P.comision[j])}</td></tr>`).join("")}</tbody></table></div></details>
+      <div class="tbl-wrap"><table><thead><tr><th>Mes</th><th>Citas realizadas</th><th>Cambio</th><th>Nuevos</th><th>Cambio</th>${P.comision?"<th>Comisión generada</th>":""}</tr></thead>
+      <tbody>${P.meses.map((m,j)=>`<tr><td>${rdMesTxt(m)}</td><td>${ser("citas")[j]}</td><td>${vc[j]}</td><td>${ser("nuevos")[j]}</td><td>${vn[j]}</td>${P.comision?`<td>${rdPesos(P.comision[j])}</td>`:""}</tr>`).join("")}</tbody></table></div></details>
     ${modo==="resumen"&&comp?`<p class="status" style="margin:10px 0 0">La comparativa entre sedes está en la pestaña «Sedes».</p>`:comp}</section>`;
 }
 /* Barras verticales con valor encima (citas por mes) */
@@ -7987,7 +7987,7 @@ function rdMemorandum(D, mes){
   const etapa=C?RD_ETAPAS.find(e=>e[0]===rdEtapaFoco(C)):null;
   /* P32 · el memorándum refleja los filtros aplicados: alcance, sedes, periodo y fecha de actualización */
   const P=D.periodo, sp=k=>P?(P.series[k]||[]).reduce((x,y)=>x+Number(y||0),0):0, rango=P?(P.meses.length===1?rdMesTxt(P.meses[0]):`${rdMesTxt(P.meses[0])} a ${rdMesTxt(P.meses[P.meses.length-1])}`):"";
-  const perTxt=P?`Periodo de ${rango}: ${sp("citas").toLocaleString("es-MX")} citas realizadas, ${(P.unicos||0).toLocaleString("es-MX")} consultantes únicos atendidos, ${sp("nuevos").toLocaleString("es-MX")} consultantes nuevos y ${rdPesos((P.comision||[]).reduce((x,y)=>x+Number(y||0),0))} de comisión generada.`:"";
+  const perTxt=P?`Periodo de ${rango}: ${sp("citas").toLocaleString("es-MX")} citas realizadas, ${(P.unicos||0).toLocaleString("es-MX")} consultantes únicos atendidos, ${sp("nuevos").toLocaleString("es-MX")} consultantes nuevos${P.comision?` y ${rdPesos(P.comision.reduce((x,y)=>x+Number(y||0),0))} de comisión generada`:""}.`:"";
   const filtros=D.consolidada?`Alcance: ${D.tipo?`${D.persona.nombre} (${D.persona.sede})`:`${D.persona.nombre} · ${D.persona.sede||""}`}. Periodo del resumen: ${rango}. Detalle mensual: ${rdMesTxt(mes)}. Datos con corte al ${String(D.corte||"").split("-").reverse().join("/")}, actualizados el ${D.actualizado||"—"}.`:"";
   return {filtros, sint:[perTxt, ...sint, contTxt].filter(Boolean), crece, reflex:[...reflex, ...(etapa?etapa[2]:[])], herr, alerta, coh:rdCohMemo(D), alcance:"Este memorándum describe actividad registrada en la agenda. No evalúa la calidad clínica ni el desempeño profesional, y no sustituye la supervisión."};
 }
@@ -8103,7 +8103,7 @@ function rdHtml(){
     rdTarjeta("cancel", v("cancel"), cmp("cancel"), mp), rdTarjeta("reagenda", v("reagenda"), cmp("reagenda"), mp), rdTarjeta("inasist", v("inasist"), cmp("inasist"), mp),
     rdTarjeta("seg_agendada", v("seg_agendada"), cmp("seg_agendada"), mp), rdTarjeta("seg_realizada", segObs?`${v("seg_realizada")}<span class="rd-obs">en maduración</span>`:v("seg_realizada"), segObs?{e:"obs"}:cmp("seg_realizada"), mp, segObs?"Aún no pasan 30 días desde el cierre del mes: la cifra puede subir.":undefined),
     rdTarjeta("quinta", quintaObs?`${v("quinta")}<span class="rd-obs">en observación</span>`:v("quinta"), quintaObs?{e:"obs"}:cmp("quinta"), mp, ""),
-    comi?rdTarjeta("comision", rdPesos(rdComTotal(comi)), rdCambio(rdComTotal(comi), rdComTotal(comiPrev)), mp, comi.sin_estado?"Calculada. Estado de validación y pago: sin datos.":`Pagado: ${rdPesos(comi.pagada)} · validado: ${rdPesos(comi.validada)} · por validar: ${rdPesos(comi.generada)}.`):`<div class="rd-card"><small>Comisiones generadas</small><b>—</b><span class="status">Pendiente de configuración (esquema autorizado).</span></div>`,
+    comi?rdTarjeta("comision", rdPesos(rdComTotal(comi)), rdCambio(rdComTotal(comi), rdComTotal(comiPrev)), mp, comi.sin_estado?"Calculada. Estado de validación y pago: sin datos.":`Pagado: ${rdPesos(comi.pagada)} · validado: ${rdPesos(comi.validada)} · por validar: ${rdPesos(comi.generada)}.`):D.comision_oculta?"":`<div class="rd-card"><small>Comisiones generadas</small><b>—</b><span class="status">Pendiente de configuración (esquema autorizado).</span></div>`,
     (()=>{ const c=cmp("citas"); return `<div class="rd-card"><small>${RD_DEF.variacion[0]}</small><b>${c.e==="nb"?"—":rdPct(c.p)}</b><span class="rd-tend ${rdLectura("citas",c,mp).cls}">${esc(rdLectura("citas",c,mp).t)}</span><details class="rd-def"><summary>¿Qué significa?</summary><p>${esc(RD_DEF.variacion[1])}</p></details></div>`; })()
   ].join("");
   /* B · evolución de citas */
@@ -8170,7 +8170,7 @@ function rdHtml(){
     ${D.periodo?`<h3 style="margin:18px 0 6px">Detalle mensual</h3>`:""}${quienMes}
     <section aria-label="Resumen del mes"><div class="rd-cards">${tarjetas}</div></section>
     <div class="tb-grid" style="margin-top:14px">${evol}</div>
-    <p class="status" style="margin:12px 0 0">Los movimientos de agenda, las comisiones, la evolución y el memorándum con recomendaciones están en sus pestañas.</p>`;
+    <p class="status" style="margin:12px 0 0">Los movimientos de agenda${D.comisiones?", las comisiones":""}, la evolución y el memorándum con recomendaciones están en sus pestañas.</p>`;
   return `<div class="wrap tablero rd" style="padding-block:24px">${cab()}${T.html}<div role="tabpanel" id="rdPanel" aria-labelledby="rdTab-${tab}">${cuerpo}</div></div>`;
 }
 /* Pestañas disponibles: Resumen y Continuidad siempre; Sedes cuando se pueden comparar varias sedes; Importación solo para el Superusuario */
@@ -8250,7 +8250,7 @@ function rdXlsxHoja(filas){
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${ancho.map((w,c)=>`<col min="${c+1}" max="${c+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows}</sheetData></worksheet>`;
 }
 async function rdXlsxArmar(hojas){
-  const z=new JSZip(), nom=hojas.map(h=>h.nombre.replace(/[\\\/\?\*\[\]:]/g,"").slice(0,31));
+  const z0=new JSZip(), z={file:(r,c)=>z0.file(r,c,{createFolders:false})}, nom=hojas.map(h=>h.nombre.replace(/[\\\/\?\*\[\]:]/g,"").slice(0,31));
   z.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${hojas.map((h,k)=>`<Override PartName="/xl/worksheets/sheet${k+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`);
   z.file("_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
   z.file("xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${nom.map((n,k)=>`<sheet name="${n.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}" sheetId="${k+1}" r:id="rId${k+1}"/>`).join("")}</sheets></workbook>`);
@@ -8258,8 +8258,7 @@ async function rdXlsxArmar(hojas){
   /* estilos: 0 normal · 1 negritas · 2 porcentaje 0% · 3 pesos #,##0.00 */
   z.file("xl/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf fontId="0"/><xf fontId="1" applyFont="1"/><xf fontId="0" numFmtId="9" applyNumberFormat="1"/><xf fontId="0" numFmtId="4" applyNumberFormat="1"/></cellXfs></styleSheet>`);
   hojas.forEach((h,k)=>z.file(`xl/worksheets/sheet${k+1}.xml`, rdXlsxHoja(h.filas)));
-  z.forEach((ruta,f)=>{ if (f.dir) z.remove(ruta); });   /* sin entradas de carpeta: algunos lectores las rechazan */
-  return z.generateAsync({type:"uint8array", compression:"DEFLATE", mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  return z0.generateAsync({type:"uint8array", compression:"DEFLATE", mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
 }
 /* Hojas del Excel a partir de los mismos datos del tablero (D) */
 function rdExcelHojas(D){

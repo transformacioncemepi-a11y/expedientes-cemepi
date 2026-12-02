@@ -1148,10 +1148,11 @@ const cemepi = {
       fuente: `Citas del sistema de citas con corte al ${corte.split("-").reverse().join("/")}; indicadores actualizados el ${act} (${f.perfil ? "cifras de la persona" : "totales de todos los terapeutas de las sedes elegidas, sin nombres"}; sin datos de consultantes)`,
       persona: f.perfil ? (W.persona || {}) : { nombre: f.etiqueta, sede: f.sedes.join(", "), modalidad: null }, reservado: !!W.reservado,
       terapeutas: W.terapeutas, meses: W.meses, series: W.series, quinta_obs: obs, sin_horas: true,
-      comisiones: W.comision.map(g => ({ generada: Math.round(Number(g) || 0), validada: 0, pagada: 0, potencial: 0, sin_estado: true })),
+      comisiones: Array.isArray(W.comision) ? W.comision.map(g => ({ generada: Math.round(Number(g) || 0), validada: 0, pagada: 0, potencial: 0, sin_estado: true })) : null,   /* 133: la cuenta de sede no la recibe */
+      comision_oculta: !!W.comision_oculta,
       continuidad: W.continuidad, continuidad_org: W.org || null, por_sede_persona: W.por_sede_persona || null,
       cohortes: coh?.error ? { error: coh.error.message || "No disponible" } : (coh?.data ? { ...coh.data, actualizado_txt: fh(coh.data.actualizado) } : null),
-      periodo: { n: per_n, meses: P.meses, series: P.series, comision: P.comision, terapeutas: P.terapeutas, unicos: P.unicos, por_sede: P.por_sede || null, jornada_h: P.jornada_atencion_h ?? null } }; },
+      periodo: { n: per_n, meses: P.meses, series: P.series, comision: Array.isArray(P.comision) ? P.comision : null, terapeutas: P.terapeutas, unicos: P.unicos, por_sede: P.por_sede || null, jornada_h: P.jornada_atencion_h ?? null } }; },
 };
 /* Redacción con Claude desde la función de Supabase "redactar" (la clave de la API vive en Supabase, no aquí).
    Si la función no está configurada, la app sigue en modo copiar/pegar con claude.ai. */

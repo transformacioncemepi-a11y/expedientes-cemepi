@@ -1007,6 +1007,9 @@ cemepi.urlDoc=async()=>"about:blank";
       hitos:{s3:meses.map((m,i)=>Math.round(E.h3/meses.length)+i), s5:meses.map(()=>Math.round(E.h5/meses.length)), s10:meses.map(()=>Math.round(E.h10/meses.length)), s11:meses.map(()=>Math.round(E.h11/meses.length))}}; };
   cemepi.rendConsulta=async f=>{ const D=await base(f); const fh=x=>x?new Date(x).toLocaleString("es-MX",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"—";
     if (D && !D.sinDatos) D.cohortes=cohFicticia(f);
+    /* 133 · la cuenta de sede no recibe la comisión (como el servidor) */
+    if (D && !D.sinDatos && ROL==="admin_sede"){ D.comisiones=null; D.comision_oculta=true; if (D.periodo){ D.periodo={...D.periodo, comision:null};
+      if (D.periodo.por_sede) D.periodo.por_sede=Object.fromEntries(Object.entries(D.periodo.por_sede).map(([k,x])=>{ const {comision, ...r}=x; return [k,r]; })); } }
     return {...D, ultima_importacion:fh(M.ult||new Date(Date.now()-864e5).toISOString()), ultima_cita:new Date(Date.now()-864e5).toLocaleDateString("es-MX",{day:"2-digit",month:"2-digit",year:"numeric"}), actualizado:fh(new Date().toISOString()), pendientes:M.cola, por_sede_persona:null}; };
   cemepi.rendimiento=async id=>cemepi.rendConsulta({perfil:id||"me", per:3, etiqueta:""});
   cemepi.rendUltimaImportacion=async()=>M.ult||new Date(Date.now()-9*864e5).toISOString();   /* P54: ficticio, hace 9 días */
