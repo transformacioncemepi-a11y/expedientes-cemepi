@@ -483,6 +483,10 @@ cemepi.canCaso=async f=>{ const c=__can.casos.find(x=>x.folio===f&&!x.mio&&x.des
 cemepi.canMensaje=async(f,t)=>{ const c=__can.casos.find(x=>x.folio===f); if (!c) throw {message:"Folio no válido."}; c.mensajes.push({de:c.mio?"denunciante":"comite",texto:t,en:new Date().toISOString()}); };
 cemepi.canEstado=async(f,e,n)=>{ const c=__can.casos.find(x=>x.folio===f); if (["resuelta","no_procede"].includes(e)&&(n||"").length<10) throw {message:"Explica el resultado o el motivo (al menos 10 caracteres)."}; c.estado=e; if (n) c.resultado=n; c.bitacora.push({accion:"estado: "+e,en:new Date().toISOString()}); };
 cemepi.erroresApp=async()=>[{mensaje:"TypeError: ejemplo ficticio",vista:"continuidad",version:"cemepi-v81",fuente:"app.js",veces:3,personas:1,ultimo:new Date().toISOString()}];
+window.__na=window.__na||[{id:"na1",expediente:null,tipo:"asistencia",fecha:"2026-11-28",texto:"Asistió puntual a su sesión.",autor:"otro",creado_en:"2026-11-28T17:00:00Z",anulada_en:null,motivo_anulacion:null}];
+cemepi.notasAdmin=async(exp)=>window.__na.filter(n=>!n.expediente||n.expediente===exp).map(n=>({...n}));
+cemepi.notaAdminCrear=async(exp,tipo,fecha,texto)=>{ if(/@|(\d[\s.-]?){10}/.test(texto)) throw new Error("La nota parece incluir un correo, teléfono o CURP."); const id="na"+Date.now(); window.__na.unshift({id,expediente:exp,tipo,fecha,texto,autor:"me",creado_en:new Date().toISOString(),anulada_en:null,motivo_anulacion:null}); return id; };
+cemepi.notaAdminAnular=async(id,m)=>{ const n=window.__na.find(x=>x.id===id); if(n){ n.anulada_en=new Date().toISOString(); n.motivo_anulacion=m; } };
 cemepi.puedeLeerNotas=async()=>!["admin_sede","direccion"].includes(ROL);
 cemepi.misComunicados=async()=>__M.todos.filter(x=>!x.retirado_en).map(x=>({id:x.id,doc_id:x.doc_id,titulo:x.titulo,resumen:x.resumen,requiere_acuse:x.requiere_acuse,vigente_hasta:x.vigente_hasta,publicado_en:x.publicado_en,folio:(__M.docs.find(d=>d.id===x.doc_id)||{}).folio,tipo:"circular",leido_en:__M.acuses[x.id]||null}));
 cemepi.comunicados=async()=>__M.todos.map(x=>({...x}));

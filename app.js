@@ -987,6 +987,7 @@ function render(){ borAntes(); renderVista(); vistaExtras();
   /* P28 · Fase 6: el título de la pestaña dice dónde está la persona (WCAG 2.4.2); los lectores de pantalla lo anuncian */
   try{ const t=S.sel&&S.view==="exp"?"Expediente":(VISTA_TXT[S.view]||"Inicio"); const nt=ES_IOS?"CEMEPIAPP":`${t} · Tonalli CEMEPI`; if (document.title!==nt) document.title=nt; }catch{} if (typeof lexSubtitulo==="function") lexSubtitulo(); borDespues(); }
 function renderVista(){
+  if (S.nuevoExp && (S.view!=="exp" || S.sel!==S.nuevoExp.id)){ S.pacientes.delete(S.nuevoExp.id); S.nuevoExp=null; S.nuevoRef=null; setTimeout(renderList,0); }
   const d=$("#detail"); S.dirty=false; S.stale=false; S.editado=false; marcarNav(); document.body.classList.remove("menu-abierto");
   const p=S.pacientes.get(S.sel);
   $("#app").classList.toggle("open", !!p || ["perfil","rendimiento","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
@@ -1850,8 +1851,8 @@ const ROLES_INFO = {
     puede:["Ver y editar los expedientes, notas y documentos clínicos de las sedes de CEMEPI, S.C.","Compartir reportes con consultantes.","Autorizar y editar cuentas de Administración de sede, administrativos y psicólogos de las sedes de CEMEPI, S.C.","En Organización: editar los datos de tus sedes, las áreas, los puestos y las vacantes.","En los contratos: registrar fecha de alta, salario y datos del empleador.","Ver y verificar la documentación de todo el personal.","Ver las constancias del reglamento y editar su leyenda."],
     no:["Ver la sede Bosques de Santa Fe (otra entidad fiscal) sin autorización individual del superusuario.","Crear sedes, cambiar su entidad fiscal ni ver RFC y datos fiscales sin permiso.","Autorizar Directivos ni otorgar permisos.","Firmar contratos por CEMEPI.","Ver el tiempo de uso (salvo que se te otorgue)."]},
   admin_sede:{n:"Administración de sede", d:"Gestiona su sede: expedientes, personal y documentación.",
-    puede:["Crear y editar los expedientes de tu sede y asignarles terapeuta.","Ver y editar las notas y documentos clínicos de tu sede, y compartir reportes con sus consultantes.","Autorizar, editar y asignar contraseña a psicólogos y administrativos de tu sede.","Mantener el directorio de terapeutas de tu sede.","Ver y verificar la documentación en PDF de los psicólogos de tu sede.","Ver las constancias del reglamento de tu sede.","Capturar y firmar tu contrato, subir tu documentación y consultar el reglamento."],
-    no:["Ver otras sedes.","Nombrar Administración de sede ni Directivos.","Registrar salario o fecha de alta en contratos (salvo permiso).","Administrar sedes u otorgar permisos."]},
+    puede:["Crear y editar los expedientes de tu sede y asignarles terapeuta.","Preparar borradores de documentos de los expedientes de tu sede (los emite el terapeuta asignado) y compartir reportes ya emitidos con sus consultantes.","Registrar notas administrativas (asistencia, pagos, citas y avisos) en los expedientes de tu sede.","Autorizar, editar y asignar contraseña a psicólogos y administrativos de tu sede.","Mantener el directorio de terapeutas de tu sede.","Ver y verificar la documentación en PDF de los psicólogos de tu sede.","Ver las constancias del reglamento de tu sede.","Capturar y firmar tu contrato, subir tu documentación y consultar el reglamento."],
+    no:["Ver otras sedes.","Leer las notas clínicas (las ven el terapeuta asignado, la supervisión clínica y el Superusuario).","Emitir documentos clínicos: emitir equivale a la firma del terapeuta.","Nombrar Administración de sede ni Directivos.","Registrar salario o fecha de alta en contratos (salvo permiso).","Administrar sedes u otorgar permisos."]},
   administrativo:{n:"Administrativo (empleado)", d:"Cuenta de trabajador(a): consulta solo lo suyo.",
     puede:["Capturar tus datos y firmar tu contrato.","Consultar el Reglamento Interior de Trabajo y confirmar que lo recibiste.","Subir tu documentación en PDF.","Actualizar tus datos, tu firma y tu contraseña."],
     no:["Ver expedientes o información de consultantes.","Ver datos de otros trabajadores."]},
@@ -5923,6 +5924,8 @@ async function respaldoDocp(b){
 const GUIAS = [
   {t:"Abrir un expediente", si:()=>esClinico(), pasos:["Pulsa + Nuevo expediente.","Escribe solo las iniciales (J.L.M.R.), la fecha de nacimiento y la fecha de la primera sesión. Si escribes el nombre completo se convierte en iniciales.","Elige la sede y el terapeuta asignado y pulsa Guardar datos.","Si necesitas los datos de contacto, descarga la Hoja administrativa en Word: se llena a mano y se resguarda aparte."]},
   {t:"Registrar notas y redactar un documento", si:()=>esClinico() && S.rol!=="admin_sede" || ["superusuario","direccion"].includes(S.rol), pasos:["Abre el expediente y entra a la pestaña Notas; pega o escribe la nota de cada sesión (solo iniciales).","En la pestaña Documentos elige el formato (reporte, carta de proceso, referencia, etc.).","Claude redacta con tus notas. Revisa las advertencias, corrige lo necesario y pulsa Guardar.","Pulsa Revisar calidad con Claude y corrige lo necesario.","Pulsa Emitir documento: recibe folio propio (CEMEPI-DOC-AAAA-NNNNN) y queda bloqueado. Descárgalo en Word o PDF para entregarlo; los borradores salen con la leyenda BORRADOR."]},
+  {t:"Registrar una nota administrativa", si:()=>esClinico(), pasos:["Abre el expediente y entra a la pestaña Administrativas.","Elige el tipo (asistencia, pago, cita, aviso u otro), la fecha y escribe la nota en pocas palabras. Ej. «Asistió puntual» o «Reagendó para el jueves».","No escribas teléfonos, correos, domicilios ni contenido clínico: la app rechaza teléfonos, correos y CURP.","Las ven el terapeuta asignado, la administración de la sede y la Dirección. No se editan: si te equivocas, pulsa Anular y escribe el motivo."]},
+  {t:"Preparar un documento para que lo emita el terapeuta", si:()=>ES_SEDE(), pasos:["Abre el expediente, entra a Documentos y elige el formato.","Llena o corrige el texto y pulsa Guardar en el expediente.","El terapeuta asignado lo verá como «Preparado por otra cuenta · por validar», lo revisa y lo emite. Emitir equivale a su firma, por eso tu cuenta no tiene ese botón."]},
   {t:"Corregir o anular un documento emitido", si:()=>esClinico(), pasos:["Abre el documento emitido. Ya no se puede editar ni borrar.","Para corregirlo pulsa Crear nueva versión: se crea un borrador con el mismo texto. Corrígelo y emítelo; la versión anterior queda marcada como reemplazada.","Si el documento ya no es válido, pulsa Anular y escribe el motivo. Se conserva en el expediente y, si estaba en el portal del consultante, se retira."]},
   {t:"Compartir un reporte con el consultante", si:()=>esClinico(), pasos:["Emite primero el reporte o la evaluación (botón Emitir documento): solo se comparten documentos emitidos.","En Documentos, junto al reporte o evaluación emitidos, pulsa Compartir con el consultante.","En Portal del consultante pulsa Generar código de acceso y anótalo: no se vuelve a mostrar.","Entrega el código en persona. El consultante entra en la página de consulta con folio, fecha de nacimiento y código.","Puedes retirar el reporte o revocar el código cuando quieras. Con menores de edad, verifica antes la representación legal."]},
   {t:"Firmar mi contrato", si:()=>tieneContrato(), pasos:["Entra a Mi contrato y pulsa Comenzar mi contrato.","Captura tus datos y beneficiarios y pulsa Guardar mis datos.","La Dirección registra tu fecha de alta ante el IMSS y tu salario.","Guarda tu firma en Mi perfil y pulsa Firmar mi contrato. Al final firma el representante legal de CEMEPI.","Puedes descargar tu contrato en Word."]},
@@ -8984,7 +8987,7 @@ async function iaAccion(a){
 function expedienteHtml(p){
   const f=p.ficha||{}, ro=!S.canWrite, e=age(f.fechaNac);
   const admin = S.rol==="administrativo" && !tengo("supervision_clinica");   /* administrativo: ve los datos del expediente, no el contenido clínico */
-  const tabs=admin ? [] : [["notas",`Notas (${S.notas.length})`],["documentos",`Documentos (${S.docs.length})`]];
+  const tabs=admin||p.nuevo ? [] : [["notas",`Notas (${S.notas.length})`],["documentos",`Documentos (${S.docs.length})`],...(S.api?[["admin",`Administrativas${Array.isArray(S.naData)&&S.naFor===p.id?` (${S.naData.filter(x=>!x.anulada_en).length})`:""}`]]:[])];
   const sedesOpc = ES_SEDE() ? [S.miSede] : SEDES;
   return `<div class="wrap"><div class="head">
       <div><button class="btn sm back" type="button" data-act="expedientes">← Expedientes</button></div>
@@ -9004,8 +9007,8 @@ function expedienteHtml(p){
           ${ro?"":`<div class="fld"><button class="btn primary" type="button" data-act="save">Guardar datos</button></div>`}
         </form>
         <div class="actions" style="border-top:0;padding-top:0"><span class="status">Si escribes un nombre completo se convierte en iniciales al guardar. El folio lleva la clave de la sede (${esc(codSede(f.sede))}); si cambias la sede, el folio se actualiza y el anterior queda registrado.</span><span class="spacer"></span>
-          ${admin||!S.api?"":`<button class="btn sm" type="button" data-act="exportExp">Expediente completo (PDF)</button>`}
-          <button class="btn sm" type="button" data-act="hoja">Hoja administrativa (Word)</button>${!S.esDireccion?"":`<button class="btn sm danger" type="button" data-act="del">Eliminar expediente</button>`}</div>
+          ${admin||!S.api||p.nuevo?"":`<button class="btn sm" type="button" data-act="exportExp">Expediente completo (PDF)</button>`}
+          ${p.nuevo?"":`<button class="btn sm" type="button" data-act="hoja">Hoja administrativa (Word)</button>`}${!S.esDireccion||p.nuevo?"":`<button class="btn sm danger" type="button" data-act="del">Eliminar expediente</button>`}</div>
       </section>
       ${S.expExport===p.id?`<div class="banner" style="display:block;margin-top:8px"><b>Expediente completo en PDF (uso interno)</b>
         <p class="status" style="margin:4px 0 8px">Incluye identificación, todas las notas, los documentos emitidos o anulados con su texto y la lista de borradores. Contiene datos de salud: no lo envíes por mensajería. La exportación queda registrada en la bitácora con su finalidad.</p>
@@ -9016,8 +9019,8 @@ function expedienteHtml(p){
       <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab" role="tab" type="button" data-tab="${k}" aria-selected="${S.tab===k}">${l}</button>`).join("")}</div>
       <p class="aviso-ctx">Información confidencial · CEMEPI-DG-PI-CI-2026-001: úsala solo para tus funciones y por canales oficiales; las descargas quedan registradas (módulo y formato).</p>
     </div>
-    <div class="panel" id="panel">${admin ? `<p class="status" style="margin:0">Las notas de sesión y los documentos clínicos solo los ven el psicólogo asignado y la Dirección, por confidencialidad.</p>`
-      : S.tab==="notas"?notasHtml(p,ro):(S.gen?generadorHtml(p,ro):documentosHtml(p,ro))}</div></div>`;
+    <div class="panel" id="panel">${p.nuevo ? `<p class="status" style="margin:0">Expediente nuevo sin guardar: escribe las iniciales y pulsa <b>Guardar datos</b>. Si sales sin guardar, no se crea.</p>` : admin ? `<p class="status" style="margin:0">Las notas de sesión y los documentos clínicos solo los ven el psicólogo asignado y la Dirección, por confidencialidad.</p>`
+      : S.tab==="notas"?notasHtml(p,ro):S.tab==="admin"?notasAdminHtml(p,ro):(S.gen?generadorHtml(p,ro):documentosHtml(p,ro))}</div></div>`;
 }
 /* ---------- Nota de evolución estructurada (NOM-004, plantilla opcional) ----------
    Distingue los cuatro niveles de información de CEMEPI: relato, observación, intervención/respuesta e hipótesis. */
@@ -9080,7 +9083,7 @@ function opcionesDocHtml(notaId, titulo){
       <button class="btn sm" type="button" data-act="masFormatos" data-nota="${esc(notaId)}">Ver todos los formatos…</button></div></div>`;
 }
 function notasHtml(p, ro){
-  if (S.notasPermiso===false) return `<div class="banner">El contenido de las notas clínicas solo lo ven el terapeuta asignado, la supervisión clínica de la sede y el Superusuario. Desde tu cuenta ves los datos del expediente (folio, iniciales, terapeuta y documentos).</div>`;
+  if (S.notasPermiso===false) return `<div class="banner">El contenido de las notas clínicas solo lo ven el terapeuta asignado, la supervisión clínica de la sede y el Superusuario. Desde tu cuenta ves los datos del expediente (folio, iniciales, terapeuta y documentos).${S.api?` Para asistencia, pagos, citas o avisos usa la pestaña <b>Administrativas</b>.`:""}</div>`;
   const ns=[...S.notas].sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")||(b.creado||0)-(a.creado||0));
   return `${ro?"":`<form id="frmNota" class="note">
       <div class="note-h"><h3>Agregar nota</h3><span class="spacer"></span>
@@ -9100,11 +9103,36 @@ function notasHtml(p, ro){
       ${!ro && abierta ? opcionesDocHtml(n.id, S.notaReciente===n.id?"Nota guardada. ¿Quieres crear un documento con ella?":"Crear un documento con esta nota") : ""}
       </article>`; }).join(""):`<p class="status" style="margin:0">Aún no hay notas. Pega la primera arriba.</p>`}</div>`;
 }
+/* ---------- Notas administrativas (P53, 130): asistencia, pagos, citas y avisos; sin contenido clínico ---------- */
+const NA_TIPOS = {asistencia:"Asistencia", pago:"Pago", cita:"Cita", aviso:"Aviso", otro:"Otro"};
+async function cargarNotasAdmin(expId){
+  try{ S.naData = await S.api.notasAdmin(expId); }catch(e){ S.naData = {error:e?.message||"No se pudieron cargar las notas administrativas."}; }
+  if (S.sel===expId) render();
+}
+function notasAdminHtml(p, ro){
+  if (S.naFor!==p.id){ S.naFor=p.id; S.naData=null; cargarNotasAdmin(p.id); }
+  const d=S.naData;
+  const form = ro ? "" : `<form id="frmNA" class="note"><div class="note-h"><h3>Agregar nota administrativa</h3></div>
+      <div class="datos"><div class="fld"><label for="na-tipo">Tipo</label><select id="na-tipo">${Object.entries(NA_TIPOS).map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join("")}</select></div>
+        <div class="fld"><label for="na-fecha">Fecha</label><input id="na-fecha" type="date" value="${today()}"></div></div>
+      <div class="fld"><label for="na-texto">Nota</label><textarea id="na-texto" maxlength="600" style="min-height:70px" placeholder="Ej. Asistió puntual. / Reagendó para el jueves 4/12. / Pagó la sesión." aria-describedby="na-h"></textarea>
+        <small class="hint" id="na-h">Solo datos administrativos. Sin teléfonos, correos, domicilios ni contenido clínico. La ven el terapeuta asignado, la administración de la sede y la Dirección.</small></div>
+      <div class="actions"><button class="btn primary" type="button" data-act="naGuardar">Guardar nota</button></div></form>`;
+  if (!d) return form + `<p class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>Cargando…</p>`;
+  if (d.error) return form + `<p class="status" style="margin:0">${esc(d.error)}</p>`;
+  const filas = d.map(n=>`<article class="note"><div class="note-h"><span class="pill">${esc(NA_TIPOS[n.tipo]||n.tipo)}</span><h3>${fmtDate(n.fecha)}</h3><span class="spacer"></span>
+      ${n.anulada_en?`<span class="pill estado-pendiente">Anulada</span>`:(!ro&&(n.autor===S.uid||S.esDireccion)?`<button class="btn sm danger" type="button" data-act="naAnular" data-id="${esc(n.id)}">Anular</button>`:"")}</div>
+      <div class="apunte"${n.anulada_en?' style="text-decoration:line-through;opacity:.7"':""}>${esc(n.texto)}</div>
+      ${n.anulada_en?`<span class="status">Anulada el ${esc(fmtFH(n.anulada_en))}: ${esc(n.motivo_anulacion||"")}</span>`:""}
+      ${S.naAnular===n.id?`<div class="fld"><label for="na-motivo">Motivo de la anulación *</label><input id="na-motivo" type="text" maxlength="300" placeholder="Ej. Se registró en otro expediente.">
+        <div class="actions"><button class="btn danger" type="button" data-act="naAnularOk" data-id="${esc(n.id)}">Anular nota</button><button class="btn" type="button" data-act="naAnularNo">Cancelar</button></div></div>`:""}</article>`).join("");
+  return form + `<div class="notes">${filas||`<p class="status" style="margin:0">Aún no hay notas administrativas.</p>`}</div>`;
+}
 function estadoDocHtml(d){
   const e=d.estado||"borrador", sig = d.reemplazadoPor ? S.docs.find(x=>x.id===d.reemplazadoPor) : null;
   return e==="emitido" ? `<br><span class="pill estado-activo">Emitido · ${esc(d.folioEmision)}${d.version>1?` · v${d.version}`:""}</span>${sig?` <span class="status">reemplazado por v${sig.version}</span>`:""}`
     : e==="anulado" ? `<br><span class="pill estado-pendiente">Anulado · ${esc(d.folioEmision)}</span>${sig?` <span class="status">reemplazado por v${sig.version}</span>`:""}`
-    : `<br><span class="pill">Borrador${d.version>1?` · v${d.version}`:""}</span>`;
+    : `<br><span class="pill">Borrador${d.version>1?` · v${d.version}`:""}</span>${ES_SEDE()?` <span class="status">lo emite el terapeuta</span>`:d.autor&&S.uid&&d.autor!==S.uid?` <span class="pill estado-pendiente">Preparado por otra cuenta · por validar</span>`:""}`;
 }
 function documentosHtml(p, ro){
   if (S.firmaCI) return firmaCIHtml(p);
@@ -9311,7 +9339,7 @@ function generadorHtml(p, ro){
         <button class="btn${fijo?" primary":""}" type="button" data-act="downloadDoc">Descargar Word</button>
         <button class="btn${fijo?" primary":""}" type="button" data-act="pdfDoc">Descargar PDF${fijo?"":" editable"}</button>
         ${ro||fijo?"":`<button class="btn" type="button" data-act="saveDoc">Guardar en el expediente</button>`}
-        ${ro||fijo?"":`<button class="btn primary" type="button" data-act="emitirDoc">Emitir documento</button>`}
+        ${ro||fijo?"":ES_SEDE()?`<span class="status">Borrador listo: lo revisa y lo emite el terapeuta asignado (emitir equivale a su firma).</span>`:`<button class="btn primary" type="button" data-act="emitirDoc">Emitir documento</button>`}
         <button class="btn" type="button" data-act="copyDoc">Copiar texto</button>
         ${!ro&&fijo&&!g.reemplazadoPor?`<button class="btn" type="button" data-act="nuevaVersion">Crear nueva versión</button>`:""}
         ${!ro&&g.estado==="emitido"&&!g.anulando?`<button class="btn danger" type="button" data-act="anularDoc">Anular</button>`:""}
@@ -9358,8 +9386,9 @@ async function crear(){
   const n=new Date(), folio=`CEMEPI-PSI-${codSede(sede)}-${n.getFullYear()}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
   const ref=S.db.collection("pacientes").doc();
   const doc={folio, ficha:{nombre:"",fechaNac:"",primeraSesion:today(),sede,terapeutaId}, creado:Date.now(), actualizado:Date.now(), creadoPor:S.uid||""};
-  try{ await ref.set(doc); S.pacientes.set(ref.id,{id:ref.id,...doc}); select(ref.id); setTimeout(()=>$("#fi-nombre")?.focus(),50); toast(`Expediente ${folio} creado. Escribe las iniciales.`); }
-  catch(e){ toast(errMsg(e)); }
+  /* P53 · 130: el expediente se crea al pulsar Guardar datos con iniciales; antes solo existe en esta pantalla (evita expedientes vacíos) */
+  S.nuevoExp={id:ref.id, ...doc, nuevo:true}; S.nuevoRef=ref; S.pacientes.set(ref.id, S.nuevoExp); select(ref.id);
+  setTimeout(()=>$("#fi-nombre")?.focus(),50); toast("Escribe las iniciales y pulsa Guardar datos para crear el expediente.");
 }
 async function generar(p){
   const g=S.gen, t=FORMATOS[g.tipo];
@@ -9687,6 +9716,9 @@ async function despacharClic(ev){
   if (a==="save"){
     const v={}; document.querySelectorAll("#frm [data-k]").forEach(el=>v[el.dataset.k]=el.value.trim());
     v.nombre=iniciales(v.nombre); if (v.nombre.length<4){ toast("Escribe al menos dos iniciales del consultante."); $("#fi-nombre").focus(); return; }
+    if (p.nuevo){ const folio=folioConSede(p.folio, v.sede), doc={folio, ficha:v, creado:p.creado, actualizado:Date.now(), creadoPor:p.creadoPor};
+      try{ S.dirty=false; await S.nuevoRef.set(doc); S.nuevoExp=null; S.nuevoRef=null; S.pacientes.set(S.sel,{id:S.sel,...doc}); toast(`Expediente ${folio} creado.`); render(); renderList(); }
+      catch(e){ toast(errMsg(e)); } return; }
     const nuevoFolio = folioConSede(p.folio, v.sede), cambio = nuevoFolio!==p.folio;
     const upd = {ficha:v, actualizado:Date.now()};
     if (cambio){ upd.folio=nuevoFolio; upd.foliosAnteriores=[...(p.foliosAnteriores||[]), p.folio]; }
@@ -9735,6 +9767,19 @@ async function despacharClic(ev){
     if (t.ia && !t.sinNotas && S.sample) return generar(p);   /* con redacción automática, empieza de inmediato */
     return; }
   /* Documentos */
+  if (a==="naGuardar"){ const t=($("#na-texto")?.value||"").trim();
+    if (t.length<3){ toast("Escribe la nota (al menos 3 caracteres)."); $("#na-texto")?.focus(); return; }
+    if (SENSIBLES.some(([re])=>re.test(t))){ toast("La nota parece incluir un teléfono, correo o CURP. Esos datos van en la Hoja administrativa."); return; }
+    b.disabled=true;
+    try{ await S.api.notaAdminCrear(p.id, $("#na-tipo").value, $("#na-fecha").value||today(), t); toast("Nota administrativa guardada."); }
+    catch(e){ b.disabled=false; toast(e?.message||"No se pudo guardar."); return; }
+    return cargarNotasAdmin(p.id); }
+  if (a==="naAnular"){ S.naAnular=b.dataset.id; render(); setTimeout(()=>$("#na-motivo")?.focus(),30); return; }
+  if (a==="naAnularNo"){ S.naAnular=null; return render(); }
+  if (a==="naAnularOk"){ const m=($("#na-motivo")?.value||"").trim();
+    if (m.length<5){ toast("Escribe el motivo de la anulación."); $("#na-motivo")?.focus(); return; }
+    try{ await S.api.notaAdminAnular(b.dataset.id, m); S.naAnular=null; toast("Nota anulada; se conserva con su motivo."); }catch(e){ toast(e?.message||"No se pudo anular."); return; }
+    return cargarNotasAdmin(p.id); }
   if (a==="newDoc"){ const tipo=b.dataset.tipo, t=FORMATOS[tipo];
     S.gen={tipo, indicaciones:"", contenido: t.ia?null:contenidoFijo(tipo, ctxOf(p)), fecha:today(), lugar:ctxOf(p).lugar, notaId:S.notaElegida||""}; S.notaElegida=null; render(); $("#detail").scrollTop=0; return; }
   if (a==="openDoc"){ const d=S.docs.find(x=>x.id===b.dataset.id); if(!d?.contenido) return;
@@ -10058,6 +10103,7 @@ render();
   db.collection("pacientes").onSnapshot(snap=>{
     if (!snap.metadata.fromCache){ S.loaded=true; clearTimeout(timer); } else if (snap.size) S.loaded=true;
     S.pacientes=new Map(snap.docs.map(d=>[d.id,{id:d.id,...d.data()}]));
+    if (S.nuevoExp && !S.pacientes.has(S.nuevoExp.id)) S.pacientes.set(S.nuevoExp.id, S.nuevoExp);
     renderList();
     if (S.sel && !S.pacientes.has(S.sel)){ S.sel=null; S.view="inicio"; watch(); render(); return; }
     if (S.sel){ if (S.dirty || S.editado || S.gen) markStale(); else render(); }

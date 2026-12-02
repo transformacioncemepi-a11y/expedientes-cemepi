@@ -1073,6 +1073,10 @@ const cemepi = {
     if (error) fallo(error); return data?.actualizado_en; },
   async borrarBorrador(clave){ const { error } = await sb.from("borradores").delete().eq("clave", clave); if (error) fallo(error); },
   /* Emisión de documentos: folio propio, bloqueo, anulación y versiones */
+  /* Notas administrativas (P53, 130): se leen con RLS y se escriben solo por función */
+  async notasAdmin(expId){ const { data, error } = await sb.from("notas_administrativas").select("id,tipo,fecha,texto,autor,creado_en,anulada_en,motivo_anulacion").eq("expediente_id", expId).order("fecha", { ascending: false }).order("creado_en", { ascending: false }); if (error) fallo(error); return data || []; },
+  async notaAdminCrear(expId, tipo, fecha, texto){ const { data, error } = await sb.rpc("nota_admin_crear", { p_exp: expId, p_tipo: tipo, p_fecha: fecha || null, p_texto: texto }); if (error) fallo(error); return data; },
+  async notaAdminAnular(id, motivo){ const { error } = await sb.rpc("nota_admin_anular", { p_id: id, p_motivo: motivo }); if (error) fallo(error); },
   async emitirDocumento(id){ const { data, error } = await sb.rpc("emitir_documento", { p_id: id }); if (error) fallo(error); avisar("documentos"); return data; },
   async anularDocumento(id, motivo){ const { error } = await sb.rpc("anular_documento", { p_id: id, p_motivo: motivo }); if (error) fallo(error); avisar("documentos"); },
   async nuevaVersion(id){ const { data, error } = await sb.rpc("nueva_version_documento", { p_id: id }); if (error) fallo(error); avisar("documentos"); return data; },
