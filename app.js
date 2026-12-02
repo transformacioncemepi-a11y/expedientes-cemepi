@@ -1865,7 +1865,7 @@ const ROLES_INFO = {
     no:["Ver la sede Bosques de Santa Fe (otra entidad fiscal) sin autorización individual del superusuario.","Crear sedes, cambiar su entidad fiscal ni ver RFC y datos fiscales sin permiso.","Autorizar Directivos ni otorgar permisos.","Firmar contratos por CEMEPI.","Ver el tiempo de uso (salvo que se te otorgue)."]},
   admin_sede:{n:"Administración de sede", d:"Gestiona su sede: expedientes, personal y documentación.",
     puede:["Crear y editar los expedientes de tu sede y asignarles terapeuta.","Preparar borradores de documentos de los expedientes de tu sede (los emite el terapeuta asignado) y compartir reportes ya emitidos con sus consultantes.","Registrar notas administrativas (asistencia, pagos, citas y avisos) en los expedientes de tu sede.","Autorizar, editar y asignar contraseña a psicólogos y administrativos de tu sede.","Mantener el directorio de terapeutas de tu sede.","Ver y verificar la documentación en PDF de los psicólogos de tu sede.","Ver las constancias del reglamento de tu sede.","Capturar y firmar tu contrato, subir tu documentación y consultar el reglamento."],
-    no:["Ver otras sedes.","Leer las notas clínicas (las ven el terapeuta asignado, la supervisión clínica y el Superusuario).","Emitir documentos clínicos: emitir equivale a la firma del terapeuta.","Nombrar Administración de sede ni Directivos.","Registrar salario o fecha de alta en contratos (salvo permiso).","Administrar sedes u otorgar permisos."]},
+    no:["Ver otras sedes.","Escribir, editar o eliminar notas clínicas (las lee, sin modificarlas).","Emitir documentos clínicos: emitir equivale a la firma del terapeuta.","Nombrar Administración de sede ni Directivos.","Registrar salario o fecha de alta en contratos (salvo permiso).","Administrar sedes u otorgar permisos."]},
   administrativo:{n:"Administrativo (empleado)", d:"Cuenta de trabajador(a): consulta solo lo suyo.",
     puede:["Capturar tus datos y firmar tu contrato.","Consultar el Reglamento Interior de Trabajo y confirmar que lo recibiste.","Subir tu documentación en PDF.","Actualizar tus datos, tu firma y tu contraseña."],
     no:["Ver expedientes o información de consultantes.","Ver datos de otros trabajadores."]},
@@ -6016,7 +6016,7 @@ const GUIAS = [
     "«Evolución» usa los meses del periodo elegido en los filtros: para ver un año, elige 12 meses. Cada línea tiene su propio trazo (continuo, discontinuo o punteado) y debajo está «Ver datos» con la tabla.",
     "«Descargar Excel (cifras agregadas)» genera un .xlsx con las hojas Resumen, Por mes y, si comparas sedes, Sedes. Solo trae cifras: ningún dato de consultantes. Los textos que empiezan con =, +, - o @ se guardan como texto para que Excel no los ejecute como fórmulas.",
     "«En maduración»: la tasa de 2ª sesión solo cuenta los meses cuyo periodo de 30 días ya cerró antes del corte, y la de 5ª sesión los de 90 días. Los meses más recientes aparecen como «en maduración» y no se cuentan, para no castigar procesos que apenas empiezan.",
-    "«Toda CEMEPI» ya no incluye Bosques de Santa Fe, porque es otra entidad fiscal. Para verla, usa el botón «Bosques de Santa Fe · otra entidad»; sus cifras no se suman automáticamente al total.",
+    "«Toda CEMEPI» suma las 8 sedes, incluida Bosques de Santa Fe, como una sede más (decisión de la Dirección del 02/12/2026). Si la Dirección no tiene autorización para Bosques de Santa Fe, en su vista no aparece.",
     "(Superusuario) El archivo de citas puede subirse como Excel (.xlsx, preferido), .csv o .txt. El Excel se lee en tu computadora; no se envía completo al servidor.",
     "Cada tarjeta indica de dónde sale la cifra: «Conteo del archivo» (se cuenta directo de las filas), «Calculado» (requiere reconstruir procesos o cohortes) o «Estimado» (usa un supuesto, como 50 minutos por sesión). «¿Qué mide?» abre su definición.",
     "Los filtros (sede, periodo y pestaña) quedan en la dirección de la página: si recargas, la vista se conserva. No incluye a la persona elegida. «Restablecer filtros» vuelve a todas tus sedes, 3 meses y Resumen."]},
@@ -6044,8 +6044,14 @@ const GUIAS = [
     "En el sistema de citas exporta el archivo de pagos. Entra a Mi espacio → «Estadísticas por sede» y, en «Importar el archivo de pagos», elígelo: se procesa en tu computadora.",
     "De «Venta» se toma solo el número; «Creado por» no se lee; de «Cuenta» se guardan solo los últimos 4 dígitos de cualquier número; las observaciones que parezcan traer un correo, un teléfono o una CURP se omiten. Revisa el resumen y pulsa «Aplicar pagos».",
     "En «Ingresos y conciliación» elige el periodo. Verás por sede las sesiones realizadas, subtotal, ajustes, comisión de psicólogos, parte de CEMEPI, saldo pendiente, realizadas sin pago y días promedio para cerrar una cita; y por sede y método, los pagos, lo facturado y los pagos sin venta.",
-    "Bosques de Santa Fe es otra entidad fiscal: aparece aparte y nunca se suma al total de la S.C.",
+    "Bosques de Santa Fe se suma al «Total CEMEPI» como una sede más. Su razón social, contratos y reglamento interior siguen reservados a directivos.",
     "«Cobranza visible para las cuentas de sede» empieza desactivada. Actívala solo cuando el aviso de privacidad para consultantes incluya la finalidad de cobranza (revisión del abogado)."]},
+  {t:"Medir la velocidad de la app en tu celular", si:()=>S.rol==="superusuario", pasos:[
+    "En tu celular, con datos móviles (no wifi), abre el navegador en pagespeed.web.dev. Es una herramienta gratuita de Google y no pide cuenta.",
+    "Escribe https://cemepi.app y pulsa «Analizar». Elige la pestaña «Celular».",
+    "Anota tres cifras: «Largest Contentful Paint» (bueno: 2,5 s o menos), «Cumulative Layout Shift» (bueno: 0,1 o menos) y «First Contentful Paint».",
+    "Solo mide la pantalla de entrada: Google no puede iniciar sesión. Para lo de adentro, cuenta cuántos segundos tarda en aparecer «Lo que te toca hoy» después de pulsar «Entrar», en tres intentos.",
+    "Pasa las cifras a Claude para registrarlas en la auditoría. No se declara ninguna mejora sin medir antes y después."]},
   {t:"Revisar los pendientes de la sede (citas por cerrar, recibos y cobranza)", si:()=>ES_SEDE()||S.rol==="superusuario", pasos:[
     "Cuando el archivo del sistema de citas muestre algo pendiente en tu sede, «Lo que te toca hoy» muestra «Pendientes de la sede». Pulsa «Ver».",
     "«Citas por cerrar»: citas ya pasadas que siguen «confirmadas». Márcalas en el sistema de citas como realizadas, canceladas o inasistencia.",
@@ -6125,7 +6131,7 @@ const GUIAS = [
   {t:"Conversaciones de desarrollo y reconocimientos", si:()=>!!S.rol, pasos:["Jefaturas, RR. HH. y supervisión clínica: abre a la persona en Desarrollo del personal → Perfiles de puesto y competencias → pestaña Personas (o desde Mi información → Mi desarrollo → «Conversaciones con mi equipo») y usa «Reconocer», «Registrar conversación» u «Observación de mejora».","En la conversación anota los temas, los acuerdos (quién hace qué) y la próxima revisión. Sugerencia: al menos una cada trimestre; la guía breve aparece en el formulario.","Todo lo que registras lo ve la persona en Mi información → Mi desarrollo y puede responder una vez. No se edita ni se borra: una corrección es un registro nuevo.","Por omisión es privado (la persona, su jefatura, RR. HH. de su sede y su supervisión clínica). Un reconocimiento se muestra al equipo solo si quien lo recibe pulsa «Compartir con mi equipo»; las observaciones nunca.","Con psicólogos independientes no hay observaciones de jefatura: solo reconocimientos y conversaciones de acompañamiento con acuerdos que la persona decide.","Cada persona puede dejar una sugerencia a su jefatura desde Mi desarrollo."]},
   {t:"Planes de desarrollo: proponer, avanzar y enlazar formación", si:()=>!!S.rol, pasos:["Cada persona puede proponer una acción para sí: Mi información → Mi desarrollo → «Proponer una acción» (competencia, objetivo, qué hará, fecha de revisión y, si quiere, una formación).","La propuesta llega a su jefatura, que la pone «En curso» desde la ficha de la persona (Desarrollo del personal → Perfiles de puesto y competencias → Personas). Las acciones que propone la jefatura las acepta la persona.","En cada acción abierta, la persona y quienes la acompañan registran avances breves y pueden enlazar un manual o documento de formación publicado.","Inicio avisa cuando una revisión vence esta semana o ya venció, y a la jefatura cuando hay propuestas por revisar.","Cerrar una acción (completada o cancelada) lo hace quien acompaña, con el resultado. Los psicólogos independientes deciden y cierran sus propios acuerdos."]},
   {t:"Editar la carta de bienvenida del Manual de Bienvenida", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["La carta «Una carta para ti · Del Director General» es la página 2 del Manual de Bienvenida y está en su primer apartado, «Bienvenida».","Entra a Desarrollo del personal → «Acuerdos y documentos» y elige el documento «Manual de Bienvenida para Psicólogos CEMEPI». Abre la pestaña «Contenido y versiones».","En la versión publicada pulsa «Crear nueva versión (borrador)». La versión publicada no cambia hasta que publiques la nueva.","En el borrador pulsa «Editar». En «Sección 1 · Bienvenida» busca el texto que empieza con «[Manual, página 2] Una carta para ti» y corrígelo. Escribe un resumen de cambios y pulsa «Guardar borrador».","Con «Previsualizar» revisa cómo se ve. Cuando esté lista, publícala desde la misma tarjeta.","Ten en cuenta que la lectura se confirma por versión: al publicar una versión nueva, los psicólogos verán de nuevo el aviso para recorrer y reconocer el manual.","El texto original también está en el PDF y en la fuente del proyecto: pide que se actualicen para que coincidan con la versión publicada."]},
-  {t:"Quién puede leer las notas clínicas", si:()=>esClinico()||["superusuario","direccion"].includes(S.rol), pasos:["El contenido de las notas de un expediente solo lo leen y escriben el terapeuta asignado, la supervisión clínica de la sede (Coordinación clínica) y el Superusuario.","La Dirección y las cuentas de Administración de sede ven el expediente: folio, iniciales, terapeuta, documentos y estado, pero no el texto de las notas. En la pestaña Notas verán un aviso.","Si alguien necesita leer las notas por un motivo clínico (por ejemplo, una supervisión), el Superusuario le asigna el rol de Coordinación clínica con vigencia desde Usuarios y permisos.","Esta regla protege la confidencialidad del consultante (decisión de la Dirección, 30/11/2026)."]},
+  {t:"Quién puede leer las notas clínicas", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Escriben, editan y eliminan las notas de un expediente el terapeuta asignado, la supervisión clínica de la sede (Coordinación clínica) y el Superusuario.","La cuenta de Administración de cada sede lee las notas de los expedientes de su sede, sin escribirlas, editarlas ni eliminarlas, y no emite documentos con la firma del terapeuta (decisión del Director, 02/12/2026).","La Dirección y el personal administrativo ven el expediente (folio, iniciales, terapeuta, documentos y estado), pero no el texto de las notas. En la pestaña Notas verán un aviso.","Si alguien necesita leer las notas por un motivo clínico (por ejemplo, una supervisión), el Superusuario le asigna el rol de Coordinación clínica con vigencia desde Usuarios y permisos.","Estas reglas se aplican en el servidor y protegen la confidencialidad del consultante (decisiones de la Dirección del 30/11 y el 02/12/2026)."]},
   {t:"Revisar los errores de la app", si:()=>S.rol==="superusuario", pasos:["Entra a Administración → Salud integral.","Al final está «Errores de la app (últimos 7 días)»: mensaje, pantalla, versión, cuántas veces ocurrió y a cuántas personas les pasó, sin decir quiénes.","La app reporta sola los errores del navegador. No envía nombres, notas ni datos del consultante, y el servidor borra correos y números largos del mensaje.","Si un error se repite después de publicar una versión, avísale a Claude con el mensaje y la pantalla para corregirlo."]},
   {t:"Invitar a psicólogos que aún no tienen cuenta", si:()=>["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Por el WhatsApp o el correo institucional de tu sede (nunca desde cuentas personales), invita a cada psicóloga o psicólogo que atiende en tu sede y aún no tiene cuenta.","Pídeles entrar a https://cemepi.app, pulsar «Solicita tu cuenta» y escribir su nombre completo como aparece en su cédula: así sus citas de EODIN se vinculan sin errores.","Su cuenta queda pendiente: autorízala desde Usuarios y permisos (cuentas de tu sede).","Después, el Superusuario la concilia en «Pendientes de conciliación» y sus citas, indicadores y avisos de continuidad se atribuyen solos.","No envíes datos de consultantes, folios ni contraseñas en la invitación."]},
   {t:"Encontrar y abrir a cualquier colaborador", si:()=>S.rol==="superusuario", pasos:["En Inicio, debajo del saludo, está «Acceso directo a colaboradores».","Escribe parte del nombre, apellido, sede o puesto; o elige una categoría (Directivos, Supervisoras, Administración, Psicólogos, Otros) y una sede.","«Perfil» abre su ficha organizacional (puesto, sedes, a quién reporta). «Accesos» muestra lo que su cuenta puede hacer, por módulo y sede, calculado por el servidor.","«Ver como» abre en otra pestaña una vista previa de su app (menú y pantallas de su rol, sede y modalidad) con datos FICTICIOS, solo lectura y con el aviso «Modo de revisión del Superusuario». No entra a su sesión, no ve sus datos reales y nada se guarda. Los permisos adicionales de la persona se revisan con «Accesos».","Con ☆ la fijas en «Frecuentes»; las últimas que abriste aparecen en «Consultados recientemente». Ambas listas se guardan solo en este dispositivo.","Para ver también a las personas dadas de baja, marca «Incluir inactivos»."]},
@@ -7716,9 +7722,10 @@ const RD_HERR={
     ["momentos","Anticipa los momentos de mayor abandono: después de la primera sesión y tras pausas como vacaciones; conversa abiertamente sobre dudas o el deseo de terminar."],
     ["cierre","Si el consultante decide terminar, planea un cierre: respetar su autonomía también es cuidar el proceso."]]};
 /* Qué mirar primero este mes, según los datos (reglas visibles) */
-/* P56 · Bosques de Santa Fe es otra entidad fiscal: «Toda CEMEPI» / «Todas mis sedes» no la suma automáticamente (regla P56; se consulta con su botón) */
+/* P57 · decisión del Director (02/12/2026): Bosques de Santa Fe se trata igual que las otras 7 sedes; «Toda CEMEPI» / «Todas mis sedes» suma todas las sedes que la persona puede ver
+   (la Dirección sigue sin ver BSF salvo autorización individual, así que en su vista no aparece). Sustituye la regla P56. */
 const RD_BSF="Bosques de Santa Fe";
-function rdTodas(R){ const n=(R?.misSedes||[]).map(x=>x.sede), sin=n.filter(x=>x!==RD_BSF); return sin.length?sin:n; }
+function rdTodas(R){ return (R?.misSedes||[]).map(x=>x.sede); }
 function rdTodasSel(R){ const t=rdTodas(R), f=R?.f?.sedes||[]; return (R?.misSedes||[]).length>1 && f.length===t.length && t.every(x=>f.includes(x)); }
 /* P56 · cohortes maduras (decisión del Director, 02/12/2026): la tasa de segunda sesión de un mes solo se calcula cuando ya pasaron
    30 días desde su último día (90 para la quinta). Antes se muestra «en maduración»: las primeras recientes aún no tuvieron tiempo de volver. */
@@ -7826,13 +7833,13 @@ function rdOpcionesPersona(lista, sel, filtro){
 }
 function rdFiltrosHtml(){
   const R=S.rd; if (!R?.misSedes?.length) return "";
-  const F=R.f, varias=R.misSedes.length>1, todasSel=rdTodasSel(R), una=!todasSel?F.sedes[0]:"", hayBsf=varias&&R.misSedes.some(x=>x.sede===RD_BSF);
+  const F=R.f, varias=R.misSedes.length>1, todasSel=rdTodasSel(R), una=!todasSel?F.sedes[0]:"";
   const nivUna=una?R.misSedes.find(x=>x.sede===una)?.nivel:null;
   const lista=[...(R.propio||[]), ...(R.psic||[])], btn=(v,t,on,extra="")=>`<button type="button" class="rd-sede-btn" data-act="rdSede" data-s="${esc(v)}" aria-pressed="${on}">${t}${extra}</button>`;
   return `<section class="note rd-filtros" style="margin-bottom:14px" aria-label="Filtros de estadísticas"><div class="note-h"><h3>Estadísticas por sede</h3>${rdFiltroBase(R)?"":`<button class="btn sm" type="button" data-act="rdReset" title="Volver a todas tus sedes, 3 meses y la pestaña Resumen">Restablecer filtros</button>`}${S.rol==="superusuario"?`<button class="btn sm" type="button" data-act="rdAccAbrir">${R.accAbierto?"Cerrar accesos al módulo":"Accesos al módulo"}</button>`:""}</div>
     <div class="rd-sedes" role="group" aria-label="Sede"><span class="rd-leyenda">Sede</span>
-      ${varias?btn("*", S.rol==="superusuario"?"Toda CEMEPI":"Todas mis sedes", todasSel, hayBsf?' <span class="status">(sin Bosques de Santa Fe)</span>':""):""}
-      ${R.misSedes.map(x=>btn(x.sede, esc(x.sede), !todasSel&&una===x.sede, (x.nivel===1?' <span class="status">(totales)</span>':"")+(hayBsf&&x.sede===RD_BSF?' <span class="status">· otra entidad</span>':""))).join("")}</div>
+      ${varias?btn("*", S.rol==="superusuario"?"Toda CEMEPI":"Todas mis sedes", todasSel):""}
+      ${R.misSedes.map(x=>btn(x.sede, esc(x.sede), !todasSel&&una===x.sede, (x.nivel===1?' <span class="status">(totales)</span>':""))).join("")}</div>
     <div class="tabs" role="tablist" aria-label="Periodo" style="margin:8px 0">${[[1,"1 mes"],[3,"3 meses"],[6,"6 meses"],[12,"12 meses"]].map(([n,t])=>`<button class="tab" role="tab" type="button" data-act="rdPer" data-n="${n}" aria-selected="${+F.per===n}">${t}</button>`).join("")}</div>
     ${lista.length?`<div class="datos rd-persona"><div class="fld"><label for="rdPersona">Psicólogo(a)</label><select id="rdPersona">${rdOpcionesPersona(lista, F.perfil, R.buscar)}</select></div>
       ${lista.length>6?`<div class="fld"><label for="rdBuscar">Buscar por nombre</label><input id="rdBuscar" type="search" autocomplete="off" placeholder="Escribe parte del nombre" value="${esc(R.buscar||"")}" data-sin-envio></div>`:""}</div>`
@@ -7921,7 +7928,7 @@ function rdPeriodoHtml(D, modo){
       <tbody>${Object.entries(PS).sort((a,b)=>a[0].localeCompare(b[0])).map(([se,x])=>{ const pr=x.citas+x.cancel+x.inasist; return `<tr><td><b>${esc(se)}</b></td><td>${x.citas}</td><td>${x.unicos}</td><td>${x.nuevos}</td><td>${segMadTodo?pc(x.seg_realizada,x.primeras):"en maduración"}</td><td>${quiMadTodo?pc(x.quinta,x.primeras):"en maduración"}</td><td>${pc(x.sig_cita,x.citas)}</td><td>${pc(x.cancel,pr)}</td><td>${x.reagenda}</td><td>${pc(x.inasist,pr)}</td><td>${x.terapeutas_prom??"—"}</td><td>${x.terapeutas_prom?(x.citas/x.terapeutas_prom/P.meses.length).toFixed(1):"—"}</td>${P.comision?`<td>${rdPesos(x.comision)}</td>`:""}</tr>`; }).join("")}</tbody></table></div>`:"";
   if (modo==="sedes") return `<section class="note rd-periodo" style="margin-bottom:14px"><div class="note-h"><h3>Comparativa por sede · ${esc(rango)}</h3></div>
     ${comp||`<p class="status" style="margin:0">Elige «Toda CEMEPI» o «Todas mis sedes» en los filtros para comparar las sedes entre sí.</p>`}
-    ${(S.rd?.f?.sedes||[]).includes(RD_BSF)||!(S.rd?.misSedes||[]).some(x=>x.sede===RD_BSF)?"":`<p class="status" style="margin:8px 0 0">Bosques de Santa Fe es otra entidad fiscal: no se suma a los totales de CEMEPI. Se consulta por separado con su propio botón.</p>`}</section>`;
+</section>`;
   return `<section class="note rd-periodo" style="margin-bottom:14px"><div class="note-h"><h3>Resumen del periodo · ${esc(rango)}</h3></div>
     <p class="status" style="margin:0 0 8px">${esc(D.persona?.nombre||"")} · ${P.meses.length} ${P.meses.length===1?"mes cerrado":"meses cerrados"} · actualizado el ${esc(D.actualizado||"—")}. El mes en curso no se suma al periodo.${(()=>{ const k=(P.series.citas||[]).findIndex(x=>Number(x)>0); return k>0?` Hay cifras importadas desde ${rdMesTxt(P.meses[k])}; los meses anteriores aparecen en cero.`:""; })()}</p>
     <div class="rd-cards">
@@ -8316,7 +8323,7 @@ function rdExcelHojas(D){
     const sedeF=Object.entries(P.por_sede).sort((a,c)=>a[0].localeCompare(c[0],"es")).map(([se,x])=>{ const pr=num(x.citas)+num(x.cancel)+num(x.inasist);
       return [se, num(x.citas), num(x.unicos), num(x.nuevos), num(x.primeras), num(x.seg_realizada), num(x.quinta), num(x.cancel), pct(x.cancel,pr), num(x.reagenda), num(x.inasist), pct(x.inasist,pr), ...(D.comisiones?[mx(x.comision)]:[])]; });
     hojas.push({nombre:"Sedes", filas:[[b("Sede"),b("Citas realizadas"),b("Consultantes únicos"),b("Nuevos"),b("Primeras"),b("2.ª sesión"),b("Quinta"),b("Cancelaciones"),b("% cancelación"),b("Reagendamientos"),b("Inasistencias"),b("% inasistencia"),...(D.comisiones?[b("Comisión generada")]:[])], ...sedeF, [],
-      ["Cada sede con sus propios totales. No hay una «mejor» sede. Bosques de Santa Fe es otra entidad fiscal: no se suma a los totales de CEMEPI."]]});
+      ["Cada sede con sus propios totales. No hay una «mejor» sede."]]});
   }
   return hojas;
 }
@@ -9026,15 +9033,15 @@ function p55ConcHtml(){
   if (!S.conc){ S.conc={per:"ant", cargando:true}; setTimeout(p55ConcCargar); }
   const C=S.conc, per=[["mes","Mes en curso"],["ant","Mes anterior"],["tri","Últimos 3 meses cerrados"]];
   const tabs=`<div class="tabs" role="tablist" aria-label="Periodo" style="margin-bottom:8px">${per.map(([k,t])=>`<button class="tab" role="tab" type="button" data-act="concPer" data-p="${k}" aria-selected="${C.per===k}">${t}</button>`).join("")}</div>`;
-  const sec=x=>`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Ingresos y conciliación</h3></div><p class="status" style="margin:0 0 8px">Solo para ti. Cruza las ventas del archivo de citas con el archivo de pagos. Bosques de Santa Fe es otra entidad fiscal: aparece aparte y no se suma a la S.C.</p>${tabs}${x}</section>`;
+  const sec=x=>`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Ingresos y conciliación</h3></div><p class="status" style="margin:0 0 8px">Solo para ti. Cruza las ventas del archivo de citas con el archivo de pagos. Bosques de Santa Fe se suma al total como una sede más.</p>${tabs}${x}</section>`;
   if (C.cargando) return sec(cargandoHtml("Consultando…")); if (C.error) return sec(`<p class="banner bad">${esc(C.error)}</p>`);
   const D=C.datos||{}, V=D.ventas||[], P=D.pagos||[], n=x=>Number(x)||0;
   const filaV=v=>[v.sede, n(v.realizadas).toLocaleString("es-MX"), n(v.con_datos).toLocaleString("es-MX"), rdPesos(v.subtotal), (n(v.ajuste)<0?"−":"")+rdPesos(Math.abs(n(v.ajuste))), rdPesos(v.comision), rdPesos(v.comision_cemepi), rdPesos(v.saldo), n(v.sin_pago).toLocaleString("es-MX"), v.dias_cierre==null?"—":String(v.dias_cierre)];
   const suma=(l,nom)=>{ const t={sede:nom, realizadas:0, con_datos:0, subtotal:0, ajuste:0, comision:0, comision_cemepi:0, saldo:0, sin_pago:0, dias_cierre:null}; l.forEach(v=>["realizadas","con_datos","subtotal","ajuste","comision","comision_cemepi","saldo","sin_pago"].forEach(k=>t[k]+=n(v[k]))); return t; };
-  const sc=V.filter(v=>v.entidad!=="BSF"), bsf=V.filter(v=>v.entidad==="BSF");
+
   const tv=V.length?tablaHtml(["Sede","Sesiones realizadas","Con datos de cobro","Subtotal","Ajustes de precio","Comisión de psicólogos","Parte de CEMEPI","Saldo pendiente","Realizadas sin pago","Días para cerrar (promedio)"],
-      [...sc.map(filaV), ...(sc.length>1?[filaV(suma(sc,"Total S.C."))]:[]), ...bsf.map(v=>filaV({...v, sede:v.sede+" (otra entidad)"}))]):`<p class="status">Sin sesiones realizadas en el periodo.</p>`;
-  const tp=P.length?tablaHtml(["Sede","Método","Pagos","Importe","Facturado","Pagos sin venta"], P.map(p=>[p.sede+(p.entidad==="BSF"?" (otra entidad)":""), p.metodo, n(p.n).toLocaleString("es-MX"), rdPesos(p.importe), rdPesos(p.facturado), n(p.sin_venta).toLocaleString("es-MX")]))
+      [...V.map(filaV), ...(V.length>1?[filaV(suma(V,"Total CEMEPI"))]:[])]):`<p class="status">Sin sesiones realizadas en el periodo.</p>`;
+  const tp=P.length?tablaHtml(["Sede","Método","Pagos","Importe","Facturado","Pagos sin venta"], P.map(p=>[p.sede, p.metodo, n(p.n).toLocaleString("es-MX"), rdPesos(p.importe), rdPesos(p.facturado), n(p.sin_venta).toLocaleString("es-MX")]))
       :`<p class="status">Sin pagos importados en el periodo${D.ultimo_pago?` (último pago importado: ${esc(fechaTxt(D.ultimo_pago))})`:""}.</p>`;
   const cob=`<p style="margin:10px 0 0">Cobranza visible para las cuentas de sede: <b>${D.cobranza_sede?"activada":"desactivada"}</b>. <button class="btn sm" type="button" data-act="concCob" data-v="${D.cobranza_sede?"0":"1"}">${D.cobranza_sede?"Desactivar":"Activar"}</button></p>
     <p class="status" style="margin:2px 0 0">Actívala cuando el aviso de privacidad para consultantes incluya la finalidad de cobranza (revisión del abogado, JLAB-0017). Las sedes ven solo su sede, por iniciales.</p>`;
@@ -9634,9 +9641,10 @@ function opcionesDocHtml(notaId, titulo){
       <button class="btn sm" type="button" data-act="masFormatos" data-nota="${esc(notaId)}">Ver todos los formatos…</button></div></div>`;
 }
 function notasHtml(p, ro){
+  const soloLee = !ro && S.notasEscribir===false; ro = ro || soloLee;
   if (S.notasPermiso===false) return `<div class="banner">El contenido de las notas clínicas solo lo ven el terapeuta asignado, la supervisión clínica de la sede y el Superusuario. Desde tu cuenta ves los datos del expediente (folio, iniciales, terapeuta y documentos).${S.api?` Para asistencia, pagos, citas o avisos usa la pestaña <b>Administrativas</b>.`:""}</div>`;
   const ns=[...S.notas].sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")||(b.creado||0)-(a.creado||0));
-  return `${ro?"":`<form id="frmNota" class="note">
+  return `${soloLee?`<div class="banner">Tu cuenta lee las notas clínicas de los expedientes de tu sede, sin escribirlas, editarlas ni eliminarlas. Las escribe el terapeuta asignado, y los documentos con su firma solo los emite el terapeuta. Lo que lees es confidencial: no lo copies a mensajes ni a otros archivos.</div>`:""}${ro?"":`<form id="frmNota" class="note">
       <div class="note-h"><h3>Agregar nota</h3><span class="spacer"></span>
         <span class="modo-nota" role="group" aria-label="Tipo de nota"><button type="button" data-act="modoNota" data-m="libre" aria-pressed="${notaModo==="libre"}">Nota libre</button><button type="button" data-act="modoNota" data-m="nom004" aria-pressed="${notaModo==="nom004"}">Estructurada (NOM-004)</button></span></div>
       <div class="fld" style="max-width:200px"><label for="nt-fecha">Fecha de la sesión</label><input id="nt-fecha" data-k="fecha" type="date" value="${today()}"></div>
@@ -9648,11 +9656,11 @@ function notasHtml(p, ro){
       return `<article class="note${S.notaReciente===n.id?" nota-nueva":""}">
       <div class="note-h"><span class="num">Sesión</span><h3>${fmtDate(n.fecha)}</h3>${n.formato==="nom004"?`<span class="pill p-alta">NOM-004</span>`:""}<span class="spacer"></span>
         ${ro?"":`<button class="btn sm primary" type="button" data-act="toggleDocNota" data-id="${esc(n.id)}">${abierta?"Cerrar opciones":"Crear documento"}</button>`}
-        <button class="btn sm" type="button" data-act="copyNota" data-id="${esc(n.id)}">Copiar</button>${ro?"":`<button class="btn sm danger" type="button" data-act="delNota" data-id="${esc(n.id)}">Eliminar</button>`}</div>
+        ${soloLee?"":`<button class="btn sm" type="button" data-act="copyNota" data-id="${esc(n.id)}">Copiar</button>`}${ro?"":`<button class="btn sm danger" type="button" data-act="delNota" data-id="${esc(n.id)}">Eliminar</button>`}</div>
       ${n.formato==="nom004"&&n.campos ? nom004Html(n) : `<div class="apunte">${esc(n.texto)}</div>`}
       ${docs.length?`<div class="docs-nota"><span class="status">Documentos de esta nota:</span> ${docs.map(d=>`<button class="btn sm" type="button" data-act="openDoc" data-id="${esc(d.id)}">${esc(FORMATOS[d.tipo]?.nombre||d.tipo)} · ${esc(fmtDate(d.fecha))}</button>`).join(" ")}</div>`:""}
       ${!ro && abierta ? opcionesDocHtml(n.id, S.notaReciente===n.id?"Nota guardada. ¿Quieres crear un documento con ella?":"Crear un documento con esta nota") : ""}
-      </article>`; }).join(""):`<p class="status" style="margin:0">Aún no hay notas. Pega la primera arriba.</p>`}</div>`;
+      </article>`; }).join(""):`<p class="status" style="margin:0">${ro?"Aún no hay notas en este expediente.":"Aún no hay notas. Pega la primera arriba."}</p>`}</div>`;
 }
 /* ---------- Notas administrativas (P53, 130): asistencia, pagos, citas y avisos; sin contenido clínico ---------- */
 const NA_TIPOS = {asistencia:"Asistencia", pago:"Pago", cita:"Cita", aviso:"Aviso", otro:"Otro"};
@@ -9911,8 +9919,12 @@ function leerGen(){
 function watch(){
   if (S.unsubN){ S.unsubN(); S.unsubN=null; } if (S.unsubD){ S.unsubD(); S.unsubD=null; } S.notas=[]; S.docs=[];
   if (!S.db || !S.sel) return;
-  S.notasPermiso=null; const selN=S.sel;
-  S.api?.puedeLeerNotas?.(selN).then(v=>{ if (S.sel!==selN || v===null || v===undefined) return; S.notasPermiso=v; if (!v && !S.dirty && !S.gen) render(); }).catch(()=>{});
+  S.notasPermiso=null; S.notasEscribir=null; const selN=S.sel;
+  /* 141: «ver» (cuenta de sede incluida, solo lectura) y «escribir» (terapeuta, supervisión clínica, SU) se consultan aparte. */
+  Promise.all([S.api?.puedeVerNotas?.(selN), S.api?.puedeLeerNotas?.(selN)]).then(([ver, escr])=>{
+    if (S.sel!==selN || escr===null || escr===undefined) return;
+    S.notasPermiso = (ver===null || ver===undefined) ? escr : ver; S.notasEscribir = escr;
+    if ((!S.notasPermiso || !escr) && !S.dirty && !S.gen) render(); }).catch(()=>{});
   S.unsubN = S.db.collection("notas").where("pacienteId","==",S.sel).onSnapshot(snap=>{
     S.notas = snap.docs.map(d=>({id:d.id,...d.data()}));
     if (S.dirty || S.editado || S.gen) markStale(); else render();

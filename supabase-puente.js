@@ -919,6 +919,7 @@ const cemepi = {
   async canMensaje(f, t){ const { error } = await sb.rpc("can_mensaje", { p_folio: f, p_texto: t }); if (error) fallo(error); },
   async canEstado(f, e, n){ const { error } = await sb.rpc("can_estado", { p_folio: f, p_estado: e, p_nota: n || null }); if (error) fallo(error); },
   async canResumen(){ const { data, error } = await sb.rpc("can_resumen"); if (error) return {}; return data || {}; },
+  async puedeVerNotas(e){ const { data, error } = await sb.rpc("puede_ver_notas", { e }); if (error) return null; return data; },
   async puedeLeerNotas(e){ const { data, error } = await sb.rpc("puede_leer_notas", { e }); if (error) return null; return data; },
   async contResumen(){ const { data, error } = await sb.rpc("rend_seg_resumen"); if (error) fallo(error); return data || {}; },
   async contConfig(){ const { data, error } = await sb.rpc("rend_seg_config"); if (error) fallo(error); return data || {}; },
