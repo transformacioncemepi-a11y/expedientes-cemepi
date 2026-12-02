@@ -1179,6 +1179,8 @@ async function cargarPendientes(){
     intenta(async()=>{ if (S.rol!=="superusuario"||!S.api.rendUltimaImportacion) return;   /* P54 · Etapa 1: importación semanal del archivo de citas */
       const u=await S.api.rendUltimaImportacion(), dias=u?Math.floor((Date.now()-new Date(u).getTime())/864e5):null;
       if (dias===null||dias>7) pend.push({t:"Importa el archivo de citas de la semana", d:dias===null?"Aún no hay importaciones. Los indicadores de sede y la continuidad se actualizan con el archivo de ventas del sistema de citas.":`La última importación fue hace ${dias} días. Se acordó importar cada semana para que los indicadores y la continuidad no se atrasen.`, act:"rendimiento", b:"Importar"}); }),
+    intenta(async()=>{ if (S.rol!=="superusuario") return; const q=p56PorRevisar(); if (!q?.n) return;   /* P56 · decisión del Director: citas pasadas aún «confirmadas» = pendiente de revisar */
+      pend.push({t:"Citas pendientes de revisar en el sistema de citas", d:`Según el último archivo aplicado (corte ${fechaTxt(q.corte)}), ${q.n.toLocaleString("es-MX")} cita${q.n===1?" ya pasada sigue":"s ya pasadas siguen"} «confirmada${q.n===1?"":"s"}» (${(q.sedes||[]).map(([k,n])=>`${k} ${n}`).join(", ")}). Las sedes las ven en «Pendientes de la sede»; al corregirlas en el sistema de citas y volver a importar, este aviso se actualiza.`, act:"rendimiento", b:"Ver"}); }),
     intenta(async()=>{ const j=await S.api.jornadaHoy?.(); if (!j) return;   /* 117 · P49 · registro de jornada 2027 */
       if (j.activo&&j.aplica&&!j.entrada_hoy) pend.push({t:"Registra tu entrada de hoy", d:"Desde el 1 de enero de 2027 la ley pide registrar de forma electrónica la jornada. Si hoy no trabajas, ignora este aviso.", act:"miasis", b:"Registrar"});
       if (j.horario_por_confirmar) pend.push({t:"Confirma que conoces tu horario acordado", d:"Lo registró la Dirección o tu sede.", act:"miasis", b:"Ver"});
@@ -6010,7 +6012,9 @@ const GUIAS = [
     "Entra a Mi espacio → «Estadísticas por sede». En «Importar el archivo de citas» elige el archivo; se procesa en tu computadora.",
     "Al leer el archivo, la app calcula en tu computadora las iniciales del consultante (J.L.M.R.) y su seudónimo; el nombre, el celular y el correo nunca se envían. La primera importación después de este cambio actualiza todas las citas una sola vez para agregar las iniciales.",
     "Revisa el aviso de calidad, si aparece: citas ya pasadas que siguen «confirmadas» (falta marcar si se realizaron) y citas repetidas con la misma persona, fecha, hora y terapeuta. No impide importar: corrígelas en el sistema de citas y se actualizan en la importación siguiente.",
-    "Escribe la frase de la llave. La primera vez, crea una de al menos 12 caracteres, repítela y guárdala en tu gestor de contraseñas: sin ella no se puede continuar la continuidad de los procesos. La app no la guarda.",
+    "Escribe la frase de la llave. La primera vez, crea una de al menos 12 caracteres, repítela y guárdala en tu gestor de contraseñas: sin ella no se puede continuar la continuidad de los procesos. La app no guarda la frase.",
+    "Si dejas marcada «Recordar la llave en este equipo», las siguientes importaciones en esa computadora ya no piden la frase durante 180 días. La llave queda guardada de forma que no se puede copiar ni leer, y se verifica con el servidor cada vez. Para quitarla, pulsa «Olvidar la llave en este equipo». Úsalo solo en tu propio equipo.",
+    "Si eliges un archivo que ya aplicaste desde esa computadora, la app lo avisa («Este mismo archivo ya se aplicó»). Volver a aplicarlo no duplica nada.",
     "Revisa la tabla de terapeutas: las equivalencias confirmadas se recuerdan; «sugerencia» es una propuesta por nombre que debes revisar. Lo que dejes «sin cuenta» queda en pendientes de conciliación.",
     "En «Cobertura del archivo» revisa el corte validado: es hasta cuándo el archivo trae TODAS las citas, no la fecha de hoy. Por omisión es la última fecha con citas ya ocurridas. Marca si el archivo es completo (todas las sedes) o parcial (solo algunas sedes): con uno parcial solo esas sedes avanzan su cobertura y solo en ellas se marcan «ausentes».",
     "Pulsa «Revisar cambios»: verás cuántas citas son nuevas, cuántas cambiaron, cuántas siguen igual y cuántas ya no vienen en el archivo (quedan «ausentes», no se borran).",
@@ -7657,7 +7661,7 @@ function ayudaHtml(){
    Propuesta en diseno/RENDIMIENTO-P30-PROMPT-CONSOLIDADO.md (sin autorizar como módulo definitivo). Solo aparece si el servicio
    S.api.rendimiento existe (hoy, solo en el simulador). Reglas visibles (§3): base mínima 3, estable si el cambio es ≤10 % o ≤1,
    segunda sesión en 30 días, quinta en 90. Sin datos del consultante, sin rankings entre colegas, sin juicios clínicos. */
-const RD_ACC=new Set(["rendimiento","rdSede","rdLente","rdAbierto","rdMes","rdPersona","rdPdf","rdDef","rdImpGuardar","rdImpCancelar","rdImpRevisar","rdPendOk","rdPer","rdAccAbrir","rdAccOtorgar","rdAccRevocar","rdResQuitar","rdResPoner"]);
+const RD_ACC=new Set(["rendimiento","rdSede","rdLente","rdAbierto","rdMes","rdPersona","rdPdf","rdDef","rdImpGuardar","rdImpCancelar","rdImpRevisar","rdPendOk","rdPer","rdAccAbrir","rdAccOtorgar","rdAccRevocar","rdResQuitar","rdResPoner","p56Olvidar"]);
 const rdVeEquipo=()=>["superusuario","direccion"].includes(S.rol)||(S.api?.misRoles||[]).includes("coord_clinica");
 const RD_DEF={
   nuevos:["Consultantes nuevos asignados","Expedientes que se te asignaron durante el mes.","+"],
@@ -8190,6 +8194,7 @@ async function rdAccion(a, b){
   if (a==="rdImpRevisar") return rdImpRevisar();
   if (a==="rdPendOk") return rdPendOk(b);
   if (a==="rdImpCancelar"){ S.rdImp=null; return render(); }
+  if (a==="p56Olvidar") return p56Olvidar();
 }
 document.addEventListener("change", e=>{ const t=e.target; if (!S.rd?.f) { if (t?.id==="rdPersona") rdCargar(t.value); return; }
   if (t?.id==="rdPersona") return rdCargar(t.value);
@@ -8419,6 +8424,25 @@ function rdiFirma(o){ /* huella corta de los campos (FNV-1a doble): detecta si u
   return a.toString(16).padStart(8,"0")+b.toString(16).padStart(8,"0"); }
 /* Filas del archivo → citas normalizadas. «ck» (nombre normalizado del consultante) solo vive en memoria hasta calcular el seudónimo. */
 const rdiFinMes=iso=>{ const [y,m]=String(iso).split("-").map(Number); return `${y}-${String(m).padStart(2,"0")}-${String(new Date(y,m,0).getDate()).padStart(2,"0")}`; };
+/* P56 · Fase 1 (decisión del Director, 02/12/2026): la llave del seudónimo se recuerda en ESTE equipo como CryptoKey NO exportable
+   (IndexedDB; nadie, ni la propia app, puede leer su contenido), por 180 días y con botón para olvidarla. Cada uso se vuelve a verificar
+   contra el verificador del servidor. También se recuerda la huella SHA-256 de los archivos aplicados (aviso de archivo repetido).
+   Solo cifras agregadas o huellas: nunca nombres ni seudónimos. Los controles del servidor no cambian. */
+const P56_DIAS=180;
+function p56Db(){ return new Promise((ok,no)=>{ try{ const r=indexedDB.open("cemepi-rend",1);
+  r.onupgradeneeded=()=>{ const d=r.result; ["llave","huellas"].forEach(n=>{ if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); }); };
+  r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }catch(e){ no(e); } }); }
+async function p56Op(st, modo, f){ const d=await p56Db(); return new Promise((ok,no)=>{ const t=d.transaction(st, modo), q=f(t.objectStore(st)); t.oncomplete=()=>{ d.close(); ok(q?.result); }; t.onerror=t.onabort=()=>{ d.close(); no(t.error); }; }); }
+const p56Get=(st,k)=>p56Op(st,"readonly",o=>o.get(k)), p56Put=(st,k,v)=>p56Op(st,"readwrite",o=>o.put(v,k)), p56Del=(st,k)=>p56Op(st,"readwrite",o=>o.delete(k));
+async function p56Recordada(L){ try{ if (!L?.verif||!S.uid) return null; const x=await p56Get("llave", S.uid); if (!x) return null;
+  const vieja=Date.now()-x.creada>P56_DIAS*864e5, ok=x.key instanceof CryptoKey&&!x.key.extractable&&x.salt===L.salt;
+  if (vieja||!ok){ await p56Del("llave", S.uid).catch(()=>{}); return null; }
+  const v=rdiHex(await crypto.subtle.sign("HMAC", x.key, new TextEncoder().encode("cemepi-verificador-rendimiento")));
+  return v===L.verif?{key:x.key, creada:x.creada}:null; }catch{ return null; } }
+const p56Fecha=ms=>new Date(ms).toLocaleDateString("es-MX",{day:"2-digit",month:"2-digit",year:"numeric"});
+async function p56Olvidar(){ if (!(await confirmar("¿Olvidar la llave en este equipo? La próxima importación pedirá la frase otra vez."))) return;
+  await p56Del("llave", S.uid).catch(()=>{}); if (S.rdImp) S.rdImp={...S.rdImp, recordada:null}; toast("La llave se olvidó en este equipo."); render(); }
+function p56PorRevisar(){ try{ return JSON.parse(localStorage.getItem("cemepi.rd.porRevisar")||"null"); }catch{ return null; } }
 function rdiIrA(sel, foco){ setTimeout(()=>{ $(sel)?.scrollIntoView({behavior:"smooth", block:"start"}); const f=foco&&$(foco); if (f&&!f.disabled) f.focus({preventScroll:true}); }, 60); }
 /* Aviso al cerrar o recargar la pestaña con un archivo leído y sin aplicar, o mientras se aplica */
 window.addEventListener("beforeunload", e=>{ if (S.rdImp?.res||S.rdImp?.guardando||S.pag?.res||S.pag?.guardando){ e.preventDefault(); e.returnValue=""; } });
@@ -8484,15 +8508,20 @@ function rdImpHtml(){
   const pasoTxt=(n,t,ok)=>`<b>${ok?"✓":n}</b> ${t}`, mT=m=>rdMesTxt(m), mc=R.corte?.slice(0,7), cerrado=R.corte&&R.corte===rdiFinMes(R.corte);
   const meses=Object.keys(R.porMes||{}).filter(m=>m<=R.hoy.slice(0,7)).sort().slice(-4);
   return `<section class="note" id="rdImpSec" style="margin-bottom:14px">${tit}
-    <div class="banner" role="status" style="display:block;margin:0 0 10px"><b>El archivo aún no se aplica: las estadísticas no cambian hasta el último paso.</b><br>${pasoTxt(1,"Escribe la frase de la llave y pulsa «Continuar»",!!D)} → ${pasoTxt(2,"Revisa los cambios",!!D)} → ${pasoTxt(3,"Pulsa «Aplicar» y espera a que termine",false)}</div>
+    <div class="banner" role="status" style="display:block;margin:0 0 10px"><b>El archivo aún no se aplica: las estadísticas no cambian hasta el último paso.</b><br>${pasoTxt(1,I.recordada?"Llave recordada en este equipo: pulsa «Continuar»":"Escribe la frase de la llave y pulsa «Continuar»",!!D)} → ${pasoTxt(2,"Revisa los cambios",!!D)} → ${pasoTxt(3,"Pulsa «Aplicar» y espera a que termine",false)}</div>
     ${meses.length?`<p class="status" style="margin:0 0 6px">Citas por mes en el archivo: ${meses.map(m=>{ const o=R.porMes[m]; return `<b>${esc(mT(m))}</b> ${o.t.toLocaleString("es-MX")} (${o.r.toLocaleString("es-MX")} realizadas${o.c?`, ${o.c.toLocaleString("es-MX")} pasadas aún «confirmadas»`:""})`; }).join(" · ")}.</p>`:""}
     <p style="margin:0"><b>Archivo leído.</b> ${R.citas.length.toLocaleString("es-MX")} citas del ${esc(R.desde.split("-").reverse().join("/"))} al ${esc(R.hasta.split("-").reverse().join("/"))} · omitidas: ${Object.entries(R.omit).filter(([,n])=>n).map(([k,n])=>`${esc(k)} ${n}`).join(", ")||"ninguna"}.</p>
+    ${R.otras?.length?`<p class="status" style="margin:2px 0 0">Sucursales que no se reconocen (se omiten): ${R.otras.slice(0,8).map(([k,n])=>`${esc(k)} ${n.toLocaleString("es-MX")}`).join(", ")}${R.otras.length>8?"…":""}. Si alguna es de CEMEPI, avísame para agregar su nombre.</p>`:""}
+    ${R.previa?`<p class="banner" role="status" style="display:block;margin:6px 0 0"><b>Este mismo archivo ya se aplicó</b> desde este equipo el ${esc(p56Fecha(R.previa.en))} (corte ${esc(fechaTxt(R.previa.corte))}). Volver a aplicarlo no duplica nada, pero no traerá cambios. Revisa que sea el archivo más reciente.</p>`:""}
+    <p class="status" style="margin:2px 0 0">Huella del archivo: <code>${esc(R.huella.slice(0,16))}</code></p>
     ${rdiCalidadHtml(R.calidad)}
     <h4 style="margin:12px 0 4px">1 · Llave del seudónimo</h4>
-    <p class="status" style="margin:0 0 6px">${nueva?"Es la primera importación: crea una frase de al menos 12 caracteres y guárdala en tu gestor de contraseñas. <b>Sin ella no se puede continuar la continuidad de los procesos</b> en importaciones futuras. No se guarda en la app.":"Escribe la frase de la llave. Solo se usa en esta computadora para calcular los seudónimos."}</p>
+    ${I.recordada?`<p style="margin:0 0 6px">✓ <b>La llave está recordada en este equipo</b> desde el ${esc(p56Fecha(I.recordada.creada))} (vence el ${esc(p56Fecha(I.recordada.creada+P56_DIAS*864e5))}). No necesitas escribir la frase; se verifica con el servidor en cada importación.</p>
+    <div class="actions" style="justify-content:flex-start;margin-top:4px">${D?"":`<button class="btn primary" type="button" data-act="rdImpRevisar">Continuar</button>`}<button class="btn sm" type="button" data-act="p56Olvidar">Olvidar la llave en este equipo</button>`:`    <p class="status" style="margin:0 0 6px">${nueva?"Es la primera importación: crea una frase de al menos 12 caracteres y guárdala en tu gestor de contraseñas. <b>Sin ella no se puede continuar la continuidad de los procesos</b> en importaciones futuras. La app no guarda la frase; si marcas «Recordar», este equipo conserva la llave sin que nadie pueda leerla.":"Escribe la frase de la llave. Solo se usa en esta computadora para calcular los seudónimos."}</p>
     <div class="datos"><div class="fld"><label for="rdLlave">Frase de la llave</label><input id="rdLlave" type="password" autocomplete="off" data-sin-envio minlength="12"></div>
       ${nueva?`<div class="fld"><label for="rdLlave2">Repite la frase</label><input id="rdLlave2" type="password" autocomplete="off" data-sin-envio></div>`:""}</div>
-    <div class="actions" style="justify-content:flex-start;margin-top:4px">${D?"":`<button class="btn primary" type="button" data-act="rdImpRevisar">Continuar ↵</button>`}<button class="btn sm" type="button" data-ver-llave aria-pressed="false">Mostrar la frase</button><span class="status">${D?"Llave verificada.":"Pulsa «Continuar» o presiona <b>Enter</b> en la frase para revisar los cambios."}</span></div>
+    <label style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="rdRecordar" checked> Recordar la llave en este equipo durante ${P56_DIAS} días (no se puede copiar ni leer; úsalo solo en tu propio equipo)</label>
+    <div class="actions" style="justify-content:flex-start;margin-top:4px">${D?"":`<button class="btn primary" type="button" data-act="rdImpRevisar">Continuar ↵</button>`}<button class="btn sm" type="button" data-ver-llave aria-pressed="false">Mostrar la frase</button>`}<span class="status">${D?"Llave verificada.":I.recordada?"Pulsa «Continuar» para revisar los cambios.":"Pulsa «Continuar» o presiona <b>Enter</b> en la frase para revisar los cambios."}</span></div>
     <h4 style="margin:12px 0 4px">2 · Terapeutas del archivo</h4>
     <p class="status" style="margin:0 0 6px">Las equivalencias confirmadas se recuerdan. «sugerencia» significa que la app propone una cuenta por el nombre: revísala antes de continuar. Si una misma persona aparece escrita de dos formas, elige la misma cuenta en ambas («misma cuenta que…»); verifica que de verdad sea la misma persona. Lo que dejes «sin cuenta» queda en pendientes de conciliación.</p>
     <div class="tbl-wrap" style="max-height:360px;overflow:auto"><table><thead><tr><th>Terapeuta en el archivo</th><th>Citas</th><th>Sede principal</th><th>Cuenta en la app</th></tr></thead>
@@ -8518,6 +8547,8 @@ function rdImpHtml(){
 document.addEventListener("change", async e=>{
   if (e.target?.id==="rdImpArchivo" && e.target.files?.[0]){ const f=e.target.files[0]; S.rdImp={procesando:true}; render();
     try{ const txt=await rdiLeer(f), {cab,filas}=rdiParse(txt), hoyIso=today();
+      const huella=rdiHex(await crypto.subtle.digest("SHA-256", await f.arrayBuffer())), previa=await p56Get("huellas", huella).catch(()=>null);   /* P56 */
+      const cSuc=cab.findIndex(h=>rdiNz(h)===rdiNz("Sucursal")), otras={}; if (cSuc>=0) filas.forEach(r=>{ if (r.length<cab.length-2) return; const v=String(r[cSuc]??"").trim().slice(0,40); if (!rdiSede(v)) otras[v||"(vacía)"]=(otras[v||"(vacía)"]||0)+1; });
       const res=rdiCalcular(cab, filas, hoyIso), C=rdiCitas(cab, filas);
       if (!C.citas.length) throw new Error("El archivo no tiene citas válidas.");
       const fechas=C.citas.map(c=>c.fecha).sort();
@@ -8527,8 +8558,8 @@ document.addEventListener("change", async e=>{
       /* 01/12/2026: si el archivo ya trae citas posteriores al fin del mes de la última cita ocurrida y ese mes terminó, se sugiere el corte al fin de mes (el mes queda cerrado) */
       const finMes=ultPasada?rdiFinMes(ultPasada):null, corteSug=finMes&&finMes<hoyIso&&fechas[fechas.length-1]>finMes?finMes:(ultPasada||hoyIso);
       const porMes={}; C.citas.forEach(c=>{ const o=porMes[c.fecha.slice(0,7)]=porMes[c.fecha.slice(0,7)]||{t:0,r:0,c:0}; o.t++; if (c.estado==="realizada") o.r++; else if (c.estado==="confirmada"&&c.fecha<hoyIso) o.c++; });
-      const [psic, alias, llave]=await Promise.all([S.api.rendPsicologos(), S.api.rendAlias(), S.api.rendLlave()]);
-      S.rdImp={res:{...C, terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:corteSug, finMes, porMes, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso, calidad:rdiCalidad(C.citas, hoyIso)}, psic, alias, llave,
+      const [psic, alias, llave]=await Promise.all([S.api.rendPsicologos(), S.api.rendAlias(), S.api.rendLlave()]), recordada=await p56Recordada(llave);
+      S.rdImp={recordada, res:{...C, huella, previa, otras:Object.entries(otras).sort((a,b)=>b[1]-a[1]), terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:corteSug, finMes, porMes, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso, calidad:rdiCalidad(C.citas, hoyIso)}, psic, alias, llave,
         asig:Object.fromEntries(res.terapeutas.map(t=>[t.nombre, rdiEmparejar(t.nombre, psic, alias)]))}; }
     catch(err){ S.rdImp={error:err?.message||"No se pudo leer el archivo."}; }
     S.rdImpOk=null; render(); rdiIrA("#rdImpSec", "#rdLlave"); return; }
@@ -8545,14 +8576,15 @@ document.addEventListener("click", e=>{ const b=e.target.closest?.("[data-ver-ll
 /* Enter en la frase de la llave = «Revisar cambios» (petición del Director) */
 document.addEventListener("keydown", e=>{ if (e.key==="Enter" && ["rdLlave","rdLlave2"].includes(e.target?.id) && !S.rdImp?.procesando && !S.rdImp?.dif){ e.preventDefault(); rdImpRevisar(); } });
 async function rdImpRevisar(){
-  const I=S.rdImp, R=I.res, f1=($("#rdLlave")?.value||""), f2=$("#rdLlave2")?.value;
-  if (f1.length<12) return toast("La frase de la llave debe tener al menos 12 caracteres.");
-  if (f2!=null && f1!==f2) return toast("Las dos frases no coinciden.");
+  const I=S.rdImp, R=I.res, f1=($("#rdLlave")?.value||""), f2=$("#rdLlave2")?.value, rec=I.recordada, recordar=!rec&&!!$("#rdRecordar")?.checked;
+  if (!rec && f1.length<12) return toast("La frase de la llave debe tener al menos 12 caracteres.");
+  if (!rec && f2!=null && f1!==f2) return toast("Las dos frases no coinciden.");
   S.rdImp={...I, procesando:"Calculando seudónimos en esta computadora…"}; render();
   try{
     let L=I.llave||{}; const salt=L.salt||rdiHex(crypto.getRandomValues(new Uint8Array(16)));
-    const {key, verif}=await rdiLlave(f1, salt);
+    const {key, verif}=rec?{key:rec.key, verif:L.verif}:await rdiLlave(f1, salt);   /* P56: la recordada ya se verificó contra el servidor al leer el archivo */
     if (L.verif && L.verif!==verif) throw new Error("La frase no coincide con la llave registrada. Sin la frase correcta no se puede continuar la continuidad de los procesos.");
+    if (recordar && S.uid) await p56Put("llave", S.uid, {key, salt, creada:Date.now()}).catch(()=>toast("Este navegador no permitió recordar la llave; se usará solo esta vez."));
     const enc=new TextEncoder(), memo=new Map();
     for (const c of R.citas){ if (c.cod) continue; let h=memo.get(c.ck); if (!h){ h=rdiHex(await crypto.subtle.sign("HMAC", key, enc.encode(c.ck))).slice(0,32); memo.set(c.ck,h); } c.cod=h; delete c.ck; c.firma=rdiFirma(c); }
     memo.clear();   /* se descarta la relación consultante → seudónimo */
@@ -8596,6 +8628,8 @@ async function rdImpGuardar(){
     await rdRecalcularTodo("Actualizando indicadores.");
     S.rdImp={...I, guardando:"Actualizando casos de continuidad…"}; render();
     const cs=await S.api.casosSincronizar?.().catch(()=>null);   /* P41 · E2 */
+    await p56Put("huellas", R.huella, {en:Date.now(), corte:R.corte, n:R.citas.length}).catch(()=>{});   /* P56 */
+    try{ const Q=R.calidad||{}; localStorage.setItem("cemepi.rd.porRevisar", JSON.stringify({n:Q.confPasadas||0, sedes:(Q.confSedes||[]).slice(0,4), desde:Q.confDesde, corte:R.corte, en:Date.now()})); }catch{}
     S.rdImpOk={n:env.length, aus:fin?.ausentes||0, corte:R.corte, cerrado:R.corte===rdiFinMes(R.corte), cuando:new Date().toLocaleString("es-MX",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})};
     S.rdImp=null; toast(`Importación aplicada${cs?` (${cs.nuevos||0} casos de continuidad nuevos)`:""}: ${env.length.toLocaleString("es-MX")} citas nuevas o cambiadas y ${fin?.ausentes||0} ausentes.`);
     S.rdPend=await S.api.rendPendientes().catch(()=>[]); S.rd=null; render(); await rdCargar();
