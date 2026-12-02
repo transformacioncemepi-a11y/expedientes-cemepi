@@ -1177,6 +1177,9 @@ async function cargarPendientes(){
     intenta(async()=>{ if (!ES_SEDE()||!S.api.rendSedePendientes) return; const r=await S.api.rendSedePendientes();   /* P55 · solo su sede */
       const n1=r?.por_cerrar?.length||0, n2=r?.recibos?.length||0, n3=r?.cobranza?.length||0; if (!(n1+n2+n3)) return;
       pend.push({t:"Pendientes de la sede", d:[n1?`${n1} cita${n1===1?"":"s"} por cerrar`:"", n2?`${n2} recibo${n2===1?"":"s"} por enviar`:"", n3?`${n3} sesi${n3===1?"ón":"ones"} con saldo`:""].filter(Boolean).join(" · ")+".", act:"pendsede", b:"Ver"}); }),
+    intenta(async()=>{ if (S.rol!=="superusuario"||!S.api.rendAvisosVencidas) return; const L=await S.api.rendAvisosVencidas();   /* P57 · 138 */
+      const n=L.filter(a=>a.estado==="pendiente").length; if (!n) return;
+      pend.push({t:`${n} aviso${n===1?"":"s"} de citas confirmadas con fecha pasada sin revisar`, d:[...new Set(L.filter(a=>a.estado==="pendiente").map(a=>a.sede))].join(" · ")+". Marcar un aviso no cambia ninguna cita.", act:"pendsede", b:"Ver"}); }),
     intenta(async()=>{ if (S.rol!=="superusuario"||!S.api.rendUltimaImportacion) return;   /* P54 · Etapa 1: importación semanal del archivo de citas */
       const u=await S.api.rendUltimaImportacion(), dias=u?Math.floor((Date.now()-new Date(u).getTime())/864e5):null;
       if (dias===null||dias>7) pend.push({t:"Importa el archivo de citas de la semana", d:dias===null?"Aún no hay importaciones. Los indicadores de sede y la continuidad se actualizan con el archivo de ventas del sistema de citas.":`La última importación fue hace ${dias} días. Se acordó importar cada semana para que los indicadores y la continuidad no se atrasen.`, act:"rendimiento", b:"Importar"}); }),
@@ -6046,6 +6049,7 @@ const GUIAS = [
   {t:"Revisar los pendientes de la sede (citas por cerrar, recibos y cobranza)", si:()=>ES_SEDE()||S.rol==="superusuario", pasos:[
     "Cuando el archivo del sistema de citas muestre algo pendiente en tu sede, «Lo que te toca hoy» muestra «Pendientes de la sede». Pulsa «Ver».",
     "«Citas por cerrar»: citas ya pasadas que siguen «confirmadas». Márcalas en el sistema de citas como realizadas, canceladas o inasistencia.",
+    "«Avisos de citas confirmadas con fecha pasada»: al importar el archivo de citas se guarda un aviso por sede y día (solo si las citas pendientes cambiaron) y llega a la campana. Márcalo «En seguimiento» o «Revisado», o «Reabrir». Marcar un aviso no cambia ninguna cita: se cierran en el sistema de citas. El Superusuario ve los avisos de todas las sedes en «Lo que te toca hoy».",
     "«Recibos por enviar»: sesiones realizadas y pagadas cuyo recibo aún no se envía.",
     "«Cobranza»: sesiones realizadas con saldo, por iniciales. Aparece solo cuando la Dirección la activa. Cobra por los medios oficiales de la sede; si conviene dejar constancia, registra una nota administrativa en el expediente, sin datos de contacto.",
     "Lo corriges en el sistema de citas; la lista se actualiza con la importación semanal."]},
@@ -8968,7 +8972,7 @@ async function rdPendOk(b){
    cuando el Superusuario la activa, la cobranza; «Creado por» no se lee; el archivo de pagos es solo del Superusuario y sus
    observaciones se guardan solo si no parecen traer correo, teléfono ni CURP. Nunca se lee el celular ni el correo del cliente. */
 const P55_FIN=[["Subtotal","subtotal","n"],["Saldo cliente","saldo","n"],["_pagosCount","pagos","i"],["Modificación precio","ajuste","n"],["_reciboEnviado","recibo","b"],["Comisión CEMEPI","com_cemepi","n"],["corte","corte","t"],["Cambio estatus","cambio","d"]];
-const P55_ACC=new Set(["pendsede","pagGuardar","pagCancelar","concPer","concCob"]);
+const P55_ACC=new Set(["pendsede","p57Marcar","pagGuardar","pagCancelar","concPer","concCob"]);
 function p55Num(x){ const s=String(x??"").replace(/[$,\s]/g,""); if (s==="") return null; const n=Number(s); return Number.isFinite(n)?Math.round(n*100)/100:null; }
 function p55Bool(x){ const s=rdiNz(x); return ["true","1","si","yes","verdadero"].includes(s)?true:["false","0","no","falso"].includes(s)?false:null; }
 function p55Fecha(x){ const s=String(x||"").trim(); let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
@@ -9037,7 +9041,19 @@ function p55ConcHtml(){
   return sec(`<h4 style="margin:8px 0 4px">Ventas (archivo de citas)</h4>${tv}<p class="status" style="margin:4px 0 0">«Con datos de cobro» cuenta las sesiones cuyo archivo traía subtotal, saldo y pagos; las importadas antes de este cambio se completan en la siguiente importación.</p>
     <h4 style="margin:12px 0 4px">Pagos (archivo de pagos)</h4>${tp}${cob}`);
 }
-async function p55SedeCargar(){ try{ S.psd={datos:await S.api.rendSedePendientes()}; }catch(e){ S.psd={error:e?.message||"No se pudo consultar."}; } if (S.view==="pendsede") render(); }
+async function p55SedeCargar(){ try{ const [datos, avisos]=await Promise.all([S.rol==="superusuario"?Promise.resolve({}):S.api.rendSedePendientes(), S.api.rendAvisosVencidas?S.api.rendAvisosVencidas().catch(()=>null):null]);
+    S.psd={datos, avisos}; }catch(e){ S.psd={error:e?.message||"No se pudo consultar."}; } if (S.view==="pendsede") render(); }
+/* P57 · 138: avisos guardados de citas confirmadas con fecha pasada (por sede y día; nunca cambian el estado de una cita) */
+const P57_EST={pendiente:"⏳ Pendiente", en_seguimiento:"🔎 En seguimiento", revisado:"✅ Revisado"};
+function p57AvisosHtml(L){
+  if (L==null) return "";
+  const su=S.rol==="superusuario", pend=L.filter(a=>a.estado!=="revisado").length;
+  const bt=(a,e,t)=>a.estado===e?"":`<button class="btn sm" type="button" data-act="p57Marcar" data-id="${esc(a.id)}" data-e="${e}">${t}</button>`;
+  const filas=L.map(a=>`<tr>${su?`<td>${esc(a.sede)}</td>`:""}<td>${esc(fechaTxt(a.dia))}</td><td class="mono">${Number(a.total||0).toLocaleString("es-MX")}</td><td>${P57_EST[a.estado]||esc(a.estado)}${a.revisado_en?`<br><span class="status">${esc(new Date(a.revisado_en).toLocaleString("es-MX",{dateStyle:"short",timeStyle:"short"}))}</span>`:""}</td><td><div class="row" style="gap:6px;flex-wrap:wrap">${bt(a,"en_seguimiento","En seguimiento")}${bt(a,"revisado","Revisado")}${a.estado!=="pendiente"?bt(a,"pendiente","Reabrir"):""}</div></td></tr>`).join("");
+  return `<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Avisos de citas confirmadas con fecha pasada (${pend} sin revisar)</h3></div>
+    <p class="status" style="margin:0 0 6px">Se guardan al importar el archivo de citas: uno por sede y día, solo si las citas pendientes cambiaron. Marcar un aviso no cambia ninguna cita: se cierran en el sistema de citas.</p>
+    ${L.length?`<div class="tbl-wrap"><table><thead><tr>${su?"<th>Sede</th>":""}<th>Día</th><th>Citas</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${filas}</tbody></table></div>`:`<p class="status" style="margin:0">Aún no hay avisos guardados.</p>`}</section>`;
+}
 function p55SedeHtml(){
   const cab=`<div class="phead">${migas()}<h1>🧾 Pendientes de la sede</h1></div><p class="status" style="margin:-6px 0 14px">Lo que falta cerrar, cobrar o enviar según el archivo del sistema de citas. Sin nombres: solo iniciales. Se corrige en el sistema de citas y esta lista se actualiza con la importación semanal.</p>`;
   const P=S.psd; if (!P) return `<div class="wrap" style="padding-block:24px">${cab}${cargandoHtml("Consultando…")}</div>`;
@@ -9045,7 +9061,9 @@ function p55SedeHtml(){
   const D=P.datos||{}, f=x=>esc(fechaTxt(x)), ini=x=>x||"(sin iniciales)";
   const bloque=(t,desc,l,cols,fila)=>`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>${t} (${l.length})</h3></div><p class="status" style="margin:0 0 6px">${desc}</p>${l.length?tablaHtml(cols,l.map(fila)):`<p class="status" style="margin:0">Nada pendiente.</p>`}</section>`;
   const pc=D.por_cerrar||[], rc=D.recibos||[];
+  if (S.rol==="superusuario") return `<div class="wrap" style="padding-block:24px">${cab}${p57AvisosHtml(P.avisos||[])}</div>`;
   return `<div class="wrap" style="padding-block:24px">${cab}${D.sede?`<p style="margin:0 0 10px"><b>Sede:</b> ${esc(D.sede)}</p>`:""}
+    ${p57AvisosHtml(P.avisos)}
     ${bloque("Citas por cerrar","Citas ya pasadas que siguen «confirmadas»: marca en el sistema de citas si se realizaron, se cancelaron o hubo inasistencia. Mientras tanto no cuentan como sesión.",pc,["Venta","Iniciales","Fecha","Hora","Terapeuta"],x=>[x.id,ini(x.ini),fechaTxt(x.fecha),x.hora||"—",x.ter||"—"])}
     ${bloque("Recibos por enviar","Sesiones realizadas y pagadas cuyo recibo aún no se envía.",rc,["Venta","Iniciales","Fecha","Terapeuta"],x=>[x.id,ini(x.ini),fechaTxt(x.fecha),x.ter||"—"])}
     ${D.cobranza==null?`<section class="note"><div class="note-h"><h3>Cobranza</h3></div><p class="status" style="margin:0">Se mostrará cuando la Dirección la active (antes se revisa el aviso de privacidad para consultantes).</p></section>`
@@ -9054,6 +9072,10 @@ function p55SedeHtml(){
 }
 async function p55Accion(a, b){
   if (a==="pendsede"){ S.view="pendsede"; S.psd=null; render(); return p55SedeCargar(); }
+  if (a==="p57Marcar"){ b.disabled=true; try{ await S.api.rendAvisoMarcar(b.dataset.id, b.dataset.e);
+      const x=(S.psd?.avisos||[]).find(v=>v.id===b.dataset.id); if (x){ x.estado=b.dataset.e; x.revisado_en=b.dataset.e==="pendiente"?null:new Date().toISOString(); }
+      toast(b.dataset.e==="revisado"?"Aviso marcado como revisado.":b.dataset.e==="pendiente"?"Aviso reabierto.":"Aviso en seguimiento."); render(); }
+    catch(e){ b.disabled=false; toast(e?.message||"No se pudo guardar."); } return; }
   if (a==="pagCancelar"){ S.pag=null; return render(); }
   if (a==="concPer"){ S.conc={per:b.dataset.p}; return p55ConcCargar(); }
   if (a==="concCob"){ const on=b.dataset.v==="1";

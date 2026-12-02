@@ -1211,6 +1211,9 @@ cemepi.urlDoc=async()=>"about:blank";
   cemepi.rendPagosLote=async l=>{ l.forEach(p=>P.pagos[p.k]=p); return {recibidos:l.length, observaciones_omitidas:0}; };
   cemepi.rendPagosCierre=async()=>({ausentes:0});
   cemepi.rendCobranzaSede=async v=>{ P.cob=!!v; };
+  P.avisos=P.avisos||[{id:"a1",sede:"Lindavista",dia:hace(0),total:2,estado:"pendiente",revisado_en:null},{id:"a2",sede:"Lindavista",dia:hace(7),total:5,estado:"revisado",revisado_en:new Date(Date.now()-5*864e5).toISOString()},{id:"a3",sede:"Victoria",dia:hace(0),total:1,estado:"pendiente",revisado_en:null}];
+  cemepi.rendAvisosVencidas=async()=>P.avisos.filter(a=>ROL_U==="superusuario"||a.sede==="Lindavista").map(a=>({...a}));
+  cemepi.rendAvisoMarcar=async(id,e)=>{ const a=P.avisos.find(x=>x.id===id); if (a){ a.estado=e; a.revisado_en=e==="pendiente"?null:new Date().toISOString(); } };
   cemepi.rendSedePendientes=async()=>({sede:"Lindavista", cobranza_activa:P.cob,
     por_cerrar:[{id:"90001",ini:"A.B.",fecha:hace(6),hora:"10:00",ter:"Psicóloga Ejemplo"},{id:"90007",ini:"C.D.E.",fecha:hace(3),hora:"17:00",ter:"Psicólogo Ejemplo"}],
     recibos:[{id:"89990",ini:"F.G.",fecha:hace(4),ter:"Psicóloga Ejemplo"}],
