@@ -6007,7 +6007,10 @@ const GUIAS = [
     "Con «Incluir el mes en curso (datos parciales)» agregas el mes abierto. La fecha de corte es la del último servicio importado; la fecha de procesamiento, la del último recálculo.",
     "El memorándum (y su PDF) incluye un párrafo de continuidad y, si alguna etapa conviene revisarse, recomendaciones para explorar en supervisión y los factores administrativos, económicos y organizacionales. Si una etapa cambió desde tu última consulta, verás «Hay cifras nuevas». Una interrupción nunca se atribuye automáticamente al psicólogo(a)."]},
   {t:"Observatorio de rendimiento y continuidad: pestañas, maduración y Bosques de Santa Fe", si:()=>["superusuario","direccion","admin_sede"].includes(S.rol)||(S.api?.misRoles||[]).includes("coord_clinica"), pasos:[
-    "Entra a «Estadísticas por sede». El Observatorio se organiza en pestañas: «Resumen» (periodo, tarjetas, evolución, agenda y memorándum), «Sedes» (comparativa entre sedes; solo si ves más de una), «Continuidad» (cohortes, etapas y herramientas) e «Importación» (solo Superusuario). Puedes moverte entre pestañas con las flechas del teclado.",
+    "Entra a «Estadísticas por sede». El Observatorio se organiza en pestañas: «Resumen» (periodo y detalle mensual), «Sedes» (comparativa; solo si ves más de una), «Psicólogos», «Continuidad» (cohortes y etapas), «Citas y cancelaciones», «Comisiones», «Evolución» (líneas por mes), «Recomendaciones» (tendencia, memorándum en PDF y herramientas) e «Importación» (solo Superusuario). Puedes moverte entre pestañas con las flechas del teclado.",
+    "«Psicólogos» muestra, en orden alfabético, a las personas cuyos resultados tu acceso permite ver; con «Ver resultados» abres su vista individual y con «Volver a los totales» regresas. No es una clasificación ni una evaluación.",
+    "«Evolución» usa los meses del periodo elegido en los filtros: para ver un año, elige 12 meses. Cada línea tiene su propio trazo (continuo, discontinuo o punteado) y debajo está «Ver datos» con la tabla.",
+    "«Descargar Excel (cifras agregadas)» genera un .xlsx con las hojas Resumen, Por mes y, si comparas sedes, Sedes. Solo trae cifras: ningún dato de consultantes. Los textos que empiezan con =, +, - o @ se guardan como texto para que Excel no los ejecute como fórmulas.",
     "«En maduración»: la tasa de 2ª sesión solo cuenta los meses cuyo periodo de 30 días ya cerró antes del corte, y la de 5ª sesión los de 90 días. Los meses más recientes aparecen como «en maduración» y no se cuentan, para no castigar procesos que apenas empiezan.",
     "«Toda CEMEPI» ya no incluye Bosques de Santa Fe, porque es otra entidad fiscal. Para verla, usa el botón «Bosques de Santa Fe · otra entidad»; sus cifras no se suman automáticamente al total.",
     "(Superusuario) El archivo de citas puede subirse como Excel (.xlsx, preferido), .csv o .txt. El Excel se lee en tu computadora; no se envía completo al servidor."]},
@@ -7668,7 +7671,7 @@ function ayudaHtml(){
    Propuesta en diseno/RENDIMIENTO-P30-PROMPT-CONSOLIDADO.md (sin autorizar como módulo definitivo). Solo aparece si el servicio
    S.api.rendimiento existe (hoy, solo en el simulador). Reglas visibles (§3): base mínima 3, estable si el cambio es ≤10 % o ≤1,
    segunda sesión en 30 días, quinta en 90. Sin datos del consultante, sin rankings entre colegas, sin juicios clínicos. */
-const RD_ACC=new Set(["rendimiento","rdSede","rdLente","rdAbierto","rdMes","rdPersona","rdPdf","rdDef","rdImpGuardar","rdImpCancelar","rdImpRevisar","rdPendOk","rdPer","rdAccAbrir","rdAccOtorgar","rdAccRevocar","rdResQuitar","rdResPoner","p56Olvidar","p56Revertir","p56RevOk","p56RevCancelar","rdTab"]);
+const RD_ACC=new Set(["rendimiento","rdSede","rdLente","rdAbierto","rdMes","rdPersona","rdPdf","rdDef","rdImpGuardar","rdImpCancelar","rdImpRevisar","rdPendOk","rdPer","rdAccAbrir","rdAccOtorgar","rdAccRevocar","rdResQuitar","rdResPoner","p56Olvidar","p56Revertir","p56RevOk","p56RevCancelar","rdTab","rdXlsx","rdVerPersona"]);
 const rdVeEquipo=()=>["superusuario","direccion"].includes(S.rol)||(S.api?.misRoles||[]).includes("coord_clinica");
 const RD_DEF={
   nuevos:["Consultantes nuevos asignados","Expedientes que se te asignaron durante el mes.","+"],
@@ -8138,7 +8141,7 @@ function rdHtml(){
       <details><summary>Ver datos</summary><table><thead><tr><th>Mes</th><th>Potencial</th><th>Generada</th><th>Validada</th><th>Pagada</th></tr></thead><tbody>${cer.map((m,j)=>`<tr><td>${rdMesTxt(m)}</td>${["potencial","generada","validada","pagada"].map(k=>`<td>${rdPesos(fc[j][k])}</td>`).join("")}</tr>`).join("")}</tbody></table></details>`
     :`<p class="status">Pendiente de configuración: se mostrará cuando exista el esquema de comisiones autorizado y su validación.</p>`}</div>`;
   /* F · tendencia */
-  const tend=`<div class="tb-card rd-tz ${tz.e}"><h4>📈 Tendencia general de mi rendimiento</h4><p class="rd-tz-et">${esc(tz.t)}</p><p class="status" style="margin:0">${esc(tz.r)}</p><p class="status" style="margin:0">No es una conclusión sobre ti como persona ni como profesional: resume actividad y continuidad registradas.</p></div>`;
+  const tend=`<div class="tb-card rd-tz ${tz.e}"><h4>📈 Tendencia general${S.rol==="psicologo"?" de mi rendimiento":""}</h4><p class="rd-tz-et">${esc(tz.t)}</p><p class="status" style="margin:0">${esc(tz.r)}</p><p class="status" style="margin:0">No es una conclusión sobre ti como persona ni como profesional: resume actividad y continuidad registradas.</p></div>`;
   /* Memorándum */
   const M=rdMemorandum(D, mes);
   const memo=`<section class="note rd-memo" style="margin-top:16px"><div class="note-h"><h3>Memorándum de ${rdMesTxt(mes)}</h3><button class="btn sm" type="button" data-act="rdPdf">Descargar PDF</button></div>
@@ -8153,20 +8156,151 @@ function rdHtml(){
   const T=rdObsTabs(R, imp), tab=T.sel, reserv=D.reservado&&S.rol==="superusuario"?`<p class="banner" style="display:block">Resultados reservados: solo el Superusuario y la propia persona los ven.</p>`:"";
   const quienMes=`<p style="margin:0 0 8px"><b>${esc(D.persona.nombre)}</b> · ${D.tipo==="sede"?`${D.terapeutas?.[i]??"—"} terapeutas con citas en ${esc(rdMesTxt(mes))}`:`${esc(D.persona.sede)} · ${esc(tipoTxt(D.persona.modalidad))}`}</p>${meses}
     ${enCurso?`<p class="status" style="margin:0 0 10px">Mes en curso: las cifras cambiarán hasta su cierre.</p>`:""}`;
+  /* P56 · Fase 4: pestañas restantes (Psicólogos, Citas y cancelaciones, Comisiones, Evolución, Recomendaciones) y Excel de cifras agregadas */
+  const xls=`<div class="actions" style="justify-content:flex-start;margin:0 0 12px"><button class="btn sm" type="button" data-act="rdXlsx">Descargar Excel (cifras agregadas)</button></div>`;
   const cuerpo = tab==="importacion" ? imp
-    : tab==="sedes" ? `${demo}${dir}${rdPeriodoHtml(D, "sedes")}`
-    : tab==="continuidad" ? `${demo}${dir}${reserv}${quienMes}<div class="tb-grid" style="margin-top:6px">${cont}</div>${rdCohortesHtml(D)}${rdContinuidadHtml(D)}${rdHerramientasHtml(D, i)}`
-    : `${demo}${dir}${reserv}${rdPeriodoHtml(D, "resumen")}
+    : tab==="sedes" ? `${demo}${dir}${xls}${rdPeriodoHtml(D, "sedes")}`
+    : tab==="psicologos" ? `${demo}${dir}${rdPsicologosHtml(R)}`
+    : tab==="continuidad" ? `${demo}${dir}${reserv}${quienMes}<div class="tb-grid" style="margin-top:6px">${cont}</div>${rdCohortesHtml(D)}${rdContinuidadHtml(D)}`
+    : tab==="citas" ? `${demo}${dir}${reserv}${xls}<div class="tb-grid">${agenda}</div>${rdCitasHtml(D)}`
+    : tab==="comisiones" ? `${demo}${dir}${reserv}${xls}<div class="tb-grid">${comis}</div>${rdComisionesHtml(D)}`
+    : tab==="evolucion" ? `${demo}${dir}${reserv}${xls}${rdEvolucionHtml(D)}`
+    : tab==="recomendaciones" ? `${demo}${dir}${reserv}<div class="tb-grid">${tend}</div>${memo}${rdHerramientasHtml(D, i)}`
+    : `${demo}${dir}${reserv}${xls}${rdPeriodoHtml(D, "resumen")}
     ${D.periodo?`<h3 style="margin:18px 0 6px">Detalle mensual</h3>`:""}${quienMes}
     <section aria-label="Resumen del mes"><div class="rd-cards">${tarjetas}</div></section>
-    <div class="tb-grid" style="margin-top:14px">${evol}${agenda}${comis}${tend}</div>${memo}`;
+    <div class="tb-grid" style="margin-top:14px">${evol}</div>
+    <p class="status" style="margin:12px 0 0">Los movimientos de agenda, las comisiones, la evolución y el memorándum con recomendaciones están en sus pestañas.</p>`;
   return `<div class="wrap tablero rd" style="padding-block:24px">${cab()}${T.html}<div role="tabpanel" id="rdPanel" aria-labelledby="rdTab-${tab}">${cuerpo}</div></div>`;
 }
 /* Pestañas disponibles: Resumen y Continuidad siempre; Sedes cuando se pueden comparar varias sedes; Importación solo para el Superusuario */
 function rdObsTabs(R, imp){
-  const L=[["resumen","Resumen"]]; if (R?.misSedes?.length>1 && !R.f?.perfil) L.push(["sedes","Sedes"]); L.push(["continuidad","Continuidad"]); if (imp) L.push(["importacion","Importación"]);
+  const D=R?.datos, L=[["resumen","Resumen"]]; if (R?.misSedes?.length>1 && !R.f?.perfil) L.push(["sedes","Sedes"]);
+  if (S.rol!=="psicologo" && (R?.psic||[]).length) L.push(["psicologos","Psicólogos"]);   /* la lista ya viene filtrada por el servidor (nivel 2) */
+  L.push(["continuidad","Continuidad"]);
+  if (D?.series){ L.push(["citas","Citas y cancelaciones"]); if (D.comisiones) L.push(["comisiones","Comisiones"]); L.push(["evolucion","Evolución"]); L.push(["recomendaciones","Recomendaciones"]); }
+  if (imp) L.push(["importacion","Importación"]);
   const sel=L.some(([k])=>k===S.rdTab)?S.rdTab:"resumen";
   return {sel, html:`<div class="tabs rd-obs-tabs" role="tablist" aria-label="Secciones del observatorio" style="margin:0 0 14px">${L.map(([k,t])=>`<button class="tab" role="tab" type="button" id="rdTab-${k}" aria-controls="rdPanel" data-act="rdTab" data-t="${k}" aria-selected="${k===sel}" tabindex="${k===sel?0:-1}">${t}</button>`).join("")}</div>`};
+}
+/* ================= P56 · Fase 4 · pestañas restantes del Observatorio y Excel =================
+   Solo reorganizan y suman lo que ya devuelve el servidor (rend_consulta): ningún dato nuevo, ningún permiso nuevo. */
+function rdSum(a){ return (a||[]).reduce((x,y)=>x+Number(y||0),0); }
+function rdPsicologosHtml(R){
+  const L=[...(R.psic||[])].sort((a,b)=>String(a.nombre||"").localeCompare(String(b.nombre||""),"es")), sel=R.f?.perfil||"";
+  return `<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Psicólogos con citas en lo elegido</h3></div>
+    <p class="status" style="margin:0 0 8px">Orden alfabético (decisión del 02/12/2026). No es una clasificación ni una evaluación: cada vista individual describe actividad registrada en la agenda. Solo aparecen las personas que tu acceso permite ver; el servidor vuelve a validar cada consulta.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Psicólogo</th><th>Sede</th><th>Relación con CEMEPI</th><th>Acción</th></tr></thead><tbody>
+    ${L.map(p=>`<tr${p.id===sel?' aria-current="true"':""}><td><b>${esc(p.nombre||"")}</b>${p.reservado?' <span class="status">· resultados reservados</span>':""}</td><td>${esc(p.sede||"")}</td><td>${esc(MOD_TXT[p.modalidad]||"—")}</td>
+      <td>${p.id===sel?`<span class="status">En pantalla</span>`:`<button class="btn sm" type="button" data-act="rdVerPersona" data-id="${esc(p.id)}">Ver resultados</button>`}</td></tr>`).join("")}</tbody></table></div>
+    ${sel?`<div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn sm" type="button" data-act="rdVerPersona" data-id="">Volver a los totales</button></div>`:""}</section>`;
+}
+function rdCitasHtml(D){
+  const P=D.periodo, pc=(a,b)=>b?Math.round(a/b*100)+"%":"—";
+  const fila=(m,g)=>{ const c=g("citas"), ca=g("cancel"), ia=g("inasist"), pr=c+ca+ia;
+    return `<tr><td>${esc(m)}</td><td>${g("programadas")||"—"}</td><td>${c}</td><td>${ca}</td><td>${pc(ca,pr)}</td><td>${g("reagenda")}</td><td>${ia}</td><td>${pc(ia,pr)}</td><td>${g("confirmadas")||0}</td></tr>`; };
+  const ser=(X,j)=>k=>Number(X.series?.[k]?.[j]||0);
+  const filasP=P?P.meses.map((m,j)=>fila(rdMesTxt(m), ser(P,j))).join(""):"";
+  const tot=P?fila("Total del periodo", k=>rdSum(P.series?.[k])).replace("<tr>",'<tr style="font-weight:700">'):"";
+  const ult=D.meses[D.meses.length-1];
+  return `<section class="note" style="margin-top:14px"><div class="note-h"><h3>Citas, cancelaciones e inasistencias por mes</h3></div>
+    <p class="status" style="margin:0 0 8px">Los porcentajes usan como base las citas realizadas, canceladas y sin asistencia del mes. «Siguen confirmadas» son citas pasadas que aún no se marcan como realizadas: conviene revisarlas en el sistema de citas.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Mes</th><th>Programadas</th><th>Realizadas</th><th>Canceladas</th><th>% cancelación</th><th>Reagendadas</th><th>Inasistencias</th><th>% inasistencia</th><th>Siguen confirmadas</th></tr></thead>
+    <tbody>${filasP}${tot}${D.meses.includes(ult)?fila(`${rdMesTxt(ult)} (en curso)`, ser(D, D.meses.length-1)):""}</tbody></table></div>
+    <p class="status" style="margin:8px 0 0">Motivos de cancelación y franjas horarias: el archivo actual no los trae de forma uniforme. Se agregarán cuando se confirme qué columnas exporta el sistema de citas.</p></section>`;
+}
+function rdComisionesHtml(D){
+  const P=D.periodo; if (!P) return "";
+  const com=P.comision||[], tot=rdSum(com), cit=P.series?.citas||[];
+  return `<section class="note" style="margin-top:14px"><div class="note-h"><h3>Comisión generada por mes · periodo elegido</h3></div>
+    <p class="status" style="margin:0 0 8px">Comisión <b>generada</b>: calculada por las citas realizadas con el esquema autorizado. No es una comisión validada ni pagada, y no incluye datos de cobro de consultantes.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Mes</th><th>Citas realizadas</th><th>Comisión generada</th><th>Promedio por cita</th></tr></thead><tbody>
+    ${P.meses.map((m,j)=>`<tr><td>${rdMesTxt(m)}</td><td>${Number(cit[j]||0)}</td><td>${rdPesos(com[j])}</td><td>${Number(cit[j])?rdPesos(Number(com[j]||0)/Number(cit[j])):"—"}</td></tr>`).join("")}
+    <tr style="font-weight:700"><td>Total del periodo</td><td>${rdSum(cit)}</td><td>${rdPesos(tot)}</td><td>${rdSum(cit)?rdPesos(tot/rdSum(cit)):"—"}</td></tr></tbody></table></div></section>`;
+}
+/* Líneas por mes: cada serie con su propio trazo (continuo, discontinuo, punteado) y marcador; el color no es la única diferencia */
+function rdLineas(meses, series, etiqueta){
+  const W=340, H=190, L=28, R=22, T=12, B=24, n=meses.length, max=Math.max(1,...series.flatMap(s=>s.v)), x=j=>n<2?(L+W-R)/2:L+(W-L-R)*j/(n-1), y=v=>T+(H-T-B)*(1-v/max);
+  const dash=["","6 4","2 4"], cls=["var(--viz-1)","var(--viz-2)","var(--viz-3)"];
+  const ejes=[0,0.5,1].map(f=>{ const v=Math.round(max*f); return `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-4}" y="${y(v)+4}" text-anchor="end">${v}</text>`; }).join("");
+  const paso=Math.ceil(n/6), et=meses.map((m,j)=>j%paso?"":`<text x="${x(j)}" y="${H-8}" text-anchor="middle">${rdMesCorto(m)}</text>`).join("");
+  const ls=series.map((s,k)=>`<polyline fill="none" stroke="${cls[k%3]}" stroke-width="2.5" ${dash[k%3]?`stroke-dasharray="${dash[k%3]}"`:""} points="${s.v.map((v,j)=>`${x(j)},${y(v)}`).join(" ")}"/>`
+    +s.v.map((v,j)=>k===0?`<circle cx="${x(j)}" cy="${y(v)}" r="3.5" fill="${cls[0]}"/>`:k===1?`<rect x="${x(j)-3.5}" y="${y(v)-3.5}" width="7" height="7" fill="${cls[1]}"/>`:`<path d="M${x(j)},${y(v)-4.5} L${x(j)+4.5},${y(v)+3.5} L${x(j)-4.5},${y(v)+3.5} Z" fill="${cls[2]}"/>`).join("")).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(etiqueta)}: ${meses.map((m,j)=>`${rdMesTxt(m)}: ${series.map(s=>`${s.n} ${s.v[j]}`).join(", ")}`).join("; ")}">${ejes}${et}${ls}</svg>
+    <p class="rd-leyenda">${series.map((s,k)=>`<span><i class="rd-lin" aria-hidden="true" style="border-top-style:${["solid","dashed","dotted"][k%3]};border-top-color:${cls[k%3]}"></i>${esc(s.n)}</span>`).join("")}</p>`;
+}
+function rdEvolucionHtml(D){
+  const P=D.periodo; if (!P||!P.meses?.length) return `<p class="status">Aún no hay meses cerrados para mostrar la evolución.</p>`;
+  const v=k=>P.meses.map((m,j)=>Number(P.series?.[k]?.[j]||0));
+  const g1=[{n:"Citas realizadas",v:v("citas")}], g2=[{n:"Primeras sesiones",v:v("primeras")},{n:"Consultantes nuevos",v:v("nuevos")}], g3=[{n:"Cancelaciones",v:v("cancel")},{n:"Reagendamientos",v:v("reagenda")},{n:"Inasistencias",v:v("inasist")}];
+  const tabla=gs=>`<details><summary>Ver datos</summary><div class="tbl-wrap"><table><thead><tr><th>Mes</th>${gs.map(s=>`<th>${esc(s.n)}</th>`).join("")}</tr></thead><tbody>${P.meses.map((m,j)=>`<tr><td>${rdMesTxt(m)}</td>${gs.map(s=>`<td>${s.v[j]}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`;
+  const card=(t,gs)=>`<div class="tb-card" style="grid-column:1/-1"><h4>${t}</h4>${rdLineas(P.meses, gs, t)}${tabla(gs)}</div>`;
+  return `<p class="status" style="margin:0 0 10px">Evolución de los ${P.meses.length} ${P.meses.length===1?"mes cerrado":"meses cerrados"} del periodo elegido (el mes en curso no se incluye). Para ver un año, elige 12 meses en el filtro de periodo.</p>
+    <div class="tb-grid">${card("Citas realizadas", g1)}${card("Primeras sesiones y consultantes nuevos", g2)}${card("Cancelaciones, reagendamientos e inasistencias", g3)}</div>`;
+}
+/* Excel (.xlsx) con JSZip local: solo cifras agregadas; números como número; todo texto que empiece con = + - @ tabulador o retorno
+   se antepone con «'» (protección contra inyección de fórmulas, P56 §13). */
+function rdXlsxTexto(t){ t=String(t??""); return /^[=+\-@\t\r]/.test(t)?"'"+t:t; }
+function rdXlsxCol(c){ let s=""; c++; while (c){ const r=(c-1)%26; s=String.fromCharCode(65+r)+s; c=Math.floor((c-1)/26); } return s; }
+function rdXlsxHoja(filas){
+  const x=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
+  const ancho=[]; filas.forEach(f=>f.forEach((v,c)=>{ const l=String(v?.v??v??"").length; if (l<=50) ancho[c]=Math.max(ancho[c]||10,l+2); }));
+  const rows=filas.map((f,r)=>`<row r="${r+1}">${f.map((v,c)=>{ if (v==null||v==="") return ""; const ref=rdXlsxCol(c)+(r+1), o=typeof v==="object"?v:{v}, st=o.s?` s="${o.s}"`:"";
+    return typeof o.v==="number"&&isFinite(o.v)?`<c r="${ref}"${st}><v>${o.v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${x(rdXlsxTexto(o.v))}</t></is></c>`; }).join("")}</row>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${ancho.map((w,c)=>`<col min="${c+1}" max="${c+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows}</sheetData></worksheet>`;
+}
+async function rdXlsxArmar(hojas){
+  const z=new JSZip(), nom=hojas.map(h=>h.nombre.replace(/[\\\/\?\*\[\]:]/g,"").slice(0,31));
+  z.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${hojas.map((h,k)=>`<Override PartName="/xl/worksheets/sheet${k+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`);
+  z.file("_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  z.file("xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${nom.map((n,k)=>`<sheet name="${n.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}" sheetId="${k+1}" r:id="rId${k+1}"/>`).join("")}</sheets></workbook>`);
+  z.file("xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hojas.map((h,k)=>`<Relationship Id="rId${k+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${k+1}.xml"/>`).join("")}<Relationship Id="rId${hojas.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  /* estilos: 0 normal · 1 negritas · 2 porcentaje 0% · 3 pesos #,##0.00 */
+  z.file("xl/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf fontId="0"/><xf fontId="1" applyFont="1"/><xf fontId="0" numFmtId="9" applyNumberFormat="1"/><xf fontId="0" numFmtId="4" applyNumberFormat="1"/></cellXfs></styleSheet>`);
+  hojas.forEach((h,k)=>z.file(`xl/worksheets/sheet${k+1}.xml`, rdXlsxHoja(h.filas)));
+  z.forEach((ruta,f)=>{ if (f.dir) z.remove(ruta); });   /* sin entradas de carpeta: algunos lectores las rechazan */
+  return z.generateAsync({type:"uint8array", compression:"DEFLATE", mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+/* Hojas del Excel a partir de los mismos datos del tablero (D) */
+function rdExcelHojas(D){
+  const P=D.periodo, b=t=>({v:t,s:1}), pct=(a,c)=>c?{v:Math.round(a/c*1000)/1000,s:2}:"—", mx=v=>({v:Math.round(Number(v||0)*100)/100,s:3}), num=v=>Number(v||0);
+  const rango=P?(P.meses.length===1?rdMesTxt(P.meses[0]):`${rdMesTxt(P.meses[0])} a ${rdMesTxt(P.meses[P.meses.length-1])}`):"—";
+  const sp=k=>P?rdSum(P.series?.[k]):0, prog=sp("citas")+sp("cancel")+sp("inasist");
+  const madK=d=>P?P.meses.map(m=>!rdEnMad(D, m, d)):[], sumM=(k,mk)=>(P?.series?.[k]||[]).reduce((x,y,j)=>x+(mk[j]?num(y):0),0);
+  const tasa=(k,d)=>{ const mk=madK(d); if (!mk.some(Boolean)) return "en maduración"; return pct(sumM(k,mk), sumM("primeras",mk)); };
+  const res=[[b(CEMEPI_NOMBRE)],["Observatorio de rendimiento y continuidad · cifras agregadas"],[],
+    [b("Alcance"), D.persona?.nombre||""],[b("Sedes"), D.persona?.sede||""],[b("Periodo"), rango],[b("Corte de los datos"), String(D.corte||"").split("-").reverse().join("/")],[b("Actualizado"), D.actualizado||"—"],[],
+    [b("Indicador"), b("Valor"), b("Nota")],
+    ["Citas programadas", sp("programadas")],["Citas realizadas", sp("citas")],["Consultantes únicos atendidos", num(P?.unicos), "No se duplican entre sedes ni terapeutas"],
+    ["Consultantes nuevos asignados", sp("nuevos")],["Primeras sesiones", sp("primeras")],
+    ["Segundas sesiones (en 30 días)", sp("seg_realizada")],["Tasa de segunda sesión", tasa("seg_realizada",30), "Solo meses con 30 días de observación"],
+    ["Llegaron a la quinta sesión (en 90 días)", sp("quinta")],["Tasa de quinta sesión", tasa("quinta",90), "Solo meses con 90 días de observación"],
+    ["Cancelaciones", sp("cancel")],["% de cancelación", pct(sp("cancel"),prog)],["Reagendamientos", sp("reagenda")],["Inasistencias", sp("inasist")],["% de inasistencia", pct(sp("inasist"),prog)],
+    ...(D.comisiones?[["Comisión generada", mx(rdSum(P?.comision)), "Calculada; no es validada ni pagada"]]:[]),[],
+    ["Solo cifras agregadas: sin nombres, teléfonos, correos ni seudónimos de consultantes. Describe actividad registrada en la agenda; no evalúa la calidad clínica ni el desempeño profesional."]];
+  const K=[["citas","Citas realizadas"],["programadas","Programadas"],["confirmadas","Siguen confirmadas"],["primeras","Primeras sesiones"],["nuevos","Consultantes nuevos"],["seg_agendada","Agendaron 2.ª sesión"],["seg_realizada","Realizaron 2.ª sesión"],["quinta","Quinta sesión"],["sig_cita","Salieron con siguiente cita"],["cancel","Cancelaciones"],["reagenda","Reagendamientos"],["inasist","Inasistencias"]].filter(([k])=>P?.series?.[k]);
+  const men=[[b("Mes"), ...K.map(([,t])=>b(t)), ...(D.comisiones?[b("Comisión generada")]:[]), b("2.ª sesión"), b("5.ª sesión")],
+    ...(P?.meses||[]).map((m,j)=>[rdMesTxt(m), ...K.map(([k])=>num(P.series[k][j])), ...(D.comisiones?[mx(P.comision?.[j])]:[]), rdEnMad(D,m,30)?"en maduración":"madura", rdEnMad(D,m,90)?"en maduración":"madura"])];
+  const hojas=[{nombre:"Resumen", filas:res},{nombre:"Por mes", filas:men}];
+  if (P?.por_sede && !D.persona?.modalidad){
+    const sedeF=Object.entries(P.por_sede).sort((a,c)=>a[0].localeCompare(c[0],"es")).map(([se,x])=>{ const pr=num(x.citas)+num(x.cancel)+num(x.inasist);
+      return [se, num(x.citas), num(x.unicos), num(x.nuevos), num(x.primeras), num(x.seg_realizada), num(x.quinta), num(x.cancel), pct(x.cancel,pr), num(x.reagenda), num(x.inasist), pct(x.inasist,pr), ...(D.comisiones?[mx(x.comision)]:[])]; });
+    hojas.push({nombre:"Sedes", filas:[[b("Sede"),b("Citas realizadas"),b("Consultantes únicos"),b("Nuevos"),b("Primeras"),b("2.ª sesión"),b("Quinta"),b("Cancelaciones"),b("% cancelación"),b("Reagendamientos"),b("Inasistencias"),b("% inasistencia"),...(D.comisiones?[b("Comisión generada")]:[])], ...sedeF, [],
+      ["Cada sede con sus propios totales. No hay una «mejor» sede. Bosques de Santa Fe es otra entidad fiscal: no se suma a los totales de CEMEPI."]]});
+  }
+  return hojas;
+}
+async function rdExcel(btn){
+  const D=S.rd?.datos; if (!D?.periodo) return toast("Aún no hay cifras para descargar.");
+  if (!(await libLista("zip"))) return toast("No se pudo preparar el Excel. Recarga la página.");
+  const dl=await window.claude?.use?.("downloads"); if (!dl) return toast("La descarga no está disponible en esta vista.");
+  if (btn) btn.disabled=true;
+  try{ const data=await rdXlsxArmar(rdExcelHojas(D)), P=D.periodo;
+    const quien=D.tipo?(D.persona.nombre==="Toda CEMEPI"?"CEMEPI":String(D.persona.sede||"").split(", ").length>1?"varias-sedes":"sede-"+D.persona.sede):"persona";
+    await dl.save({filename:`Observatorio-${quien}-${P.meses[0]}-a-${P.meses[P.meses.length-1]}.xlsx`.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g,"-"), data});
+    toast("Excel descargado (solo cifras agregadas)."); }
+  catch(e){ toast("No se pudo generar el Excel: "+(e?.message||e)); }
+  finally{ if (btn) btn.disabled=false; }
 }
 /* Vista de Dirección: comparativas agregadas por sede y por tipo de colaboración (sin rankings de personas) */
 function rdComparativasHtml(){
@@ -8233,6 +8367,8 @@ async function rdAccion(a, b){
   if (a==="rdPendOk") return rdPendOk(b);
   if (a==="rdImpCancelar"){ S.rdImp=null; return render(); }
   if (a==="p56Olvidar") return p56Olvidar();
+  if (a==="rdXlsx") return rdExcel(b);
+  if (a==="rdVerPersona"){ S.rdTab="resumen"; S.rd.buscar=""; return rdCargar(b.dataset.id||""); }
   if (a==="rdTab"){ S.rdTab=b.dataset.t; render(); return setTimeout(()=>document.getElementById("rdTab-"+S.rdTab)?.focus(), 30); }
   if (a==="p56Revertir"){ S.rdHistRev=b.dataset.id; render(); return setTimeout(()=>$("#p56Motivo")?.focus(), 50); }
   if (a==="p56RevCancelar"){ S.rdHistRev=null; return render(); }
