@@ -990,7 +990,7 @@ function renderVista(){
   if (S.nuevoExp && (S.view!=="exp" || S.sel!==S.nuevoExp.id)){ S.pacientes.delete(S.nuevoExp.id); S.nuevoExp=null; S.nuevoRef=null; setTimeout(renderList,0); }
   const d=$("#detail"); S.dirty=false; S.stale=false; S.editado=false; marcarNav(); document.body.classList.remove("menu-abierto");
   const p=S.pacientes.get(S.sel);
-  $("#app").classList.toggle("open", !!p || ["perfil","rendimiento","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
+  $("#app").classList.toggle("open", !!p || ["perfil","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
   if (S.view==="perfil"){ d.innerHTML=perfilHtml(); activarPad(); return; }
   if (S.view==="terapeutas"){ d.innerHTML=terapeutasHtml(); return; }
   if (S.view==="usuarios"){ d.innerHTML=usuariosHtml(); return; }
@@ -1002,7 +1002,8 @@ function renderVista(){
   if (S.view==="seguridad"){ d.innerHTML=seguridadHtml(); return; }
   if (S.view==="miasis"){ d.innerHTML=miAsistenciaHtml(); return; }
   if (S.view==="miinfo"){ d.innerHTML=miInfoHtml(); return; }
-  if (S.view==="rendimiento"){ d.innerHTML=rdHtml(); return; }   /* P30 · demo */
+  if (S.view==="rendimiento"){ d.innerHTML=rdHtml(); return; }
+  if (S.view==="pendsede"){ d.innerHTML=p55SedeHtml(); return; }   /* P55 */   /* P30 · demo */
   if (S.view==="canal"){ d.innerHTML=canalHtml(); return; }
   if (S.view==="misol"){ d.innerHTML=misSolHtml(); return; }
   if (S.view==="bandejaSol"){ d.innerHTML=bandejaSolHtml(); return; }
@@ -1172,6 +1173,12 @@ async function cargarPendientes(){
       if (r.agenda) pend.push({t:`${r.agenda} revisión${r.agenda===1?"":"es"} de agenda (primera sesión sin segunda cita)`, d:"Preventivo: no es una alerta ni un abandono.", act:"continuidad", b:"Ver"});
       if (r.asignados_sede) pend.push({t:`${r.asignados_sede} caso${r.asignados_sede===1?"":"s"} de continuidad asignado${r.asignados_sede===1?"":"s"} a la sede sin responsable`, d:"Toma la gestión y contacta por la agenda oficial.", act:"continuidad", b:"Atender"});
       if (r.por_hacer) pend.push({t:`${r.por_hacer} acción${r.por_hacer===1?"":"es"} de continuidad para hoy`, d:"Próximas acciones que registraste.", act:"continuidad", b:"Ver"}); }),
+    intenta(async()=>{ if (!ES_SEDE()||!S.api.rendSedePendientes) return; const r=await S.api.rendSedePendientes();   /* P55 · solo su sede */
+      const n1=r?.por_cerrar?.length||0, n2=r?.recibos?.length||0, n3=r?.cobranza?.length||0; if (!(n1+n2+n3)) return;
+      pend.push({t:"Pendientes de la sede", d:[n1?`${n1} cita${n1===1?"":"s"} por cerrar`:"", n2?`${n2} recibo${n2===1?"":"s"} por enviar`:"", n3?`${n3} sesi${n3===1?"ón":"ones"} con saldo`:""].filter(Boolean).join(" · ")+".", act:"pendsede", b:"Ver"}); }),
+    intenta(async()=>{ if (S.rol!=="superusuario"||!S.api.rendUltimaImportacion) return;   /* P54 · Etapa 1: importación semanal del archivo de citas */
+      const u=await S.api.rendUltimaImportacion(), dias=u?Math.floor((Date.now()-new Date(u).getTime())/864e5):null;
+      if (dias===null||dias>7) pend.push({t:"Importa el archivo de citas de la semana", d:dias===null?"Aún no hay importaciones. Los indicadores de sede y la continuidad se actualizan con el archivo de ventas del sistema de citas.":`La última importación fue hace ${dias} días. Se acordó importar cada semana para que los indicadores y la continuidad no se atrasen.`, act:"rendimiento", b:"Importar"}); }),
     intenta(async()=>{ const j=await S.api.jornadaHoy?.(); if (!j) return;   /* 117 · P49 · registro de jornada 2027 */
       if (j.activo&&j.aplica&&!j.entrada_hoy) pend.push({t:"Registra tu entrada de hoy", d:"Desde el 1 de enero de 2027 la ley pide registrar de forma electrónica la jornada. Si hoy no trabajas, ignora este aviso.", act:"miasis", b:"Registrar"});
       if (j.horario_por_confirmar) pend.push({t:"Confirma que conoces tu horario acordado", d:"Lo registró la Dirección o tu sede.", act:"miasis", b:"Ver"});
@@ -5998,9 +6005,11 @@ const GUIAS = [
     "Con «Incluir el mes en curso (datos parciales)» agregas el mes abierto. La fecha de corte es la del último servicio importado; la fecha de procesamiento, la del último recálculo.",
     "El memorándum (y su PDF) incluye un párrafo de continuidad y, si alguna etapa conviene revisarse, recomendaciones para explorar en supervisión y los factores administrativos, económicos y organizacionales. Si una etapa cambió desde tu última consulta, verás «Hay cifras nuevas». Una interrupción nunca se atribuye automáticamente al psicólogo(a)."]},
   {t:"Importar el archivo de citas y actualizar los indicadores", si:()=>S.rol==="superusuario", pasos:[
-    "Exporta del sistema de citas el archivo de ventas completo (el mismo de siempre). Puedes hacerlo cada día o cada semana: solo se aplica lo nuevo o lo que cambió.",
+    "Importa una vez por semana (acuerdo del 01/12/2026). Si pasan más de 7 días sin importar, «Lo que te toca hoy» te lo recuerda con el botón «Importar».",
+    "En el sistema de citas exporta el archivo de ventas completo (el mismo de siempre), sin editarlo. Conviene que abarque al menos las últimas semanas; solo se aplica lo nuevo o lo que cambió.",
     "Entra a Mi espacio → «Estadísticas por sede». En «Importar el archivo de citas» elige el archivo; se procesa en tu computadora.",
     "Al leer el archivo, la app calcula en tu computadora las iniciales del consultante (J.L.M.R.) y su seudónimo; el nombre, el celular y el correo nunca se envían. La primera importación después de este cambio actualiza todas las citas una sola vez para agregar las iniciales.",
+    "Revisa el aviso de calidad, si aparece: citas ya pasadas que siguen «confirmadas» (falta marcar si se realizaron) y citas repetidas con la misma persona, fecha, hora y terapeuta. No impide importar: corrígelas en el sistema de citas y se actualizan en la importación siguiente.",
     "Escribe la frase de la llave. La primera vez, crea una de al menos 12 caracteres, repítela y guárdala en tu gestor de contraseñas: sin ella no se puede continuar la continuidad de los procesos. La app no la guarda.",
     "Revisa la tabla de terapeutas: las equivalencias confirmadas se recuerdan; «sugerencia» es una propuesta por nombre que debes revisar. Lo que dejes «sin cuenta» queda en pendientes de conciliación.",
     "En «Cobertura del archivo» revisa el corte validado: es hasta cuándo el archivo trae TODAS las citas, no la fecha de hoy. Por omisión es la última fecha con citas ya ocurridas. Marca si el archivo es completo (todas las sedes) o parcial (solo algunas sedes): con uno parcial solo esas sedes avanzan su cobertura y solo en ellas se marcan «ausentes».",
@@ -6008,6 +6017,19 @@ const GUIAS = [
     "Pulsa «Aplicar cambios» y espera a que termine «Actualizando indicadores». Importar dos veces el mismo archivo no duplica nada.",
     "En «Pendientes de conciliación» elige la cuenta de cada nombre (o «Ignorar») y pulsa «Confirmar»: sus citas se atribuyen y los indicadores se actualizan.",
     "Arriba del tablero verás la fecha del último registro de cita, la de la última importación, la de actualización y la de corte. Las citas cuentan en el mes en que ocurrieron."]},
+  {t:"Importar el archivo de pagos y revisar ingresos y conciliación", si:()=>S.rol==="superusuario", pasos:[
+    "Del archivo de ventas, la app ya toma en cada importación los datos de cobro (subtotal, ajuste de precio, saldo, número de pagos, recibo enviado, parte de CEMEPI, corte y cambio de estatus). No cambian los indicadores ni lo que ve el psicólogo.",
+    "En el sistema de citas exporta el archivo de pagos. Entra a Mi espacio → «Estadísticas por sede» y, en «Importar el archivo de pagos», elígelo: se procesa en tu computadora.",
+    "De «Venta» se toma solo el número; «Creado por» no se lee; de «Cuenta» se guardan solo los últimos 4 dígitos de cualquier número; las observaciones que parezcan traer un correo, un teléfono o una CURP se omiten. Revisa el resumen y pulsa «Aplicar pagos».",
+    "En «Ingresos y conciliación» elige el periodo. Verás por sede las sesiones realizadas, subtotal, ajustes, comisión de psicólogos, parte de CEMEPI, saldo pendiente, realizadas sin pago y días promedio para cerrar una cita; y por sede y método, los pagos, lo facturado y los pagos sin venta.",
+    "Bosques de Santa Fe es otra entidad fiscal: aparece aparte y nunca se suma al total de la S.C.",
+    "«Cobranza visible para las cuentas de sede» empieza desactivada. Actívala solo cuando el aviso de privacidad para consultantes incluya la finalidad de cobranza (revisión del abogado)."]},
+  {t:"Revisar los pendientes de la sede (citas por cerrar, recibos y cobranza)", si:()=>ES_SEDE()||S.rol==="superusuario", pasos:[
+    "Cuando el archivo del sistema de citas muestre algo pendiente en tu sede, «Lo que te toca hoy» muestra «Pendientes de la sede». Pulsa «Ver».",
+    "«Citas por cerrar»: citas ya pasadas que siguen «confirmadas». Márcalas en el sistema de citas como realizadas, canceladas o inasistencia.",
+    "«Recibos por enviar»: sesiones realizadas y pagadas cuyo recibo aún no se envía.",
+    "«Cobranza»: sesiones realizadas con saldo, por iniciales. Aparece solo cuando la Dirección la activa. Cobra por los medios oficiales de la sede; si conviene dejar constancia, registra una nota administrativa en el expediente, sin datos de contacto.",
+    "Lo corriges en el sistema de citas; la lista se actualiza con la importación semanal."]},
   {t:"Conceder o quitar acceso a las estadísticas de rendimiento", si:()=>S.rol==="superusuario", pasos:[
     "Entra a Mi espacio → «Estadísticas por sede» y pulsa «Accesos al módulo» (arriba de los filtros).",
     "En «Conceder o denegar» elige a la persona, el acceso («Totales de la sede» o «Totales y resultados individuales»), las sedes (o «Todas las sedes») y, si quieres, la fecha de término. Escribe el motivo y pulsa «Guardar acceso».",
@@ -8023,7 +8045,7 @@ function rdCohMemo(D){
 }
 function rdHtml(){
   const R=S.rd, cab=t=>`<div class="phead">${migas()}<h1>📊 ${S.rol==="psicologo"?"Mi tablero de rendimiento":"Estadísticas por sede"}</h1></div><p class="status" style="margin:-6px 0 14px">${R?.misSedes?.length?"Estadísticas de las sedes y psicólogos autorizados: elige sedes, periodo y psicólogo sin salir del tablero.":"Visualiza tu actividad, continuidad terapéutica y evolución en los últimos tres meses."}</p>${t||""}`;
-  const imp = S.rol==="superusuario" && S.api?.rendCitasLote ? rdImpHtml() : "";
+  const imp = S.rol==="superusuario" && S.api?.rendCitasLote ? rdImpHtml()+p55PagosHtml()+p55ConcHtml() : "";
   if (R?.cargando && R.misSedes?.length && R.f){   /* P36 · los botones siguen a la vista; las cifras anteriores no */
     const F=R.f, todasSel=F.sedes.length===R.misSedes.length&&R.misSedes.length>1, quien=F.perfil?((R.psic||[]).find(p=>p.id===F.perfil)?.nombre||(F.perfil===S.uid?"tus resultados":"")):"";
     const txt=`Consultando ${todasSel?(S.rol==="superusuario"?"Toda CEMEPI":"todas tus sedes"):"la sede "+F.sedes[0]}${quien?" · "+quien:""}…`;
@@ -8398,7 +8420,7 @@ function rdiFirma(o){ /* huella corta de los campos (FNV-1a doble): detecta si u
 function rdiCitas(cab, filas){
   const col=n=>cab.findIndex(h=>rdiNz(h)===rdiNz(n)), req=["id","Terapeuta","Cliente","Estatus","Fecha de cita","Motivo de cancelación","Sucursal","Comisión","Concepto","Creado el"];
   const faltan=req.filter(n=>col(n)<0); if (faltan.length) throw new Error("El archivo no tiene las columnas: "+faltan.join(", ")+". Exporta el archivo de ventas completo del sistema de citas.");
-  const C=Object.fromEntries([...req,"Hora"].map(n=>[n,col(n)])), out=[], omit={"otra sucursal":0,"fecha inválida":0,"fecha futura lejana (posible error de captura)":0,"estado desconocido":0,"sin id":0};
+  const C=Object.fromEntries([...req,"Hora"].map(n=>[n,col(n)])), F=P55_FIN.map(([n,k,t])=>[k,t,col(n)]).filter(x=>x[2]>=0), out=[], omit={"otra sucursal":0,"fecha inválida":0,"fecha futura lejana (posible error de captura)":0,"estado desconocido":0,"sin id":0};
   const lejos=(()=>{ const d=new Date(); d.setFullYear(d.getFullYear()+2); return d.toISOString().slice(0,10); })();
   for (const r of filas){
     if (r.length<cab.length-2) continue;
@@ -8414,8 +8436,24 @@ function rdiCitas(cab, filas){
        registrado y su proceso se partiría. El celular y el correo no se leen. */
     out.push({id, ck:rdiNz(r[C["Cliente"]]), ini:rdiIniciales(r[C["Cliente"]]), ter:String(r[C["Terapeuta"]]||"").trim().slice(0,160)||"(sin terapeuta)", sede, fecha, hora:/^\d{1,2}:\d{2}$/.test(hora)?hora:"",
       estado, motivo, tipo:rdiTipo(conc), garantia:rdiNz(conc).includes("garant"), comision:Math.max(0,Number(String(r[C["Comisión"]]||"0").replace(/,/g,""))||0),
-      creado:/^\d{4}-\d{2}-\d{2}$/.test(cr)?cr:""}); }
+      creado:/^\d{4}-\d{2}-\d{2}$/.test(cr)?cr:""});
+    if (F.length) out[out.length-1].fin=Object.fromEntries(F.map(([k,t,i])=>[k,p55Val(t,r[i])]));   /* P55: datos de cobro (opcionales) */ }
   return {citas:out, omit};
+}
+/* P54 · Etapa 1: avisos de calidad del archivo, solo informativos (no bloquean ni cambian lo que se importa). Sin nombres: solo conteos por sede. */
+function rdiCalidad(citas, hoy){
+  const cp=citas.filter(c=>c.estado==="confirmada"&&c.fecha<hoy), grupos={};
+  citas.filter(c=>c.estado!=="cancelada"&&c.estado!=="anulada"&&c.hora).forEach(c=>{ const k=c.ck+"|"+c.fecha+"|"+c.hora+"|"+c.ter; (grupos[k]=grupos[k]||[]).push(c); });
+  const rep=Object.values(grupos).filter(g=>g.length>1), porSede=l=>{ const o={}; l.forEach(c=>o[c.sede]=(o[c.sede]||0)+1); return Object.entries(o).sort((a,b)=>b[1]-a[1]); };
+  return {confPasadas:cp.length, confSedes:porSede(cp), confDesde:cp.map(c=>c.fecha).sort()[0]||null, repetidas:rep.length, repCitas:rep.reduce((a,g)=>a+g.length,0), repSedes:porSede(rep.map(g=>g[0]))};
+}
+function rdiCalidadHtml(Q){
+  if (!Q||(!Q.confPasadas&&!Q.repetidas)) return `<p class="status" style="margin:6px 0 0">Calidad del archivo: sin citas pasadas «confirmadas» ni citas repetidas.</p>`;
+  const sd=l=>l.map(([k,n])=>`${esc(k)} ${n}`).join(", "), pl=(n,a,b)=>n===1?a:b;
+  return `<div class="banner" style="margin:8px 0 0;display:block"><b>Revisa en el sistema de citas (no impide importar):</b>
+    ${Q.confPasadas?`<br>· ${Q.confPasadas.toLocaleString("es-MX")} ${pl(Q.confPasadas,"cita ya pasada sigue «confirmada»","citas ya pasadas siguen «confirmadas»")} (desde el ${esc(fechaTxt(Q.confDesde))}; ${sd(Q.confSedes)}). Falta marcar si se realizó, se canceló o hubo inasistencia; mientras tanto no cuenta como sesión.`:""}
+    ${Q.repetidas?`<br>· ${Q.repetidas.toLocaleString("es-MX")} ${pl(Q.repetidas,"horario","horarios")} con la misma persona, fecha, hora y terapeuta ${pl(Q.repetidas,"registrado","registrados")} más de una vez (${Q.repCitas.toLocaleString("es-MX")} citas; ${sd(Q.repSedes)}). Puede ser una captura duplicada.`:""}
+    <br><span class="status">Corrígelo en el sistema de citas y vuelve a importar: la app aplica solo lo que cambió.</span></div>`;
 }
 function rdImpHtml(){
   const I=S.rdImp||{}, tit=`<div class="note-h"><h3>Importar el archivo de citas</h3></div>`;
@@ -8439,6 +8477,7 @@ function rdImpHtml(){
   const juntos=t=>{ const v=I.asig[t.nombre], l=v&&porCta[v]; return l&&l.length>1?` <span class="pill">misma cuenta que ${esc(l.filter(n=>n!==t.nombre).join(", "))}</span>`:""; };
   return `<section class="note" style="margin-bottom:14px">${tit}
     <p style="margin:0"><b>Archivo leído.</b> ${R.citas.length.toLocaleString("es-MX")} citas del ${esc(R.desde.split("-").reverse().join("/"))} al ${esc(R.hasta.split("-").reverse().join("/"))} · omitidas: ${Object.entries(R.omit).filter(([,n])=>n).map(([k,n])=>`${esc(k)} ${n}`).join(", ")||"ninguna"}.</p>
+    ${rdiCalidadHtml(R.calidad)}
     <h4 style="margin:12px 0 4px">1 · Llave del seudónimo</h4>
     <p class="status" style="margin:0 0 6px">${nueva?"Es la primera importación: crea una frase de al menos 12 caracteres y guárdala en tu gestor de contraseñas. <b>Sin ella no se puede continuar la continuidad de los procesos</b> en importaciones futuras. No se guarda en la app.":"Escribe la frase de la llave. Solo se usa en esta computadora para calcular los seudónimos."}</p>
     <div class="datos"><div class="fld"><label for="rdLlave">Frase de la llave</label><input id="rdLlave" type="password" autocomplete="off" data-sin-envio minlength="12"></div>
@@ -8457,8 +8496,9 @@ function rdImpHtml(){
     <p class="status" style="margin:0">Periodo del archivo: ${esc(fechaTxt(R.desde))} al ${esc(fechaTxt(R.hasta))} · Sedes: ${esc(R.sedes.join(", "))}. Con un archivo parcial, solo esas sedes avanzan su cobertura y solo en ellas se marcan citas «ausentes».</p>
     ${D?`<h4 style="margin:12px 0 4px">4 · Cambios que se aplicarán</h4>
       <p style="margin:0">Nuevas: <b>${D.nuevas.toLocaleString("es-MX")}</b> · cambiaron: <b>${D.cambiadas.toLocaleString("es-MX")}</b> · sin cambio: ${D.iguales.toLocaleString("es-MX")} · ya no vienen en el archivo (quedarán «ausentes», no se borran): <b>${D.ausentes.toLocaleString("es-MX")}</b>.</p>
+      ${D.fin!=null?`<p style="margin:4px 0 0">Datos de cobro por actualizar (pendientes de las sedes y conciliación; no cambian los indicadores): <b>${D.fin.toLocaleString("es-MX")}</b>.</p>`:""}
       <p class="status">Cada cambio queda en el historial. Las cifras se recalculan solo para los consultantes y meses afectados.</p>
-      <div class="actions"><button class="btn primary" type="button" data-act="rdImpGuardar"${D.nuevas+D.cambiadas+D.ausentes?"":" disabled"}>Aplicar ${(D.nuevas+D.cambiadas).toLocaleString("es-MX")} cambios</button><button class="btn" type="button" data-act="rdImpCancelar">Cancelar</button></div>`
+      <div class="actions"><button class="btn primary" type="button" data-act="rdImpGuardar"${D.nuevas+D.cambiadas+D.ausentes+(D.fin||0)?"":" disabled"}>Aplicar ${(D.nuevas+D.cambiadas).toLocaleString("es-MX")} cambios</button><button class="btn" type="button" data-act="rdImpCancelar">Cancelar</button></div>`
      :`<div class="actions"><button class="btn primary" type="button" data-act="rdImpRevisar">Revisar cambios</button><button class="btn" type="button" data-act="rdImpCancelar">Cancelar</button></div>`}
   </section>${pend}`;
 }
@@ -8472,7 +8512,7 @@ document.addEventListener("change", async e=>{
       const pasadas=C.citas.filter(c=>["realizada","inasistencia","cancelada"].includes(c.estado)&&c.fecha<=hoyIso).map(c=>c.fecha).sort();
       const ultPasada=pasadas.length?pasadas[pasadas.length-1]:null, sedesArch=[...new Set(C.citas.map(c=>c.sede))].sort();
       const [psic, alias, llave]=await Promise.all([S.api.rendPsicologos(), S.api.rendAlias(), S.api.rendLlave()]);
-      S.rdImp={res:{...C, terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:ultPasada||hoyIso, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso}, psic, alias, llave,
+      S.rdImp={res:{...C, terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:ultPasada||hoyIso, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso, calidad:rdiCalidad(C.citas, hoyIso)}, psic, alias, llave,
         asig:Object.fromEntries(res.terapeutas.map(t=>[t.nombre, rdiEmparejar(t.nombre, psic, alias)]))}; }
     catch(err){ S.rdImp={error:err?.message||"No se pudo leer el archivo."}; }
     render(); return; }
@@ -8499,10 +8539,12 @@ async function rdImpRevisar(){
     const enc=new TextEncoder(), memo=new Map();
     for (const c of R.citas){ if (c.cod) continue; let h=memo.get(c.ck); if (!h){ h=rdiHex(await crypto.subtle.sign("HMAC", key, enc.encode(c.ck))).slice(0,32); memo.set(c.ck,h); } c.cod=h; delete c.ck; c.firma=rdiFirma(c); }
     memo.clear();   /* se descarta la relación consultante → seudónimo */
+    R.citas.forEach(c=>{ if (c.fin) c.ffin=p55Hash(JSON.stringify(c.fin)); });   /* P55 */
+    const firFin=R.citas.some(c=>c.fin)&&S.api.rendFirmasFin?await S.api.rendFirmasFin().catch(()=>null):null, finN=firFin?R.citas.filter(c=>c.fin&&firFin[c.id]!==c.ffin).length:null;
     const fir=await S.api.rendFirmas(), ids=new Set(R.citas.map(c=>c.id));
     let nuevas=0, cambiadas=0, iguales=0; R.citas.forEach(c=>{ const f=fir[c.id]; if (f==null) nuevas++; else if (f!==c.firma) cambiadas++; else iguales++; });
     const ausentes=Object.keys(fir).filter(id=>!ids.has(id)&&!String(fir[id]).endsWith("!")).length;   /* aproximado: el servidor solo marca las del rango de fechas del archivo */
-    S.rdImp={...I, procesando:null, llave:{...L, salt, verifNueva:L.verif?null:verif}, fir, dif:{nuevas, cambiadas, iguales, ausentes}};
+    S.rdImp={...I, procesando:null, llave:{...L, salt, verifNueva:L.verif?null:verif}, fir, firFin, dif:{nuevas, cambiadas, iguales, ausentes, fin:finN}};
   }catch(e){ S.rdImp={...I, procesando:null, error:e?.message||"No se pudo revisar."}; }
   render();
 }
@@ -8527,6 +8569,9 @@ async function rdImpGuardar(){
     const imp=await S.api.rendImportarInicio(R.corte, R.citas.length, !!R.completo);
     for (let k=0;k<env.length;k+=Lt){ S.rdImp={...I, guardando:`Enviando cambios: ${Math.min(k+Lt,env.length).toLocaleString("es-MX")} de ${env.length.toLocaleString("es-MX")}…`}; render();
       await S.api.rendCitasLote(imp, env.slice(k,k+Lt)); }
+    if (I.firFin){ const ef=R.citas.filter(c=>c.fin&&I.firFin[c.id]!==c.ffin).map(c=>({id:c.id, ...c.fin, ffin:c.ffin}));   /* P55: datos de cobro, sin recálculo */
+      for (let k=0;k<ef.length;k+=Lt){ S.rdImp={...I, guardando:`Enviando datos de cobro: ${Math.min(k+Lt,ef.length).toLocaleString("es-MX")} de ${ef.length.toLocaleString("es-MX")}…`}; render();
+        await S.api.rendFinLote(imp, ef.slice(k,k+Lt)); } }
     /* 3 · Cierre: lo que ya no viene queda «ausente»; 4 · recálculo de lo afectado */
     await S.api.rendImportarCobertura(imp, R.corte, R.sedes, R.desde, R.hasta, R.ultPasada, !!R.completo);   /* P41 · E1 */
     const fin=await S.api.rendImportarFin(imp, R.citas.map(c=>c.id), R.desde, R.hasta);
@@ -8544,6 +8589,117 @@ async function rdPendOk(b){
     await rdRecalcularTodo("Actualizando indicadores."); await S.api.casosSincronizar?.().catch(()=>null); S.rdImp=null; S.rdPend=await S.api.rendPendientes(); toast("Equivalencia confirmada."); render(); await rdCargar(); }
   catch(e){ S.rdImp=null; toast(e?.message||"No se pudo guardar."); render(); }
 }
+
+/* ================= P55 · Datos de cobro (ventas), archivo de pagos, pendientes de la sede y conciliación (131) =================
+   Decisiones del Director (01/12/2026): el psicólogo no ve nada nuevo; la cuenta de sede ve citas por cerrar, recibos por enviar y,
+   cuando el Superusuario la activa, la cobranza; «Creado por» no se lee; el archivo de pagos es solo del Superusuario y sus
+   observaciones se guardan solo si no parecen traer correo, teléfono ni CURP. Nunca se lee el celular ni el correo del cliente. */
+const P55_FIN=[["Subtotal","subtotal","n"],["Saldo cliente","saldo","n"],["_pagosCount","pagos","i"],["Modificación precio","ajuste","n"],["_reciboEnviado","recibo","b"],["Comisión CEMEPI","com_cemepi","n"],["corte","corte","t"],["Cambio estatus","cambio","d"]];
+const P55_ACC=new Set(["pendsede","pagGuardar","pagCancelar","concPer","concCob"]);
+function p55Num(x){ const s=String(x??"").replace(/[$,\s]/g,""); if (s==="") return null; const n=Number(s); return Number.isFinite(n)?Math.round(n*100)/100:null; }
+function p55Bool(x){ const s=rdiNz(x); return ["true","1","si","yes","verdadero"].includes(s)?true:["false","0","no","falso"].includes(s)?false:null; }
+function p55Fecha(x){ const s=String(x||"").trim(); let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:null; }
+function p55Val(t, x){ if (t==="n") return p55Num(x); if (t==="i"){ const n=p55Num(x); return n==null?null:Math.max(0,Math.round(n)); }
+  if (t==="b") return p55Bool(x); if (t==="d") return p55Fecha(x); const s=String(x??"").trim().slice(0,40); return s||null; }
+function p55Hash(s){ let a=0x811c9dc5, b=0x01000193^0x5bd1e995; for (let i=0;i<s.length;i++){ const c=s.charCodeAt(i); a=Math.imul(a^c,0x01000193)>>>0; b=Math.imul(b^c,0x5bd1e995)>>>0; }
+  return a.toString(16).padStart(8,"0")+b.toString(16).padStart(8,"0"); }
+const p55Limpio=t=>!(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(t)||/(\d[\s.-]?){10}/.test(t)||/[a-z]{4}\d{6}[hm][a-z]{5}[a-z0-9]\d/i.test(t));
+const p55Cuenta=t=>String(t||"").trim().replace(/\d+(\d{4})/g,"…$1").slice(0,60);
+/* Archivo de pagos → filas sin datos personales. De «Venta» se toma solo el número; lo que le sigue (puede ser un nombre) se descarta. */
+function p55Pagos(cab, filas){
+  const col=n=>cab.findIndex(h=>rdiNz(h)===rdiNz(n)), req=["Venta","Sucursal","Fecha","Importe"], falt=req.filter(n=>col(n)<0);
+  if (falt.length) throw new Error("El archivo no tiene las columnas: "+falt.join(", ")+". Exporta el archivo de pagos del sistema de citas.");
+  const C=Object.fromEntries([...req,"Cuenta","Método de pago","Factura","Observaciones","corte"].map(n=>[n,col(n)])), g=(r,n)=>C[n]>=0?String(r[C[n]]??"").trim():"";
+  const out=[], omit={"otra sucursal":0,"fecha inválida":0,"importe inválido":0}, vistos={}; let obsFilt=0;
+  for (const r of filas){ if (r.length<cab.length-2) continue;
+    const sede=rdiSede(r[C.Sucursal]); if (!sede){ omit["otra sucursal"]++; continue; }
+    const fecha=p55Fecha(r[C.Fecha]); if (!fecha){ omit["fecha inválida"]++; continue; }
+    const importe=p55Num(r[C.Importe]); if (importe==null){ omit["importe inválido"]++; continue; }
+    const venta=(g(r,"Venta").match(/^([A-Za-z0-9_-]{1,40})(?=\s|$)/)||[])[1]||"";
+    let obs=g(r,"Observaciones").slice(0,300); if (obs&&!p55Limpio(obs)){ obs=""; obsFilt++; }
+    const p={venta, sede, fecha, cuenta:p55Cuenta(g(r,"Cuenta")), metodo:g(r,"Método de pago").slice(0,40), importe, factura:g(r,"Factura").slice(0,40), obs, corte:g(r,"corte").slice(0,40)};
+    const h=p55Hash([venta,sede,fecha,importe,p.metodo,p.cuenta,p.factura,p.corte].join("|")); vistos[h]=(vistos[h]||0)+1; p.k=h+"#"+vistos[h]; out.push(p); }
+  return {pagos:out, omit, obsFilt};
+}
+function p55PagosHtml(){
+  if (!S.api?.rendPagosLote) return "";
+  const P=S.pag||{}, sec=x=>`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Importar el archivo de pagos</h3></div>${x}</section>`;
+  const intro=`<p class="status" style="margin:0 0 8px">Opcional y solo para ti. Elige el archivo de pagos que se exporta del sistema de citas; se procesa <b>en esta computadora</b>. De «Venta» se toma solo el número de la venta; «Creado por» no se lee; de «Cuenta» se guardan solo los últimos 4 dígitos de cualquier número, y las observaciones que parezcan traer un correo, un teléfono o una CURP se omiten.</p>
+    <div class="fld"><label for="rdPagArchivo">Archivo de pagos (.csv o .txt)</label><input id="rdPagArchivo" type="file" accept=".csv,.txt,text/csv,text/plain,text/tab-separated-values"></div>`;
+  if (P.guardando) return sec(`${cargandoHtml(esc(P.guardando))}<p class="status">No cierres esta ventana hasta que termine.</p>`);
+  if (P.procesando) return sec(cargandoHtml("Procesando el archivo en esta computadora…"));
+  if (P.error) return sec(`${intro}<p class="banner bad">${esc(P.error)}</p>`);
+  if (!P.res) return sec(intro);
+  const R=P.res, tot=R.pagos.reduce((a,p)=>a+p.importe,0), om=Object.entries(R.omit).filter(([,n])=>n).map(([k,n])=>`${esc(k)} ${n}`).join(", ")||"ninguno";
+  return sec(`<p style="margin:0"><b>Archivo leído.</b> ${R.pagos.length.toLocaleString("es-MX")} pagos del ${esc(fechaTxt(R.desde))} al ${esc(fechaTxt(R.hasta))} · ${esc(R.sedes.join(", "))} · importe ${rdPesos(tot)} · omitidos: ${om} · observaciones omitidas por traer datos de contacto: ${R.obsFilt}.</p>
+    <p class="status">Importar dos veces el mismo archivo no duplica nada. Dentro de este periodo y estas sedes, los pagos que ya no vengan quedan «ausentes» (no se borran).</p>
+    <div class="actions"><button class="btn primary" type="button" data-act="pagGuardar">Aplicar ${R.pagos.length.toLocaleString("es-MX")} pagos</button><button class="btn" type="button" data-act="pagCancelar">Cancelar</button></div>`);
+}
+function p55Periodo(k){ const h=new Date(), iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  if (k==="ant") return [iso(new Date(h.getFullYear(),h.getMonth()-1,1)), iso(new Date(h.getFullYear(),h.getMonth(),0))];
+  if (k==="tri") return [iso(new Date(h.getFullYear(),h.getMonth()-3,1)), iso(new Date(h.getFullYear(),h.getMonth(),0))];
+  return [iso(new Date(h.getFullYear(),h.getMonth(),1)), iso(h)]; }
+async function p55ConcCargar(){
+  const per=S.conc?.per||"ant", [d,h]=p55Periodo(per); S.conc={per, cargando:true}; if (S.view==="rendimiento") render();
+  try{ S.conc={per, datos:await S.api.rendConciliacion(d,h)}; }catch(e){ S.conc={per, error:e?.message||"No se pudo consultar."}; }
+  if (S.view==="rendimiento") render(); }
+function p55ConcHtml(){
+  if (!S.api?.rendConciliacion) return "";
+  if (!S.conc){ S.conc={per:"ant", cargando:true}; setTimeout(p55ConcCargar); }
+  const C=S.conc, per=[["mes","Mes en curso"],["ant","Mes anterior"],["tri","Últimos 3 meses cerrados"]];
+  const tabs=`<div class="tabs" role="tablist" aria-label="Periodo" style="margin-bottom:8px">${per.map(([k,t])=>`<button class="tab" role="tab" type="button" data-act="concPer" data-p="${k}" aria-selected="${C.per===k}">${t}</button>`).join("")}</div>`;
+  const sec=x=>`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Ingresos y conciliación</h3></div><p class="status" style="margin:0 0 8px">Solo para ti. Cruza las ventas del archivo de citas con el archivo de pagos. Bosques de Santa Fe es otra entidad fiscal: aparece aparte y no se suma a la S.C.</p>${tabs}${x}</section>`;
+  if (C.cargando) return sec(cargandoHtml("Consultando…")); if (C.error) return sec(`<p class="banner bad">${esc(C.error)}</p>`);
+  const D=C.datos||{}, V=D.ventas||[], P=D.pagos||[], n=x=>Number(x)||0;
+  const filaV=v=>[v.sede, n(v.realizadas).toLocaleString("es-MX"), n(v.con_datos).toLocaleString("es-MX"), rdPesos(v.subtotal), (n(v.ajuste)<0?"−":"")+rdPesos(Math.abs(n(v.ajuste))), rdPesos(v.comision), rdPesos(v.comision_cemepi), rdPesos(v.saldo), n(v.sin_pago).toLocaleString("es-MX"), v.dias_cierre==null?"—":String(v.dias_cierre)];
+  const suma=(l,nom)=>{ const t={sede:nom, realizadas:0, con_datos:0, subtotal:0, ajuste:0, comision:0, comision_cemepi:0, saldo:0, sin_pago:0, dias_cierre:null}; l.forEach(v=>["realizadas","con_datos","subtotal","ajuste","comision","comision_cemepi","saldo","sin_pago"].forEach(k=>t[k]+=n(v[k]))); return t; };
+  const sc=V.filter(v=>v.entidad!=="BSF"), bsf=V.filter(v=>v.entidad==="BSF");
+  const tv=V.length?tablaHtml(["Sede","Sesiones realizadas","Con datos de cobro","Subtotal","Ajustes de precio","Comisión de psicólogos","Parte de CEMEPI","Saldo pendiente","Realizadas sin pago","Días para cerrar (promedio)"],
+      [...sc.map(filaV), ...(sc.length>1?[filaV(suma(sc,"Total S.C."))]:[]), ...bsf.map(v=>filaV({...v, sede:v.sede+" (otra entidad)"}))]):`<p class="status">Sin sesiones realizadas en el periodo.</p>`;
+  const tp=P.length?tablaHtml(["Sede","Método","Pagos","Importe","Facturado","Pagos sin venta"], P.map(p=>[p.sede+(p.entidad==="BSF"?" (otra entidad)":""), p.metodo, n(p.n).toLocaleString("es-MX"), rdPesos(p.importe), rdPesos(p.facturado), n(p.sin_venta).toLocaleString("es-MX")]))
+      :`<p class="status">Sin pagos importados en el periodo${D.ultimo_pago?` (último pago importado: ${esc(fechaTxt(D.ultimo_pago))})`:""}.</p>`;
+  const cob=`<p style="margin:10px 0 0">Cobranza visible para las cuentas de sede: <b>${D.cobranza_sede?"activada":"desactivada"}</b>. <button class="btn sm" type="button" data-act="concCob" data-v="${D.cobranza_sede?"0":"1"}">${D.cobranza_sede?"Desactivar":"Activar"}</button></p>
+    <p class="status" style="margin:2px 0 0">Actívala cuando el aviso de privacidad para consultantes incluya la finalidad de cobranza (revisión del abogado, JLAB-0017). Las sedes ven solo su sede, por iniciales.</p>`;
+  return sec(`<h4 style="margin:8px 0 4px">Ventas (archivo de citas)</h4>${tv}<p class="status" style="margin:4px 0 0">«Con datos de cobro» cuenta las sesiones cuyo archivo traía subtotal, saldo y pagos; las importadas antes de este cambio se completan en la siguiente importación.</p>
+    <h4 style="margin:12px 0 4px">Pagos (archivo de pagos)</h4>${tp}${cob}`);
+}
+async function p55SedeCargar(){ try{ S.psd={datos:await S.api.rendSedePendientes()}; }catch(e){ S.psd={error:e?.message||"No se pudo consultar."}; } if (S.view==="pendsede") render(); }
+function p55SedeHtml(){
+  const cab=`<div class="phead">${migas()}<h1>🧾 Pendientes de la sede</h1></div><p class="status" style="margin:-6px 0 14px">Lo que falta cerrar, cobrar o enviar según el archivo del sistema de citas. Sin nombres: solo iniciales. Se corrige en el sistema de citas y esta lista se actualiza con la importación semanal.</p>`;
+  const P=S.psd; if (!P) return `<div class="wrap" style="padding-block:24px">${cab}${cargandoHtml("Consultando…")}</div>`;
+  if (P.error) return `<div class="wrap" style="padding-block:24px">${cab}<p class="banner bad">${esc(P.error)}</p></div>`;
+  const D=P.datos||{}, f=x=>esc(fechaTxt(x)), ini=x=>x||"(sin iniciales)";
+  const bloque=(t,desc,l,cols,fila)=>`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>${t} (${l.length})</h3></div><p class="status" style="margin:0 0 6px">${desc}</p>${l.length?tablaHtml(cols,l.map(fila)):`<p class="status" style="margin:0">Nada pendiente.</p>`}</section>`;
+  const pc=D.por_cerrar||[], rc=D.recibos||[];
+  return `<div class="wrap" style="padding-block:24px">${cab}${D.sede?`<p style="margin:0 0 10px"><b>Sede:</b> ${esc(D.sede)}</p>`:""}
+    ${bloque("Citas por cerrar","Citas ya pasadas que siguen «confirmadas»: marca en el sistema de citas si se realizaron, se cancelaron o hubo inasistencia. Mientras tanto no cuentan como sesión.",pc,["Venta","Iniciales","Fecha","Hora","Terapeuta"],x=>[x.id,ini(x.ini),fechaTxt(x.fecha),x.hora||"—",x.ter||"—"])}
+    ${bloque("Recibos por enviar","Sesiones realizadas y pagadas cuyo recibo aún no se envía.",rc,["Venta","Iniciales","Fecha","Terapeuta"],x=>[x.id,ini(x.ini),fechaTxt(x.fecha),x.ter||"—"])}
+    ${D.cobranza==null?`<section class="note"><div class="note-h"><h3>Cobranza</h3></div><p class="status" style="margin:0">Se mostrará cuando la Dirección la active (antes se revisa el aviso de privacidad para consultantes).</p></section>`
+      :bloque("Cobranza","Sesiones realizadas con saldo pendiente. Gestiona el cobro por los medios oficiales de la sede; si conviene dejar constancia, usa una nota administrativa en el expediente (sin datos de contacto).",D.cobranza,["Venta","Iniciales","Fecha","Terapeuta","Saldo"],x=>[x.id,ini(x.ini),fechaTxt(x.fecha),x.ter||"—",rdPesos(x.saldo)])}
+  </div>`;
+}
+async function p55Accion(a, b){
+  if (a==="pendsede"){ S.view="pendsede"; S.psd=null; render(); return p55SedeCargar(); }
+  if (a==="pagCancelar"){ S.pag=null; return render(); }
+  if (a==="concPer"){ S.conc={per:b.dataset.p}; return p55ConcCargar(); }
+  if (a==="concCob"){ const on=b.dataset.v==="1";
+    if (on&&!(await confirmar("¿Activar la cobranza para las cuentas de sede? Cada sede verá, solo de su sede y por iniciales, las sesiones realizadas con saldo pendiente. Confirma que el aviso de privacidad ya incluye la finalidad de cobranza."))) return;
+    try{ await S.api.rendCobranzaSede(on); toast(on?"Cobranza activada para las sedes.":"Cobranza desactivada."); }catch(e){ return toast(e?.message||"No se pudo guardar."); }
+    return p55ConcCargar(); }
+  if (a==="pagGuardar"){ const R=S.pag?.res; if (!R) return; const Lt=2500;
+    try{ for (let k=0;k<R.pagos.length;k+=Lt){ S.pag={...S.pag, guardando:`Enviando pagos: ${Math.min(k+Lt,R.pagos.length).toLocaleString("es-MX")} de ${R.pagos.length.toLocaleString("es-MX")}…`}; render();
+        await S.api.rendPagosLote(R.pagos.slice(k,k+Lt)); }
+      const c=await S.api.rendPagosCierre(R.pagos.map(p=>p.k), R.desde, R.hasta, R.sedes);
+      S.pag=null; toast(`Pagos aplicados: ${R.pagos.length.toLocaleString("es-MX")} en el archivo y ${c?.ausentes||0} ausentes.`); return p55ConcCargar(); }
+    catch(e){ S.pag={...S.pag, guardando:null}; toast(e?.message||"No se pudo guardar. Puedes repetir la importación: no se duplica nada."); return render(); } }
+}
+document.addEventListener("change", async e=>{
+  if (e.target?.id!=="rdPagArchivo" || !e.target.files?.[0]) return; const f=e.target.files[0]; S.pag={procesando:true}; render();
+  try{ const {cab,filas}=rdiParse(await rdiLeer(f)), R=p55Pagos(cab, filas); if (!R.pagos.length) throw new Error("El archivo no tiene pagos válidos.");
+    const fs=R.pagos.map(p=>p.fecha).sort(); S.pag={res:{...R, desde:fs[0], hasta:fs[fs.length-1], sedes:[...new Set(R.pagos.map(p=>p.sede))].sort()}}; }
+  catch(err){ S.pag={error:err?.message||"No se pudo leer el archivo."}; }
+  render(); });
 
 /* ================= Tablero de indicadores (Dirección) ================= */
 const TB_PER = [["30","Últimos 30 días"],["90","Últimos 3 meses"],["180","Últimos 6 meses"],["365","Últimos 12 meses"],["anio","Este año"]];
@@ -9451,6 +9607,7 @@ async function despacharClic(ev){
   if (a==="usuarios"){ S.view="usuarios"; S.usrEdit=null; S.usuarios=null; render(); return cargarAdmin("usuarios"); }
   if (ORG_ACCIONES.has(a)) return orgAccion(a, b);   /* Módulo 01 · Organización */
   if (MI_ACC.has(a)) return miAccion(a, b);
+  if (P55_ACC.has(a)) return p55Accion(a, b);   /* P55 · pagos, conciliación y pendientes de la sede */
   if (RD_ACC.has(a)) return rdAccion(a, b);   /* P30 · Mis resultados (demo) */
   if (COM_ACC.has(a)) return comAccion(a, b);   /* Módulo 06 · Calendario y comunidad */
   if (PP_ACC.has(a)) return ppAccion(a, b);   /* Módulo 06 · Perfil profesional */

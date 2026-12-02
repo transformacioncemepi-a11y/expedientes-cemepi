@@ -1000,6 +1000,7 @@ cemepi.urlDoc=async()=>"about:blank";
     if (D && !D.sinDatos) D.cohortes=cohFicticia(f);
     return {...D, ultima_importacion:fh(M.ult||new Date(Date.now()-864e5).toISOString()), ultima_cita:new Date(Date.now()-864e5).toLocaleDateString("es-MX",{day:"2-digit",month:"2-digit",year:"numeric"}), actualizado:fh(new Date().toISOString()), pendientes:M.cola, por_sede_persona:null}; };
   cemepi.rendimiento=async id=>cemepi.rendConsulta({perfil:id||"me", per:3, etiqueta:""});
+  cemepi.rendUltimaImportacion=async()=>M.ult||new Date(Date.now()-9*864e5).toISOString();   /* P54: ficticio, hace 9 días */
 })();
 /* Módulo 08 · F2: retroalimentación y conversaciones (simulado; datos ficticios) */
 (()=>{ const K=window.__cat, gest=["superusuario","direccion"].includes(ROL);
@@ -1190,4 +1191,22 @@ cemepi.urlDoc=async()=>"about:blank";
     if (fn==="eliminar_expediente") throw {message:"No se puede eliminar: el expediente se conserva al menos 5 años desde su último registro (NOM-004). Podrá eliminarse a partir del 01/12/2031."};
     if (fn==="docreq_quitar"){ const i=R.findIndex(x=>x.id===a.p_req); if (i>=0) R.splice(i,1); return; }
     return prev(fn,a); };
+})();
+/* P55 (131) · datos de cobro, pagos, pendientes de la sede y conciliación. Todo ficticio. */
+(()=>{ const P=window.__p55=window.__p55||{fin:{}, pagos:{}, cob:false}, hace=d=>new Date(Date.now()-d*864e5).toISOString().slice(0,10);
+  cemepi.rendFirmasFin=async()=>({...P.fin});
+  cemepi.rendFinLote=async(imp,l)=>{ l.forEach(x=>P.fin[x.id]=x.ffin); return l.length; };
+  cemepi.rendPagosLote=async l=>{ l.forEach(p=>P.pagos[p.k]=p); return {recibidos:l.length, observaciones_omitidas:0}; };
+  cemepi.rendPagosCierre=async()=>({ausentes:0});
+  cemepi.rendCobranzaSede=async v=>{ P.cob=!!v; };
+  cemepi.rendSedePendientes=async()=>({sede:"Lindavista", cobranza_activa:P.cob,
+    por_cerrar:[{id:"90001",ini:"A.B.",fecha:hace(6),hora:"10:00",ter:"Psicóloga Ejemplo"},{id:"90007",ini:"C.D.E.",fecha:hace(3),hora:"17:00",ter:"Psicólogo Ejemplo"}],
+    recibos:[{id:"89990",ini:"F.G.",fecha:hace(4),ter:"Psicóloga Ejemplo"}],
+    cobranza:P.cob?[{id:"89970",ini:"H.I.",fecha:hace(9),ter:"Psicólogo Ejemplo",saldo:350}]:null});
+  cemepi.rendConciliacion=async()=>({cobranza_sede:P.cob, ultimo_pago:hace(2),
+    ventas:[{sede:"Lindavista",entidad:"S.C.",realizadas:120,con_datos:118,subtotal:72000,ajuste:-3500,comision:28800,comision_cemepi:39700,saldo:2100,sin_pago:5,dias_cierre:1.4},
+            {sede:"Victoria",entidad:"S.C.",realizadas:95,con_datos:95,subtotal:57000,ajuste:-1200,comision:22800,comision_cemepi:33000,saldo:900,sin_pago:2,dias_cierre:0.8},
+            {sede:"Bosques de Santa Fe",entidad:"BSF",realizadas:30,con_datos:30,subtotal:24000,ajuste:0,comision:9600,comision_cemepi:14400,saldo:0,sin_pago:0,dias_cierre:0.5}],
+    pagos:[{sede:"Lindavista",entidad:"S.C.",metodo:"Efectivo",n:60,importe:33000,facturado:5000,sin_venta:1},{sede:"Lindavista",entidad:"S.C.",metodo:"Tarjeta",n:55,importe:34000,facturado:12000,sin_venta:0},
+           {sede:"Bosques de Santa Fe",entidad:"BSF",metodo:"Transferencia",n:30,importe:24000,facturado:24000,sin_venta:0}]});
 })();

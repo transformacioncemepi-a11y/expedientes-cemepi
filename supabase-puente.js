@@ -1105,6 +1105,15 @@ const cemepi = {
   async rendRecalcular(max){ const { data, error } = await sb.rpc("rend_recalcular", { p_max: max || 200 }); if (error) fallo(error); return data || 0; },
   async rendPendientes(){ const { data, error } = await sb.rpc("rend_pendientes"); if (error) fallo(error); return data || []; },
   async rendConciliar(nombre, perfil, ignorar){ const { data, error } = await sb.rpc("rend_conciliar", { p_nombre: nombre, p_perfil: perfil || null, p_ignorar: !!ignorar }); if (error) fallo(error); return data; },
+  /* P55 (131): datos de cobro, pagos, pendientes de la sede y conciliación */
+  async rendFirmasFin(){ const { data, error } = await sb.rpc("rend_firmas_fin"); if (error) fallo(error); return data || {}; },
+  async rendFinLote(imp, lote){ const { data, error } = await sb.rpc("rend_fin_lote", { p_imp: imp, p_lote: lote }); if (error) fallo(error); return data; },
+  async rendPagosLote(lote){ const { data, error } = await sb.rpc("rend_pagos_lote", { p_lote: lote }); if (error) fallo(error); return data; },
+  async rendPagosCierre(claves, desde, hasta, sedes){ const { data, error } = await sb.rpc("rend_pagos_cierre", { p_claves: claves, p_desde: desde, p_hasta: hasta, p_sedes: sedes }); if (error) fallo(error); return data; },
+  async rendSedePendientes(sede){ const { data, error } = await sb.rpc("rend_sede_pendientes", { p_sede: sede || null }); if (error) fallo(error); return data || {}; },
+  async rendConciliacion(desde, hasta){ const { data, error } = await sb.rpc("rend_conciliacion", { p_desde: desde, p_hasta: hasta }); if (error) fallo(error); return data || {}; },
+  async rendCobranzaSede(activa){ const { error } = await sb.rpc("rend_cobranza_sede", { p_activa: !!activa }); if (error) fallo(error); },
+  async rendUltimaImportacion(){ const { data, error } = await sb.rpc("rend_estado_publico"); if (error) fallo(error); return data?.ultima_importacion || null; },   /* P54 · recordatorio semanal */
   async rendMisSedes(){ const { data, error } = await sb.rpc("rend_mis_sedes"); if (error) return []; return data || []; },
   async rendPsicologosVisibles(sedes){ const { data, error } = await sb.rpc("rend_psicologos_visibles", { p_sedes: sedes }); if (error) fallo(error); return data || []; },
   async rendAccesos(){ const { data, error } = await sb.rpc("rend_accesos"); if (error) fallo(error); return data || []; },
