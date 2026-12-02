@@ -984,6 +984,7 @@ function vistaExtras(){
   if (txt||link) ph.insertAdjacentHTML("afterend", `<p class="status vista-ayuda" style="margin:0">${txt?esc(txt):""}${link}</p>`);
 }
 function render(){ borAntes(); renderVista(); vistaExtras();
+  if (S.rdUrl && S.view!=="rendimiento"){ S.rdUrl=false; try{ if (location.hash.startsWith("#observatorio")) history.replaceState(null,"",location.pathname+location.search); }catch{} }
   /* P28 · Fase 6: el título de la pestaña dice dónde está la persona (WCAG 2.4.2); los lectores de pantalla lo anuncian */
   try{ const t=S.sel&&S.view==="exp"?"Expediente":(VISTA_TXT[S.view]||"Inicio"); const nt=ES_IOS?"CEMEPIAPP":`${t} · Tonalli CEMEPI`; if (document.title!==nt) document.title=nt; }catch{} if (typeof lexSubtitulo==="function") lexSubtitulo(); borDespues(); }
 function renderVista(){
@@ -6013,11 +6014,14 @@ const GUIAS = [
     "«Descargar Excel (cifras agregadas)» genera un .xlsx con las hojas Resumen, Por mes y, si comparas sedes, Sedes. Solo trae cifras: ningún dato de consultantes. Los textos que empiezan con =, +, - o @ se guardan como texto para que Excel no los ejecute como fórmulas.",
     "«En maduración»: la tasa de 2ª sesión solo cuenta los meses cuyo periodo de 30 días ya cerró antes del corte, y la de 5ª sesión los de 90 días. Los meses más recientes aparecen como «en maduración» y no se cuentan, para no castigar procesos que apenas empiezan.",
     "«Toda CEMEPI» ya no incluye Bosques de Santa Fe, porque es otra entidad fiscal. Para verla, usa el botón «Bosques de Santa Fe · otra entidad»; sus cifras no se suman automáticamente al total.",
-    "(Superusuario) El archivo de citas puede subirse como Excel (.xlsx, preferido), .csv o .txt. El Excel se lee en tu computadora; no se envía completo al servidor."]},
+    "(Superusuario) El archivo de citas puede subirse como Excel (.xlsx, preferido), .csv o .txt. El Excel se lee en tu computadora; no se envía completo al servidor.",
+    "Cada tarjeta indica de dónde sale la cifra: «Conteo del archivo» (se cuenta directo de las filas), «Calculado» (requiere reconstruir procesos o cohortes) o «Estimado» (usa un supuesto, como 50 minutos por sesión). «¿Qué mide?» abre su definición.",
+    "Los filtros (sede, periodo y pestaña) quedan en la dirección de la página: si recargas, la vista se conserva. No incluye a la persona elegida. «Restablecer filtros» vuelve a todas tus sedes, 3 meses y Resumen."]},
   {t:"Importar el archivo de citas y actualizar los indicadores", si:()=>S.rol==="superusuario", pasos:[
     "Importa una vez por semana (acuerdo del 01/12/2026). Si pasan más de 7 días sin importar, «Lo que te toca hoy» te lo recuerda con el botón «Importar».",
     "En el sistema de citas exporta el archivo de ventas completo (el mismo de siempre), sin editarlo. Conviene que abarque al menos las últimas semanas; solo se aplica lo nuevo o lo que cambió.",
-    "Entra a Mi espacio → «Estadísticas por sede». En «Importar el archivo de citas» elige el archivo (Excel .xlsx, .csv o .txt); se procesa en tu computadora.",
+    "Entra a Mi espacio → «Estadísticas por sede», pestaña «Importación». En «Actualizar estadísticas — EODIN» arrastra el archivo a la zona punteada o pulsa «Seleccionar archivo» (Excel .xlsx, .csv o .txt; hasta 60 MB; sin contraseña). Se procesa en tu computadora.",
+    "Si el archivo no sirve, el aviso dice por qué: vacío, tipo no admitido, Excel antiguo (.xls), protegido con contraseña, sin columnas obligatorias o con fechas ambiguas (por ejemplo 03/04/2026). Corrígelo y vuelve a elegirlo; nada se aplica hasta el último paso.",
     "Al leer el archivo, la app calcula en tu computadora las iniciales del consultante (J.L.M.R.) y su seudónimo; el nombre, el celular y el correo nunca se envían. La primera importación después de este cambio actualiza todas las citas una sola vez para agregar las iniciales.",
     "Revisa el aviso de calidad, si aparece: citas ya pasadas que siguen «confirmadas» (falta marcar si se realizaron) y citas repetidas con la misma persona, fecha, hora y terapeuta. No impide importar: corrígelas en el sistema de citas y se actualizan en la importación siguiente.",
     "Escribe la frase de la llave. La primera vez, crea una de al menos 12 caracteres, repítela y guárdala en tu gestor de contraseñas: sin ella no se puede continuar la continuidad de los procesos. La app no guarda la frase.",
@@ -7671,7 +7675,7 @@ function ayudaHtml(){
    Propuesta en diseno/RENDIMIENTO-P30-PROMPT-CONSOLIDADO.md (sin autorizar como módulo definitivo). Solo aparece si el servicio
    S.api.rendimiento existe (hoy, solo en el simulador). Reglas visibles (§3): base mínima 3, estable si el cambio es ≤10 % o ≤1,
    segunda sesión en 30 días, quinta en 90. Sin datos del consultante, sin rankings entre colegas, sin juicios clínicos. */
-const RD_ACC=new Set(["rendimiento","rdSede","rdLente","rdAbierto","rdMes","rdPersona","rdPdf","rdDef","rdImpGuardar","rdImpCancelar","rdImpRevisar","rdPendOk","rdPer","rdAccAbrir","rdAccOtorgar","rdAccRevocar","rdResQuitar","rdResPoner","p56Olvidar","p56Revertir","p56RevOk","p56RevCancelar","rdTab","rdXlsx","rdVerPersona"]);
+const RD_ACC=new Set(["rdReset","rendimiento","rdSede","rdLente","rdAbierto","rdMes","rdPersona","rdPdf","rdDef","rdImpGuardar","rdImpCancelar","rdImpRevisar","rdPendOk","rdPer","rdAccAbrir","rdAccOtorgar","rdAccRevocar","rdResQuitar","rdResPoner","p56Olvidar","p56Revertir","p56RevOk","p56RevCancelar","rdTab","rdXlsx","rdVerPersona"]);
 const rdVeEquipo=()=>["superusuario","direccion"].includes(S.rol)||(S.api?.misRoles||[]).includes("coord_clinica");
 const RD_DEF={
   nuevos:["Consultantes nuevos asignados","Expedientes que se te asignaron durante el mes.","+"],
@@ -7686,6 +7690,9 @@ const RD_DEF={
   quinta:["Alcanzaron la quinta sesión","De quienes tuvieron su primera sesión en el mes, cuántos llegaron a la quinta sesión realizada en 90 días. Mientras no pasan los 90 días, el dato está «en observación».","+"],
   comision:["Comisiones generadas","Importe calculado según los servicios elegibles y el esquema autorizado. Es distinto de una comisión validada o pagada.","+"],
   variacion:["Variación de citas realizadas","Diferencia porcentual de citas realizadas respecto al mes anterior.","+"],
+  programadas:["Citas programadas","Todas las citas del periodo en el archivo: realizadas, canceladas, inasistencias y las que siguen confirmadas. Es el denominador de las tasas de cancelación e inasistencia.","="],
+  unicos:["Consultantes únicos atendidos","Personas distintas (por seudónimo) con al menos una cita realizada en el periodo. No se suman mes a mes: alguien que vino en dos meses cuenta una vez.","+"],
+  hitos:["Procesos que alcanzaron 12 · 33 · 66 sesiones","Procesos iniciados desde febrero de 2026 que ya acumularon 12, 33 o 66 sesiones realizadas. Son referencias del modelo de CEMEPI, no metas ni medidas de calidad clínica.","+"],
   sig_cita:["Salieron con su siguiente cita","Sesiones realizadas en las que la siguiente cita ya quedó agendada a más tardar el mismo día de la sesión. No cuenta citas agendadas en días posteriores ni procesos que terminaron.","+"]};
 /* Herramientas para acompañar la continuidad (P30, petición del Director). Criterio por validar con Coordinación clínica:
    sugerencias generales, plurales y no obligatorias; no sustituyen el criterio clínico ni la supervisión. */
@@ -7713,6 +7720,9 @@ function rdTodasSel(R){ const t=rdTodas(R), f=R?.f?.sedes||[]; return (R?.misSed
    30 días desde su último día (90 para la quinta). Antes se muestra «en maduración»: las primeras recientes aún no tuvieron tiempo de volver. */
 function rdEnMad(D, mes, dias){ const c=D?.corte; if (!c||!mes) return false; const [y,m]=String(mes).split("-").map(Number);
   return Date.UTC(y,m,0)+dias*864e5 > Date.parse(String(c).slice(0,10)+"T00:00:00Z"); }
+/* Tasa de un periodo solo con los meses ya maduros: suma numerador y denominador (nunca promedia porcentajes). Probada en pruebas/unitarias. */
+function rdTasaMadura(D, P, k, dias){ const mk=(P.meses||[]).map(m=>!rdEnMad(D, m, dias)), sum=key=>(P.series?.[key]||[]).reduce((x,y,j)=>x+(mk[j]?Number(y||0):0),0), nm=mk.filter(Boolean).length;
+  return {num:sum(k), den:sum("primeras"), maduros:nm, enMad:mk.length-nm}; }
 function rdHerrPrioridad(D, i){
   const v=k=>D.series[k]?.[i], pv=k=>i>0?D.series[k]?.[i-1]:null, out=[];
   if (v("sig_cita")!=null && v("citas")>=5 && v("sig_cita")/v("citas")<0.6) out.push(["mismo_dia",`${Math.round(v("sig_cita")/v("citas")*100)}% de tus sesiones salieron con su siguiente cita agendada.`]);
@@ -7752,6 +7762,15 @@ function rdLectura(k, c, mesPrev){
   const favorable = sentido==="+" ? sube : !sube;
   return {i:sube?"↑":"↓", cls:favorable?"fav":"neu", t: favorable ? `${base}: favorable en este indicador` : `${base}`};
 }
+/* P56 · los filtros viven en la dirección (#observatorio?sedes=…&per=…&tab=…) para recargar o compartir la vista.
+   Solo sedes, periodo y pestaña: nunca la persona elegida ni datos de consultantes. El servidor vuelve a validar cada sede. */
+function rdUrlLeer(){ try{ const h=location.hash; if (!h.startsWith("#observatorio")) return null; const q=new URLSearchParams(h.split("?")[1]||"");
+  const per=+q.get("per"), o={}; if ([1,3,6,12].includes(per)) o.per=per; const se=(q.get("sedes")||"").split("|").map(x=>x.trim()).filter(Boolean).slice(0,12); if (se.length) o.sedes=se;
+  const t=q.get("tab"); if (t&&/^[a-z]{3,20}$/.test(t)) o.tab=t; return o; }catch{ return null; } }
+function rdUrlGuardar(){ try{ if (S.view!=="rendimiento"||!S.rd?.f) return; const F=S.rd.f, q=new URLSearchParams();
+  if (F.sedes?.length&&!rdTodasSel(S.rd)) q.set("sedes", F.sedes.join("|")); if (F.per&&+F.per!==3) q.set("per", String(F.per)); if (S.rdTab&&S.rdTab!=="resumen") q.set("tab", S.rdTab);
+  const h="#observatorio"+(String(q)?"?"+q:""); S.rdUrl=true; if (location.hash!==h) history.replaceState(null,"",location.pathname+location.search+h); }catch{} }
+const rdFiltroBase=R=>!R?.f||((rdTodasSel(R)||(R.misSedes||[]).length<2)&&+R.f.per===3&&!R.f.perfil&&!R.f.abierto&&(!S.rdTab||S.rdTab==="resumen"));
 let rdTurno=0;
 async function rdCargar(id){
   const turno=++rdTurno, vigente=()=>turno===rdTurno;
@@ -7765,7 +7784,8 @@ async function rdCargar(id){
     /* P32 · Estadísticas por sede: solo las sedes concedidas (el servidor vuelve a validar cada consulta) */
     const misSedes = S.api.rendMisSedes ? await S.api.rendMisSedes() : [];
     if (misSedes.length){
-      const nombres=rdTodas({misSedes}), F={sedes:nombres, per:3, perfil:"", ...(prev.f||{})};
+      const U=prev.f?null:rdUrlLeer(); if (U?.tab) S.rdTab=U.tab;
+      const nombres=rdTodas({misSedes}), F={sedes:nombres, per:3, perfil:"", ...(U?{...(U.per?{per:U.per}:{}), ...(U.sedes?{sedes:U.sedes.filter(x=>misSedes.some(m=>m.sede===x))}:{})}:{}), ...(prev.f||{})};
       F.sedes=F.sedes.filter(x=>nombres.includes(x)); if (!F.sedes.length) F.sedes=nombres.slice();
       if (F.sedes.length>1 && F.sedes.length<nombres.length) F.sedes=nombres.slice();   /* P36: una sede o todas */
       if (id!==undefined) F.perfil=id||"";
@@ -7782,7 +7802,7 @@ async function rdCargar(id){
       const base={misSedes, f:F, psic, propio, acc:prev.acc, accAbierto:prev.accAbierto, lente:prev.lente};
       if (datos?.sinDatos){ S.rd={...base, sinDatos:true}; if (S.view==="rendimiento") render(); return; }
       const mesSel = prev.mes && datos.meses.includes(prev.mes) ? prev.mes : datos.meses[datos.meses.length-2];
-      S.rd={...base, datos, mes:mesSel};
+      S.rd={...base, datos, mes:mesSel}; rdUrlGuardar();
       if (S.view==="rendimiento") render(); return;
     }
     const datos = await S.api.rendimiento(id);
@@ -7805,7 +7825,7 @@ function rdFiltrosHtml(){
   const F=R.f, varias=R.misSedes.length>1, todasSel=rdTodasSel(R), una=!todasSel?F.sedes[0]:"", hayBsf=varias&&R.misSedes.some(x=>x.sede===RD_BSF);
   const nivUna=una?R.misSedes.find(x=>x.sede===una)?.nivel:null;
   const lista=[...(R.propio||[]), ...(R.psic||[])], btn=(v,t,on,extra="")=>`<button type="button" class="rd-sede-btn" data-act="rdSede" data-s="${esc(v)}" aria-pressed="${on}">${t}${extra}</button>`;
-  return `<section class="note rd-filtros" style="margin-bottom:14px" aria-label="Filtros de estadísticas"><div class="note-h"><h3>Estadísticas por sede</h3>${S.rol==="superusuario"?`<button class="btn sm" type="button" data-act="rdAccAbrir">${R.accAbierto?"Cerrar accesos al módulo":"Accesos al módulo"}</button>`:""}</div>
+  return `<section class="note rd-filtros" style="margin-bottom:14px" aria-label="Filtros de estadísticas"><div class="note-h"><h3>Estadísticas por sede</h3>${rdFiltroBase(R)?"":`<button class="btn sm" type="button" data-act="rdReset" title="Volver a todas tus sedes, 3 meses y la pestaña Resumen">Restablecer filtros</button>`}${S.rol==="superusuario"?`<button class="btn sm" type="button" data-act="rdAccAbrir">${R.accAbierto?"Cerrar accesos al módulo":"Accesos al módulo"}</button>`:""}</div>
     <div class="rd-sedes" role="group" aria-label="Sede"><span class="rd-leyenda">Sede</span>
       ${varias?btn("*", S.rol==="superusuario"?"Toda CEMEPI":"Todas mis sedes", todasSel, hayBsf?' <span class="status">(sin Bosques de Santa Fe)</span>':""):""}
       ${R.misSedes.map(x=>btn(x.sede, esc(x.sede), !todasSel&&una===x.sede, (x.nivel===1?' <span class="status">(totales)</span>':"")+(hayBsf&&x.sede===RD_BSF?' <span class="status">· otra entidad</span>':""))).join("")}</div>
@@ -7880,18 +7900,18 @@ function rdPeriodoHtml(D, modo){
   const pc=(a,b)=>b?Math.round(a/b*100)+"%":"—", rango=P.meses.length===1?rdMesTxt(P.meses[0]):`${rdMesTxt(P.meses[0])} a ${rdMesTxt(P.meses[P.meses.length-1])}`;
   const citas=sum("citas"), prog=citas+sum("cancel")+sum("inasist");
   /* P56 · cohortes maduras: las tasas de 2.ª (30 días) y 5.ª sesión (90 días) solo suman los meses que ya maduraron */
-  const madM=d=>P.meses.map(m=>!rdEnMad(D, m, d)), sumM=(k,mk)=>(P.series[k]||[]).reduce((x,y,j)=>x+(mk[j]?Number(y||0):0),0);
-  const tasaMad=(k,d,et)=>{ const mk=madM(d), nm=mk.filter(Boolean).length, ex=mk.length-nm; if (!nm) return `en maduración (aún no pasan ${d} días)`;
-    return `${pc(sumM(k,mk), sumM("primeras",mk))} de las primeras${ex?` · solo ${nm===1?"el mes":`los ${nm} meses`} con ${d} días de observación; ${ex} en maduración no se ${ex===1?"cuenta":"cuentan"}`:""}`; };
+  const madM=d=>P.meses.map(m=>!rdEnMad(D, m, d));
+  const tasaMad=(k,d)=>{ const T=rdTasaMadura(D, P, k, d), nm=T.maduros, ex=T.enMad; if (!nm) return `en maduración (aún no pasan ${d} días)`;
+    return `${pc(T.num, T.den)} de las primeras${ex?` · solo ${nm===1?"el mes":`los ${nm} meses`} con ${d} días de observación; ${ex} en maduración no se ${ex===1?"cuenta":"cuentan"}`:""}`; };
   const segMadTodo=madM(30).every(Boolean), quiMadTodo=madM(90).every(Boolean);
   /* Horas efectivas: solo personal de base, contra la jornada de atención registrada en Asistencia (referencia: 46 h por semana) */
   const base=!D.tipo && D.persona?.modalidad==="nomina", horas=citas*50/60, dias=P.meses.reduce((x,m)=>{ const [y,mo]=m.split("-").map(Number); return x+new Date(y,mo,0).getDate(); },0), sem=dias/7;
-  const horasTxt = !base ? "" : `<div class="rd-card"><small>Horas efectivas de atención</small><b>${horas.toFixed(1)} h</b><span class="status">${P.jornada_h?`${pc(horas, P.jornada_h*sem)} de la jornada de atención registrada en Asistencia (${P.jornada_h} h por semana × ${sem.toFixed(1)} semanas)`:"Sin jornada registrada en Asistencia"}. Referencia: 46 h por semana. Estimadas con 50 min por sesión (duración por validar).</span></div>`;
+  const horasTxt = !base ? "" : `<div class="rd-card"><small>Horas efectivas de atención ${rdOrigenHtml("horas")}</small><b>${horas.toFixed(1)} h</b><span class="status">${P.jornada_h?`${pc(horas, P.jornada_h*sem)} de la jornada de atención registrada en Asistencia (${P.jornada_h} h por semana × ${sem.toFixed(1)} semanas)`:"Sin jornada registrada en Asistencia"}. Referencia: 46 h por semana. Estimadas con 50 min por sesión (duración por validar).</span></div>`;
   /* Variaciones mensuales: cada mes contra el anterior (el primero, contra el mes previo si está en la ventana) */
   const ser=k=>P.meses.map((m,j)=>Number(P.series[k][j]||0)), prevDe=(k,m)=>{ const j=D.meses.indexOf(m); return j>0?Number(D.series[k][j-1]||0):null; };
   const vari=k=>{ const v=ser(k); return P.meses.map((m,j)=>{ const a=v[j], b=j?v[j-1]:prevDe(k,m); return b==null?"—":`${a-b>0?"+":""}${a-b}${b?` (${a-b>0?"+":""}${Math.round((a-b)/b*100)}%)`:""}`; }); };
   const vc=vari("citas"), vn=vari("nuevos");
-  const card=(t,v,x)=>`<div class="rd-card"><small>${t}</small><b>${v}</b><span class="status">${x||""}</span></div>`;
+  const card=(t,v,x,k)=>`<div class="rd-card"><small>${t} ${k?rdOrigenHtml(k):""}</small><b>${v}</b><span class="status">${x||""}</span>${k?rdDefHtml(k):""}</div>`;
   const PS=P.por_sede, comp=PS?`<div class="tbl-wrap" style="margin-top:12px"><table><caption class="status" style="text-align:left">Comparativa entre las sedes elegidas · ${esc(rango)}. Cada tasa se calcula con los totales de su sede. No hay una «mejor» sede: la demanda, los horarios y el tipo de servicios son distintos.${segMadTodo&&quiMadTodo?"":" Las tasas de segunda (30 días) y quinta sesión (90 días) aparecen cuando todos los meses del periodo ya maduraron."}</caption>
       <thead><tr><th>Sede</th><th>Citas realizadas</th><th>Consultantes únicos</th><th>Nuevos</th><th>2.ª sesión / primeras</th><th>Quinta / primeras</th><th>Salieron con siguiente cita</th><th>Cancelaciones</th><th>Reagendamientos</th><th>Inasistencias</th><th>Terapeutas (prom.)</th><th>Citas por terapeuta al mes</th>${P.comision?"<th>Comisión generada</th>":""}</tr></thead>
       <tbody>${Object.entries(PS).sort((a,b)=>a[0].localeCompare(b[0])).map(([se,x])=>{ const pr=x.citas+x.cancel+x.inasist; return `<tr><td><b>${esc(se)}</b></td><td>${x.citas}</td><td>${x.unicos}</td><td>${x.nuevos}</td><td>${segMadTodo?pc(x.seg_realizada,x.primeras):"en maduración"}</td><td>${quiMadTodo?pc(x.quinta,x.primeras):"en maduración"}</td><td>${pc(x.sig_cita,x.citas)}</td><td>${pc(x.cancel,pr)}</td><td>${x.reagenda}</td><td>${pc(x.inasist,pr)}</td><td>${x.terapeutas_prom??"—"}</td><td>${x.terapeutas_prom?(x.citas/x.terapeutas_prom/P.meses.length).toFixed(1):"—"}</td>${P.comision?`<td>${rdPesos(x.comision)}</td>`:""}</tr>`; }).join("")}</tbody></table></div>`:"";
@@ -7901,19 +7921,19 @@ function rdPeriodoHtml(D, modo){
   return `<section class="note rd-periodo" style="margin-bottom:14px"><div class="note-h"><h3>Resumen del periodo · ${esc(rango)}</h3></div>
     <p class="status" style="margin:0 0 8px">${esc(D.persona?.nombre||"")} · ${P.meses.length} ${P.meses.length===1?"mes cerrado":"meses cerrados"} · actualizado el ${esc(D.actualizado||"—")}. El mes en curso no se suma al periodo.${(()=>{ const k=(P.series.citas||[]).findIndex(x=>Number(x)>0); return k>0?` Hay cifras importadas desde ${rdMesTxt(P.meses[k])}; los meses anteriores aparecen en cero.`:""; })()}</p>
     <div class="rd-cards">
-      ${card("Citas programadas", sum("programadas").toLocaleString("es-MX"), `${sum("confirmadas").toLocaleString("es-MX")} siguen confirmadas (aún no realizadas)`)}
-      ${card("Citas realizadas", citas.toLocaleString("es-MX"), `${D.tipo&&P.terapeutas?`${Math.round(P.terapeutas.reduce((x,y)=>x+y,0)/P.meses.length)} terapeutas con citas al mes en promedio`:""}`)}
-      ${card("Consultantes únicos atendidos", (P.unicos||0).toLocaleString("es-MX"), "Personas distintas con al menos una cita realizada; no se duplican entre sedes ni terapeutas.")}
-      ${card("Consultantes nuevos asignados", sum("nuevos").toLocaleString("es-MX"))}
-      ${card("Primeras sesiones", sum("primeras").toLocaleString("es-MX"))}
-      ${card("Segundas sesiones (en 30 días)", sum("seg_realizada").toLocaleString("es-MX"), tasaMad("seg_realizada", 30))}
-      ${card("Llegaron a la quinta sesión (en 90 días)", sum("quinta").toLocaleString("es-MX"), tasaMad("quinta", 90))}
-      ${card("Procesos que alcanzaron 12 · 33 · 66 sesiones", `${A["12"]??"—"} · ${A["33"]??"—"} · ${A["66"]??"—"}`, "Procesos iniciados desde febrero de 2026 (acumulado, no solo del periodo). Son referencias, no metas.")}
+      ${card("Citas programadas", sum("programadas").toLocaleString("es-MX"), `${sum("confirmadas").toLocaleString("es-MX")} siguen confirmadas (aún no realizadas)`, "programadas")}
+      ${card("Citas realizadas", citas.toLocaleString("es-MX"), `${D.tipo&&P.terapeutas?`${Math.round(P.terapeutas.reduce((x,y)=>x+y,0)/P.meses.length)} terapeutas con citas al mes en promedio`:""}`, "citas")}
+      ${card("Consultantes únicos atendidos", (P.unicos||0).toLocaleString("es-MX"), "Personas distintas con al menos una cita realizada; no se duplican entre sedes ni terapeutas.", "unicos")}
+      ${card("Consultantes nuevos asignados", sum("nuevos").toLocaleString("es-MX"), "", "nuevos")}
+      ${card("Primeras sesiones", sum("primeras").toLocaleString("es-MX"), "", "primeras")}
+      ${card("Segundas sesiones (en 30 días)", sum("seg_realizada").toLocaleString("es-MX"), tasaMad("seg_realizada", 30), "seg_realizada")}
+      ${card("Llegaron a la quinta sesión (en 90 días)", sum("quinta").toLocaleString("es-MX"), tasaMad("quinta", 90), "quinta")}
+      ${card("Procesos que alcanzaron 12 · 33 · 66 sesiones", `${A["12"]??"—"} · ${A["33"]??"—"} · ${A["66"]??"—"}`, "Procesos iniciados desde febrero de 2026 (acumulado, no solo del periodo). Son referencias, no metas.", "hitos")}
       ${horasTxt}
-      ${card("Cancelaciones", sum("cancel").toLocaleString("es-MX"), `${pc(sum("cancel"), prog)} de las citas programadas`)}
-      ${card("Reagendamientos", sum("reagenda").toLocaleString("es-MX"), "Se leen como neutros: pueden cuidar la continuidad.")}
-      ${card("Inasistencias", sum("inasist").toLocaleString("es-MX"), `${pc(sum("inasist"), prog)} de las citas programadas`)}
-      ${P.comision?card("Comisión generada", rdPesos(com), "Calculada por las citas realizadas; el estado de validación y pago no está en los datos."):""}</div>
+      ${card("Cancelaciones", sum("cancel").toLocaleString("es-MX"), `${pc(sum("cancel"), prog)} de las citas programadas`, "cancel")}
+      ${card("Reagendamientos", sum("reagenda").toLocaleString("es-MX"), "Se leen como neutros: pueden cuidar la continuidad.", "reagenda")}
+      ${card("Inasistencias", sum("inasist").toLocaleString("es-MX"), `${pc(sum("inasist"), prog)} de las citas programadas`, "inasist")}
+      ${P.comision?card("Comisión generada", rdPesos(com), "Calculada por las citas realizadas; el estado de validación y pago no está en los datos.", "comision"):""}</div>
     <details style="margin-top:10px"${P.meses.length>1?" open":""}><summary>Variaciones mensuales absolutas y porcentuales</summary>
       <div class="tbl-wrap"><table><thead><tr><th>Mes</th><th>Citas realizadas</th><th>Cambio</th><th>Nuevos</th><th>Cambio</th>${P.comision?"<th>Comisión generada</th>":""}</tr></thead>
       <tbody>${P.meses.map((m,j)=>`<tr><td>${rdMesTxt(m)}</td><td>${ser("citas")[j]}</td><td>${vc[j]}</td><td>${ser("nuevos")[j]}</td><td>${vn[j]}</td>${P.comision?`<td>${rdPesos(P.comision[j])}</td>`:""}</tr>`).join("")}</tbody></table></div></details>
@@ -7991,12 +8011,20 @@ function rdMemorandum(D, mes){
   const filtros=D.consolidada?`Alcance: ${D.tipo?`${D.persona.nombre} (${D.persona.sede})`:`${D.persona.nombre} · ${D.persona.sede||""}`}. Periodo del resumen: ${rango}. Detalle mensual: ${rdMesTxt(mes)}. Datos con corte al ${String(D.corte||"").split("-").reverse().join("/")}, actualizados el ${D.actualizado||"—"}.`:"";
   return {filtros, sint:[perTxt, ...sint, contTxt].filter(Boolean), crece, reflex:[...reflex, ...(etapa?etapa[2]:[])], herr, alerta, coh:rdCohMemo(D), alcance:"Este memorándum describe actividad registrada en la agenda. No evalúa la calidad clínica ni el desempeño profesional, y no sustituye la supervisión."};
 }
+/* P56 · Origen de cada cifra: «conteo» = se cuenta directo de las filas del archivo; «calculado» = requiere reconstruir procesos o
+   cohortes; «estimado» = usa un supuesto (por ejemplo, 50 minutos por sesión). Lo que el archivo no trae no se muestra. */
+const RD_ORIGEN={citas:"conteo",cancel:"conteo",reagenda:"conteo",inasist:"conteo",programadas:"conteo",comision:"conteo",
+  nuevos:"calculado",primeras:"calculado",unicos:"calculado",seg_agendada:"calculado",seg_realizada:"calculado",quinta:"calculado",sig_cita:"calculado",hitos:"calculado",variacion:"calculado",horas:"estimado"};
+const RD_ORIGEN_TXT={conteo:"Conteo del archivo",calculado:"Calculado",estimado:"Estimado"};
+const RD_ORIGEN_AYUDA={conteo:"Se cuenta directamente de las filas del archivo importado.",calculado:"Se obtiene reconstruyendo procesos o cohortes a partir de las citas.",estimado:"Usa un supuesto que puede no coincidir con la realidad; tómalo como aproximación."};
+function rdOrigenHtml(k){ const o=RD_ORIGEN[k]; return o?`<span class="rd-origen rd-origen-${o}">${RD_ORIGEN_TXT[o]}</span>`:""; }
+function rdDefHtml(k){ const d=RD_DEF[k], o=RD_ORIGEN[k]; return d?`<details class="rd-def"><summary>¿Qué mide?</summary><p>${esc(d[1])}${o?` <span class="status">${esc(RD_ORIGEN_AYUDA[o])}</span>`:""}</p></details>`:""; }
 function rdTarjeta(k, val, cmp, mesPrev, extra){
   const def=RD_DEF[k], l=rdLectura(k, cmp, mesPrev);
-  return `<div class="rd-card"><small>${esc(def[0])}</small><b>${val}</b>
+  return `<div class="rd-card"><small>${esc(def[0])} ${rdOrigenHtml(k)}</small><b>${val}</b>
     <span class="rd-tend ${l.cls}"><span aria-hidden="true">${l.i}</span> ${!["nb","est","obs"].includes(cmp.e)?`${cmp.d>0?"+":cmp.d<0?"-":""}${k==="comision"?rdPesos(Math.abs(cmp.d)):Math.abs(typeof cmp.d==="number"&&!Number.isInteger(cmp.d)?+cmp.d.toFixed(1):cmp.d)} · `:""}${esc(l.t)}</span>
     ${extra?`<span class="status">${extra}</span>`:""}
-    <details class="rd-def"><summary>¿Qué significa?</summary><p>${esc(def[1])}</p></details></div>`;
+    ${rdDefHtml(k)}</div>`;
 }
 /* ================= P37 · Primeras citas y continuidad por etapas (cohortes de consultantes nuevos) =================
    Diseño aprobado: diseno/DISENO-P37-COHORTES-CONTINUIDAD.md (D1–D6). Datos de rend_cohortes (091): solo conteos, sin seudónimos.
@@ -8265,8 +8293,7 @@ function rdExcelHojas(D){
   const P=D.periodo, b=t=>({v:t,s:1}), pct=(a,c)=>c?{v:Math.round(a/c*1000)/1000,s:2}:"—", mx=v=>({v:Math.round(Number(v||0)*100)/100,s:3}), num=v=>Number(v||0);
   const rango=P?(P.meses.length===1?rdMesTxt(P.meses[0]):`${rdMesTxt(P.meses[0])} a ${rdMesTxt(P.meses[P.meses.length-1])}`):"—";
   const sp=k=>P?rdSum(P.series?.[k]):0, prog=sp("citas")+sp("cancel")+sp("inasist");
-  const madK=d=>P?P.meses.map(m=>!rdEnMad(D, m, d)):[], sumM=(k,mk)=>(P?.series?.[k]||[]).reduce((x,y,j)=>x+(mk[j]?num(y):0),0);
-  const tasa=(k,d)=>{ const mk=madK(d); if (!mk.some(Boolean)) return "en maduración"; return pct(sumM(k,mk), sumM("primeras",mk)); };
+  const tasa=(k,d)=>{ if (!P) return "en maduración"; const T=rdTasaMadura(D, P, k, d); return T.maduros?pct(T.num, T.den):"en maduración"; };
   const res=[[b(CEMEPI_NOMBRE)],["Observatorio de rendimiento y continuidad · cifras agregadas"],[],
     [b("Alcance"), D.persona?.nombre||""],[b("Sedes"), D.persona?.sede||""],[b("Periodo"), rango],[b("Corte de los datos"), String(D.corte||"").split("-").reverse().join("/")],[b("Actualizado"), D.actualizado||"—"],[],
     [b("Indicador"), b("Valor"), b("Nota")],
@@ -8297,7 +8324,7 @@ async function rdExcel(btn){
   try{ const data=await rdXlsxArmar(rdExcelHojas(D)), P=D.periodo;
     const quien=D.tipo?(D.persona.nombre==="Toda CEMEPI"?"CEMEPI":String(D.persona.sede||"").split(", ").length>1?"varias-sedes":"sede-"+D.persona.sede):"persona";
     await dl.save({filename:`Observatorio-${quien}-${P.meses[0]}-a-${P.meses[P.meses.length-1]}.xlsx`.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g,"-"), data});
-    toast("Excel descargado (solo cifras agregadas)."); }
+    toast("✨ ¡Reporte preparado! Excel descargado (solo cifras agregadas)."); }
   catch(e){ toast("No se pudo generar el Excel: "+(e?.message||e)); }
   finally{ if (btn) btn.disabled=false; }
 }
@@ -8345,7 +8372,7 @@ async function rdPdf(){
   y-=8; parrafo(M.alcance,{size:9,color:gris});
   if (D.demo){ y-=4; parrafo("Documento de demostración con datos ficticios.",{size:9,color:gris}); }
   else if (D.fuente){ y-=4; parrafo(`Fuente: ${D.fuente}.`,{size:9,color:gris}); }
-  await dl.save({filename:`Memorandum-rendimiento-${D.tipo?(D.persona.nombre==="Toda CEMEPI"?"CEMEPI":D.persona.sede.split(", ").length>1?"varias-sedes":"sede-"+D.persona.sede):"persona"}-${mes}.pdf`.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g,"-"), data:await pdf.save()}); toast("Memorándum descargado.");
+  await dl.save({filename:`Memorandum-rendimiento-${D.tipo?(D.persona.nombre==="Toda CEMEPI"?"CEMEPI":D.persona.sede.split(", ").length>1?"varias-sedes":"sede-"+D.persona.sede):"persona"}-${mes}.pdf`.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g,"-"), data:await pdf.save()}); toast("✨ ¡Reporte preparado! Memorándum descargado.");
 }
 async function rdAccion(a, b){
   if (a==="rendimiento"){ S.view="rendimiento"; render();
@@ -8354,6 +8381,7 @@ async function rdAccion(a, b){
     await rdCargar(); return rdComparativas(); }
   if (a==="rdMes"){ S.rd.mes=b.dataset.m; S.rd.comp=null; S.rd.compSedes=null; render(); return rdComparativas(); }
   if (a==="rdPer"){ S.rd.f={...S.rd.f, per:+b.dataset.n}; return rdCargar(); }
+  if (a==="rdReset"){ S.rd.f={sedes:rdTodas(S.rd), per:3, perfil:"", abierto:false}; S.rd.buscar=""; S.rdTab="resumen"; toast("Filtros restablecidos: todas tus sedes, 3 meses."); return rdCargar(""); }
   if (a==="rdLente"){ S.rd.lente=b.dataset.l==="hit"?"hit":"coh"; return render(); }
   if (a==="rdAbierto"){ if (!S.rd.f) return; S.rd.f={...S.rd.f, abierto:!S.rd.f.abierto}; return rdCargar(); }
   if (a==="rdSede"){ const v=b.dataset.s, todas=rdTodas(S.rd), sedes=v==="*"?todas:[v];
@@ -8368,7 +8396,7 @@ async function rdAccion(a, b){
   if (a==="p56Olvidar") return p56Olvidar();
   if (a==="rdXlsx") return rdExcel(b);
   if (a==="rdVerPersona"){ S.rdTab="resumen"; S.rd.buscar=""; return rdCargar(b.dataset.id||""); }
-  if (a==="rdTab"){ S.rdTab=b.dataset.t; render(); return setTimeout(()=>document.getElementById("rdTab-"+S.rdTab)?.focus(), 30); }
+  if (a==="rdTab"){ S.rdTab=b.dataset.t; rdUrlGuardar(); render(); return setTimeout(()=>document.getElementById("rdTab-"+S.rdTab)?.focus(), 30); }
   if (a==="p56Revertir"){ S.rdHistRev=b.dataset.id; render(); return setTimeout(()=>$("#p56Motivo")?.focus(), 50); }
   if (a==="p56RevCancelar"){ S.rdHistRev=null; return render(); }
   if (a==="p56RevOk") return p56Revertir();
@@ -8654,8 +8682,20 @@ async function p56Revertir(){
 /* P56 · Fase 3 (decisión del Director 02/12/2026: EODIN exporta .xlsx y .csv; se prefiere .xlsx). Lector propio de .xlsx, sin librerías
    externas: abre el ZIP, toma SOLO la primera hoja y lee SOLO valores (nunca ejecuta fórmulas ni macros; de una celda con fórmula
    se toma el último valor guardado). Fechas de Excel → «AAAA-MM-DD HH:MM:SS». Límites contra archivos inflados (zip bomb). */
-const P56_XLSX_MAX=200*1024*1024;
-async function p56Tabla(f){ return /\.xlsx$/i.test(f.name||"") ? p56Xlsx(f) : rdiParse(await rdiLeer(f)); }
+const P56_XLSX_MAX=200*1024*1024, P56_ARCH_MB=60;
+/* P56 · revisión previa, antes de leer el contenido: tipo admitido, archivo vacío, tamaño y Excel cifrado (no se intenta abrir) */
+async function p56Validar(f){
+  const nom=String(f?.name||""), ext=(nom.match(/\.([a-z0-9]+)$/i)?.[1]||"").toLowerCase();
+  if (!["xlsx","csv","txt"].includes(ext)) throw new Error(ext==="xls"?"El archivo es de Excel antiguo (.xls). Ábrelo en Excel y guárdalo como «Libro de Excel (.xlsx)», o expórtalo de nuevo desde EODIN.":`Tipo de archivo no admitido${ext?` (.${ext})`:""}. Sube el archivo de ventas de EODIN en Excel .xlsx, .csv o .txt.`);
+  if (!f.size) throw new Error("El archivo está vacío. Vuelve a exportarlo desde EODIN.");
+  if (f.size>P56_ARCH_MB*1024*1024) throw new Error(`El archivo pesa ${(f.size/1048576).toFixed(1)} MB y el máximo es ${P56_ARCH_MB} MB. Exporta un periodo más corto.`);
+  const cab=new Uint8Array(await f.slice(0,8).arrayBuffer());
+  const cfb=[0xD0,0xCF,0x11,0xE0,0xA1,0xB1,0x1A,0xE1].every((b,i)=>cab[i]===b);
+  if (ext==="xlsx" && cfb) throw new Error("El Excel está protegido con contraseña (cifrado) o es un formato antiguo. CEMEPIAPP no intenta abrir archivos protegidos: ábrelo en Excel, quita la contraseña en «Archivo → Información → Proteger libro» y guárdalo como .xlsx, o expórtalo de nuevo desde EODIN.");
+  if (ext==="xlsx" && !(cab[0]===0x50&&cab[1]===0x4B)) throw new Error("El archivo dice ser .xlsx pero su contenido no es un Excel válido. Vuelve a exportarlo desde EODIN.");
+  if (ext!=="xlsx" && (cfb||(cab[0]===0x50&&cab[1]===0x4B))) throw new Error("El archivo parece un Excel, pero su nombre termina en ."+ext+". Súbelo con su extensión .xlsx original.");
+}
+async function p56Tabla(f){ await p56Validar(f); return /\.xlsx$/i.test(f.name||"") ? p56Xlsx(f) : rdiParse(await rdiLeer(f)); }
 async function p56Xlsx(file){
   const buf=new Uint8Array(await file.arrayBuffer()), dv=new DataView(buf.buffer), u16=o=>dv.getUint16(o,true), u32=o=>dv.getUint32(o,true);
   if (u32(0)!==0x04034b50) throw new Error("El archivo no es un Excel .xlsx válido.");
@@ -8742,9 +8782,11 @@ function rdiCalidadHtml(Q){
     <br><span class="status">Corrígelo en el sistema de citas y vuelve a importar: la app aplica solo lo que cambió.</span></div>`;
 }
 function rdImpHtml(){
-  const I=S.rdImp||{}, tit=`<div class="note-h"><h3>Importar el archivo de citas</h3></div>`;
+  const I=S.rdImp||{}, tit=`<div class="note-h"><h3>Actualizar estadísticas — EODIN</h3></div>`;
   const intro=`<p class="status" style="margin:0 0 8px">Elige el archivo de ventas que se exporta del sistema de citas. Se procesa <b>en esta computadora</b> y solo se envía lo nuevo o lo que cambió desde la última importación. Del consultante viaja solo un seudónimo; su nombre, celular y correo nunca se envían ni se guardan.</p>
-    <div class="fld"><label for="rdImpArchivo">Archivo de ventas (Excel .xlsx, .csv o .txt)</label><input id="rdImpArchivo" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain,text/tab-separated-values"></div>`;
+    <div class="rd-drop" data-drop-for="rdImpArchivo"><p style="margin:0"><b>Arrastra tu archivo Excel aquí</b></p><p class="status" style="margin:2px 0 6px">o selecciónalo:</p>
+      <div class="fld" style="margin:0"><label for="rdImpArchivo" class="sr-solo">Archivo de ventas de EODIN</label><input id="rdImpArchivo" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain,text/tab-separated-values"></div>
+      <p class="status" style="margin:6px 0 0">Excel .xlsx (preferido), .csv o .txt · hasta ${P56_ARCH_MB} MB · sin contraseña.</p></div>`;
   const pend=S.rdPend?.length?`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Pendientes de conciliación (${S.rdPend.length})</h3></div>
       <p class="status" style="margin:0 0 8px">Citas cuyo terapeuta del archivo aún no tiene una cuenta confirmada. Suman en el total de su sede, pero no se atribuyen a nadie hasta que elijas su cuenta.</p>
       <div class="tbl-wrap"><table><thead><tr><th>Nombre en el archivo</th><th>Citas</th><th>Sedes</th><th>Cuenta</th><th></th></tr></thead><tbody>${S.rdPend.map((p,i)=>`<tr><td>${esc(p.nombre)}</td><td>${p.citas}</td><td>${esc((p.sedes||[]).join(", "))}</td>
@@ -8753,7 +8795,7 @@ function rdImpHtml(){
   if (I.guardando) return `<section class="note" style="margin-bottom:14px">${tit}${cargandoHtml(esc(I.guardando))}<p class="status">No cierres esta ventana hasta que termine.</p></section>`;
   if (I.procesando) return `<section class="note" style="margin-bottom:14px">${tit}${cargandoHtml(esc(I.procesando===true?"Procesando el archivo en esta computadora…":I.procesando))}</section>`;
   if (I.error) return `<section class="note" style="margin-bottom:14px">${tit}${intro}<p class="banner bad">${esc(I.error)}</p></section>${pend}`;
-  const ok=S.rdImpOk?`<p class="banner ok-b" role="status" style="display:block;margin:0 0 10px"><b>✓ Importación aplicada</b> el ${esc(S.rdImpOk.cuando)}: ${S.rdImpOk.n.toLocaleString("es-MX")} citas nuevas o cambiadas, ${S.rdImpOk.aus.toLocaleString("es-MX")} ausentes. Corte: ${esc(fechaTxt(S.rdImpOk.corte))}${S.rdImpOk.cerrado?` (${esc(rdMesTxt(S.rdImpOk.corte.slice(0,7)))} ya cuenta como mes cerrado)`:""}.</p>`:"";
+  const ok=S.rdImpOk?`<p class="banner ok-b" role="status" style="display:block;margin:0 0 10px"><b>${S.rdImpOk.obs?"📋 Archivo procesado con observaciones":"✅ ¡Importación completada! 🌱 Tus estadísticas están actualizadas"}</b> · el ${esc(S.rdImpOk.cuando)}: ${S.rdImpOk.n.toLocaleString("es-MX")} citas nuevas o cambiadas, ${S.rdImpOk.aus.toLocaleString("es-MX")} ausentes. Corte: ${esc(fechaTxt(S.rdImpOk.corte))}${S.rdImpOk.cerrado?` (${esc(rdMesTxt(S.rdImpOk.corte.slice(0,7)))} ya cuenta como mes cerrado)`:""}.</p>`:"";
   if (!I.res) return `<section class="note" style="margin-bottom:14px">${tit}${ok}${intro}</section>${pend}`;
   const R=I.res, L=I.llave||{}, nueva=!L.verif;
   const opts=t=>`<option value="">— Sin cuenta (queda pendiente) —</option><option value="__ignorar"${I.asig[t.nombre]==="__ignorar"?" selected":""}>Ignorar siempre</option>${I.psic.map(p=>`<option value="${esc(p.id)}"${I.asig[t.nombre]===p.id?" selected":""}>${esc(p.nombre)} · ${esc(p.sede||"")}</option>`).join("")}`;
@@ -8767,9 +8809,11 @@ function rdImpHtml(){
   return `<section class="note" id="rdImpSec" style="margin-bottom:14px">${tit}
     <div class="banner" role="status" style="display:block;margin:0 0 10px"><b>El archivo aún no se aplica: las estadísticas no cambian hasta el último paso.</b><br>${pasoTxt(1,I.recordada?"Llave recordada en este equipo: pulsa «Continuar»":"Escribe la frase de la llave y pulsa «Continuar»",!!D)} → ${pasoTxt(2,"Revisa los cambios",!!D)} → ${pasoTxt(3,"Pulsa «Aplicar» y espera a que termine",false)}</div>
     ${meses.length?`<p class="status" style="margin:0 0 6px">Citas por mes en el archivo: ${meses.map(m=>{ const o=R.porMes[m]; return `<b>${esc(mT(m))}</b> ${o.t.toLocaleString("es-MX")} (${o.r.toLocaleString("es-MX")} realizadas${o.c?`, ${o.c.toLocaleString("es-MX")} pasadas aún «confirmadas»`:""})`; }).join(" · ")}.</p>`:""}
+    ${(()=>{ const Q=R.calidad||{}, om=Object.values(R.omit||{}).reduce((a,b)=>a+b,0), adv=om||Q.confPasadas||Q.repetidas||R.otras?.length;
+      return `<p style="margin:0 0 6px"><span class="rd-valido ${adv?"adv":"ok"}">${adv?"📋 Válido con advertencias":"✅ Válido"}</span> <span class="status">${esc(R.archivo?.nombre||"")} · ${esc(R.archivo?.tam||"")} · ${esc(R.archivo?.tipo||"")}</span></p>`; })()}
     <p style="margin:0"><b>Archivo leído.</b> ${R.citas.length.toLocaleString("es-MX")} citas del ${esc(R.desde.split("-").reverse().join("/"))} al ${esc(R.hasta.split("-").reverse().join("/"))} · omitidas: ${Object.entries(R.omit).filter(([,n])=>n).map(([k,n])=>`${esc(k)} ${n}`).join(", ")||"ninguna"}.</p>
     ${R.otras?.length?`<p class="status" style="margin:2px 0 0">Sucursales que no se reconocen (se omiten): ${R.otras.slice(0,8).map(([k,n])=>`${esc(k)} ${n.toLocaleString("es-MX")}`).join(", ")}${R.otras.length>8?"…":""}. Si alguna es de CEMEPI, avísame para agregar su nombre.</p>`:""}
-    ${R.previa?`<p class="banner" role="status" style="display:block;margin:6px 0 0"><b>Este mismo archivo ya se aplicó</b> el ${esc(p56Fecha(R.previa.en))} (corte ${esc(fechaTxt(R.previa.corte))}). Volver a aplicarlo no duplica nada, pero no traerá cambios. Revisa que sea el archivo más reciente.</p>`:""}
+    ${R.previa?`<p class="banner" role="status" style="display:block;margin:6px 0 0"><b>🛡️ Este archivo ya está registrado:</b> se aplicó el ${esc(p56Fecha(R.previa.en))} (corte ${esc(fechaTxt(R.previa.corte))}). Evitamos duplicar información: volver a aplicarlo no traerá cambios. Revisa que sea el archivo más reciente; el detalle está en el «Historial de actualizaciones EODIN».</p>`:""}
     <p class="status" style="margin:2px 0 0">Huella del archivo: <code>${esc(R.huella.slice(0,16))}</code></p>
     ${rdiCalidadHtml(R.calidad)}
     <h4 style="margin:12px 0 4px">1 · Llave del seudónimo</h4>
@@ -8808,7 +8852,8 @@ document.addEventListener("change", async e=>{
       const previa=await p56Get("huellas", huella).catch(()=>null) || await S.api.rendImportarHuella?.(huella).then(x=>x?.fecha?{en:new Date(x.fecha).getTime(), corte:x.corte}:null).catch(()=>null);
       const cSuc=cab.findIndex(h=>rdiNz(h)===rdiNz("Sucursal")), otras={}; if (cSuc>=0) filas.forEach(r=>{ if (r.length<cab.length-2) return; const v=String(r[cSuc]??"").trim().slice(0,40); if (!rdiSede(v)) otras[v||"(vacía)"]=(otras[v||"(vacía)"]||0)+1; });
       const res=rdiCalcular(cab, filas, hoyIso), C=rdiCitas(cab, filas);
-      if (!C.citas.length) throw new Error("El archivo no tiene citas válidas.");
+      if (!C.citas.length){ const [mot,nm]=Object.entries(C.omit||{}).sort((a,b)=>b[1]-a[1])[0]||[];
+        throw new Error(!filas.length?"El archivo no trae filas de citas: solo encabezados o está vacío.":mot==="fecha inválida"?`Ninguna fecha de cita se pudo leer (${nm.toLocaleString("es-MX")} ${nm===1?"fila":"filas"}). Las fechas deben venir como fecha de Excel o en formato AAAA-MM-DD; no se aceptan formatos ambiguos como 03/04/2026, porque podría ser 3 de abril o 4 de marzo.`:mot?`El archivo no tiene citas válidas: ${nm.toLocaleString("es-MX")} ${nm===1?"fila omitida":"filas omitidas"} por «${mot}».`:"El archivo no tiene citas válidas."); }
       const fechas=C.citas.map(c=>c.fecha).sort();
       /* P41 · E1: el corte NO es la fecha de hoy, sino la última fecha con citas ya ocurridas en el archivo (la valida el Superusuario) */
       const pasadas=C.citas.filter(c=>["realizada","inasistencia","cancelada"].includes(c.estado)&&c.fecha<=hoyIso).map(c=>c.fecha).sort();
@@ -8817,7 +8862,7 @@ document.addEventListener("change", async e=>{
       const finMes=ultPasada?rdiFinMes(ultPasada):null, corteSug=finMes&&finMes<hoyIso&&fechas[fechas.length-1]>finMes?finMes:(ultPasada||hoyIso);
       const porMes={}; C.citas.forEach(c=>{ const o=porMes[c.fecha.slice(0,7)]=porMes[c.fecha.slice(0,7)]||{t:0,r:0,c:0}; o.t++; if (c.estado==="realizada") o.r++; else if (c.estado==="confirmada"&&c.fecha<hoyIso) o.c++; });
       const [psic, alias, llave]=await Promise.all([S.api.rendPsicologos(), S.api.rendAlias(), S.api.rendLlave()]), recordada=await p56Recordada(llave);
-      S.rdImp={recordada, res:{...C, huella, previa, tLeer:Math.round(performance.now()-tLeer0), otras:Object.entries(otras).sort((a,b)=>b[1]-a[1]), terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:corteSug, finMes, porMes, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso, calidad:rdiCalidad(C.citas, hoyIso)}, psic, alias, llave,
+      S.rdImp={recordada, res:{...C, huella, previa, archivo:{nombre:f.name, tam:f.size<1048576?`${Math.max(1,Math.round(f.size/1024)).toLocaleString("es-MX")} KB`:`${(f.size/1048576).toFixed(1)} MB`, tipo:/\.xlsx$/i.test(f.name)?"Excel .xlsx":/\.csv$/i.test(f.name)?"CSV":"Texto"}, tLeer:Math.round(performance.now()-tLeer0), otras:Object.entries(otras).sort((a,b)=>b[1]-a[1]), terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:corteSug, finMes, porMes, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso, calidad:rdiCalidad(C.citas, hoyIso)}, psic, alias, llave,
         asig:Object.fromEntries(res.terapeutas.map(t=>[t.nombre, rdiEmparejar(t.nombre, psic, alias)]))}; }
     catch(err){ S.rdImp={error:err?.message||"No se pudo leer el archivo."}; }
     S.rdImpOk=null; render(); rdiIrA("#rdImpSec", "#rdLlave"); return; }
@@ -8827,6 +8872,14 @@ document.addEventListener("change", async e=>{
   if (e.target?.dataset?.rdi!=null && S.rdImp?.res){ const t=S.rdImp.res.terapeutas[+e.target.dataset.rdi]; S.rdImp.asig[t.nombre]=e.target.value;
     const f1=$("#rdLlave")?.value, f2=$("#rdLlave2")?.value; render(); if (f1!=null&&$("#rdLlave")) $("#rdLlave").value=f1; if (f2!=null&&$("#rdLlave2")) $("#rdLlave2").value=f2; }
 });
+/* P56 · arrastrar y soltar: la zona [data-drop-for] entrega el archivo a su campo y se procesa igual que al elegirlo */
+["dragenter","dragover"].forEach(ev=>document.addEventListener(ev, e=>{ const z=e.target.closest?.("[data-drop-for]"); if (!z) return; e.preventDefault(); z.classList.add("sobre"); }));
+document.addEventListener("dragleave", e=>{ const z=e.target.closest?.("[data-drop-for]"); if (z&&!z.contains(e.relatedTarget)) z.classList.remove("sobre"); });
+document.addEventListener("drop", e=>{ const z=e.target.closest?.("[data-drop-for]"); if (!z) return; e.preventDefault(); z.classList.remove("sobre");
+  const fs=e.dataTransfer?.files, inp=document.getElementById(z.dataset.dropFor); if (!fs?.length||!inp) return;
+  if (fs.length>1) return toast("Suelta un solo archivo a la vez.");
+  try{ inp.files=fs; }catch{ return toast("Este navegador no permite soltar el archivo; usa «Seleccionar archivo»."); }
+  inp.dispatchEvent(new Event("change",{bubbles:true})); });
 /* P56 · flechas izquierda/derecha entre pestañas del observatorio (patrón accesible de pestañas) */
 document.addEventListener("keydown", e=>{ const t=e.target; if (!t?.matches?.(".rd-obs-tabs [role=tab]") || !["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) return;
   const L=[...t.parentElement.querySelectorAll("[role=tab]")], k=L.indexOf(t), n=e.key==="Home"?0:e.key==="End"?L.length-1:(k+(e.key==="ArrowRight"?1:-1)+L.length)%L.length;
@@ -8897,8 +8950,9 @@ async function rdImpGuardar(){
     mark("casos_ms", t0); await S.api.rendImportarDatos?.(imp, R.huella, T).catch(()=>null);   /* P56 · 132: huella y tiempos (si la 132 aún no está aplicada, se omite) */
     await p56Put("huellas", R.huella, {en:Date.now(), corte:R.corte, n:R.citas.length}).catch(()=>{});   /* P56 */
     try{ const Q=R.calidad||{}; localStorage.setItem("cemepi.rd.porRevisar", JSON.stringify({n:Q.confPasadas||0, sedes:(Q.confSedes||[]).slice(0,4), desde:Q.confDesde, corte:R.corte, en:Date.now()})); }catch{}
-    S.rdImpOk={n:env.length, aus:fin?.ausentes||0, corte:R.corte, cerrado:R.corte===rdiFinMes(R.corte), cuando:new Date().toLocaleString("es-MX",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})};
-    S.rdImp=null; toast(`Importación aplicada${cs?` (${cs.nuevos||0} casos de continuidad nuevos)`:""}: ${env.length.toLocaleString("es-MX")} citas nuevas o cambiadas y ${fin?.ausentes||0} ausentes.`);
+    const Qc=R.calidad||{}, obs=!!(Object.values(R.omit||{}).some(Boolean)||Qc.confPasadas||Qc.repetidas||R.otras?.length);
+    S.rdImpOk={obs, n:env.length, aus:fin?.ausentes||0, corte:R.corte, cerrado:R.corte===rdiFinMes(R.corte), cuando:new Date().toLocaleString("es-MX",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})};
+    S.rdImp=null; toast(`${obs?"📋 Archivo procesado con observaciones. Revisa los detalles.":"✅ ¡Importación completada! 🌱 Tus estadísticas están actualizadas."} ${env.length.toLocaleString("es-MX")} citas nuevas o cambiadas y ${fin?.ausentes||0} ausentes${cs?` · ${cs.nuevos||0} casos de continuidad nuevos`:""}.`);
     S.rdPend=await S.api.rendPendientes().catch(()=>[]); S.rdHist=await S.api.rendImportacionesLista?.(15).catch(()=>null); S.rd=null; render(); await rdCargar();
   }catch(e){ S.rdImp={...I, guardando:null, errGuardar:e?.message||"error desconocido."}; toast(e?.message||"No se pudo guardar. Puedes repetir la importación: no se duplica nada."); render(); }
 }
@@ -10541,6 +10595,7 @@ render();
         if (r.ajenas&&!S.ixAvisosHechos&&S.api.incGenerarAvisos){ S.ixAvisosHechos=true; S.api.incGenerarAvisos().then(()=>{ if (typeof notifCargar==="function") notifCargar().catch(()=>{}); }).catch(()=>{}); }
       }catch{ incCargar().catch(()=>{}); } })();
     $("#asjBtn").hidden = !((S.api.asisNivel||0)>=1 || S.rol==="superusuario");
+    if (S.rol && location.hash.startsWith("#observatorio")) setTimeout(()=>rdAccion("rendimiento"),0);   /* P56 · recargar conserva la vista */
     { const q=new URLSearchParams(location.search).get("qr"); if (q){ S.qrPend=q; history.replaceState(null,"",location.pathname); setTimeout(()=>asisAccion("miasis",null),0); } }
     if (S.rol && !S.qrPend) asisCargar().catch(()=>{});   /* también muestra el botón de supervisión a jefes directos */
     $("#ctrBtn").hidden = !["superusuario","direccion","psicologo","administrativo","admin_sede"].includes(S.rol);
