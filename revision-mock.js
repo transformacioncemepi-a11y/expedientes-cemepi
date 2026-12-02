@@ -487,8 +487,8 @@ window.__na=window.__na||[{id:"na1",expediente:null,tipo:"asistencia",fecha:"202
 cemepi.notasAdmin=async(exp)=>window.__na.filter(n=>!n.expediente||n.expediente===exp).map(n=>({...n}));
 cemepi.notaAdminCrear=async(exp,tipo,fecha,texto)=>{ if(/@|(\d[\s.-]?){10}/.test(texto)) throw new Error("La nota parece incluir un correo, teléfono o CURP."); const id="na"+Date.now(); window.__na.unshift({id,expediente:exp,tipo,fecha,texto,autor:"me",creado_en:new Date().toISOString(),anulada_en:null,motivo_anulacion:null}); return id; };
 cemepi.notaAdminAnular=async(id,m)=>{ const n=window.__na.find(x=>x.id===id); if(n){ n.anulada_en=new Date().toISOString(); n.motivo_anulacion=m; } };
-cemepi.puedeLeerNotas=async()=>!["admin_sede","direccion"].includes(ROL);
 cemepi.puedeVerNotas=async()=>ROL!=="direccion";
+cemepi.puedeLeerNotas=async()=>ROL!=="direccion";
 cemepi.misComunicados=async()=>__M.todos.filter(x=>!x.retirado_en).map(x=>({id:x.id,doc_id:x.doc_id,titulo:x.titulo,resumen:x.resumen,requiere_acuse:x.requiere_acuse,vigente_hasta:x.vigente_hasta,publicado_en:x.publicado_en,folio:(__M.docs.find(d=>d.id===x.doc_id)||{}).folio,tipo:"circular",leido_en:__M.acuses[x.id]||null}));
 cemepi.comunicados=async()=>__M.todos.map(x=>({...x}));
 cemepi.docsComunicables=async()=>__M.docs.map(x=>({...x}));
