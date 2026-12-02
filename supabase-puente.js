@@ -1113,6 +1113,11 @@ const cemepi = {
   async rendSedePendientes(sede){ const { data, error } = await sb.rpc("rend_sede_pendientes", { p_sede: sede || null }); if (error) fallo(error); return data || {}; },
   async rendConciliacion(desde, hasta){ const { data, error } = await sb.rpc("rend_conciliacion", { p_desde: desde, p_hasta: hasta }); if (error) fallo(error); return data || {}; },
   async rendCobranzaSede(activa){ const { error } = await sb.rpc("rend_cobranza_sede", { p_activa: !!activa }); if (error) fallo(error); },
+  /* P56 · Fase 2 (132): huella del archivo, tiempos, historial y reversión de la importación más reciente */
+  async rendImportarDatos(imp, huella, tiempos){ const { error } = await sb.rpc("rend_importar_datos", { p_imp: imp, p_huella: huella, p_tiempos: tiempos }); if (error) fallo(error); return true; },
+  async rendImportarHuella(huella){ const { data, error } = await sb.rpc("rend_importar_huella", { p_huella: huella }); if (error) fallo(error); return data; },
+  async rendImportacionesLista(n){ const { data, error } = await sb.rpc("rend_importaciones_lista", { p_limite: n || 15 }); if (error) fallo(error); return data || []; },
+  async rendImportarRevertir(imp, motivo){ const { data, error } = await sb.rpc("rend_importar_revertir", { p_imp: imp, p_motivo: motivo }); if (error) fallo(error); return data; },
   async rendUltimaImportacion(){ const { data, error } = await sb.rpc("rend_estado_publico"); if (error) fallo(error); return data?.ultima_importacion || null; },   /* P54 · recordatorio semanal */
   async rendMisSedes(){ const { data, error } = await sb.rpc("rend_mis_sedes"); if (error) return []; return data || []; },
   async rendPsicologosVisibles(sedes){ const { data, error } = await sb.rpc("rend_psicologos_visibles", { p_sedes: sedes }); if (error) fallo(error); return data || []; },

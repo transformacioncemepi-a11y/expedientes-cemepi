@@ -6014,7 +6014,9 @@ const GUIAS = [
     "Revisa el aviso de calidad, si aparece: citas ya pasadas que siguen «confirmadas» (falta marcar si se realizaron) y citas repetidas con la misma persona, fecha, hora y terapeuta. No impide importar: corrígelas en el sistema de citas y se actualizan en la importación siguiente.",
     "Escribe la frase de la llave. La primera vez, crea una de al menos 12 caracteres, repítela y guárdala en tu gestor de contraseñas: sin ella no se puede continuar la continuidad de los procesos. La app no guarda la frase.",
     "Si dejas marcada «Recordar la llave en este equipo», las siguientes importaciones en esa computadora ya no piden la frase durante 180 días. La llave queda guardada de forma que no se puede copiar ni leer, y se verifica con el servidor cada vez. Para quitarla, pulsa «Olvidar la llave en este equipo». Úsalo solo en tu propio equipo.",
-    "Si eliges un archivo que ya aplicaste desde esa computadora, la app lo avisa («Este mismo archivo ya se aplicó»). Volver a aplicarlo no duplica nada.",
+    "Si eliges un archivo que ya se aplicó, la app lo avisa («Este mismo archivo ya se aplicó»). Volver a aplicarlo no duplica nada.",
+    "Debajo, «Historial de actualizaciones EODIN» muestra cada importación: fecha, estado, corte, filas, cambios, ausentes y cuánto tardó. Si la última no terminó, aparece un aviso en rojo: vuelve a aplicar el archivo o reviértela.",
+    "Para deshacer la importación más reciente, pulsa «Revertir…», escribe el motivo y confirma. Las citas vuelven a como estaban; las que trajo por primera vez quedan «ausentes» (no se borran) y los indicadores se recalculan.",
     "Revisa la tabla de terapeutas: las equivalencias confirmadas se recuerdan; «sugerencia» es una propuesta por nombre que debes revisar. Lo que dejes «sin cuenta» queda en pendientes de conciliación.",
     "En «Cobertura del archivo» revisa el corte validado: es hasta cuándo el archivo trae TODAS las citas, no la fecha de hoy. Por omisión es la última fecha con citas ya ocurridas. Marca si el archivo es completo (todas las sedes) o parcial (solo algunas sedes): con uno parcial solo esas sedes avanzan su cobertura y solo en ellas se marcan «ausentes».",
     "Pulsa «Revisar cambios»: verás cuántas citas son nuevas, cuántas cambiaron, cuántas siguen igual y cuántas ya no vienen en el archivo (quedan «ausentes», no se borran).",
@@ -7661,7 +7663,7 @@ function ayudaHtml(){
    Propuesta en diseno/RENDIMIENTO-P30-PROMPT-CONSOLIDADO.md (sin autorizar como módulo definitivo). Solo aparece si el servicio
    S.api.rendimiento existe (hoy, solo en el simulador). Reglas visibles (§3): base mínima 3, estable si el cambio es ≤10 % o ≤1,
    segunda sesión en 30 días, quinta en 90. Sin datos del consultante, sin rankings entre colegas, sin juicios clínicos. */
-const RD_ACC=new Set(["rendimiento","rdSede","rdLente","rdAbierto","rdMes","rdPersona","rdPdf","rdDef","rdImpGuardar","rdImpCancelar","rdImpRevisar","rdPendOk","rdPer","rdAccAbrir","rdAccOtorgar","rdAccRevocar","rdResQuitar","rdResPoner","p56Olvidar"]);
+const RD_ACC=new Set(["rendimiento","rdSede","rdLente","rdAbierto","rdMes","rdPersona","rdPdf","rdDef","rdImpGuardar","rdImpCancelar","rdImpRevisar","rdPendOk","rdPer","rdAccAbrir","rdAccOtorgar","rdAccRevocar","rdResQuitar","rdResPoner","p56Olvidar","p56Revertir","p56RevOk","p56RevCancelar"]);
 const rdVeEquipo=()=>["superusuario","direccion"].includes(S.rol)||(S.api?.misRoles||[]).includes("coord_clinica");
 const RD_DEF={
   nuevos:["Consultantes nuevos asignados","Expedientes que se te asignaron durante el mes.","+"],
@@ -8050,7 +8052,7 @@ function rdCohMemo(D){
 }
 function rdHtml(){
   const R=S.rd, cab=t=>`<div class="phead">${migas()}<h1>📊 ${S.rol==="psicologo"?"Mi tablero de rendimiento":"Estadísticas por sede"}</h1></div><p class="status" style="margin:-6px 0 14px">${R?.misSedes?.length?"Estadísticas de las sedes y psicólogos autorizados: elige sedes, periodo y psicólogo sin salir del tablero.":"Visualiza tu actividad, continuidad terapéutica y evolución en los últimos tres meses."}</p>${t||""}`;
-  const imp = S.rol==="superusuario" && S.api?.rendCitasLote ? rdImpHtml()+p55PagosHtml()+p55ConcHtml() : "";
+  const imp = S.rol==="superusuario" && S.api?.rendCitasLote ? rdImpHtml()+p56HistHtml()+p55PagosHtml()+p55ConcHtml() : "";
   if (R?.cargando && R.misSedes?.length && R.f){   /* P36 · los botones siguen a la vista; las cifras anteriores no */
     const F=R.f, todasSel=F.sedes.length===R.misSedes.length&&R.misSedes.length>1, quien=F.perfil?((R.psic||[]).find(p=>p.id===F.perfil)?.nombre||(F.perfil===S.uid?"tus resultados":"")):"";
     const txt=`Consultando ${todasSel?(S.rol==="superusuario"?"Toda CEMEPI":"todas tus sedes"):"la sede "+F.sedes[0]}${quien?" · "+quien:""}…`;
@@ -8179,6 +8181,7 @@ async function rdPdf(){
 }
 async function rdAccion(a, b){
   if (a==="rendimiento"){ S.view="rendimiento"; render();
+    if (S.rol==="superusuario" && S.api?.rendImportacionesLista) S.api.rendImportacionesLista(15).then(h=>{ S.rdHist=h; if (S.view==="rendimiento") render(); }).catch(()=>{ S.rdHist=null; });   /* P56 · historial */
     if (S.rol==="superusuario" && S.api?.rendPendientes) Promise.all([S.api.rendPendientes(), S.api.rendPsicologos()]).then(([p,ps])=>{ S.rdPend=p; S.rdPsic=ps; if (S.view==="rendimiento") render(); }).catch(()=>{});
     await rdCargar(); return rdComparativas(); }
   if (a==="rdMes"){ S.rd.mes=b.dataset.m; S.rd.comp=null; S.rd.compSedes=null; render(); return rdComparativas(); }
@@ -8195,6 +8198,9 @@ async function rdAccion(a, b){
   if (a==="rdPendOk") return rdPendOk(b);
   if (a==="rdImpCancelar"){ S.rdImp=null; return render(); }
   if (a==="p56Olvidar") return p56Olvidar();
+  if (a==="p56Revertir"){ S.rdHistRev=b.dataset.id; render(); return setTimeout(()=>$("#p56Motivo")?.focus(), 50); }
+  if (a==="p56RevCancelar"){ S.rdHistRev=null; return render(); }
+  if (a==="p56RevOk") return p56Revertir();
 }
 document.addEventListener("change", e=>{ const t=e.target; if (!S.rd?.f) { if (t?.id==="rdPersona") rdCargar(t.value); return; }
   if (t?.id==="rdPersona") return rdCargar(t.value);
@@ -8443,6 +8449,37 @@ const p56Fecha=ms=>new Date(ms).toLocaleDateString("es-MX",{day:"2-digit",month:
 async function p56Olvidar(){ if (!(await confirmar("¿Olvidar la llave en este equipo? La próxima importación pedirá la frase otra vez."))) return;
   await p56Del("llave", S.uid).catch(()=>{}); if (S.rdImp) S.rdImp={...S.rdImp, recordada:null}; toast("La llave se olvidó en este equipo."); render(); }
 function p56PorRevisar(){ try{ return JSON.parse(localStorage.getItem("cemepi.rd.porRevisar")||"null"); }catch{ return null; } }
+/* P56 · Fase 2 (132): «Historial de actualizaciones EODIN» y reversión de la importación más reciente (solo Superusuario; el servidor lo exige).
+   Revertir devuelve cada cita a como estaba antes; las que creó esa importación quedan «ausentes» (no se borran). Motivo obligatorio. */
+const P56_EST={"aplicada":"Aplicada","sin terminar":"Sin terminar","abandonada":"Sin terminar (reemplazada)","revertida":"Revertida"};
+function p56Dur(t){ if (!t) return "—"; const ms=Object.values(t).reduce((a,b)=>a+(+b||0),0); return ms<60000?`${Math.max(1,Math.round(ms/1000))} s`:`${Math.floor(ms/60000)} min ${Math.round(ms%60000/1000)} s`; }
+function p56HistHtml(){
+  const H=S.rdHist; if (!Array.isArray(H)) return "";
+  const fh=x=>x?new Date(x).toLocaleString("es-MX",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"—", n=x=>(+x||0).toLocaleString("es-MX");
+  const ult=H[0], aviso=ult&&ult.estado==="sin terminar"&&!S.rdImp?.guardando?`<p class="banner bad" role="alert" style="display:block;margin:0 0 8px"><b>La última importación no terminó</b> (${esc(fh(ult.creado_en))}). Las cifras pueden estar incompletas. Vuelve a elegir el archivo y aplícalo (no se duplica nada) o reviértela.</p>`:"";
+  const rev=S.rdHistRev&&H.find(h=>h.id===S.rdHistRev);
+  return `<section class="note" style="margin-bottom:14px" aria-label="Historial de actualizaciones EODIN"><div class="note-h"><h3>Historial de actualizaciones EODIN</h3></div>${aviso}
+    ${H.length?`<div class="tbl-wrap"><table><thead><tr><th>Fecha</th><th>Estado</th><th>Corte</th><th>Filas</th><th>Cambios</th><th>Ausentes</th><th>Duración</th><th>Huella</th><th></th></tr></thead><tbody>${H.map(h=>`<tr>
+      <td>${esc(fh(h.creado_en))}</td><td>${esc(P56_EST[h.estado]||h.estado)}${h.motivo_reversion?`<br><span class="status">${esc(h.motivo_reversion)}</span>`:""}</td><td>${esc(fechaTxt(h.corte))}${h.completo===false?' <span class="status">(parcial)</span>':""}</td>
+      <td>${n(h.filas)}</td><td>${n(h.cambios)}</td><td>${n(h.ausentes)}</td><td>${esc(p56Dur(h.tiempos))}</td><td>${h.huella?`<code>${esc(String(h.huella).slice(0,8))}</code>`:"—"}</td>
+      <td>${h.revertible?`<button class="btn sm" type="button" data-act="p56Revertir" data-id="${esc(h.id)}">Revertir…</button>`:""}</td></tr>`).join("")}</tbody></table></div>`
+      :`<p class="status">Aún no hay importaciones registradas.</p>`}
+    ${rev?`<div class="note" style="margin-top:10px" role="group" aria-label="Revertir importación"><p style="margin:0 0 6px"><b>Revertir la importación del ${esc(fh(rev.creado_en))}.</b> Cada cita vuelve a como estaba antes; las que trajo por primera vez quedan «ausentes» (no se borran) y el corte y la cobertura regresan a los anteriores. Solo se puede revertir la más reciente. Después se recalculan los indicadores.</p>
+      <div class="fld"><label for="p56Motivo">Motivo (obligatorio)</label><input id="p56Motivo" type="text" maxlength="300" autocomplete="off" placeholder="Por ejemplo: archivo equivocado" data-sin-envio></div>
+      <div class="actions" style="justify-content:flex-start"><button class="btn primary" type="button" data-act="p56RevOk">Revertir</button><button class="btn" type="button" data-act="p56RevCancelar">Cancelar</button></div></div>`:""}
+    <p class="status" style="margin:6px 0 0">Cada importación guarda la huella del archivo (para reconocer si se repite) y cuánto tardó cada etapa. No guarda nombres ni datos de consultantes.</p></section>`;
+}
+async function p56Revertir(){
+  const id=S.rdHistRev, motivo=($("#p56Motivo")?.value||"").trim();
+  if (motivo.length<5) return toast("Escribe el motivo de la reversión (al menos 5 caracteres).");
+  if (!(await confirmar("¿Revertir la importación más reciente?\nLas citas vuelven a como estaban antes y se recalculan los indicadores. Queda registrado con tu motivo."))) return;
+  try{ S.rdImp={guardando:"Revirtiendo la importación…"}; S.rdHistRev=null; render();
+    const r=await S.api.rendImportarRevertir(id, motivo);
+    await rdRecalcularTodo("Actualizando indicadores."); await S.api.casosSincronizar?.().catch(()=>null);
+    S.rdImp=null; S.rdImpOk=null; toast(`Importación revertida: ${(+r?.restauradas||0).toLocaleString("es-MX")} citas restauradas y ${(+r?.ausentes||0).toLocaleString("es-MX")} marcadas «ausentes».`);
+    S.rdHist=await S.api.rendImportacionesLista(15).catch(()=>S.rdHist); S.rd=null; render(); await rdCargar();
+  }catch(e){ S.rdImp=null; toast(e?.message||"No se pudo revertir."); render(); }
+}
 function rdiIrA(sel, foco){ setTimeout(()=>{ $(sel)?.scrollIntoView({behavior:"smooth", block:"start"}); const f=foco&&$(foco); if (f&&!f.disabled) f.focus({preventScroll:true}); }, 60); }
 /* Aviso al cerrar o recargar la pestaña con un archivo leído y sin aplicar, o mientras se aplica */
 window.addEventListener("beforeunload", e=>{ if (S.rdImp?.res||S.rdImp?.guardando||S.pag?.res||S.pag?.guardando){ e.preventDefault(); e.returnValue=""; } });
@@ -8512,7 +8549,7 @@ function rdImpHtml(){
     ${meses.length?`<p class="status" style="margin:0 0 6px">Citas por mes en el archivo: ${meses.map(m=>{ const o=R.porMes[m]; return `<b>${esc(mT(m))}</b> ${o.t.toLocaleString("es-MX")} (${o.r.toLocaleString("es-MX")} realizadas${o.c?`, ${o.c.toLocaleString("es-MX")} pasadas aún «confirmadas»`:""})`; }).join(" · ")}.</p>`:""}
     <p style="margin:0"><b>Archivo leído.</b> ${R.citas.length.toLocaleString("es-MX")} citas del ${esc(R.desde.split("-").reverse().join("/"))} al ${esc(R.hasta.split("-").reverse().join("/"))} · omitidas: ${Object.entries(R.omit).filter(([,n])=>n).map(([k,n])=>`${esc(k)} ${n}`).join(", ")||"ninguna"}.</p>
     ${R.otras?.length?`<p class="status" style="margin:2px 0 0">Sucursales que no se reconocen (se omiten): ${R.otras.slice(0,8).map(([k,n])=>`${esc(k)} ${n.toLocaleString("es-MX")}`).join(", ")}${R.otras.length>8?"…":""}. Si alguna es de CEMEPI, avísame para agregar su nombre.</p>`:""}
-    ${R.previa?`<p class="banner" role="status" style="display:block;margin:6px 0 0"><b>Este mismo archivo ya se aplicó</b> desde este equipo el ${esc(p56Fecha(R.previa.en))} (corte ${esc(fechaTxt(R.previa.corte))}). Volver a aplicarlo no duplica nada, pero no traerá cambios. Revisa que sea el archivo más reciente.</p>`:""}
+    ${R.previa?`<p class="banner" role="status" style="display:block;margin:6px 0 0"><b>Este mismo archivo ya se aplicó</b> el ${esc(p56Fecha(R.previa.en))} (corte ${esc(fechaTxt(R.previa.corte))}). Volver a aplicarlo no duplica nada, pero no traerá cambios. Revisa que sea el archivo más reciente.</p>`:""}
     <p class="status" style="margin:2px 0 0">Huella del archivo: <code>${esc(R.huella.slice(0,16))}</code></p>
     ${rdiCalidadHtml(R.calidad)}
     <h4 style="margin:12px 0 4px">1 · Llave del seudónimo</h4>
@@ -8547,7 +8584,8 @@ function rdImpHtml(){
 document.addEventListener("change", async e=>{
   if (e.target?.id==="rdImpArchivo" && e.target.files?.[0]){ const f=e.target.files[0]; S.rdImp={procesando:true}; render();
     try{ const txt=await rdiLeer(f), {cab,filas}=rdiParse(txt), hoyIso=today();
-      const huella=rdiHex(await crypto.subtle.digest("SHA-256", await f.arrayBuffer())), previa=await p56Get("huellas", huella).catch(()=>null);   /* P56 */
+      const tLeer0=performance.now(), huella=rdiHex(await crypto.subtle.digest("SHA-256", await f.arrayBuffer()));   /* P56 */
+      const previa=await p56Get("huellas", huella).catch(()=>null) || await S.api.rendImportarHuella?.(huella).then(x=>x?.fecha?{en:new Date(x.fecha).getTime(), corte:x.corte}:null).catch(()=>null);
       const cSuc=cab.findIndex(h=>rdiNz(h)===rdiNz("Sucursal")), otras={}; if (cSuc>=0) filas.forEach(r=>{ if (r.length<cab.length-2) return; const v=String(r[cSuc]??"").trim().slice(0,40); if (!rdiSede(v)) otras[v||"(vacía)"]=(otras[v||"(vacía)"]||0)+1; });
       const res=rdiCalcular(cab, filas, hoyIso), C=rdiCitas(cab, filas);
       if (!C.citas.length) throw new Error("El archivo no tiene citas válidas.");
@@ -8559,7 +8597,7 @@ document.addEventListener("change", async e=>{
       const finMes=ultPasada?rdiFinMes(ultPasada):null, corteSug=finMes&&finMes<hoyIso&&fechas[fechas.length-1]>finMes?finMes:(ultPasada||hoyIso);
       const porMes={}; C.citas.forEach(c=>{ const o=porMes[c.fecha.slice(0,7)]=porMes[c.fecha.slice(0,7)]||{t:0,r:0,c:0}; o.t++; if (c.estado==="realizada") o.r++; else if (c.estado==="confirmada"&&c.fecha<hoyIso) o.c++; });
       const [psic, alias, llave]=await Promise.all([S.api.rendPsicologos(), S.api.rendAlias(), S.api.rendLlave()]), recordada=await p56Recordada(llave);
-      S.rdImp={recordada, res:{...C, huella, previa, otras:Object.entries(otras).sort((a,b)=>b[1]-a[1]), terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:corteSug, finMes, porMes, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso, calidad:rdiCalidad(C.citas, hoyIso)}, psic, alias, llave,
+      S.rdImp={recordada, res:{...C, huella, previa, tLeer:Math.round(performance.now()-tLeer0), otras:Object.entries(otras).sort((a,b)=>b[1]-a[1]), terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:corteSug, finMes, porMes, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso, calidad:rdiCalidad(C.citas, hoyIso)}, psic, alias, llave,
         asig:Object.fromEntries(res.terapeutas.map(t=>[t.nombre, rdiEmparejar(t.nombre, psic, alias)]))}; }
     catch(err){ S.rdImp={error:err?.message||"No se pudo leer el archivo."}; }
     S.rdImpOk=null; render(); rdiIrA("#rdImpSec", "#rdLlave"); return; }
@@ -8579,7 +8617,7 @@ async function rdImpRevisar(){
   const I=S.rdImp, R=I.res, f1=($("#rdLlave")?.value||""), f2=$("#rdLlave2")?.value, rec=I.recordada, recordar=!rec&&!!$("#rdRecordar")?.checked;
   if (!rec && f1.length<12) return toast("La frase de la llave debe tener al menos 12 caracteres.");
   if (!rec && f2!=null && f1!==f2) return toast("Las dos frases no coinciden.");
-  S.rdImp={...I, procesando:"Calculando seudónimos en esta computadora…"}; render();
+  S.rdImp={...I, procesando:"Calculando seudónimos en esta computadora…"}; render(); const tRev0=performance.now();
   try{
     let L=I.llave||{}; const salt=L.salt||rdiHex(crypto.getRandomValues(new Uint8Array(16)));
     const {key, verif}=rec?{key:rec.key, verif:L.verif}:await rdiLlave(f1, salt);   /* P56: la recordada ya se verificó contra el servidor al leer el archivo */
@@ -8593,7 +8631,7 @@ async function rdImpRevisar(){
     const fir=await S.api.rendFirmas(), ids=new Set(R.citas.map(c=>c.id));
     let nuevas=0, cambiadas=0, iguales=0; R.citas.forEach(c=>{ const f=fir[c.id]; if (f==null) nuevas++; else if (f!==c.firma) cambiadas++; else iguales++; });
     const ausentes=Object.keys(fir).filter(id=>!ids.has(id)&&!String(fir[id]).endsWith("!")).length;   /* aproximado: el servidor solo marca las del rango de fechas del archivo */
-    S.rdImp={...I, procesando:null, llave:{...L, salt, verifNueva:L.verif?null:verif}, fir, firFin, dif:{nuevas, cambiadas, iguales, ausentes, fin:finN}};
+    S.rdImp={...I, procesando:null, llave:{...L, salt, verifNueva:L.verif?null:verif}, fir, firFin, dif:{nuevas, cambiadas, iguales, ausentes, fin:finN}, tRevisar:Math.round(performance.now()-tRev0)};
   }catch(e){ S.rdImp={...I, procesando:null, error:e?.message||"No se pudo revisar."}; }
   render(); if (S.rdImp?.dif) rdiIrA("#rdImpPaso4", "[data-act=rdImpGuardar]");
 }
@@ -8614,25 +8652,30 @@ async function rdImpGuardar(){
     for (const t of R.terapeutas){ const v=I.asig[t.nombre]||"", a=I.alias.find(x=>x.nombre_archivo===t.nombre), antes=a?(a.ignorar?"__ignorar":a.perfil_id||""):"";
       if (v!==antes && v) await S.api.rendConciliar(t.nombre, v==="__ignorar"?null:v, v==="__ignorar"); }
     /* 2 · Solo lo nuevo o lo que cambió, por lotes */
-    const env=R.citas.filter(c=>I.fir[c.id]!==c.firma), Lt=2500;
+    const env=R.citas.filter(c=>I.fir[c.id]!==c.firma), Lt=2500, T={leer_ms:R.tLeer||0, revisar_ms:I.tRevisar||0}, mark=(k,t0)=>{ T[k]=Math.round(performance.now()-t0); return performance.now(); };   /* P56: tiempos por etapa (solo números) */
+    let t0=performance.now();
     const imp=await S.api.rendImportarInicio(R.corte, R.citas.length, !!R.completo);
     for (let k=0;k<env.length;k+=Lt){ S.rdImp={...I, guardando:`Enviando cambios: ${Math.min(k+Lt,env.length).toLocaleString("es-MX")} de ${env.length.toLocaleString("es-MX")}…`}; render();
       await S.api.rendCitasLote(imp, env.slice(k,k+Lt)); }
+    t0=mark("enviar_ms", t0);
     if (I.firFin){ const ef=R.citas.filter(c=>c.fin&&I.firFin[c.id]!==c.ffin).map(c=>({id:c.id, ...c.fin, ffin:c.ffin}));   /* P55: datos de cobro, sin recálculo */
       for (let k=0;k<ef.length;k+=Lt){ S.rdImp={...I, guardando:`Enviando datos de cobro: ${Math.min(k+Lt,ef.length).toLocaleString("es-MX")} de ${ef.length.toLocaleString("es-MX")}…`}; render();
         await S.api.rendFinLote(imp, ef.slice(k,k+Lt)); } }
     /* 3 · Cierre: lo que ya no viene queda «ausente»; 4 · recálculo de lo afectado */
+    t0=mark("cobro_ms", t0);
     await S.api.rendImportarCobertura(imp, R.corte, R.sedes, R.desde, R.hasta, R.ultPasada, !!R.completo);   /* P41 · E1 */
     const fin=await S.api.rendImportarFin(imp, R.citas.map(c=>c.id), R.desde, R.hasta);
+    t0=mark("cierre_ms", t0);
     S.rdImp={...I, guardando:"Actualizando indicadores…"}; render();
-    await rdRecalcularTodo("Actualizando indicadores.");
+    await rdRecalcularTodo("Actualizando indicadores."); t0=mark("recalculo_ms", t0);
     S.rdImp={...I, guardando:"Actualizando casos de continuidad…"}; render();
     const cs=await S.api.casosSincronizar?.().catch(()=>null);   /* P41 · E2 */
+    mark("casos_ms", t0); await S.api.rendImportarDatos?.(imp, R.huella, T).catch(()=>null);   /* P56 · 132: huella y tiempos (si la 132 aún no está aplicada, se omite) */
     await p56Put("huellas", R.huella, {en:Date.now(), corte:R.corte, n:R.citas.length}).catch(()=>{});   /* P56 */
     try{ const Q=R.calidad||{}; localStorage.setItem("cemepi.rd.porRevisar", JSON.stringify({n:Q.confPasadas||0, sedes:(Q.confSedes||[]).slice(0,4), desde:Q.confDesde, corte:R.corte, en:Date.now()})); }catch{}
     S.rdImpOk={n:env.length, aus:fin?.ausentes||0, corte:R.corte, cerrado:R.corte===rdiFinMes(R.corte), cuando:new Date().toLocaleString("es-MX",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})};
     S.rdImp=null; toast(`Importación aplicada${cs?` (${cs.nuevos||0} casos de continuidad nuevos)`:""}: ${env.length.toLocaleString("es-MX")} citas nuevas o cambiadas y ${fin?.ausentes||0} ausentes.`);
-    S.rdPend=await S.api.rendPendientes().catch(()=>[]); S.rd=null; render(); await rdCargar();
+    S.rdPend=await S.api.rendPendientes().catch(()=>[]); S.rdHist=await S.api.rendImportacionesLista?.(15).catch(()=>null); S.rd=null; render(); await rdCargar();
   }catch(e){ S.rdImp={...I, guardando:null, errGuardar:e?.message||"error desconocido."}; toast(e?.message||"No se pudo guardar. Puedes repetir la importación: no se duplica nada."); render(); }
 }
 async function rdPendOk(b){
