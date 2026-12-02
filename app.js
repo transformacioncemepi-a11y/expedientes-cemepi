@@ -6014,7 +6014,8 @@ const GUIAS = [
     "Revisa la tabla de terapeutas: las equivalencias confirmadas se recuerdan; «sugerencia» es una propuesta por nombre que debes revisar. Lo que dejes «sin cuenta» queda en pendientes de conciliación.",
     "En «Cobertura del archivo» revisa el corte validado: es hasta cuándo el archivo trae TODAS las citas, no la fecha de hoy. Por omisión es la última fecha con citas ya ocurridas. Marca si el archivo es completo (todas las sedes) o parcial (solo algunas sedes): con uno parcial solo esas sedes avanzan su cobertura y solo en ellas se marcan «ausentes».",
     "Pulsa «Revisar cambios»: verás cuántas citas son nuevas, cuántas cambiaron, cuántas siguen igual y cuántas ya no vienen en el archivo (quedan «ausentes», no se borran).",
-    "Pulsa «Aplicar cambios» y espera a que termine «Actualizando indicadores». Importar dos veces el mismo archivo no duplica nada.",
+    "Pulsa «Aplicar cambios» y espera a que termine «Actualizando indicadores». Mientras no lo pulses, el aviso amarillo «El archivo aún no se aplica» sigue arriba y las estadísticas no cambian. Al terminar verás «✓ Importación aplicada». Importar dos veces el mismo archivo no duplica nada.",
+    "Un mes cuenta como cerrado cuando el corte llega a su último día. Si el archivo ya trae citas posteriores al fin del mes, la app sugiere el corte al fin de mes (por ejemplo, 30/11) y noviembre entra en las estadísticas de meses cerrados.",
     "En «Pendientes de conciliación» elige la cuenta de cada nombre (o «Ignorar») y pulsa «Confirmar»: sus citas se atribuyen y los indicadores se actualizan.",
     "Arriba del tablero verás la fecha del último registro de cita, la de la última importación, la de actualización y la de corte. Las citas cuentan en el mes en que ocurrieron."]},
   {t:"Importar el archivo de pagos y revisar ingresos y conciliación", si:()=>S.rol==="superusuario", pasos:[
@@ -7846,9 +7847,9 @@ async function rdAccAccion(a, b){
 function rdEstadoHtml(D){
   const mc=D.meses?.[D.meses.length-1], pend=D.pendientes>0;
   return `<section class="note rd-estado" style="margin:0 0 12px" aria-label="Estado de los datos"><p style="margin:0"><b>${esc(rdMesTxt(mc).toUpperCase())} — MES EN CURSO</b> · datos sujetos a actualización.</p>
-    <p class="status" style="margin:4px 0 0">Último registro de cita realizada: <b>${esc(D.ultima_cita||"—")}</b> · Última importación: <b>${esc(D.ultima_importacion||"—")}</b> · Indicadores actualizados: <b>${esc(D.actualizado||"—")}</b> · Corte: <b>${esc(String(D.corte||"").split("-").reverse().join("/"))}</b>.</p>
+    <p class="status" style="margin:4px 0 0">Último registro de cita realizada: <b>${esc(D.ultima_cita||"—")}</b> · Última importación: <b>${esc(D.ultima_importacion||"—")}</b> · Corte: <b>${esc(fechaTxt(D.corte)||"—")}</b> · Indicadores actualizados: <b>${esc(D.actualizado||"—")}</b> · Corte: <b>${esc(String(D.corte||"").split("-").reverse().join("/"))}</b>.</p>
     ${pend?`<p class="banner" style="display:block;margin:6px 0 0" role="status"><b>Actualizando…</b> ${D.pendientes.toLocaleString("es-MX")} consultantes aún por recalcular; estas cifras no son definitivas.</p>`:""}
-    <p class="status" style="margin:4px 0 0">Las citas se cuentan en el mes en que ocurrieron, no en el que se cargaron. Sin nombres, teléfonos ni correos de consultantes.</p></section>`;
+    <p class="status" style="margin:4px 0 0">Un mes cuenta como cerrado cuando el corte llega a su último día. Las citas se cuentan en el mes en que ocurrieron, no en el que se cargaron. Sin nombres, teléfonos ni correos de consultantes.</p></section>`;
 }
 /* P32 · Resumen del periodo elegido (meses cerrados): totales, consultantes únicos, horas y variaciones mensuales */
 function rdPeriodoHtml(D){
@@ -8417,6 +8418,10 @@ function rdiFirma(o){ /* huella corta de los campos (FNV-1a doble): detecta si u
   let a=0x811c9dc5, b=0x01000193^0x5bd1e995; for (let i=0;i<s.length;i++){ const c=s.charCodeAt(i); a=Math.imul(a^c,0x01000193)>>>0; b=Math.imul(b^c,0x5bd1e995)>>>0; }
   return a.toString(16).padStart(8,"0")+b.toString(16).padStart(8,"0"); }
 /* Filas del archivo → citas normalizadas. «ck» (nombre normalizado del consultante) solo vive en memoria hasta calcular el seudónimo. */
+const rdiFinMes=iso=>{ const [y,m]=String(iso).split("-").map(Number); return `${y}-${String(m).padStart(2,"0")}-${String(new Date(y,m,0).getDate()).padStart(2,"0")}`; };
+function rdiIrA(sel, foco){ setTimeout(()=>{ $(sel)?.scrollIntoView({behavior:"smooth", block:"start"}); const f=foco&&$(foco); if (f&&!f.disabled) f.focus({preventScroll:true}); }, 60); }
+/* Aviso al cerrar o recargar la pestaña con un archivo leído y sin aplicar, o mientras se aplica */
+window.addEventListener("beforeunload", e=>{ if (S.rdImp?.res||S.rdImp?.guardando||S.pag?.res||S.pag?.guardando){ e.preventDefault(); e.returnValue=""; } });
 function rdiCitas(cab, filas){
   const col=n=>cab.findIndex(h=>rdiNz(h)===rdiNz(n)), req=["id","Terapeuta","Cliente","Estatus","Fecha de cita","Motivo de cancelación","Sucursal","Comisión","Concepto","Creado el"];
   const faltan=req.filter(n=>col(n)<0); if (faltan.length) throw new Error("El archivo no tiene las columnas: "+faltan.join(", ")+". Exporta el archivo de ventas completo del sistema de citas.");
@@ -8467,7 +8472,8 @@ function rdImpHtml(){
   if (I.guardando) return `<section class="note" style="margin-bottom:14px">${tit}${cargandoHtml(esc(I.guardando))}<p class="status">No cierres esta ventana hasta que termine.</p></section>`;
   if (I.procesando) return `<section class="note" style="margin-bottom:14px">${tit}${cargandoHtml(esc(I.procesando===true?"Procesando el archivo en esta computadora…":I.procesando))}</section>`;
   if (I.error) return `<section class="note" style="margin-bottom:14px">${tit}${intro}<p class="banner bad">${esc(I.error)}</p></section>${pend}`;
-  if (!I.res) return `<section class="note" style="margin-bottom:14px">${tit}${intro}</section>${pend}`;
+  const ok=S.rdImpOk?`<p class="banner ok-b" role="status" style="display:block;margin:0 0 10px"><b>✓ Importación aplicada</b> el ${esc(S.rdImpOk.cuando)}: ${S.rdImpOk.n.toLocaleString("es-MX")} citas nuevas o cambiadas, ${S.rdImpOk.aus.toLocaleString("es-MX")} ausentes. Corte: ${esc(fechaTxt(S.rdImpOk.corte))}${S.rdImpOk.cerrado?` (${esc(rdMesTxt(S.rdImpOk.corte.slice(0,7)))} ya cuenta como mes cerrado)`:""}.</p>`:"";
+  if (!I.res) return `<section class="note" style="margin-bottom:14px">${tit}${ok}${intro}</section>${pend}`;
   const R=I.res, L=I.llave||{}, nueva=!L.verif;
   const opts=t=>`<option value="">— Sin cuenta (queda pendiente) —</option><option value="__ignorar"${I.asig[t.nombre]==="__ignorar"?" selected":""}>Ignorar siempre</option>${I.psic.map(p=>`<option value="${esc(p.id)}"${I.asig[t.nombre]===p.id?" selected":""}>${esc(p.nombre)} · ${esc(p.sede||"")}</option>`).join("")}`;
   const conf=t=>{ const a=I.alias.find(x=>x.nombre_archivo===t.nombre); return a?(a.ignorar?"__ignorar":a.perfil_id||""):null; };
@@ -8475,7 +8481,11 @@ function rdImpHtml(){
   /* Variantes de escritura de la misma persona pueden ir a la misma cuenta: se permite y se señala */
   const porCta={}; R.terapeutas.forEach(t=>{ const v=I.asig[t.nombre]; if (v&&v!=="__ignorar") (porCta[v]=porCta[v]||[]).push(t.nombre); });
   const juntos=t=>{ const v=I.asig[t.nombre], l=v&&porCta[v]; return l&&l.length>1?` <span class="pill">misma cuenta que ${esc(l.filter(n=>n!==t.nombre).join(", "))}</span>`:""; };
-  return `<section class="note" style="margin-bottom:14px">${tit}
+  const pasoTxt=(n,t,ok)=>`<b>${ok?"✓":n}</b> ${t}`, mT=m=>rdMesTxt(m), mc=R.corte?.slice(0,7), cerrado=R.corte&&R.corte===rdiFinMes(R.corte);
+  const meses=Object.keys(R.porMes||{}).filter(m=>m<=R.hoy.slice(0,7)).sort().slice(-4);
+  return `<section class="note" id="rdImpSec" style="margin-bottom:14px">${tit}
+    <div class="banner" role="status" style="display:block;margin:0 0 10px"><b>El archivo aún no se aplica: las estadísticas no cambian hasta el último paso.</b><br>${pasoTxt(1,"Escribe la frase de la llave y pulsa «Continuar»",!!D)} → ${pasoTxt(2,"Revisa los cambios",!!D)} → ${pasoTxt(3,"Pulsa «Aplicar» y espera a que termine",false)}</div>
+    ${meses.length?`<p class="status" style="margin:0 0 6px">Citas por mes en el archivo: ${meses.map(m=>{ const o=R.porMes[m]; return `<b>${esc(mT(m))}</b> ${o.t.toLocaleString("es-MX")} (${o.r.toLocaleString("es-MX")} realizadas${o.c?`, ${o.c.toLocaleString("es-MX")} pasadas aún «confirmadas»`:""})`; }).join(" · ")}.</p>`:""}
     <p style="margin:0"><b>Archivo leído.</b> ${R.citas.length.toLocaleString("es-MX")} citas del ${esc(R.desde.split("-").reverse().join("/"))} al ${esc(R.hasta.split("-").reverse().join("/"))} · omitidas: ${Object.entries(R.omit).filter(([,n])=>n).map(([k,n])=>`${esc(k)} ${n}`).join(", ")||"ninguna"}.</p>
     ${rdiCalidadHtml(R.calidad)}
     <h4 style="margin:12px 0 4px">1 · Llave del seudónimo</h4>
@@ -8489,12 +8499,15 @@ function rdImpHtml(){
       <tbody>${R.terapeutas.map((t,i)=>`<tr><td>${esc(t.nombre)}</td><td>${t.citas}</td><td>${esc(t.sede)}</td><td><select data-rdi="${i}" aria-label="Cuenta de ${esc(t.nombre)}">${opts(t)}</select>${conf(t)===null&&I.asig[t.nombre]?' <span class="pill">sugerencia</span>':""}${juntos(t)}</td></tr>`).join("")}</tbody></table></div>
     <h4 style="margin:12px 0 4px">3 · Cobertura del archivo</h4>
     <p class="status" style="margin:0 0 6px">La fecha de corte dice hasta cuándo el archivo trae <b>todas</b> las citas. No es la fecha de hoy: con ella se cuentan los días sin sesión del aviso de continuidad. Por omisión es la última fecha con citas ya ocurridas en el archivo (${esc(fechaTxt(R.ultPasada)||"—")}).</p>
+    ${R.finMes&&R.corte===R.finMes&&R.ultPasada!==R.finMes?`<p class="status" style="margin:0 0 6px">Se sugiere el <b>${esc(fechaTxt(R.finMes))}</b> (fin de mes) porque el archivo ya trae citas posteriores: ${esc(mT(mc))} está completo.</p>`:""}
     <div class="datos"><div class="fld"><label for="rdCorte">Corte validado</label><input id="rdCorte" type="date" value="${esc(R.corte)}" min="${esc(R.ultPasada||R.desde)}" max="${esc(R.hoy)}"></div>
       <div class="fld"><label>¿Qué trae el archivo?</label>
         <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="rdCompleto" value="1"${R.completo?" checked":""}> Completo: todas las sedes y todas las citas del periodo</label>
         <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="rdCompleto" value="0"${R.completo?"":" checked"}> Parcial: solo estas sedes (${esc(R.sedes.join(", "))})</label></div></div>
+    <p style="margin:0 0 6px">${cerrado?`Con este corte, <b>${esc(mT(mc))} cuenta como mes cerrado</b> en las estadísticas.`:`Con este corte, <b>${esc(mT(mc))} seguirá como mes en curso</b>; quedará cerrado cuando el corte llegue a su último día.`}</p>
     <p class="status" style="margin:0">Periodo del archivo: ${esc(fechaTxt(R.desde))} al ${esc(fechaTxt(R.hasta))} · Sedes: ${esc(R.sedes.join(", "))}. Con un archivo parcial, solo esas sedes avanzan su cobertura y solo en ellas se marcan citas «ausentes».</p>
-    ${D?`<h4 style="margin:12px 0 4px">4 · Cambios que se aplicarán</h4>
+    ${I.errGuardar?`<p class="banner bad" role="alert" style="display:block">No se terminó de aplicar: ${esc(I.errGuardar)} Puedes volver a pulsar «Aplicar»: no se duplica nada.</p>`:""}
+    ${D?`<h4 id="rdImpPaso4" style="margin:12px 0 4px">4 · Cambios que se aplicarán</h4>
       <p style="margin:0">Nuevas: <b>${D.nuevas.toLocaleString("es-MX")}</b> · cambiaron: <b>${D.cambiadas.toLocaleString("es-MX")}</b> · sin cambio: ${D.iguales.toLocaleString("es-MX")} · ya no vienen en el archivo (quedarán «ausentes», no se borran): <b>${D.ausentes.toLocaleString("es-MX")}</b>.</p>
       ${D.fin!=null?`<p style="margin:4px 0 0">Datos de cobro por actualizar (pendientes de las sedes y conciliación; no cambian los indicadores): <b>${D.fin.toLocaleString("es-MX")}</b>.</p>`:""}
       <p class="status">Cada cambio queda en el historial. Las cifras se recalculan solo para los consultantes y meses afectados.</p>
@@ -8511,12 +8524,16 @@ document.addEventListener("change", async e=>{
       /* P41 · E1: el corte NO es la fecha de hoy, sino la última fecha con citas ya ocurridas en el archivo (la valida el Superusuario) */
       const pasadas=C.citas.filter(c=>["realizada","inasistencia","cancelada"].includes(c.estado)&&c.fecha<=hoyIso).map(c=>c.fecha).sort();
       const ultPasada=pasadas.length?pasadas[pasadas.length-1]:null, sedesArch=[...new Set(C.citas.map(c=>c.sede))].sort();
+      /* 01/12/2026: si el archivo ya trae citas posteriores al fin del mes de la última cita ocurrida y ese mes terminó, se sugiere el corte al fin de mes (el mes queda cerrado) */
+      const finMes=ultPasada?rdiFinMes(ultPasada):null, corteSug=finMes&&finMes<hoyIso&&fechas[fechas.length-1]>finMes?finMes:(ultPasada||hoyIso);
+      const porMes={}; C.citas.forEach(c=>{ const o=porMes[c.fecha.slice(0,7)]=porMes[c.fecha.slice(0,7)]||{t:0,r:0,c:0}; o.t++; if (c.estado==="realizada") o.r++; else if (c.estado==="confirmada"&&c.fecha<hoyIso) o.c++; });
       const [psic, alias, llave]=await Promise.all([S.api.rendPsicologos(), S.api.rendAlias(), S.api.rendLlave()]);
-      S.rdImp={res:{...C, terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:ultPasada||hoyIso, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso, calidad:rdiCalidad(C.citas, hoyIso)}, psic, alias, llave,
+      S.rdImp={res:{...C, terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:corteSug, finMes, porMes, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso, calidad:rdiCalidad(C.citas, hoyIso)}, psic, alias, llave,
         asig:Object.fromEntries(res.terapeutas.map(t=>[t.nombre, rdiEmparejar(t.nombre, psic, alias)]))}; }
     catch(err){ S.rdImp={error:err?.message||"No se pudo leer el archivo."}; }
-    render(); return; }
-  if (e.target?.id==="rdCorte" && S.rdImp?.res){ S.rdImp.res.corte=e.target.value; return; }
+    S.rdImpOk=null; render(); rdiIrA("#rdImpSec", "#rdLlave"); return; }
+  if (e.target?.id==="rdCorte" && S.rdImp?.res){ S.rdImp.res.corte=e.target.value; const f1=$("#rdLlave")?.value, f2=$("#rdLlave2")?.value; render();
+    if (f1!=null&&$("#rdLlave")) $("#rdLlave").value=f1; if (f2!=null&&$("#rdLlave2")) $("#rdLlave2").value=f2; return; }
   if (e.target?.name==="rdCompleto" && S.rdImp?.res){ S.rdImp.res.completo=e.target.value==="1"; return; }
   if (e.target?.dataset?.rdi!=null && S.rdImp?.res){ const t=S.rdImp.res.terapeutas[+e.target.dataset.rdi]; S.rdImp.asig[t.nombre]=e.target.value;
     const f1=$("#rdLlave")?.value, f2=$("#rdLlave2")?.value; render(); if (f1!=null&&$("#rdLlave")) $("#rdLlave").value=f1; if (f2!=null&&$("#rdLlave2")) $("#rdLlave2").value=f2; }
@@ -8546,7 +8563,7 @@ async function rdImpRevisar(){
     const ausentes=Object.keys(fir).filter(id=>!ids.has(id)&&!String(fir[id]).endsWith("!")).length;   /* aproximado: el servidor solo marca las del rango de fechas del archivo */
     S.rdImp={...I, procesando:null, llave:{...L, salt, verifNueva:L.verif?null:verif}, fir, firFin, dif:{nuevas, cambiadas, iguales, ausentes, fin:finN}};
   }catch(e){ S.rdImp={...I, procesando:null, error:e?.message||"No se pudo revisar."}; }
-  render();
+  render(); if (S.rdImp?.dif) rdiIrA("#rdImpPaso4", "[data-act=rdImpGuardar]");
 }
 async function rdRecalcularTodo(msg){
   for (let k=0;k<400;k++){ const q=await S.api.rendRecalcular(600); if (!q) return;
@@ -8579,9 +8596,10 @@ async function rdImpGuardar(){
     await rdRecalcularTodo("Actualizando indicadores.");
     S.rdImp={...I, guardando:"Actualizando casos de continuidad…"}; render();
     const cs=await S.api.casosSincronizar?.().catch(()=>null);   /* P41 · E2 */
+    S.rdImpOk={n:env.length, aus:fin?.ausentes||0, corte:R.corte, cerrado:R.corte===rdiFinMes(R.corte), cuando:new Date().toLocaleString("es-MX",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})};
     S.rdImp=null; toast(`Importación aplicada${cs?` (${cs.nuevos||0} casos de continuidad nuevos)`:""}: ${env.length.toLocaleString("es-MX")} citas nuevas o cambiadas y ${fin?.ausentes||0} ausentes.`);
     S.rdPend=await S.api.rendPendientes().catch(()=>[]); S.rd=null; render(); await rdCargar();
-  }catch(e){ S.rdImp={...I, guardando:null}; toast(e?.message||"No se pudo guardar. Puedes repetir la importación: no se duplica nada."); render(); }
+  }catch(e){ S.rdImp={...I, guardando:null, errGuardar:e?.message||"error desconocido."}; toast(e?.message||"No se pudo guardar. Puedes repetir la importación: no se duplica nada."); render(); }
 }
 async function rdPendOk(b){
   const i=+b.dataset.i, p=S.rdPend[i], v=$("#rdPendSel"+i)?.value; if (!v) return toast("Elige la cuenta o «Ignorar».");

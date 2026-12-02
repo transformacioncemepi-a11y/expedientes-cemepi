@@ -1124,6 +1124,8 @@ const cemepi = {
   async rendConsulta(f){
     const est = await sb.rpc("rend_estado_publico"); const E = est.data || {};
     const c0 = new Date((E.corte || new Date().toISOString().slice(0, 10)) + "T12:00:00");
+    /* 01/12/2026: el mes «en curso» es el del día SIGUIENTE al corte. Con corte al último día del mes (p. ej. 30/11), ese mes ya cuenta como cerrado. */
+    if (E.corte) c0.setDate(c0.getDate() + 1);
     const mes = k => { const d = new Date(c0.getFullYear(), c0.getMonth() - k, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
     const per_n = [1, 3, 6, 12].includes(+f.per) ? +f.per : 3;
     const q = (d, h) => sb.rpc("rend_consulta", { p_sedes: f.perfil ? (f.sedesPersona || null) : f.sedes,   /* P36 (090): persona en la sede elegida */ p_desde: d, p_hasta: h, p_perfil: f.perfil || null });
