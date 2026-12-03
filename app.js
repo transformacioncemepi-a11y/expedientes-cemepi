@@ -260,6 +260,141 @@ function normalizarRevision(r){
   const orden={alta:0,media:1,baja:2}; hz.sort((a,b)=>orden[a.gravedad]-orden[b.gravedad]);
   return {veredicto:ver, resumen:String(r.resumen||""), fortalezas:(Array.isArray(r.fortalezas)?r.fortalezas:[]).map(String), hallazgos:hz};
 }
+/* ===== P59 · Revisión Tonalli (sin IA, en este equipo): revisa el documento contra las reglas de REV_TONALLI (contenidos.js).
+   Señala y pregunta; nunca clasifica el riesgo, nunca escribe en el expediente y nunca bloquea la emisión ni una referencia urgente.
+   doc = {tipo, contenido:{destinatario, secciones:[{titulo,texto}]}, lugar}
+   ctx = {edad, menor, sede, terapeutaAsignado, notasTexto, numNotas, fechasNotas:[ISO], primera, interno} */
+function revTonalli(doc, ctx, R){
+  const H=[], k=doc.contenido||{}, secs=(k.secciones||[]).map((s,i)=>({i, titulo:s.titulo||"", texto:s.texto||""}));
+  const todo=[k.destinatario||"", ...secs.map(s=>s.texto)].join("\n"), bajo=todo.toLowerCase();
+  const add=(nivel,titulo,texto,sec,cita)=>H.push({nivel, titulo, texto, sec:(sec===undefined?null:sec), cita:cita||""});
+  const rx=(s,f)=>new RegExp(s, f||"i");
+  const secDe=re=>{ const s=secs.find(x=>re.test(x.texto)); return s?s.i:null; };
+  const edad = (ctx.edad===""||ctx.edad===null||ctx.edad===undefined) ? null : Number(ctx.edad);
+  const notas=(ctx.notasTexto||"").toLowerCase();
+  /* 5 · Seguridad: menciones de riesgo → pregunta, nunca clasificación */
+  const rS=rx(R.riesgoSuicida), hayRiesgo=rS.test(todo);
+  if (hayRiesgo) add("seguridad","El documento menciona riesgo suicida o autolesiones",
+    "Confirma que quedó documentada la exploración actual (ideación, intención, planificación, acceso a medios, apoyos disponibles) y las medidas adoptadas, separada de los antecedentes. Si hay peligro inmediato, activa la referencia prioritaria: ninguna revisión debe retrasarla. Que este revisor no encuentre menciones no significa que no haya riesgo.", secDe(rS));
+  const rV=rx(R.violencia);
+  if (rV.test(todo)) add(ctx.menor?"seguridad":"aclaracion", ctx.menor?"Posible vulneración de derechos de una persona menor de edad":"Se mencionan situaciones de violencia",
+    ctx.menor ? "Revisa con supervisión clínica si corresponde dar aviso inmediato a la autoridad competente (Ley General de los Derechos de Niñas, Niños y Adolescentes, art. 12) y no envíes información a la persona señalada. Separa lo referido, lo observado y lo que excede la competencia clínica."
+      : "Separa lo referido por la persona, lo observado y lo que excede la competencia clínica. Valora con supervisión si aplica algún procedimiento de protección.", secDe(rV));
+  /* 1 · Integridad: secciones esperadas por tipo de documento */
+  for (const q of (R.secciones[doc.tipo]||[])){
+    if (q.soloConRiesgo && !hayRiesgo) continue;
+    const re=rx(q.k); if (secs.some(s=>re.test(s.titulo))) continue;
+    add(q.nivel, `Falta la sección «${q.t}»`, q.por, null);
+  }
+  /* Información pendiente: «Dato pendiente de recabar» no dice por qué falta */
+  secs.forEach(s=>{ if (/dato pendiente de recabar/i.test(s.texto)) add("aclaracion", `«Dato pendiente de recabar» en ${s.titulo?`«${s.titulo}»`:`la sección ${s.i+1}`}`,
+    "Precisa la razón: no se exploró, la persona no lo proporcionó, no está disponible o falta confirmarlo con un documento. Que falte un dato no significa que la respuesta sea negativa.", s.i); });
+  /* 2 · Coherencia */
+  for (const [a,b] of [["el adolescente","la adolescente"],["el consultante","la consultante"],["el paciente","la paciente"],["el menor","la menor"],["el niño","la niña"]])
+    if (rx("\\b"+a+"\\b").test(todo) && rx("\\b"+b+"\\b").test(todo)) add("aclaracion","El documento usa dos géneros para la misma persona",`Aparecen «${a}» y «${b}». Confirma cuál corresponde; el sistema no lo infiere.`, null);
+  const mEd=todo.match(/(\d{1,2}) años de edad|edad de (\d{1,2}) años|tiene (\d{1,2}) años/i);
+  if (mEd && edad!==null){ const n=Number(mEd[1]||mEd[2]||mEd[3]); if (n!==edad) add("aclaracion","La edad escrita no coincide con la del expediente",`El texto dice ${n} años; según la fecha de nacimiento tiene ${edad}.`, secDe(/años/), mEd[0]); }
+  const mSes=todo.match(/(\d{1,3}) sesiones/i);
+  if (mSes && typeof ctx.numNotas==="number" && Number(mSes[1])>ctx.numNotas) add("aclaracion","El número de sesiones no coincide con las notas",`El texto dice ${mSes[1]} sesiones y hay ${ctx.numNotas} nota${ctx.numNotas===1?"":"s"} registradas.`, secDe(/sesiones/), mSes[0]);
+  for (const m of todo.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g)){
+    const iso=`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+    if (ctx.primera && iso<ctx.primera) add("aclaracion","Fecha anterior a la primera sesión",`La fecha ${m[0]} es anterior a la primera sesión registrada. Si es un antecedente, indica la fuente.`, null, m[0]);
+  }
+  /* Apoyo y tensión con la misma persona */
+  const rRel=rx("\\b("+R.terceros.rel+")\\b","gi"), frases=todo.split(/(?<=[.;])\s+/);
+  const rels=new Set((todo.match(rRel)||[]).map(x=>x.toLowerCase()));
+  for (const r of rels){ const fr=frases.filter(f=>f.toLowerCase().includes(r));
+    if (fr.some(f=>rx(R.apoyo).test(f)) && fr.some(f=>rx(R.tension).test(f)))
+      add("aclaracion",`«${r}» aparece como apoyo y como fuente de tensión`,"Precisa ambas dimensiones. Por ejemplo: «Se identifica disponibilidad de acompañamiento por parte de integrantes de la familia. No obstante, también se han referido dificultades relacionales que requieren exploración clínica. La pertinencia de estos apoyos como recursos de protección deberá valorarse individualmente.» No califiques a nadie como protector solo por asistir a una sesión.", null); }
+  /* Hechos, relatos e inferencias sobre terceros */
+  for (const f of frases){
+    if (rx("\\b("+R.terceros.rel+")\\s+"+R.terceros.dx).test(f)) add("aclaracion","Se atribuye un diagnóstico a una persona que no fue evaluada","Redacta lo que se describió y quién lo describió. Por ejemplo: «Durante la entrevista se describieron dificultades en la dinámica familiar, cuya comprensión requiere información adicional».", null, f.trim().slice(0,160));
+    if (rx("\\b("+R.terceros.rel+")\\s+"+R.terceros.viol).test(f) && !rx(R.terceros.fuente).test(f)) add("aclaracion","Se afirma un hecho de violencia sin indicar la fuente","Indica quién lo refiere, sin minimizarlo. Por ejemplo: «El adolescente refiere experiencias que identifica como situaciones de violencia psicológica en el contexto familiar». La cautela no debe retrasar medidas de protección.", null, f.trim().slice(0,160));
+  }
+  /* Antecedentes médicos y medicamentos */
+  const med=R.medico.filter(t=>bajo.includes(t));
+  if (med.length) add("aclaracion","Antecedente médico sin precisar su situación actual",`Se menciona «${med.join("», «")}». Aclara si hay diagnóstico médico documentado, si recibe atención, el estado actual referido, si hay tratamiento indicado y si afecta el descanso o el funcionamiento diario. No atribuyas síntomas psicológicos a la condición sin evidencia.`, secDe(rx(med[0])));
+  if (rx(R.prescribe).test(todo)) add("requisito","El texto parece recomendar cambios de medicamento","Al psicólogo no le corresponde recomendar, iniciar ni modificar medicamentos. Formúlalo como solicitud de valoración al especialista.", secDe(rx(R.prescribe)));
+  else if (rx(R.medicamento).test(todo)) add("recomendacion","Precisa el tratamiento farmacológico referido","Indica quién lo indicó, desde cuándo, el estado actual y la fuente de la información. No lo recomiendes ni lo modifiques.", secDe(rx(R.medicamento)));
+  /* Examen mental: expresiones que requieren exploración */
+  for (const e of R.emPredeterminado){ const m=todo.match(rx(e)); if (m) add("aclaracion",`«${m[0]}» requiere exploración directa`,"Confirma que se exploró en sesión. Si no se exploró, no lo afirmes: escribe que no se exploró.", secDe(rx(e)), m[0]); }
+  /* Instrumentos psicológicos */
+  for (const ins of R.instrumentos){
+    const re=rx(ins.re); if (!re.test(todo)) continue;
+    const sec=secDe(re), st=sec===null?todo:secs[sec].texto;
+    if (ctx.notasTexto && !re.test(notas)) add("requisito",`«${ins.id}» no aparece en tus notas`,"No incluyas instrumentos que no estén registrados como aplicados. Si sí se aplicó, regístralo primero en una nota.", sec);
+    if (edad!==null && ((ins.edadMin && edad<ins.edadMin) || (ins.edadMax && edad>ins.edadMax)))
+      add("requisito",`${ins.id}: la edad de la persona está fuera de la población del instrumento`, ins.nota+" Señálalo como limitación metodológica en el documento. No corrijas el resultado ni lo uses como confirmación diagnóstica.", sec);
+    if (ins.autoinforme && /\b(padre|madre|papá|mamá|maestr|docente|tutor)/i.test(st))
+      add("aclaracion",`${ins.id}: ¿quién respondió y sobre quién?`,"Es un instrumento de autoinforme. Si la madre, el padre u otra persona lo respondió, precisa si fue sobre sí misma o sobre la persona atendida, y qué versión se usó. No sumes ni compares resultados de personas distintas como si evaluaran a la misma persona.", sec);
+    else if (!ins.noClinico && !ins.proyectiva && !/respond|contest|informante|autoinforme|aplic|complet/i.test(st))
+      add("aclaracion",`${ins.id}: falta el informante y la versión`,"Indica quién respondió, sobre quién, la versión y la fecha de aplicación antes de usar el resultado en una conclusión.", sec);
+    if (ins.tamizaje && /confirma|diagnóstico de|se diagnostica|corrobora el diagnóstico/i.test(st))
+      add("aclaracion",`${ins.id} es un tamizaje`,"Un resultado de tamizaje no confirma un diagnóstico. Preséntalo como indicador que requiere valoración clínica.", sec);
+    if (ins.proyectiva && /diagnóstic|confirma|demuestra|evidencia/i.test(st)) add("aclaracion",`${ins.id}: alcance de una técnica proyectiva`, ins.nota, sec);
+    if (ins.noClinico && R.destMedico.includes(doc.tipo)) add("recomendacion",`${ins.id} no es pertinente para esta referencia`, ins.nota+" Sugerencia: consérvalo solo en el expediente y no lo traslades a la carta.", sec);
+    if (ins.largo && !rx(ins.largo).test(todo)) add("redaccion",`Escribe el nombre completo de ${ins.id}`, `La primera vez: «${ins.nombre}».`, sec);
+  }
+  for (const [s,l] of Object.entries(R.clasificaciones))
+    if (rx("\\b"+s.replace(/[-]/g,"-")+"\\b","").test(todo) && !todo.includes(l.split(",")[0]) && !(s==="DSM-5" && /DSM-5-TR/.test(todo)))
+      add("redaccion",`Escribe el nombre completo de ${s}`,`La primera vez: «${l} (${s})».`, null);
+  /* Siglas y abreviaturas (NOM-004 5.11: sin abreviaturas en notas; en documentos, nombre completo) */
+  for (const [a,l] of Object.entries(R.abreviaturas)){
+    const re=a.endsWith(".") ? new RegExp("(^|[\\s(])"+a.replace(/\./g,"\\.").replace(/ /g,"\\s?")+"(?=\\s|$)") : new RegExp("\\b"+a+"\\b");
+    if (re.test(todo)) add("redaccion",`Abreviatura «${a}»`,`Escribe «${l}».`, secDe(re), a);
+  }
+  const sinFolio=todo.replace(/CEMEPI-[A-Z0-9-]+/g," ");
+  const conocidas=new Set([...R.siglasPermitidas, ...Object.keys(R.abreviaturas), ...Object.keys(R.clasificaciones).flatMap(x=>x.split("-"))]);
+  const vistas=new Set();
+  for (const m of sinFolio.matchAll(/\b[A-ZÁÉÍÓÚÑ]{2,6}\b/g)){
+    const s=m[0]; if (vistas.has(s) || conocidas.has(s) || R.instrumentos.some(i=>rx(i.re).test(s))) continue; vistas.add(s);
+    if (R.siglasInternas.includes(s)) add("aclaracion",`«${s}» parece un código interno`,"¿Qué significa? Si es un código interno de CEMEPI, el destinatario no debería verlo; si es un término clínico, escríbelo completo.", secDe(new RegExp("\\b"+s+"\\b")), s);
+    else add("redaccion",`Sigla «${s}»`,"Escribe su significado completo la primera vez o confirma que el destinatario la conoce. No se sustituye sola porque puede tener varios significados.", secDe(new RegExp("\\b"+s+"\\b")), s);
+  }
+  /* Lenguaje estigmatizante o absoluto */
+  for (const e of R.estigma){ const m=todo.match(rx(e.re)); if (m) add("redaccion",`«${m[0]}»`, e.por, secDe(rx(e.re)), m[0]); }
+  secs.forEach(s=>{ if (s.texto.length>1800 && !/\n/.test(s.texto)) add("redaccion",`Párrafo muy largo en ${s.titulo?`«${s.titulo}»`:`la sección ${s.i+1}`}`,"Divídelo para facilitar la lectura.", s.i); });
+  const vistasF=new Map(); secs.forEach(s=>s.texto.split(/(?<=[.])\s+/).forEach(f=>{ const t=f.trim().toLowerCase(); if (t.length<50) return; if (vistasF.has(t) && vistasF.get(t)!==s.i) add("redaccion","Frase repetida en dos secciones","Conserva la frase en la sección donde aporta más.", s.i, f.trim().slice(0,120)); else vistasF.set(t,s.i); }));
+  /* 4 · Requisitos formales */
+  if (!ctx.terapeutaAsignado) add("requisito","El expediente no tiene terapeuta asignado","La firma saldría con el nombre de quien usa la app. Asigna al terapeuta responsable antes de emitir.", null);
+  const lugar=(doc.lugar||"").trim();
+  if (!lugar) add("requisito","Falta el lugar del documento","Usa el lugar de la sede donde se brindó la atención.", null);
+  if (ctx.sede==="Atizapán" && /ciudad de méxico|cdmx/i.test(lugar+" "+todo)) add("requisito","Domicilio de la Ciudad de México en una atención de Atizapán","Atizapán está en el Estado de México. Usa el lugar y los datos del establecimiento donde se brindó la atención.", null);
+  if (ctx.sede && ctx.sede!=="Atizapán" && /atizapán|estado de méxico/i.test(lugar)) add("aclaracion","El lugar no corresponde a la sede del expediente",`El expediente es de ${ctx.sede}. Confirma el lugar donde se brindó la atención.`, null);
+  if (ctx.menor && !ctx.interno) add("requisito","Persona menor de edad: confirma quién puede recibir este documento","Verifica quién ejerce la representación legal, si hay restricciones judiciales conocidas y quién está autorizado para recibir información. Quien paga, acompaña o agenda puede no ser quien representa. En una urgencia, la falta del representante no impide proteger a la persona.", null);
+  const ord=R.niveles; return H.sort((a,b)=>ord[a.nivel].orden-ord[b.nivel].orden);
+}
+function tonCtx(p, tipo){
+  const c=ctxOf(p), f=p?.ficha||{};
+  return {edad:c.edad, menor:esMenor(p), sede:f.sede||"", terapeutaAsignado:!!f.terapeutaId, numNotas:S.notas.length, primera:f.primeraSesion||"",
+    notasTexto:S.notas.map(n=>(n.texto||"")+" "+JSON.stringify(n.campos||{})).join("\n"), interno:!!FORMATOS[tipo]?.interno};
+}
+function revVeredicto(hs, R){
+  const n=v=>hs.filter(h=>h.nivel===v).length;
+  if (n("seguridad")) return {clase:"seguridad", t:R.veredictos.seguridad};
+  if (n("requisito")) return {clase:"requisito", t:R.veredictos.requisito};
+  if (n("aclaracion")) return {clase:"aclaracion", t:R.veredictos.aclaracion};
+  return {clase:"ninguno", t:R.veredictos.ninguno};
+}
+function urgenciasHtml(R, conBoton){
+  const u=R.urgencias;
+  return `<div class="banner bad urgencias" role="note" style="display:block"><b>Si hay peligro inmediato para la vida: llama al ${u.emergencia}</b> o acompaña a la persona a un servicio hospitalario de urgencias, sin esperar a terminar ningún documento.
+    <br><span>Orientación: <b>${u.linea}</b> (${u.lineaNota}).</span> <span class="status">${u.noUrgencias} Ningún dato pendiente, revisión, firma o folio debe retrasar las medidas de protección.</span>
+    ${conBoton?`<div class="actions" style="border-top:0;padding-top:6px"><button class="btn sm danger" type="button" data-act="prioCarta">Abrir carta de referencia a psiquiatría</button><button class="btn sm" type="button" data-act="prioNota">Registrar en una nota lo que se hizo</button><button class="btn sm" type="button" data-act="prioCerrar">Cerrar este aviso</button></div>`:""}</div>`;
+}
+function tonalliHtml(g){
+  const R=REV_TONALLI, tv=g.tonalli;
+  if (!tv) return `<section class="rev tonalli" id="tonPanel"><div class="rev-h"><b>Revisión Tonalli</b><span class="status">Sin inteligencia artificial: revisa en tu equipo secciones, instrumentos, siglas, firma, sede y menciones de riesgo. Nada sale de tu equipo.</span><span class="spacer"></span><button class="btn sm primary" type="button" data-act="revTonalli">Revisar documento</button></div></section>`;
+  const v=revVeredicto(tv.hallazgos, R), vigente=tv.firma===firmaContenido(g.contenido);
+  const grupos=Object.entries(R.niveles).map(([k,n])=>[k,n,tv.hallazgos.filter(h=>h.nivel===k)]).filter(x=>x[2].length);
+  return `<section class="rev tonalli" id="tonPanel" aria-live="polite"><div class="rev-h"><b>Revisión Tonalli</b><span class="ton-v ${v.clase}">${esc(v.t)}</span>
+      <span class="status">${tv.hallazgos.length} observaci${tv.hallazgos.length===1?"ón":"ones"}${vigente?"":" · El documento cambió después de esta revisión."}</span><span class="spacer"></span>
+      <button class="btn sm" type="button" data-act="revTonalli">${vigente?"Revisar de nuevo":"Revisar otra vez"}</button></div>
+    ${tv.hallazgos.some(h=>h.nivel==="seguridad")?urgenciasHtml(R,false)+`<div class="actions" style="border-top:0;padding-top:0"><button class="btn sm danger" type="button" data-act="prioritaria">Activar referencia prioritaria</button></div>`:""}
+    ${grupos.map(([k,n,l])=>`<details class="ton-g ${k}"${k==="seguridad"||k==="requisito"||k==="aclaracion"?" open":""}><summary>${n.ic} <b>${esc(n.t)}</b> (${l.length})</summary>
+      ${l.map(h=>`<div class="ton-h"><b>${esc(h.titulo)}</b>${h.cita?` <q>${esc(h.cita)}</q>`:""}<span>${esc(h.texto)}</span>${h.sec!==null?`<span><button class="btn sm" type="button" data-act="tonIr" data-s="${h.sec}">Ir a la sección</button></span>`:""}</div>`).join("")}</details>`).join("")}
+    <span class="status">Esta revisión ayuda a no omitir lo importante; no es una validación clínica ni certifica el documento. La decisión y la firma son tuyas.</span></section>`;
+}
 function revisionHtml(g){
   const rv=g.revision;
   if (g.revisando) return `<div class="thinking" id="revPanel"><span class="dot"></span><div style="flex:1"><b>Claude está revisando la calidad del documento…</b><br><span class="status">Compara el texto con tus notas y los criterios de CEMEPI. Puede tardar hasta un minuto.</span></div><button class="btn sm" type="button" data-act="stopRevision">Detener</button></div>`;
@@ -5953,7 +6088,8 @@ async function respaldoDocp(b){
 /* ---------- Ayuda: qué puede hacer cada rol y guías paso a paso ---------- */
 const GUIAS = [
   {t:"Abrir un expediente", si:()=>esClinico(), pasos:["Pulsa + Nuevo expediente.","Escribe solo las iniciales (J.L.M.R.), la fecha de nacimiento y la fecha de la primera sesión. Si escribes el nombre completo se convierte en iniciales.","Elige la sede y el terapeuta asignado y pulsa Guardar datos.","Si necesitas los datos de contacto, descarga la Hoja administrativa en Word: se llena a mano y se resguarda aparte."]},
-  {t:"Registrar notas y redactar un documento", si:()=>esClinico() && S.rol!=="admin_sede" || ["superusuario","direccion"].includes(S.rol), pasos:["Abre el expediente y entra a la pestaña Notas; pega o escribe la nota de cada sesión (solo iniciales).","En la pestaña Documentos elige el formato (reporte, carta de proceso, referencia, etc.).","Claude redacta con tus notas. Revisa las advertencias, corrige lo necesario y pulsa Guardar.","Pulsa Revisar calidad con Claude y corrige lo necesario.","Pulsa Emitir documento: recibe folio propio (CEMEPI-DOC-AAAA-NNNNN) y queda bloqueado. Descárgalo en Word o PDF para entregarlo; los borradores salen con la leyenda BORRADOR."]},
+  {t:"Registrar notas y redactar un documento", si:()=>esClinico() && S.rol!=="admin_sede" || ["superusuario","direccion"].includes(S.rol), pasos:["Abre el expediente y entra a la pestaña Notas; pega o escribe la nota de cada sesión (solo iniciales).","En la pestaña Documentos elige el formato (reporte, carta de proceso, referencia, etc.).","Claude redacta con tus notas. Revisa las advertencias, corrige lo necesario y pulsa Guardar.","Pulsa Revisar documento (Revisión Tonalli, sin IA): atiende primero lo prioritario y los requisitos; si quieres, pulsa también Revisar calidad con Claude.","Pulsa Emitir documento: recibe folio propio (CEMEPI-DOC-AAAA-NNNNN) y queda bloqueado. Descárgalo en Word o PDF para entregarlo; los borradores salen con la leyenda BORRADOR."]},
+  {t:"Revisar un documento (Revisión Tonalli) y activar una referencia prioritaria", si:()=>esClinico(), pasos:["En el documento abierto pulsa Revisar documento. La Revisión Tonalli no usa IA ni envía nada: compara el texto con tus notas y con los criterios de CEMEPI.","Los hallazgos van en orden: prioritario de seguridad, requisito antes de emitir, aclaración, recomendación y redacción. «Ir a la sección» te lleva al texto. Nada se corrige solo: tú decides cada cambio.","Que no aparezcan alertas no significa que no haya riesgo ni sustituye tu revisión profesional final.","Si hay peligro inmediato para la vida, llama al 911. La Línea de la Vida (800 911 2000) orienta las 24 horas, pero no sustituye a los servicios de emergencia. CEMEPI no es un servicio de urgencias.","En el expediente pulsa Activar referencia prioritaria: se abre la carta de referencia a Psiquiatría para que la redactes solo con lo registrado, sin inventar datos. Nada bloquea ni retrasa la referencia."]},
   {t:"Registrar una nota administrativa", si:()=>esClinico(), pasos:["Abre el expediente y entra a la pestaña Administrativas.","Elige el tipo (asistencia, pago, cita, aviso u otro), la fecha y escribe la nota en pocas palabras. Ej. «Asistió puntual» o «Reagendó para el jueves».","No escribas teléfonos, correos, domicilios ni contenido clínico: la app rechaza teléfonos, correos y CURP.","Las ven el terapeuta asignado, la administración de la sede y la Dirección. No se editan: si te equivocas, pulsa Anular y escribe el motivo."]},
   {t:"Preparar un documento para que lo emita el terapeuta", si:()=>ES_SEDE(), pasos:["Abre el expediente, entra a Documentos y elige el formato.","Llena o corrige el texto y pulsa Guardar en el expediente.","El terapeuta asignado lo verá como «Preparado por otra cuenta · por validar», lo revisa y lo emite. Emitir equivale a su firma, por eso tu cuenta no tiene ese botón."]},
   {t:"Corregir o anular un documento emitido", si:()=>esClinico(), pasos:["Abre el documento emitido. Ya no se puede editar ni borrar.","Para corregirlo pulsa Crear nueva versión: se crea un borrador con el mismo texto. Corrígelo y emítelo; la versión anterior queda marcada como reemplazada.","Si el documento ya no es válido, pulsa Anular y escribe el motivo. Se conserva en el expediente y, si estaba en el portal del consultante, se retira."]},
@@ -9571,6 +9707,8 @@ function expedienteHtml(p){
       <div class="head-top"><div style="min-width:0"><span class="mono" style="color:var(--accent);font-size:12px">${esc(p.folio||"")}</span><h2>${esc(f.nombre||"Sin iniciales")}</h2></div></div>
       <div class="meta"><span>Sede <b>${esc(f.sede||"Sin sede")}</b></span><span>Terapeuta <b>${esc(terEtiqueta(S.terapeutas.get(f.terapeutaId)))}</b></span><span>Edad <b>${e!==""?e+" años":"—"}</b></span><span>Primera sesión <b class="mono">${fmtDate(f.primeraSesion)}</b></span>${admin?"":`<span>Notas <b>${S.notas.length}</b></span>`}</div>
       <div id="staleBox"></div>
+      ${admin||p.nuevo?"":S.prioritaria===p.id?`<div class="prio-box"><h3 class="sec-h" style="margin:0 0 6px">Referencia prioritaria</h3>${urgenciasHtml(REV_TONALLI,true)}<p class="status" style="margin:6px 0 0">Documenta lo disponible y sus limitaciones; completa después lo pendiente. La vía prioritaria no permite inventar datos ni omitir la trazabilidad. Ruta hospitalaria de tu sede: pendiente de registrar por la Dirección.</p></div>`
+        :`<div class="prio-linea"><button class="btn sm danger" type="button" data-act="prioritaria">Activar referencia prioritaria</button><span class="status">Si hay peligro inmediato: ${REV_TONALLI.urgencias.emergencia} · ${REV_TONALLI.urgencias.linea}</span></div>`}
       <section class="card">
         <div class="card-h"><h3>Datos del expediente</h3><span class="status">${admin?"Datos de identificación y asignación. El contenido clínico lo registra el terapeuta.":"Solo estos datos. Lo demás sale de tus notas."}</span></div>
         <form id="frm" class="datos">
@@ -9879,9 +10017,10 @@ function generadorHtml(p, ro){
   const estadoBanner = !k ? "" : g.estado==="emitido" ? `<div class="banner ok-b" style="display:block"><b>Emitido · ${esc(g.folioEmision)} · Versión ${g.version}</b> <span class="status">· ${esc(fmtFH(g.emitidoEn))} · Está bloqueado: para corregirlo crea una nueva versión.</span>${nueva?`<br><span class="status">Reemplazado por la versión ${nueva.version}${nueva.folioEmision?` (${esc(nueva.folioEmision)})`:""}.</span>`:""}</div>`
     : g.estado==="anulado" ? `<div class="banner bad" style="display:block"><b>Anulado · ${esc(g.folioEmision)} · Versión ${g.version}</b> <span class="status">· ${esc(fmtFH(g.anuladoEn))} · Motivo: ${esc(g.motivoAnulacion||"")}</span></div>`
     : `<div class="banner" style="display:block"><b>Borrador${g.version>1?` · Versión ${g.version}`:""}.</b> <span class="status">Al descargarlo lleva la leyenda "BORRADOR". Cuando esté listo pulsa <b>Emitir documento</b>: recibe folio propio y queda bloqueado.${previa?` Esta versión corrige ${esc(previa.folioEmision||"la versión anterior")}; al emitirla, la anterior quedará reemplazada.`:""}</span></div>`;
-  const aviso = t.riesgo==="alto" ? `<div class="banner bad">Documento de riesgo alto: requiere revisión humana especializada antes de emitirse.</div>`
+  const urgLinea = g.tipo==="referencia_psiquiatria" && S.prioritaria!==p.id ? `<p class="urg-linea" role="note"><b>Si hay peligro inmediato: ${REV_TONALLI.urgencias.emergencia}</b> · Orientación: ${REV_TONALLI.urgencias.linea} · <button class="btn sm danger" type="button" data-act="prioritaria">Activar referencia prioritaria</button></p>` : "";
+  const aviso = urgLinea + (t.riesgo==="alto" ? `<div class="banner bad">Documento de riesgo alto: requiere revisión humana especializada antes de emitirse.</div>`
     : t.interno ? `<div class="banner">Uso interno: contiene el expediente organizado. No se comparte por Signal ni WhatsApp.</div>`
-    : t.riesgo==="moderado" ? `<div class="banner">Contiene información clínica. Verifica que el destinatario esté autorizado y que solo incluya lo necesario.</div>` : "";
+    : t.riesgo==="moderado" ? `<div class="banner">Contiene información clínica. Verifica que el destinatario esté autorizado y que solo incluya lo necesario.</div>` : "");
   /* Sin conexión directa a Claude: copiar instrucciones → claude.ai → pegar la respuesta */
   if (t.ia && !k && !S.sample){
     const manual = `<div class="fld"><label for="g-ind">${t.sinNotas?"Informe a revisar":"Indicaciones para Claude (opcional)"}</label>
@@ -9907,12 +10046,13 @@ function generadorHtml(p, ro){
         <div class="fld" style="grid-column:span 2"><label for="g-lugar">Lugar</label><input id="g-lugar" type="text" value="${esc(g.lugar||ctxOf(p).lugar)}"${RO}></div></div>
       ${t.dest!==undefined||k.destinatario?`<div class="fld"><label for="g-dest">Destinatario</label><textarea id="g-dest" style="min-height:66px"${RO}>${esc(k.destinatario||"")}</textarea></div>`:""}
       ${k.secciones.map((s,i)=>`<div class="gsec"><input id="g-t-${i}" aria-label="Título de la sección ${i+1}" value="${esc(s.titulo)}" placeholder="(Párrafo sin título)"${RO}><textarea id="g-x-${i}" aria-label="Texto de la sección ${i+1}"${RO}>${esc(s.texto)}</textarea></div>`).join("")}
+      ${fijo?"":tonalliHtml(g)}
       ${revisionHtml(g)}
       ${fijo?"":`<p class="status" style="margin:0">Puedes corregir cualquier texto aquí, o después dentro del PDF editable.`} Al descargar se agregan el encabezado de CEMEPI, ${t.ident?"la tabla de identificación, ":""}tu firma con cédula y la nota aclaratoria al pie.${fijo?"":"</p>"}
       ${g.anulando?`<div class="fld"><label for="g-motivo">Motivo de la anulación *</label><textarea id="g-motivo" style="min-height:66px" placeholder="Ej. Se emitió con la fecha de sesión equivocada. El documento se conserva en el expediente con este motivo."></textarea>
         <div class="actions"><button class="btn danger" type="button" data-act="confirmarAnular">Anular documento</button><button class="btn" type="button" data-act="cancelarAnular">Cancelar</button></div></div>`:""}
       <div class="actions">
-        ${fijo||g.revision||g.revisando?"":`<button class="btn primary" type="button" data-act="revisarCalidad">Revisar calidad con Claude</button>`}
+        ${fijo||g.revision||g.revisando?"":`<button class="btn" type="button" data-act="revisarCalidad">Revisar calidad con Claude</button>`}
         <button class="btn${fijo?" primary":""}" type="button" data-act="downloadDoc">Descargar Word</button>
         <button class="btn${fijo?" primary":""}" type="button" data-act="pdfDoc">Descargar PDF${fijo?"":" editable"}</button>
         ${ro||fijo?"":`<button class="btn" type="button" data-act="saveDoc">Guardar en el expediente</button>`}
@@ -10224,6 +10364,20 @@ async function despacharClic(ev){
         estado:"borrador", version:d.version, versionDe:d.versionDe}; render(); $("#detail").scrollTop=0;
       toast(`Versión ${d.version} creada como borrador. Corrígela y emítela.`); }catch(e){ toast(e?.message||"No se pudo crear la nueva versión."); } return; }
   if (a==="revisarCalidad") return revisarCalidad(p);
+  if (a==="revTonalli"){ const g=leerGen(); if (!g?.contenido) return;   /* P59 · sin IA, en este equipo */
+    g.tonalli={hallazgos:revTonalli({tipo:g.tipo, contenido:g.contenido, lugar:g.lugar}, tonCtx(p, g.tipo), REV_TONALLI), firma:firmaContenido(g.contenido)};
+    render(); requestAnimationFrame(()=>$("#tonPanel")?.scrollIntoView({block:"nearest"})); return; }
+  if (a==="tonIr"){ const el=$(`#g-x-${b.dataset.s}`); if (el){ el.scrollIntoView({block:"center"}); el.focus(); } return; }
+  if (a==="prioritaria"){ S.prioritaria=p.id; if (S.gen) leerGen(); render(); $("#detail").scrollTop=0; return; }
+  if (a==="prioCerrar"){ S.prioritaria=null; if (S.gen) leerGen(); render(); return; }
+  if (a==="prioCarta"||a==="prioNota"){
+    if (S.gen && !(a==="prioCarta" && S.gen.tipo==="referencia_psiquiatria")){ const g=leerGen();
+      if (g?.contenido && !(g.estado&&g.estado!=="borrador")){ toast("Guarda el documento abierto en el expediente antes de cambiar de pantalla."); return; } }
+    if (a==="prioNota"){ S.gen=null; S.tab="notas"; render(); return; }
+    S.tab="documentos";
+    if (!S.gen) S.gen={tipo:"referencia_psiquiatria", contenido:null, fecha:today(), lugar:ctxOf(p).lugar, notaId:"",
+      indicaciones:"Referencia prioritaria: redacta solo con lo registrado en las notas. Incluye las secciones «Medidas adoptadas» y «Limitaciones de la información» (lo que no se exploró o no se corroboró). No inventes datos para completar."};
+    render(); return; }
   if (a==="stopRevision"){ S.ctlRev?.abort(); return; }
   if (a==="copiarRevision"){ const g=leerGen(); return copiar(promptRevision(g, ctxOf(p))); }
   if (a==="usarRevision"){ const g=leerGen(), txt=($("#rev-resp")?.value||"").trim(), i=txt.indexOf("{"), j=txt.lastIndexOf("}");

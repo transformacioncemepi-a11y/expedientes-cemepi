@@ -253,3 +253,88 @@ const CONT_MENSAJES = [
   {t:"WhatsApp · segundo y último mensaje", quien:"Psicólogo(a), desde el canal institucional", canal:"whatsapp",
    txt:"Hola, [nombre]. Soy [nombre del psicólogo(a)], de CEMEPI. Le escribo para recordarle que su espacio sigue disponible cuando usted lo decida. Si desea retomar, responda a este mensaje y buscamos un horario que le acomode. Si prefiere no continuar por ahora, también está bien; le agradecemos su confianza. Que tenga un buen día."}
 ];
+
+/* ===== P59 · Revisión Tonalli (sin IA): reglas de calidad clínico-documental. FUENTE ÚNICA de las reglas (la app y las pruebas
+   las leen de aquí). Solo datos. Las reglas PREGUNTAN y SEÑALAN; nunca clasifican el riesgo ni bloquean una referencia urgente.
+   Fundamento y casos: diseno/EXPEDIENTES-CALIDAD-CLINICA-P59.md (§3, §11–§14). Catálogo de instrumentos: solo metadatos públicos,
+   pendiente de revisión por un profesional de evaluación (decisión D-2). ===== */
+const REV_TONALLI = {
+  niveles: {
+    seguridad:     {t:"Prioritario para la seguridad", ic:"🔴", orden:0},
+    requisito:     {t:"Requisito documental",          ic:"🟠", orden:1},
+    aclaracion:    {t:"Requiere aclaración",           ic:"🟡", orden:2},
+    recomendacion: {t:"Recomendación clínica",         ic:"🔵", orden:3},
+    redaccion:     {t:"Mejora de redacción",           ic:"✏️", orden:4},
+    info:          {t:"Informativo",                   ic:"⚪", orden:5}
+  },
+  veredictos: {
+    seguridad: "Requiere valoración clínica prioritaria",
+    requisito: "Requiere correcciones documentales",
+    aclaracion: "Requiere aclaraciones",
+    ninguno: "Sin observaciones del revisor automático. Falta tu revisión profesional final."
+  },
+  instrumentos: [
+    {id:"ASRS-v1.1", re:"\\bASRS(-?v?1\\.1)?\\b", largo:"Autoinforme de TDAH en Adultos|Adult ADHD Self-Report", nombre:"Escala de Autoinforme del TDAH en Adultos, versión 1.1 (ASRS-v1.1, Organización Mundial de la Salud)", edadMin:18, autoinforme:true, tamizaje:true,
+      nota:"Fue desarrollada para adultos de 18 años o más (Kessler y colaboradores, 2005). No hay versión oficial para adolescentes ni para que otra persona responda."},
+    {id:"SNAP-IV", re:"\\bSNAP-?IV\\b", largo:"Swanson", nombre:"Escala SNAP-IV de Swanson, Nolan y Pelham", edadMin:6, edadMax:18, tamizaje:true,
+      nota:"Diseñada para niñas, niños y adolescentes de 6 a 18 años; la responden madre, padre o docentes."},
+    {id:"BDI-II", re:"\\bBDI(-?II)?\\b", largo:"Beck", nombre:"Inventario de Depresión de Beck, segunda edición (BDI-II)", edadMin:13, autoinforme:true, tamizaje:true,
+      nota:"Diseñado para personas de 13 a 80 años."},
+    {id:"BAI", re:"\\bBAI\\b", largo:"Beck", nombre:"Inventario de Ansiedad de Beck (BAI)", edadMin:17, autoinforme:true, tamizaje:true,
+      nota:"Diseñado para personas de 17 a 80 años."},
+    {id:"PCL-5", re:"\\bPCL-?5\\b", largo:"Lista de verificación|PTSD Checklist", nombre:"Lista de verificación del trastorno de estrés postraumático para el DSM-5 (PCL-5)", edadMin:18, autoinforme:true, tamizaje:true,
+      nota:"Pensada para personas adultas; la versión en español no tiene validación oficial."},
+    {id:"HTP", re:"\\bHTP\\b|casa[- ]árbol[- ]persona", largo:"Casa-Árbol-Persona|Casa, Árbol, Persona", nombre:"Técnica proyectiva Casa-Árbol-Persona (HTP)", proyectiva:true,
+      nota:"Las técnicas proyectivas de dibujo no sustentan por sí solas conclusiones diagnósticas (Lilienfeld, Wood y Garb, 2000)."},
+    {id:"VAK", re:"\\bVAK\\b|estilos? de aprendizaje", largo:"visual, auditivo|visual-auditivo", nombre:"Cuestionario de estilos de aprendizaje visual, auditivo y kinestésico (VAK)", noClinico:true,
+      nota:"No es un instrumento clínico y la idea de enseñar según el «estilo» no tiene respaldo empírico (Pashler y colaboradores, 2008)."}
+  ],
+  clasificaciones: {
+    "DSM-5-TR": "Manual diagnóstico y estadístico de los trastornos mentales, quinta edición, texto revisado",
+    "DSM-5": "Manual diagnóstico y estadístico de los trastornos mentales, quinta edición",
+    "CIE-11": "Clasificación Internacional de Enfermedades, undécima revisión",
+    "CIE-10": "Clasificación Internacional de Enfermedades, décima revisión"
+  },
+  abreviaturas: {"Ej.":"por ejemplo", "p. ej.":"por ejemplo", "aprox.":"aproximadamente", "CDMX":"Ciudad de México",
+    "Edo. Méx.":"Estado de México", "Edomex":"Estado de México", "TDAH":"trastorno por déficit de atención e hiperactividad", "TEPT":"trastorno de estrés postraumático", "Tx":"tratamiento", "Dx":"diagnóstico"},
+  siglasInternas: ["PSI","ATI","TZML"],
+  siglasPermitidas: ["CEMEPI","PRESENTE","NOM","SSA","DIF","IMSS","ISSSTE","UNAM","OMS","COFEPRIS","COPRISEM","AGEPSA","PDF","DSM","CIE","II","III","IV","VI","VII","VIII","IX","XI","XII","S.C","SC","A.C"],
+  riesgoSuicida: "suicid|autolesi|quitarse la vida|hacerse daño|deseos? de morir|ideación de muerte|sobredosis",
+  violencia: "violencia|abuso sexual|maltrato|agresión sexual|tocamientos|golpes?\\b",
+  medico: ["apnea","hipertrofia","epilepsia","convulsion","diabetes","hipotiroid","hipertiroid","asma","migraña","traumatismo craneo","cirugía","hospitaliz","cardiopat"],
+  medicamento: "medicamento|fármaco|farmacológic|metilfenidato|atomoxetina|sertralina|fluoxetina|escitalopram|risperidona|aripiprazol|clonazepam|\\d+\\s?mg\\b",
+  prescribe: "(recomienda|sugiere|indica|conviene)[^.]{0,40}(iniciar|suspender|aumentar|disminuir|tomar|ajustar|cambiar)[^.]{0,50}(medicamento|fármaco|dosis|tratamiento farmacológico)",
+  emPredeterminado: ["orientad[oa] en (las )?tres esferas","orientad[oa] en tiempo, espacio y persona","juicio conservado","sin alteraciones (sensoperceptivas|perceptivas)","pensamiento lógico y coherente"],
+  estigma: [
+    {re:"\\bes (un |una )?(manipulador|manipuladora|mentiros[oa]|problemátic[oa]|flojo|floja|berrinchud[oa])\\b", por:"Etiqueta a la persona. Describe la conducta observada o referida y su contexto, sin atribuir intenciones no exploradas."},
+    {re:"\\b(loc[oa]|demente|trastornad[oa])\\b", por:"Es un término estigmatizante. Describe la experiencia o la conducta."},
+    {re:"\\bdisfuncional\\b", por:"Es un término impreciso. Precisa qué ocurre y quién lo refiere."},
+    {re:"\\b(sin duda|evidentemente|claramente|definitivamente) (presenta|tiene|padece|es)\\b", por:"Es una conclusión absoluta. Indica la fuente y el grado de certeza."}
+  ],
+  terceros: {
+    rel: "la madre|el padre|la mamá|el papá|el padrastro|la madrastra|la tutora|el tutor|la abuela|el abuelo|la pareja|el hermano|la hermana|la tía|el tío",
+    dx: "(presenta|tiene|padece|sufre) (un |una )?(trastorno|psicopatía|narcisismo|esquizofrenia|bipolaridad)",
+    viol: "(ejerce|ejerció|ejercía) (violencia|maltrato|abuso)",
+    fuente: "refier|relat|report|mencion|según|describ|identific|expres"
+  },
+  apoyo: "apoyo|protector|acompaña|contención|red de apoyo",
+  tension: "conflict|tensión|violencia|discusi|distante|rechazo|agresi|maltrato",
+  /* Secciones que el revisor busca por título, por tipo de documento (estructura de 15 secciones del P59 §24) */
+  secciones: {
+    referencia_psiquiatria: [
+      {k:"examen mental|estado mental|observaci", t:"Examen mental y observación clínica", nivel:"requisito", por:"Quien recibe la referencia necesita saber qué se observó directamente y qué no se exploró. Si no se exploró, dilo así; no escribas resultados normales que no se exploraron."},
+      {k:"riesgo", t:"Valoración de riesgo", nivel:"requisito", soloConRiesgo:true, por:"El documento menciona riesgo suicida o autolesiones: separa los antecedentes de la situación actual explorada."},
+      {k:"medidas|acciones", t:"Medidas adoptadas", nivel:"recomendacion", por:"Registra qué se hizo: orientación, plan de seguridad, contacto con apoyos o derivación."},
+      {k:"impacto|funcion", t:"Impacto funcional", nivel:"recomendacion", por:"Cómo afecta la situación a la escuela, el trabajo, el descanso o las relaciones."},
+      {k:"limitaci", t:"Limitaciones de la información", nivel:"recomendacion", por:"Indica lo que no se exploró o no se corroboró, para que quien recibe no lo dé por hecho."},
+      {k:"solicitud|se solicita", t:"Solicitud concreta al especialista", nivel:"requisito", por:"Formula qué se pide al especialista: valoración, diagnóstico diferencial, necesidad de tratamiento farmacológico o medidas de seguridad."}
+    ]
+  },
+  destMedico: ["referencia_psiquiatria"],
+  urgencias: {
+    emergencia: "911",
+    linea: "Línea de la Vida 800 911 2000",
+    lineaNota: "orientación gratuita las 24 horas, de la CONASAMA; no sustituye a los servicios de emergencia",
+    noUrgencias: "CEMEPI ofrece atención ambulatoria: no es un servicio de urgencias."
+  }
+};

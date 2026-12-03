@@ -200,6 +200,17 @@ legend{font:700 12px var(--f-display);text-transform:uppercase;letter-spacing:.0
 .apunte{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px}
 .rev{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
 .rev-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* P59 · Revisión Tonalli y referencia prioritaria */
+.tonalli{border-left:4px solid var(--accent)}
+.ton-v{font-weight:700;padding:3px 10px;border-radius:999px;font-size:13px;background:var(--sunk)}
+.ton-v.seguridad{background:#fde2e2;color:#8a1c1c}.ton-v.requisito{background:#fdebd3;color:#7a4a05}.ton-v.aclaracion{background:#fdf6cf;color:#6b5600}
+.ton-g{border:1px solid var(--line);border-radius:var(--r);padding:6px 10px}.ton-g summary{cursor:pointer}
+.ton-h{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-top:1px solid var(--line);min-width:0;overflow-wrap:anywhere}.ton-g .ton-h:first-of-type{border-top:0}
+.ton-g.seguridad{border-color:#e7a3a3}
+.prio-linea{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 10px}
+.prio-box{margin:0 0 10px}
+.urg-linea{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.urgencias{overflow-wrap:anywhere}
 .rev-v{font-weight:700;padding:3px 10px;border-radius:999px;font-size:13px}
 .rev-v.listo{background:#e3f4e8;color:#1d6b35}.rev-v.corregir{background:#fff3d6;color:#7a5200}.rev-v.no_emitir{background:#fde4e4;color:#9b1c1c}
 .rev-hz{border-left:4px solid #c9a227;padding:6px 10px;background:var(--panel,#fafafa);border-radius:4px;display:grid;gap:4px;font-size:13.5px}
