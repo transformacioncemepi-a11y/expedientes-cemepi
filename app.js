@@ -208,6 +208,75 @@ async function ctxIdent(p, d, finalidad){
 const quien = c => `${MARCA_ID}, con folio de expediente ${c.folio},`;
 const enCemepi = c => `en ${CEMEPI_EN_TEXTO}${c.sede?`, sede ${c.sede}`:""}`;
 
+/* P60-4 · Copias disociadas para supervisión o docencia (D-P60-12 a 14). No son el documento clínico original: sin nombre,
+   sin iniciales, sin firma ni folio de emisión, rotuladas. Supervisión conserva folio del expediente, sede, edad y fechas;
+   docencia: «Caso A», sin folio, sede ni profesional, edad en rango y fechas en mes y año. No se guardan: solo se descargan. */
+const COPIA_NIVEL = {
+  supervision:{rotulo:"COPIA PARA SUPERVISIÓN CLÍNICA · No es el documento clínico original · No se entrega al consultante ni a terceros",
+    etiqueta:"Copia para supervisión", archivo:"Copia-supervision"},
+  docencia:{rotulo:"MATERIAL PARA DOCENCIA O PRESENTACIÓN DE CASOS · Datos disociados · No es el documento clínico original",
+    etiqueta:"Material de docencia", archivo:"Docencia"}};
+const CASO_DOC = "Caso A";
+function rangoEdad(e){ const n=parseInt(e,10); if (!Number.isFinite(n) || n<0) return PEND; const a=Math.floor(n/5)*5; return `${a} a ${a+4} años`; }
+function mesAnio(f){ const m=/^(\d{4})-(\d{2})/.exec(String(f||"")); return m ? `${MESES[+m[2]-1]} de ${m[1]}` : PEND; }
+/* Texto ya filtrado por el servidor (nombre e iniciales → [CONSULTANTE]). Aquí: correos, teléfonos y CURP; en docencia además
+   folios, profesional, sede y días exactos. Al final [CONSULTANTE] → «la persona consultante». */
+function disociarTexto(txt, o){
+  let t = String(txt??"").split(MARCA_ID).join(MARCA_IA);
+  t = omitirIdentificadores(t).texto;
+  if (o?.nivel==="docencia"){
+    const ME="(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)";
+    t = t.replace(/\bCEMEPI-[A-Z0-9-]+/g, "[folio omitido]");
+    if (o.folio) t = t.split(o.folio).join("[folio omitido]");
+    if (o.prof && o.prof.length>3 && !o.prof.startsWith("___")) t = t.split(o.prof).join("el profesional tratante");
+    if (o.sede){ const s=o.sede.replace(/[.*+?^$()|[\]\\]/g,"\\$&"); t = t.replace(new RegExp("(?<!\\p{L})(?:sede\\s+)?"+s+"(?!\\p{L})","giu"), "[sede omitida]"); }
+    const art = {el:"en", del:"de", al:"a"}, may = (a, s) => a[0]===a[0].toUpperCase() ? s[0].toUpperCase()+s.slice(1) : s;
+    t = t.replace(new RegExp("(?<!\\p{L})(desde|hasta)\\s+el\\s+\\d{1,2}\\s+de\\s+"+ME+"(?!\\p{L})","giu"), (m,a,mes)=>`${a} ${mes}`);
+    t = t.replace(new RegExp("(?<!\\p{L})(el|del|al)\\s+\\d{1,2}\\s+de\\s+"+ME+"(?!\\p{L})","giu"), (m,a,mes)=>`${may(a, art[a.toLowerCase()])} ${mes}`);
+    t = t.replace(new RegExp("(?<![\\p{L}\\d])\\d{1,2}\\s+de\\s+"+ME+"(?!\\p{L})","giu"), (m,mes)=>mes);
+    t = t.replace(/(?<!\d)\d{1,2}\/(\d{1,2})\/(\d{2,4})(?!\d)/g, "$1/$2");
+    t = t.replace(/(?<!\d)(\d{4})-(\d{2})-\d{2}(?!\d)/g, "$2/$1");
+  }
+  return sinMarcaIa(t, "la persona consultante");
+}
+function tablaCopia(c, nivel){
+  if (nivel==="docencia") return [["Persona consultante",CASO_DOC],["Edad",c.edad!==""&&c.edad!=null?rangoEdad(c.edad):PEND],["Inicio del proceso",c.primera?mesAnio(c.primera):PEND]];
+  return [["Persona consultante","Identidad omitida en esta copia"],["Folio del expediente",c.folio||PEND],["Sede",c.sede||PEND],
+    ["Edad",c.edad!==""&&c.edad!=null?`${c.edad} años`:PEND],["Primera sesión",c.primera?fechaLarga(c.primera):PEND],["Profesional responsable",c.prof]];
+}
+const cierreCopia = nivel => nivel==="docencia"
+  ? `Material disociado preparado desde Tonalli CEMEPI el ${fechaLarga(today())} para docencia o presentación de casos. No lleva firma, folio ni datos que identifiquen a la persona; antes de usarlo, confirma que el conjunto de la información tampoco la identifique (por ejemplo, terceros, escuela, trabajo o hechos únicos). El documento clínico original se conserva en el expediente.`
+  : `Copia preparada desde Tonalli CEMEPI el ${fechaLarga(today())} para supervisión clínica autorizada. No lleva firma, folio de emisión ni el nombre de la persona consultante, y no sustituye al documento clínico original, que se conserva en el expediente con la identificación completa. Úsala solo para la supervisión y elimínala al terminar.`;
+async function copiaDisociada(p, d, nivel){
+  const c=ctxDoc(p, d), k=d.contenido||{}, t=FORMATOS[d.tipo], doc=nivel==="docencia";
+  const o={nivel, prof:c.prof, sede:c.sede, folio:c.folio};
+  let nombre=0;
+  const limpiar = async txt => { let x=String(txt??"").split(MARCA_ID).join(MARCA_IA), f=null;
+    try{ if (S.api?.filtrarParaIa && p?.id) f=await S.api.filtrarParaIa(p.id, x); }catch(e){ console.warn(e); }
+    if (!f?.texto) f=filtroLocalIa(x, p?.ficha?.nombre||c.ini);
+    nombre += +f.nombre||0; return disociarTexto(f.texto, o); };
+  const secs=[]; for (const s of (k.secciones||[])) secs.push({titulo:s.titulo?await limpiar(s.titulo):"", texto:s.texto?await limpiar(s.texto):""});
+  const fecha = d.fecha||today();
+  const bl = [{rotulo:COPIA_NIVEL[nivel].rotulo}, {title:t.titulo},
+    {right: doc ? `Fecha del documento original: ${mesAnio(fecha)}` : `${d.lugar||c.lugar}, a ${fechaLarga(fecha)}`},
+    {table:tablaCopia(c, nivel)},
+    ...secs.flatMap(s=>[...(s.titulo?[{h:s.titulo}]:[]),{p:(s.texto&&s.texto.trim())?s.texto:PEND}]),
+    {cierre:cierreCopia(nivel)}];
+  return {bl, folio: doc ? CASO_DOC : (c.folio||""), nombre};
+}
+async function descargarCopia(p, d, nivel){
+  if (!(await libLista("zip"))){ toast("No se pudo preparar el archivo de Word. Revisa tu conexión e inténtalo de nuevo."); return; }
+  const dl = await window.claude?.use?.("downloads");
+  if (!dl){ toast("La descarga no está disponible en esta vista."); return; }
+  try{
+    const cp = await copiaDisociada(p, d, nivel), N=COPIA_NIVEL[nivel];
+    const blob = await docxBlob(cp.folio, bloquesXml(cp.bl, {}), [], N.etiqueta);
+    const nom = `${N.archivo}-${slug(FORMATOS[d.tipo].nombre)}${nivel==="docencia"?"":`-${p.folio}`}-${today()}.docx`;
+    await dl.save({filename:nom, data:blob});
+    toast(`Copia descargada sin nombre${cp.nombre?` (se quitaron ${cp.nombre} menciones del nombre registrado)`:""}. Revísala en Word antes de compartirla.`);
+  }catch(e){ if(e?.code!=="declined"){ console.warn(e); toast("No se pudo preparar la copia."); } }
+}
+
 /* Formatos que se arman sin IA */
 function contenidoFijo(tipo, c){
   const t=FORMATOS[tipo];
@@ -576,6 +645,8 @@ function bloquesXml(bl, c){
   return bl.map(b=>{
     if (b.marca) return b.marca.t==="emitido" ? P(R(marcaTexto(b.marca),{b:1,color:"0560BD"}),{jc:"right",after:60})
       : P(R(marcaTexto(b.marca),{b:1,color:"C62828"}),{jc:"center",after:60});
+    if (b.rotulo) return P(R(b.rotulo,{b:1,color:"C62828"}),{jc:"center",after:60});
+    if (b.cierre) return P(R(b.cierre,{sz:18,color:"55688A"}),{jc:"both",before:360});
     if (b.title) return P(R(b.title.toUpperCase(),{b:1,sz:24,color:"0560BD"}),{jc:"center",before:120,after:200});
     if (b.right) return P(R(b.right),{jc:"right",after:240});
     if (b.dest) return P(RL(b.dest,{b:1}),{after:240});
@@ -6188,6 +6259,7 @@ const GUIAS = [
   {t:"Abrir un expediente", si:()=>esClinico(), pasos:["Pulsa + Nuevo expediente.","Escribe solo las iniciales (J.L.M.R.), la fecha de nacimiento y la fecha de la primera sesión. Si escribes el nombre completo se convierte en iniciales.","Elige la sede y el terapeuta asignado y pulsa Guardar datos.","Si necesitas los datos de contacto, descarga la Hoja administrativa en Word: se llena a mano y se resguarda aparte."]},
   {t:"Registrar notas y redactar un documento", si:()=>esClinico() && S.rol!=="admin_sede" || ["superusuario","direccion"].includes(S.rol), pasos:["Abre el expediente y entra a la pestaña Notas; pega o escribe la nota de cada sesión (solo iniciales).","En la pestaña Documentos elige el formato (reporte, carta de proceso, referencia, etc.).","Claude redacta con tus notas. Revisa las advertencias, corrige lo necesario y pulsa Guardar.","Pulsa Revisar documento (Revisión Tonalli, sin IA): atiende primero lo prioritario y los requisitos; si quieres, pulsa también Revisar calidad con Claude.","Pulsa Emitir documento: recibe folio propio (CEMEPI-DOC-AAAA-NNNNN) y queda bloqueado. Descárgalo en Word o PDF para entregarlo; los borradores salen con la leyenda BORRADOR.","Claude nunca recibe el nombre ni las iniciales: antes de enviar o copiar, el servidor los sustituye por [CONSULTANTE] y Claude escribe «la consultante», «el consultante» o «la persona consultante» según el sexo registrado. Si tus notas mencionan el nombre, la app te avisa: en las notas basta «la persona consultante» o las iniciales."]},
   {t:"Revisar un documento (Revisión Tonalli) y activar una referencia prioritaria", si:()=>esClinico(), pasos:["En el documento abierto pulsa Revisar documento. La Revisión Tonalli no usa IA ni envía nada: compara el texto con tus notas y con los criterios de CEMEPI.","Los hallazgos van en orden: prioritario de seguridad, requisito antes de emitir, aclaración, recomendación y redacción. «Ir a la sección» te lleva al texto. Nada se corrige solo: tú decides cada cambio.","Que no aparezcan alertas no significa que no haya riesgo ni sustituye tu revisión profesional final.","Si hay peligro inmediato para la vida, llama al 911. La Línea de la Vida (800 911 2000) orienta las 24 horas, pero no sustituye a los servicios de emergencia. CEMEPI no es un servicio de urgencias.","En el expediente pulsa Activar referencia prioritaria: se abre la carta de referencia a Psiquiatría para que la redactes solo con lo registrado, sin inventar datos. Nada bloquea ni retrasa la referencia."]},
+  {t:"Preparar una copia sin nombre de un documento para supervisión o docencia", si:()=>esClinico(), pasos:["Abre el expediente y ve a Documentos guardados. En el documento que necesitas pulsa Copia sin nombre.","Elige el uso. Supervisión clínica conserva el folio del expediente, la sede, la edad y las fechas, para vincularla con el caso. Docencia o presentación de casos lo presenta como «Caso A», sin folio, sede ni profesional, con la edad en rango y las fechas solo en mes y año.","La app quita sola el nombre registrado, las iniciales, los correos, los teléfonos y la CURP. Los nombres de terceros, la escuela, el trabajo o un hecho único requieren tu criterio: revisa el texto y marca la casilla de revisión.","Pulsa Descargar copia en Word. La copia lleva el rótulo «No es el documento clínico original», sin firma ni folio de emisión. No se guarda en el expediente y la descarga queda en la bitácora de exportaciones.","Revisa el Word antes de compartirlo. Usa la copia solo para ese fin y elimínala al terminar. El documento original no cambia."]},
   {t:"Capturar o corregir la identidad del consultante (nombre completo y sexo)", si:()=>esClinico(), pasos:["Abre el expediente. En la tarjeta «Identidad del consultante · confidencial» pulsa Mostrar identidad. Cada vez que se muestra queda registrado quién la consultó.","Si aún no está capturada, escribe el nombre completo tal como aparece en la Hoja administrativa y elige el sexo (Mujer, Hombre u Otro o prefiere no indicarlo). No inventes ni completes apellidos.","La app compara el nombre con las iniciales del expediente (con o sin «de», «la», «y»). Si no coinciden, revisa el nombre o corrige las iniciales.","Para corregirla pulsa Corregir y escribe el motivo. La bitácora guarda quién y por qué, nunca el nombre.","La ven solo el terapeuta asignado, la supervisión clínica de la sede, la cuenta de la sede y el Superusuario. Pulsa Ocultar al terminar.","En los documentos, el texto muestra el marcador [NOMBRE COMPLETO DEL CONSULTANTE]. Al descargar el Word o el PDF se sustituye por el nombre de la ficha y la tabla de identificación lleva nombre, fecha de nacimiento, edad y sexo. Si la ficha no está capturada, salen las iniciales y la Revisión Tonalli lo marca como requisito, sin bloquear la emisión.","Al emitir, el documento conserva la identidad con la que se emitió: corregir la ficha después no lo cambia. Para corregirlo usa Crear nueva versión. Quien no ve la ficha descarga una copia con iniciales y la leyenda «Identificación completa disponible para el equipo clínico».","El portal del consultante sigue mostrando solo folio e iniciales."]},
   {t:"Registrar una nota administrativa", si:()=>esClinico(), pasos:["Abre el expediente y entra a la pestaña Administrativas.","Elige el tipo (asistencia, pago, cita, aviso u otro), la fecha y escribe la nota en pocas palabras. Ej. «Asistió puntual» o «Reagendó para el jueves».","No escribas teléfonos, correos, domicilios ni contenido clínico: la app rechaza teléfonos, correos y CURP.","Las ven el terapeuta asignado, la administración de la sede y la Dirección. No se editan: si te equivocas, pulsa Anular y escribe el motivo."]},
   {t:"Preparar un documento para que lo emita el terapeuta", si:()=>ES_SEDE(), pasos:["Abre el expediente, entra a Documentos y elige el formato.","Llena o corrige el texto y pulsa Guardar en el expediente.","El terapeuta asignado lo verá como «Preparado por otra cuenta · por validar», lo revisa y lo emite. Emitir equivale a su firma, por eso tu cuenta no tiene ese botón."]},
@@ -10001,11 +10073,21 @@ function documentosHtml(p, ro){
           <td style="white-space:nowrap">${d.contenido?`<button class="btn sm" type="button" data-act="openDoc" data-id="${esc(d.id)}">Abrir</button>
           <button class="btn sm" type="button" data-act="wordDoc" data-id="${esc(d.id)}">Word</button>
           <button class="btn sm" type="button" data-act="pdfSaved" data-id="${esc(d.id)}">PDF</button>
+          <button class="btn sm" type="button" data-act="copiaDoc" data-id="${esc(d.id)}" title="Copia sin nombre para supervisión o docencia">Copia sin nombre</button>
           ${!ro && LIBERABLES.includes(d.tipo) && S.api && d.estado==="emitido" && !d.reemplazadoPor?`<button class="btn sm primary" type="button" data-act="liberarDoc" data-id="${esc(d.id)}">${(S.portalData?.reportes||[]).some(l=>l.documento_id===d.id&&!l.revocado)?"Actualizar en el portal":"Compartir con el consultante"}</button>`:""}`:`<span class="status">Formato anterior</span>`}
           ${ro||(d.estado&&d.estado!=="borrador")?"":`<button class="btn sm danger" type="button" data-act="delDoc" data-id="${esc(d.id)}">Eliminar</button>`}</td></tr>`).join("")}
-      </tbody></table></div>`:`<p class="status" style="margin:0">Todavía no hay documentos guardados en este expediente.</p>`}
+      </tbody></table></div>${(d=>d?.contenido?copiaHtml(d):"")(S.docs.find(x=>x.id===S.copiaDoc))}`:`<p class="status" style="margin:0">Todavía no hay documentos guardados en este expediente.</p>`}
     </section>${ro||!S.api?"":portalHtml(p)}`;
 }
+/* P60-4 · Panel para descargar una copia disociada (supervisión o docencia) */
+const copiaHtml = d => `<div class="banner copia-row" style="margin:10px 0 0;display:grid;gap:8px">
+  <b>Copia sin nombre para supervisión o docencia · ${esc(FORMATOS[d.tipo]?.nombre||d.tipo)}${d.fecha?` del ${esc(fmtDate(d.fecha))}`:""}</b>
+  <span class="status" style="margin:0">No es el documento clínico original: no lleva firma, folio de emisión ni el nombre del consultante. El nombre registrado, las iniciales, los correos y los teléfonos se quitan solos; lo demás requiere tu revisión.</span>
+  <label><input type="radio" name="copiaNivel" value="supervision" checked> <b>Supervisión clínica</b>: conserva folio del expediente, sede, edad y fechas.</label>
+  <label><input type="radio" name="copiaNivel" value="docencia"> <b>Docencia o presentación de casos</b>: «${CASO_DOC}», sin folio, sede ni profesional; edad en rango y fechas solo en mes y año.</label>
+  <label><input type="checkbox" id="copiaOk"> Revisé que el texto no incluya nombres de terceros, escuela o trabajo, ni detalles únicos que permitan identificar a la persona.</label>
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm primary" type="button" data-act="copiaDescargar" data-id="${esc(d.id)}">Descargar copia en Word</button>
+  <button class="btn sm" type="button" data-act="copiaDoc" data-id="${esc(d.id)}">Cancelar</button></div></div>`;
 /* ---------- Portal del consultante: reportes liberados y código de acceso ---------- */
 const LIBERABLES = ["reporte","evaluacion"];
 const urlPortal = () => location.origin + location.pathname.replace(/[^/]*$/,"") + "consulta.html";
@@ -10714,6 +10796,11 @@ async function despacharClic(ev){
     try{ await S.api.revocarCodigo(p.id); S.codigoNuevo=null; toast("Código revocado: el consultante ya no puede entrar."); }catch(e){ toast(e?.message||"No se pudo revocar."); } return cargarPortal(p.id); }
   if (a==="wordDoc"){ const d=S.docs.find(x=>x.id===b.dataset.id); if(!d?.contenido) return; const c=await ctxIdent(p, d);
     return descargar(`${slug(FORMATOS[d.tipo].nombre)}-${d.folioEmision||p.folio+"-BORRADOR"}-${d.fecha||today()}.docx`, p.folio, bloquesXml(bloques(conIdentidad(d,c),c),c)); }
+  if (a==="copiaDoc"){ S.copiaDoc = S.copiaDoc===b.dataset.id ? null : b.dataset.id; return render(); }
+  if (a==="copiaDescargar"){ const d=S.docs.find(x=>x.id===b.dataset.id); if(!d?.contenido) return;
+    if (!document.getElementById("copiaOk")?.checked){ toast("Marca la casilla de revisión antes de descargar la copia."); return; }
+    const nivel = document.querySelector("input[name=copiaNivel]:checked")?.value==="docencia" ? "docencia" : "supervision";
+    await descargarCopia(p, d, nivel); S.copiaDoc=null; return render(); }
   if (a==="pdfSaved"){ const d=S.docs.find(x=>x.id===b.dataset.id); if(!d?.contenido) return; const c=await ctxIdent(p, d);
     return descargarPdf(`${slug(FORMATOS[d.tipo].nombre)}-${d.folioEmision||p.folio+"-BORRADOR"}-${d.fecha||today()}.pdf`, conIdentidad(d,c), c); }
   if (a==="delDoc"){ if(!arm(b,"dd"+b.dataset.id,"¿Eliminar?")) return; armed=null;
