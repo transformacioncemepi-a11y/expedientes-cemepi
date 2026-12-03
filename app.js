@@ -104,15 +104,19 @@ function omitirIdentificadores(texto){
   return {texto, omitidos, tipos};
 }
 const diaMX = t => new Date(t).toLocaleDateString("en-CA",{timeZone:"America/Mexico_City"});
+/* P59 F2b: rótulo de la firma; «Lic. Psicología» solo con cédula registrada */
+function rotuloFirma(ced){ const c=String(ced||"").trim(); return /\d/.test(c) ? `${FIRMA_PROF.denominacion} · Cédula profesional: ${c}` : "Cédula profesional: ______________"; }
 function ctxOf(p){
   const f=p?.ficha||{}, pf=S.perfil||{};
   const notas=[...S.notas].sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||"")||(a.creado||0)-(b.creado||0));
-  /* El documento lo firma el terapeuta asignado al expediente; si no hay, quien está usando la app */
+  /* El documento lo firma el terapeuta asignado al expediente. P59 F2b: si no hay, la firma queda en blanco (nunca con los
+     datos de quien usa la app), salvo en el modo de muestra sin directorio de terapeutas. */
   const ter = f.terapeutaId ? S.terapeutas.get(f.terapeutaId) : null;
-  const propio = !ter || (ter.uid && ter.uid===S.uid);
+  const sinDir = !ter && !!S.sample;
+  const propio = sinDir || !!(ter && ter.uid && ter.uid===S.uid);
   const sede = f.sede || ter?.sede || pf.sede || "";
   return { p, f, ini:f.nombre||PEND, folio:p?.folio||"", edad:age(f.fechaNac), primera:f.primeraSesion||"",
-    sede, prof:ter?.nombre||pf.nombre||"______________________________", ced:ter?.cedula||pf.cedula||"______________", notas, sesiones:notas.filter(n=>!n.adendaDe),
+    sede, prof:ter?.nombre||(sinDir?pf.nombre:"")||"______________________________", ced:ter?.cedula||(sinDir?pf.cedula:"")||"", notas, sesiones:notas.filter(n=>!n.adendaDe),
     firma:propio?(pf.firma||""):"", firmaW:pf.firmaW||600, firmaH:pf.firmaH||200,
     lugar: sede==="Atizapán" ? "Atizapán de Zaragoza, Estado de México" : "Ciudad de México" };
 }
@@ -370,7 +374,8 @@ function revTonalli(doc, ctx, R){
   secs.forEach(s=>{ if (s.texto.length>1800 && !/\n/.test(s.texto)) add("redaccion",`Párrafo muy largo en ${s.titulo?`«${s.titulo}»`:`la sección ${s.i+1}`}`,"Divídelo para facilitar la lectura.", s.i); });
   const vistasF=new Map(); secs.forEach(s=>s.texto.split(/(?<=[.])\s+/).forEach(f=>{ const t=f.trim().toLowerCase(); if (t.length<50) return; if (vistasF.has(t) && vistasF.get(t)!==s.i) add("redaccion","Frase repetida en dos secciones","Conserva la frase en la sección donde aporta más.", s.i, f.trim().slice(0,120)); else vistasF.set(t,s.i); }));
   /* 4 · Requisitos formales */
-  if (!ctx.terapeutaAsignado) add("requisito","El expediente no tiene terapeuta asignado","La firma saldría con el nombre de quien usa la app. Asigna al terapeuta responsable antes de emitir.", null);
+  if (!ctx.terapeutaAsignado) add("requisito","El expediente no tiene terapeuta asignado","La firma quedaría sin nombre ni cédula. Asigna al terapeuta responsable antes de emitir.", null);
+  else if (ctx.cedula!==undefined && !/\d/.test(ctx.cedula||"") && !ctx.interno) add("requisito","El terapeuta no tiene cédula profesional registrada","La firma saldrá sin «Lic. Psicología» ni cédula. Pide a la Dirección o a RR. HH. que la registren en el directorio de terapeutas. La emisión no se bloquea.", null);
   const lugar=(doc.lugar||"").trim();
   if (!lugar) add("requisito","Falta el lugar del documento","Usa el lugar de la sede donde se brindó la atención.", null);
   if (ctx.sede==="Atizapán" && /ciudad de méxico|cdmx/i.test(lugar+" "+todo)) add("requisito","Domicilio de la Ciudad de México en una atención de Atizapán","Atizapán está en el Estado de México. Usa el lugar y los datos del establecimiento donde se brindó la atención.", null);
@@ -380,7 +385,7 @@ function revTonalli(doc, ctx, R){
 }
 function tonCtx(p, tipo){
   const c=ctxOf(p), f=p?.ficha||{};
-  return {edad:c.edad, menor:esMenor(p), sede:f.sede||"", terapeutaAsignado:!!f.terapeutaId, numNotas:S.notas.filter(n=>!n.adendaDe).length, primera:f.primeraSesion||"",
+  return {edad:c.edad, menor:esMenor(p), sede:f.sede||"", terapeutaAsignado:!!f.terapeutaId, cedula:f.terapeutaId?(S.terapeutas.get(f.terapeutaId)?.cedula||""):"", numNotas:S.notas.filter(n=>!n.adendaDe).length, primera:f.primeraSesion||"",
     notasTexto:S.notas.map(n=>(n.texto||"")+" "+JSON.stringify(n.campos||{})).join("\n"), interno:!!FORMATOS[tipo]?.interno};
 }
 function revVeredicto(hs, R){
@@ -491,7 +496,7 @@ const firmaImgXml = c => { if (!c.firma) return ""; const r=c.firmaH/c.firmaW, m
   let cx=maxW, cy=Math.round(cx*r); if (cy>maxH){ cy=maxH; cx=Math.round(cy/r); }
   return P(imgXml("rIdFirma",cx,cy,2,"Firma"),{jc:"center"}); };
 const firmaXml = c => P("",{before:c.firma?300:900}) + firmaImgXml(c) + P(R("______________________________"),{jc:"center"}) + P(R(c.prof,{b:1}),{jc:"center",before:40})
-  + P(R(`Psicólogo(a) · Cédula profesional: ${c.ced}`,{sz:18}),{jc:"center"}) + P(R(`${CEMEPI_NOMBRE}${c.sede?` · Sede ${c.sede}`:""}`,{sz:18,color:"55688A"}),{jc:"center"});
+  + P(R(rotuloFirma(c.ced),{sz:18}),{jc:"center"}) + P(R(`${CEMEPI_NOMBRE}${c.sede?` · Sede ${c.sede}`:""}`,{sz:18,color:"55688A"}),{jc:"center"});
 function bloques(g, c){
   const t=FORMATOS[g.tipo], k=g.contenido||{};
   return [...(c.marca?[{marca:c.marca}]:[]), {title:t.titulo},{right:`${g.lugar||c.lugar}, a ${fechaLarga(g.fecha||today())}`}, ...(k.destinatario?[{dest:k.destinatario}]:[]),
@@ -514,7 +519,7 @@ function bloquesXml(bl, c){
 }
 function textoPlano(bl, c){
   return bl.map(b=> b.marca?marcaTexto(b.marca) : b.title?b.title.toUpperCase() : b.right?b.right : b.dest?b.dest : b.h?`\n${b.h}` : b.p!=null?b.p
-    : b.table?b.table.map(([k,x])=>`${k}: ${x}`).join("\n") : b.firma?`\n\n______________________________\n${c.prof}\nPsicólogo(a) · Cédula profesional: ${c.ced}\n${CEMEPI_NOMBRE}${c.sede?` · Sede ${c.sede}`:""}` : "").join("\n\n")
+    : b.table?b.table.map(([k,x])=>`${k}: ${x}`).join("\n") : b.firma?`\n\n______________________________\n${c.prof}\n${rotuloFirma(c.ced)}\n${CEMEPI_NOMBRE}${c.sede?` · Sede ${c.sede}`:""}` : "").join("\n\n")
     + `\n\n${NOTA_ACLARATORIA}`;
 }
 function hojaAdminXml(c){
@@ -633,7 +638,7 @@ async function pdfExpediente(p, finalidad, generado){
   fila("Iniciales del consultante", c.ini);
   fila("Fecha de nacimiento", f.fechaNac?`${fmtDate(f.fechaNac)} (${c.edad} años)`:PEND);
   fila("Sede", c.sede||PEND);
-  fila("Profesional responsable", c.prof.startsWith("___")?PEND:`${c.prof} · Cédula profesional ${c.ced.startsWith("_")?PEND:c.ced}`);
+  fila("Profesional responsable", c.prof.startsWith("___")?PEND:`${c.prof} · Cédula profesional ${/\d/.test(c.ced||"")?c.ced:PEND}`);
   fila("Primera sesión", f.primeraSesion?fmtDate(f.primeraSesion):PEND);
   fila("Contenido", `${notas.length} nota${notas.length===1?"":"s"} de evolución · ${fijos.length} documento${fijos.length===1?"":"s"} emitido${fijos.length===1?"":"s"} o anulado${fijos.length===1?"":"s"} · ${borr.length} borrador${borr.length===1?"":"es"}`);
   titulo("Registro de esta exportación");
@@ -764,7 +769,7 @@ async function pdfEditable(g, c){
   else y -= 60;
   page.drawLine({start:{x:W/2-110,y}, end:{x:W/2+110,y}, thickness:0.8, color:tinta});
   y -= 14; centro(c.prof, 10, bold, tinta);
-  y -= 13; centro(`Psicólogo(a) · Cédula profesional: ${c.ced}`, 9, font, tinta);
+  y -= 13; centro(rotuloFirma(c.ced), 9, font, tinta);
   y -= 12; centro(`${CEMEPI_NOMBRE}${c.sede?` · Sede ${c.sede}`:""}`, 9, font, gris);
   form.updateFieldAppearances(font);
   return pdf.save();

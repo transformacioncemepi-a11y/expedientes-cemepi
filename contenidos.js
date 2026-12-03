@@ -338,3 +338,8 @@ const REV_TONALLI = {
     noUrgencias: "CEMEPI ofrece atención ambulatoria: no es un servicio de urgencias."
   }
 };
+
+/* P59 F2b · Firma de los documentos clínicos (decisión del Director, 03/12/2026): «Lic. Psicología» solo cuando el terapeuta
+   tiene cédula profesional registrada (la registran la Dirección o RR. HH. en el directorio o en la cuenta). Sin cédula, la
+   firma no lleva rótulo profesional y la Revisión Tonalli lo marca. Nunca se firma con los datos de quien usa la app. */
+const FIRMA_PROF = { denominacion: "Lic. Psicología" };
