@@ -665,8 +665,8 @@ function textoPlano(bl, c){
 function hojaAdminXml(c){
   const f=c.f||{}, H=t=>P(R(t.toUpperCase(),{b:1,color:"0560BD",sz:19}),{before:260,after:80,keep:1});
   return P(R("HOJA ADMINISTRATIVA DE DATOS DE CONTACTO",{b:1,sz:24,color:"0560BD"}),{jc:"center",after:120})
-    + H("Vinculación con el expediente") + tabla(fila("Iniciales del consultante",f.nombre)+fila("Sede",c.sede)+fila("Primera sesión",f.primeraSesion?fmtDate(f.primeraSesion):"")+fila("Psicólogo(a) tratante",c.prof.startsWith("___")?"":c.prof))
-    + H("Datos del consultante") + tabla(fila("Nombre completo")+fila("Fecha de nacimiento",f.fechaNac?fmtDate(f.fechaNac):"")+fila("Teléfono")+fila("Teléfono alterno")+fila("Correo electrónico")+fila("Domicilio","",900))
+    + H("Vinculación con el expediente") + tabla(fila("Folio del expediente",c.folio||"")+fila("Iniciales del consultante",f.nombre)+fila("Sede",c.sede)+fila("Primera sesión",f.primeraSesion?fmtDate(f.primeraSesion):"")+fila("Psicólogo(a) tratante",c.prof.startsWith("___")?"":c.prof))
+    + H("Datos del consultante") + tabla(fila("Nombre completo")+fila("Sexo","☐ Mujer     ☐ Hombre     ☐ Otro o prefiere no indicarlo")+fila("Fecha de nacimiento",f.fechaNac?fmtDate(f.fechaNac):"")+fila("Teléfono")+fila("Teléfono alterno")+fila("Correo electrónico")+fila("Domicilio","",900))
     + H("Contacto de emergencia") + tabla(fila("Nombre")+fila("Parentesco")+fila("Teléfono"))
     + H("Representante legal o tutor (si el consultante es menor de edad)") + tabla(fila("Nombre")+fila("Parentesco o calidad")+fila("Documento con el que acredita la representación")+fila("Teléfono")+fila("Correo electrónico")+fila("Restricciones judiciales o de custodia conocidas","",900))
     + P(R("Documento confidencial con datos personales. Se resguarda en el archivo administrativo, separado del expediente clínico, con acceso limitado al personal autorizado. Los datos se tratan con confidencialidad y solo para la atención; el aviso de privacidad completo estará disponible en la recepción de la sede. No se envía por mensajería una vez llenado.",{sz:17,color:"55688A"}),{before:240,jc:"both"})
@@ -1563,7 +1563,7 @@ async function cargarPendientes(){
 }
 const ACCESOS = () => [
   {t:"Nuevo expediente", d:"Abre el expediente de un consultante con sus iniciales y fecha de nacimiento.", act:"new", si:esClinico() && S.canWrite},
-  {t:"Hoja administrativa", d:"Formato en Word para los datos de contacto (se resguarda aparte).", act:"hoja", si:esClinico()},
+  {t:"Hoja administrativa", d:"Formato en Word para nombre completo, sexo y contactos (se resguarda aparte).", act:"hoja", si:esClinico()},
   {t:"Terapeutas", d:ES_SEDE()?"Directorio de terapeutas de tu sede.":"Directorio de terapeutas por sede.", act:"terapeutas", si:esClinico()},
   {t:veTodosContratos()?"Contratos del personal":"Mi contrato", d:veTodosContratos()?"Fecha de alta, salario, datos del empleador y firmas.":"Captura tus datos y firma tu contrato.", act:"contratos", si:tieneContrato()||veTodosContratos()},
   {t:veDocsTodos()?"Documentación del personal":"Mis documentos", d:veDocsTodos()?"Revisa y verifica los PDF del personal.":"Sube en PDF tu identificación, comprobantes y constancias.", act:"documentacion", si:true},
@@ -2048,8 +2048,8 @@ function inicioHtml(){
       <li><b class="n">2</b><div><b>Asigna al terapeuta</b> que lo atenderá. Él registra las notas y los documentos clínicos.</div></li>
       <li><b class="n">3</b><div><b>Descarga la hoja administrativa</b> para los datos de contacto. Se resguarda aparte y no se envía por mensajería.</div></li></ol>`
     :`<ol class="steps">
-      <li><b class="n">1</b><div><b>Abre el expediente</b> con las iniciales, la fecha de nacimiento y la fecha de la primera sesión. Nunca el nombre completo.</div></li>
-      <li><b class="n">2</b><div><b>Registra tus notas</b> de cada sesión, solo con iniciales.</div></li>
+      <li><b class="n">1</b><div><b>Abre el expediente</b> con las iniciales, la fecha de nacimiento y la fecha de la primera sesión. El nombre completo y el sexo van solo en la tarjeta de identidad confidencial.</div></li>
+      <li><b class="n">2</b><div><b>Registra tus notas</b> de cada sesión con iniciales o «la persona consultante», nunca con el nombre.</div></li>
       <li><b class="n">3</b><div><b>Elige un documento</b>: Claude lo redacta con tus notas; tú lo revisas, lo corriges y lo descargas en Word o PDF.</div></li>
       <li><b class="n">4</b><div><b>Si corresponde, compártelo</b> con el consultante desde Documentos (solo reportes y evaluaciones), con un código que le entregas en persona.</div></li></ol>`}
     <div style="display:flex;gap:8px;flex-wrap:wrap">${S.canWrite?`<button class="btn primary" type="button" data-act="new">+ Nuevo expediente</button>`:""}<button class="btn" type="button" data-act="hoja">Hoja administrativa en blanco (Word)</button></div></details>` : "";
@@ -6256,7 +6256,7 @@ async function respaldoDocp(b){
 }
 /* ---------- Ayuda: qué puede hacer cada rol y guías paso a paso ---------- */
 const GUIAS = [
-  {t:"Abrir un expediente", si:()=>esClinico(), pasos:["Pulsa + Nuevo expediente.","Escribe solo las iniciales (J.L.M.R.), la fecha de nacimiento y la fecha de la primera sesión. Si escribes el nombre completo se convierte en iniciales.","Elige la sede y el terapeuta asignado y pulsa Guardar datos.","Si necesitas los datos de contacto, descarga la Hoja administrativa en Word: se llena a mano y se resguarda aparte."]},
+  {t:"Abrir un expediente", si:()=>esClinico(), pasos:["Pulsa + Nuevo expediente.","Escribe solo las iniciales (J.L.M.R.), la fecha de nacimiento y la fecha de la primera sesión. Si escribes el nombre completo se convierte en iniciales.","Elige la sede y el terapeuta asignado y pulsa Guardar datos.","Descarga la Hoja administrativa en Word: lleva el folio del expediente y se llena a mano con el nombre completo, el sexo y los contactos. Se resguarda aparte y no se envía por mensajería.","Con la Hoja llena, captura el nombre completo y el sexo en la tarjeta «Identidad del consultante · confidencial». Los teléfonos, correos y domicilios se quedan solo en la Hoja."]},
   {t:"Registrar notas y redactar un documento", si:()=>esClinico() && S.rol!=="admin_sede" || ["superusuario","direccion"].includes(S.rol), pasos:["Abre el expediente y entra a la pestaña Notas; pega o escribe la nota de cada sesión (solo iniciales).","En la pestaña Documentos elige el formato (reporte, carta de proceso, referencia, etc.).","Claude redacta con tus notas. Revisa las advertencias, corrige lo necesario y pulsa Guardar.","Pulsa Revisar documento (Revisión Tonalli, sin IA): atiende primero lo prioritario y los requisitos; si quieres, pulsa también Revisar calidad con Claude.","Pulsa Emitir documento: recibe folio propio (CEMEPI-DOC-AAAA-NNNNN) y queda bloqueado. Descárgalo en Word o PDF para entregarlo; los borradores salen con la leyenda BORRADOR.","Claude nunca recibe el nombre ni las iniciales: antes de enviar o copiar, el servidor los sustituye por [CONSULTANTE] y Claude escribe «la consultante», «el consultante» o «la persona consultante» según el sexo registrado. Si tus notas mencionan el nombre, la app te avisa: en las notas basta «la persona consultante» o las iniciales."]},
   {t:"Revisar un documento (Revisión Tonalli) y activar una referencia prioritaria", si:()=>esClinico(), pasos:["En el documento abierto pulsa Revisar documento. La Revisión Tonalli no usa IA ni envía nada: compara el texto con tus notas y con los criterios de CEMEPI.","Los hallazgos van en orden: prioritario de seguridad, requisito antes de emitir, aclaración, recomendación y redacción. «Ir a la sección» te lleva al texto. Nada se corrige solo: tú decides cada cambio.","Que no aparezcan alertas no significa que no haya riesgo ni sustituye tu revisión profesional final.","Si hay peligro inmediato para la vida, llama al 911. La Línea de la Vida (800 911 2000) orienta las 24 horas, pero no sustituye a los servicios de emergencia. CEMEPI no es un servicio de urgencias.","En el expediente pulsa Activar referencia prioritaria: se abre la carta de referencia a Psiquiatría para que la redactes solo con lo registrado, sin inventar datos. Nada bloquea ni retrasa la referencia."]},
   {t:"Preparar una copia sin nombre de un documento para supervisión o docencia", si:()=>esClinico(), pasos:["Abre el expediente y ve a Documentos guardados. En el documento que necesitas pulsa Copia sin nombre.","Elige el uso. Supervisión clínica conserva el folio del expediente, la sede, la edad y las fechas, para vincularla con el caso. Docencia o presentación de casos lo presenta como «Caso A», sin folio, sede ni profesional, con la edad en rango y las fechas solo en mes y año.","La app quita sola el nombre registrado, las iniciales, los correos, los teléfonos y la CURP. Los nombres de terceros, la escuela, el trabajo o un hecho único requieren tu criterio: revisa el texto y marca la casilla de revisión.","Pulsa Descargar copia en Word. La copia lleva el rótulo «No es el documento clínico original», sin firma ni folio de emisión. No se guarda en el expediente y la descarga queda en la bitácora de exportaciones.","Revisa el Word antes de compartirlo. Usa la copia solo para ese fin y elimínala al terminar. El documento original no cambia."]},
@@ -8000,7 +8000,7 @@ function ayudaHtml(){
       ${MATRIZ.map(([m,v])=>`<tr><th>${esc(m)}</th>${v.map((x,i)=>`<td${cols[i]===k?' class="yo"':""}>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
       <p class="status" style="margin:8px 0 0">El superusuario puede otorgar permisos adicionales: supervisión clínica de sede, administrar contratos y documentación del personal, y ver tiempo de uso.</p></section>
     <section class="note"><div class="note-h"><h3>Reglas de privacidad para todos</h3></div><ul style="margin:0">
-      <li>Del consultante solo se registran iniciales y fecha de nacimiento. Nunca nombre completo, teléfono, correo ni domicilio.</li>
+      <li>Del consultante se registran folio, iniciales y fecha de nacimiento. El nombre completo y el sexo, solo en la ficha de identidad protegida (con bitácora de lectura). Nunca teléfono, correo ni domicilio.</li>
       <li>Lo que se comparta por WhatsApp o Signal lleva solo folio e iniciales.</li>
       <li>La hoja administrativa ya llena no se envía por mensajería.</li>
       <li>No compartas tu contraseña. Cada acción importante queda en la bitácora.</li></ul></section>
@@ -10189,7 +10189,7 @@ async function pdfConsentimiento(p, x){
   page.drawLine({start:{x:W/2-130,y}, end:{x:W/2+130,y}, thickness:0.8, color:tinta});
   y-=14; centro(x.firmante==="representante"?`Firma de ${x.parentesco||"el representante"}, representante legal de la persona consultante`:"Firma de la persona consultante", 10, bold, tinta);
   y-=22; centro("Nombre: ____________________________________________", 10, font, tinta);
-  y-=14; centro("(escribir a mano; el sistema no guarda nombres)", 8, font, gris);
+  y-=14; centro("(escribir a mano)", 8, font, gris);
   y-=16; centro(`Firmado electrónicamente el ${fechaHora(Date.parse(x.firmado_en))}, ${CI_VIA[x.via]||""}.`, 9, font, gris);
   y-=30; centro(x.profesional||"", 10, bold, tinta);
   y-=13; centro(`Profesional responsable · Cédula profesional: ${x.cedula||PEND}`, 9, font, tinta);

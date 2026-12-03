@@ -88,7 +88,7 @@ const MANUALES = {
     "Pulsa «Nuevo expediente» en el menú.",
     "Escribe solo las iniciales del consultante con puntos (por ejemplo J.L.M.R.), su fecha de nacimiento y la fecha de la primera sesión. Si escribes el nombre completo, la app lo convierte en iniciales.",
     "Elige la sede y el terapeuta asignado y pulsa «Guardar datos». El folio lleva la clave de la sede.",
-    "Nunca registres nombre completo, teléfono, correo, domicilio ni CURP del consultante. Para los datos de contacto descarga la «Hoja administrativa» en Word: se llena a mano, se resguarda aparte y no se envía por mensajería."]},
+    "El nombre completo y el sexo se capturan solo en la tarjeta «Identidad del consultante · confidencial» del expediente, tomados de la Hoja administrativa. Nunca registres teléfono, correo, domicilio ni CURP: para los contactos descarga la «Hoja administrativa» en Word; se llena a mano, se resguarda aparte y no se envía por mensajería."]},
    {t:"Consentimiento informado", p:[
     "En el expediente, pestaña «Documentos», sección «Consentimiento informado», escribe las condiciones de participación (frecuencia, duración, cancelaciones y honorarios).",
     "En sesión: pulsa «Firmar en esta sesión» y entrega tu tablet o celular a la persona. Lee el texto, marca las casillas, elige quién firma y firma con el dedo.",
@@ -154,7 +154,7 @@ const MANUALES = {
     "En «Mi contrato» captura tus datos; la Dirección registra alta y salario y después firmas.",
     "Sube tus documentos en «Documentación» y confirma el «Reglamento»."]},
    {t:"Reglas de privacidad", p:[
-    "Del consultante solo iniciales y fecha de nacimiento; por mensajería solo folio e iniciales.",
+    "Del consultante: folio, iniciales y fecha de nacimiento; el nombre completo solo en la ficha de identidad protegida. Por mensajería solo folio e iniciales. La IA nunca recibe el nombre ni las iniciales.",
     "Activa el modo privado si compartes pantalla. No compartas tu contraseña."]}
   ]},
  administrativo: { n:"Administrativo(a)", para:"Personal administrativo",
