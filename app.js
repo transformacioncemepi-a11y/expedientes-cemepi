@@ -103,6 +103,17 @@ function omitirIdentificadores(texto){
     omitidos++; if (!tipos.includes(tipo)) tipos.push(tipo); return "[dato omitido]"; });
   return {texto, omitidos, tipos};
 }
+/* P60-0 (NOM-004 5.10): quién registró la nota y a qué hora. Nombre desde el directorio de terapeutas, la propia cuenta
+   o las cuentas visibles; si la cuenta no es visible desde este perfil, se dice así (no se inventa). */
+function autorNota(n){
+  if (n?.autorNombre) return n.autorNombre;
+  if (!n?.autor) return "Autor no registrado";
+  if (n.autor===S.uid && S.perfil?.nombre) return S.perfil.nombre;
+  const t=[...(S.terapeutas?.values?.()||[])].find(x=>x.uid===n.autor);
+  return t?.nombre || S.cuentas?.get?.(n.autor)?.nombre || "Profesional registrado (nombre no visible desde tu cuenta)";
+}
+function registroNota(n){ const h = n.creado > Date.UTC(2020,0,1) ? ` · ${fechaHora(n.creado)}` : " · hora de registro no disponible";
+  return n.autor || n.autorNombre ? `Registró: ${autorNota(n)}${h}` : `Autor no registrado${h}`; }
 const diaMX = t => new Date(t).toLocaleDateString("en-CA",{timeZone:"America/Mexico_City"});
 /* P59 F2b: rótulo de la firma; «Lic. Psicología» solo con cédula registrada */
 function rotuloFirma(ced){ const c=String(ced||"").trim(); return /\d/.test(c) ? `${FIRMA_PROF.denominacion} · Cédula profesional: ${c}` : "Cédula profesional: ______________"; }
@@ -653,6 +664,7 @@ async function pdfExpediente(p, finalidad, generado){
   notas.forEach((n,i)=>{
     const orig = n.adendaDe ? notas.find(x=>x.id===n.adendaDe) : null;
     sub(n.adendaDe ? `Adenda del ${fechaHora(n.creado||0)} a la nota del ${fmtDate(orig?.fecha||n.fecha)}` : `Sesión del ${fmtDate(n.fecha)}${n.formato==="nom004"?" · Nota estructurada NOM-004":""}`, azul);
+    parrafo(registroNota(n), {size:9, color:gris});
     if (n.formato==="nom004" && n.campos){ const cc=n.campos;
       parrafo([cc.hora&&`Hora: ${cc.hora}`, cc.duracion&&`Duración: ${cc.duracion} min`, cc.modalidad&&`Modalidad: ${cc.modalidad}`, cc.asistentes&&`Asistentes: ${cc.asistentes}`].filter(Boolean).join(" · "), {size:10, color:gris});
       for (const fd of NOM_CAMPOS){ const v=(cc[fd.k]||"").trim(); if (!v && !fd.req) continue; espacio(LH*2); y-=LH; T(fd.l,{b:1, size:10, color:gris}); parrafo(v||PEND); }
@@ -6110,6 +6122,7 @@ const GUIAS = [
   {t:"Abrir un expediente", si:()=>esClinico(), pasos:["Pulsa + Nuevo expediente.","Escribe solo las iniciales (J.L.M.R.), la fecha de nacimiento y la fecha de la primera sesión. Si escribes el nombre completo se convierte en iniciales.","Elige la sede y el terapeuta asignado y pulsa Guardar datos.","Si necesitas los datos de contacto, descarga la Hoja administrativa en Word: se llena a mano y se resguarda aparte."]},
   {t:"Registrar notas y redactar un documento", si:()=>esClinico() && S.rol!=="admin_sede" || ["superusuario","direccion"].includes(S.rol), pasos:["Abre el expediente y entra a la pestaña Notas; pega o escribe la nota de cada sesión (solo iniciales).","En la pestaña Documentos elige el formato (reporte, carta de proceso, referencia, etc.).","Claude redacta con tus notas. Revisa las advertencias, corrige lo necesario y pulsa Guardar.","Pulsa Revisar documento (Revisión Tonalli, sin IA): atiende primero lo prioritario y los requisitos; si quieres, pulsa también Revisar calidad con Claude.","Pulsa Emitir documento: recibe folio propio (CEMEPI-DOC-AAAA-NNNNN) y queda bloqueado. Descárgalo en Word o PDF para entregarlo; los borradores salen con la leyenda BORRADOR."]},
   {t:"Revisar un documento (Revisión Tonalli) y activar una referencia prioritaria", si:()=>esClinico(), pasos:["En el documento abierto pulsa Revisar documento. La Revisión Tonalli no usa IA ni envía nada: compara el texto con tus notas y con los criterios de CEMEPI.","Los hallazgos van en orden: prioritario de seguridad, requisito antes de emitir, aclaración, recomendación y redacción. «Ir a la sección» te lleva al texto. Nada se corrige solo: tú decides cada cambio.","Que no aparezcan alertas no significa que no haya riesgo ni sustituye tu revisión profesional final.","Si hay peligro inmediato para la vida, llama al 911. La Línea de la Vida (800 911 2000) orienta las 24 horas, pero no sustituye a los servicios de emergencia. CEMEPI no es un servicio de urgencias.","En el expediente pulsa Activar referencia prioritaria: se abre la carta de referencia a Psiquiatría para que la redactes solo con lo registrado, sin inventar datos. Nada bloquea ni retrasa la referencia."]},
+  {t:"Capturar o corregir la identidad del consultante (nombre completo y sexo)", si:()=>esClinico(), pasos:["Abre el expediente. En la tarjeta «Identidad del consultante · confidencial» pulsa Mostrar identidad. Cada vez que se muestra queda registrado quién la consultó.","Si aún no está capturada, escribe el nombre completo tal como aparece en la Hoja administrativa y elige el sexo (Mujer, Hombre u Otro o prefiere no indicarlo). No inventes ni completes apellidos.","La app compara el nombre con las iniciales del expediente (con o sin «de», «la», «y»). Si no coinciden, revisa el nombre o corrige las iniciales.","Para corregirla pulsa Corregir y escribe el motivo. La bitácora guarda quién y por qué, nunca el nombre.","La ven solo el terapeuta asignado, la supervisión clínica de la sede, la cuenta de la sede y el Superusuario. Pulsa Ocultar al terminar."]},
   {t:"Registrar una nota administrativa", si:()=>esClinico(), pasos:["Abre el expediente y entra a la pestaña Administrativas.","Elige el tipo (asistencia, pago, cita, aviso u otro), la fecha y escribe la nota en pocas palabras. Ej. «Asistió puntual» o «Reagendó para el jueves».","No escribas teléfonos, correos, domicilios ni contenido clínico: la app rechaza teléfonos, correos y CURP.","Las ven el terapeuta asignado, la administración de la sede y la Dirección. No se editan: si te equivocas, pulsa Anular y escribe el motivo."]},
   {t:"Preparar un documento para que lo emita el terapeuta", si:()=>ES_SEDE(), pasos:["Abre el expediente, entra a Documentos y elige el formato.","Llena o corrige el texto y pulsa Guardar en el expediente.","El terapeuta asignado lo verá como «Preparado por otra cuenta · por validar», lo revisa y lo emite. Emitir equivale a su firma, por eso tu cuenta no tiene ese botón."]},
   {t:"Corregir o anular un documento emitido", si:()=>esClinico(), pasos:["Abre el documento emitido. Ya no se puede editar ni borrar.","Para corregirlo pulsa Crear nueva versión: se crea un borrador con el mismo texto. Corrígelo y emítelo; la versión anterior queda marcada como reemplazada.","Si el documento ya no es válido, pulsa Anular y escribe el motivo. Se conserva en el expediente y, si estaba en el portal del consultante, se retira."]},
@@ -9716,6 +9729,34 @@ async function iaAccion(a){
   try{ for (const [k,id] of [["limite_diario_por_persona","iaLim"],["precio_entrada_usd_millon","iaPe"],["precio_salida_usd_millon","iaPs"]]){ const x=v(id); if (x!=null&&!Number.isFinite(x)) return toast("Escribe solo números."); await S.api.iaConfigGuardar(k,x); }
     toast("Configuración de la IA guardada."); return cargarAdmin("uso"); }catch(e){ toast(e?.message||"No se pudo guardar."); }
 }
+/* P60-1 · Ficha de identidad del consultante (D-P60-1/2/3). Solo se muestra a petición; cada lectura queda en la bitácora
+   del servidor. Nunca se envía a la IA ni a mensajería. */
+const SEXO_TXT = {mujer:"Mujer", hombre:"Hombre", otro:"Otro o prefiere no indicarlo"};
+function inicialesCoinciden(nombre, ini){
+  const quita = t => String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
+  const pal = quita(nombre).split(/[\s.,_\/-]+/).filter(Boolean), PART=["DE","DEL","LA","LAS","LOS","Y","E","VAN","VON","DA","DI","MC"];
+  const a = pal.map(w=>w[0]+".").join(""), b = pal.filter(w=>!PART.includes(w)).map(w=>w[0]+".").join(""), i = quita(ini);
+  return {ok: !i || i===a || i===b, calculadas: a};
+}
+function identidadHtml(p){
+  const I = S.ident && S.ident.exp===p.id ? S.ident : null;
+  const cab = `<h3 class="sec-h" style="margin:0 0 4px">Identidad del consultante <span class="pill">Confidencial</span></h3>`;
+  if (!I) return `<section class="card ident-box">${cab}<p class="status" style="margin:0 0 8px">El nombre completo y el sexo se usan en los documentos clínicos oficiales (NOM-004, AESP 1). No se envían a la IA ni por mensajería. Cada consulta queda registrada.</p>
+    <button class="btn sm" type="button" data-act="identVer">Mostrar identidad</button></section>`;
+  if (I.cargando) return `<section class="card ident-box">${cab}<p class="status">Cargando…</p></section>`;
+  const d = I.datos, ed = I.editando || !d;
+  return `<section class="card ident-box">${cab}
+    ${d && !I.editando ? `<p style="margin:4px 0"><b class="sens">${esc(d.nombre)}</b> · ${esc(SEXO_TXT[d.sexo]||d.sexo)}</p><p class="status" style="margin:0 0 8px">Capturada el ${esc(fechaHora(Date.parse(d.capturado_en)))}${d.actualizado_en?` · corregida el ${esc(fechaHora(Date.parse(d.actualizado_en)))}`:""}</p>` : ""}
+    ${!d && !I.editando ? `<p class="status" style="margin:0 0 8px">Aún no se ha capturado. Tómala de la Hoja administrativa.</p>` : ""}
+    ${ed ? `<form class="datos" data-sin-envio>
+      <div class="fld" style="grid-column:1/-1"><label for="id-nombre">Nombre completo *</label><input id="id-nombre" type="text" maxlength="150" autocomplete="off" value="${esc(d?.nombre||"")}" placeholder="Nombre(s) y apellidos, tal como en la Hoja administrativa"></div>
+      <div class="fld"><label for="id-sexo">Sexo *</label><select id="id-sexo"><option value="">— Elige —</option>${Object.entries(SEXO_TXT).map(([k,t])=>`<option value="${k}"${d?.sexo===k?" selected":""}>${esc(t)}</option>`).join("")}</select></div>
+      ${d?`<div class="fld" style="grid-column:1/-1"><label for="id-motivo">Motivo de la corrección *</label><input id="id-motivo" type="text" maxlength="300" placeholder="Ej. Se capturó con un apellido equivocado."></div>`:""}
+      <small class="hint" style="grid-column:1/-1">Debe coincidir con las iniciales del expediente (${esc(p.ficha?.nombre||"sin iniciales")}). Lo declara la persona; no se deduce.</small>
+    </form>` : ""}
+    <div class="actions">${ed ? `<button class="btn primary sm" type="button" data-act="identGuardar">Guardar identidad</button>${d?`<button class="btn sm" type="button" data-act="identCancelar">Cancelar</button>`:""}` : `<button class="btn sm" type="button" data-act="identEditar">Corregir</button>`}
+      <button class="btn sm" type="button" data-act="identOcultar">Ocultar</button></div></section>`;
+}
 function expedienteHtml(p){
   const f=p.ficha||{}, ro=!S.canWrite, e=age(f.fechaNac);
   const admin = S.rol==="administrativo" && !tengo("supervision_clinica");   /* administrativo: ve los datos del expediente, no el contenido clínico */
@@ -9729,6 +9770,7 @@ function expedienteHtml(p){
       <div id="staleBox"></div>
       ${admin||p.nuevo?"":S.prioritaria===p.id?`<div class="prio-box"><h3 class="sec-h" style="margin:0 0 6px">Referencia prioritaria</h3>${urgenciasHtml(REV_TONALLI,true)}<p class="status" style="margin:6px 0 0">Documenta lo disponible y sus limitaciones; completa después lo pendiente. La vía prioritaria no permite inventar datos ni omitir la trazabilidad. Ruta hospitalaria de tu sede: pendiente de registrar por la Dirección.</p></div>`
         :`<div class="prio-linea"><button class="btn sm danger" type="button" data-act="prioritaria">Activar referencia prioritaria</button><span class="status">Si hay peligro inmediato: ${REV_TONALLI.urgencias.emergencia} · ${REV_TONALLI.urgencias.linea}</span></div>`}
+      ${admin||p.nuevo||S.notasPermiso===false||!S.api?.identidadVer?"":identidadHtml(p)}
       <section class="card">
         <div class="card-h"><h3>Datos del expediente</h3><span class="status">${admin?"Datos de identificación y asignación. El contenido clínico lo registra el terapeuta.":"Solo estos datos. Lo demás sale de tus notas."}</span></div>
         <form id="frm" class="datos">
@@ -9835,8 +9877,9 @@ function notasHtml(p, ro){
       <div class="note-h"><span class="num">Sesión</span><h3>${fmtDate(n.fecha)}</h3>${n.formato==="nom004"?`<span class="pill p-alta">NOM-004</span>`:""}<span class="spacer"></span>
         ${ro?"":`<button class="btn sm primary" type="button" data-act="toggleDocNota" data-id="${esc(n.id)}">${abierta?"Cerrar opciones":"Crear documento"}</button>`}
         ${soloLee?"":`<button class="btn sm" type="button" data-act="copyNota" data-id="${esc(n.id)}">Copiar</button>`}${ro?"":`<button class="btn sm" type="button" data-act="adendaNota" data-id="${esc(n.id)}">Agregar adenda</button>`}${!ro&&puedeBorrar(n)?`<button class="btn sm danger" type="button" data-act="delNota" data-id="${esc(n.id)}">Eliminar</button>`:""}</div>
+      <p class="status nota-autor">${esc(registroNota(n))}</p>
       ${n.formato==="nom004"&&n.campos ? nom004Html(n) : `<div class="apunte">${esc(n.texto)}</div>`}
-      ${adendas(n.id).map(a=>`<div class="adenda"><span class="pill">Adenda</span> <span class="status">${esc(fechaHora(a.creado||0))}</span><div class="apunte">${esc(a.texto)}</div></div>`).join("")}
+      ${adendas(n.id).map(a=>`<div class="adenda"><span class="pill">Adenda</span> <span class="status">${esc(registroNota(a))}</span><div class="apunte">${esc(a.texto)}</div></div>`).join("")}
       ${!ro && S.adendaDe===n.id ? `<div class="fld adenda-form"><label for="ad-texto">Adenda a la nota del ${esc(fmtDate(n.fecha))} *</label><textarea id="ad-texto" maxlength="5000" style="min-height:90px" placeholder="Escribe la corrección o el dato que se agrega. La nota original no cambia."></textarea>
         <small class="hint">La nota guardada no se modifica: la adenda queda ligada a ella con su fecha y hora (NOM-004).</small>
         <div class="actions"><button class="btn primary" type="button" data-act="adendaOk" data-id="${esc(n.id)}">Guardar adenda</button><button class="btn" type="button" data-act="adendaNo">Cancelar</button></div></div>` : ""}
@@ -10129,7 +10172,7 @@ function markStale(){ const b=$("#staleBox"); if(!b||S.stale||S.gen) return; S.s
   b.innerHTML=`<div class="banner">Este expediente se actualizó en otra ventana. <button class="btn sm" type="button" data-act="reload">Ver cambios</button> <span class="status">(se descartan los cambios sin guardar)</span></div>`; }
 
 /* ================= Acciones ================= */
-function select(id){ S.sel=id; S.view="exp"; S.tab="notas"; S.gen=null; S.firmaCI=null; S.ciRevocar=null; watch(); renderList(); render(); $("#detail").scrollTop=0; }
+function select(id){ S.ident=null; S.sel=id; S.view="exp"; S.tab="notas"; S.gen=null; S.firmaCI=null; S.ciRevocar=null; watch(); renderList(); render(); $("#detail").scrollTop=0; }
 async function crear(){
   if (!S.db){ toast("La base de datos no está disponible en esta vista."); return; }
   if (!S.canWrite){ toast("Tienes acceso de solo lectura."); return; }
@@ -10536,6 +10579,20 @@ async function despacharClic(ev){
     if (!m) return;
     try{ if (S.api?.notaEliminar && !S.sample) await S.api.notaEliminar(b.dataset.id, m); else await S.db.doc("notas/"+b.dataset.id).delete();
       toast("Nota eliminada; el motivo quedó registrado."); }catch(e){ toast(e?.message||errMsg(e)); } return; }
+  if (a==="identVer"){ S.ident={exp:p.id, cargando:true}; render();
+    try{ const d=await S.api.identidadVer(p.id, "consulta en la ficha"); S.ident={exp:p.id, datos:d||null}; }
+    catch(e){ S.ident=null; toast(e?.message||"No se pudo consultar la identidad."); } return render(); }
+  if (a==="identOcultar"){ S.ident=null; return render(); }
+  if (a==="identEditar"){ if (S.ident) S.ident.editando=true; return render(); }
+  if (a==="identCancelar"){ if (S.ident) S.ident.editando=false; return render(); }
+  if (a==="identGuardar"){ const nom=($("#id-nombre")?.value||"").trim().replace(/\s+/g," "), sexo=$("#id-sexo")?.value||"", mot=($("#id-motivo")?.value||"").trim(), prev=S.ident?.datos;
+    if (nom.split(" ").length<2 || /[0-9@]/.test(nom)){ toast("Escribe el nombre completo (nombre y apellidos), sin números ni correos."); $("#id-nombre")?.focus(); return; }
+    if (!sexo){ toast("Elige el sexo."); $("#id-sexo")?.focus(); return; }
+    const c=inicialesCoinciden(nom, p.ficha?.nombre||""); if (!c.ok){ toast(`Las iniciales del nombre (${c.calculadas}) no coinciden con las del expediente (${p.ficha?.nombre}). Revisa el nombre.`); $("#id-nombre")?.focus(); return; }
+    if (prev && mot.length<10){ toast("Escribe el motivo de la corrección (al menos 10 caracteres)."); $("#id-motivo")?.focus(); return; }
+    b.disabled=true;
+    try{ await S.api.identidadGuardar(p.id, nom, sexo, prev?mot:null); const d=await S.api.identidadVer(p.id, "confirmación de captura"); S.ident={exp:p.id, datos:d}; toast(prev?"Identidad corregida; el motivo quedó registrado.":"Identidad guardada."); }
+    catch(e){ b.disabled=false; toast(e?.message||"No se pudo guardar."); return; } return render(); }
   if (a==="adendaNota"){ S.adendaDe = S.adendaDe===b.dataset.id ? null : b.dataset.id; render(); setTimeout(()=>$("#ad-texto")?.focus(),30); return; }
   if (a==="adendaNo"){ S.adendaDe=null; return render(); }
   if (a==="adendaOk"){ const o=S.notas.find(n=>n.id===b.dataset.id), texto=($("#ad-texto")?.value||"").trim();

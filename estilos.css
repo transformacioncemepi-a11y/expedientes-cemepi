@@ -682,3 +682,7 @@ p.siguiente{display:block}
 .note .adenda{margin-top:8px;padding:8px 10px;border-left:3px solid var(--borde,#c9c9c9);background:var(--fondo-suave,rgba(0,0,0,.03));border-radius:4px}
 .note .adenda .apunte{margin-top:4px}
 .note .adenda-form{margin-top:10px}
+/* P60-0 · Autor y hora de cada nota (NOM-004 5.10) */
+.note .nota-autor{margin:2px 0 6px;font-size:.82rem}
+/* P60-1 · Ficha de identidad del consultante */
+.ident-box{border-left:3px solid var(--accent,#0560BD)}

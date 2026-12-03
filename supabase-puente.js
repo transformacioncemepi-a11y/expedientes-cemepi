@@ -125,7 +125,7 @@ const MAP = {
       if (d.actualizado) o.updated_at = new Date().toISOString();
       return o; } },
   notas: { tabla: "notas", campo: { pacienteId: "expediente_id" },
-    from: r => ({ pacienteId: r.expediente_id, fecha: r.fecha || "", texto: r.texto || "", creado: ms(r.created_at), autor: r.autor || "", formato: r.formato || "libre", campos: r.campos || null, adendaDe: r.adenda_de || "" }),
+    from: r => ({ pacienteId: r.expediente_id, fecha: r.fecha || "", texto: r.texto || "", creado: ms(r.created_at), autor: r.autor || "", formato: r.formato || "libre", campos: r.campos || null, adendaDe: r.adenda_de || "", autorNombre: r.autor_nombre || "" }),
     to: d => { const o = {}; if (d.pacienteId) o.expediente_id = d.pacienteId; if (d.fecha !== undefined) o.fecha = d.fecha; if (d.texto !== undefined) o.texto = d.texto;
       if (d.formato !== undefined) o.formato = d.formato; if (d.campos !== undefined) o.campos = d.campos;
       if (d.adendaDe) o.adenda_de = d.adendaDe; return o; } },
@@ -1080,6 +1080,9 @@ const cemepi = {
   async notasAdmin(expId){ const { data, error } = await sb.from("notas_administrativas").select("id,tipo,fecha,texto,autor,creado_en,anulada_en,motivo_anulacion").eq("expediente_id", expId).order("fecha", { ascending: false }).order("creado_en", { ascending: false }); if (error) fallo(error); return data || []; },
   async notaAdminCrear(expId, tipo, fecha, texto){ const { data, error } = await sb.rpc("nota_admin_crear", { p_exp: expId, p_tipo: tipo, p_fecha: fecha || null, p_texto: texto }); if (error) fallo(error); return data; },
   /* P59 F2 (143): las notas clínicas no se modifican; se eliminan solo con motivo (autor, mismo día; o Superusuario) */
+  /* P60-1 (144): ficha de identidad del consultante; cada lectura queda en la bitácora del servidor */
+  async identidadVer(expId, finalidad){ const { data, error } = await sb.rpc("identidad_ver", { p_expediente: expId, p_finalidad: finalidad || "consulta" }); if (error) fallo(error); return data || null; },
+  async identidadGuardar(expId, nombre, sexo, motivo){ const { error } = await sb.rpc("identidad_guardar", { p_expediente: expId, p_nombre: nombre, p_sexo: sexo, p_motivo: motivo || null }); if (error) fallo(error); },
   async notaEliminar(id, motivo){ const { error } = await sb.rpc("nota_eliminar", { p_id: id, p_motivo: motivo }); if (error) fallo(error); },
   /* INC-011 (143): registro del modo copiar y pegar, sin texto; si la función aún no existe, no se interrumpe la copia */
   async iaRegistrarCopia(expId, omitidos){ const { error } = await sb.rpc("ia_registrar_copia", { p_expediente: expId, p_omitidos: omitidos || 0 }); if (error) console.warn("ia_registrar_copia", error.message); },

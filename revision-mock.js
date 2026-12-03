@@ -1234,3 +1234,9 @@ cemepi.notaEliminar=async(id,m)=>{ const r=docEn("notas/"+id); if(!r) throw {mes
   if (SEM.notas.some(([,x])=>x.adendaDe===id)) throw {message:"La nota tiene adendas: no se elimina."};
   SEM.notas=SEM.notas.filter(x=>x!==r); window.__notaElim.push({id,m}); notif("notas"); };
 cemepi.iaRegistrarCopia=async(e,o)=>{ window.__copias.push({e,o}); };
+/* P60-1 (144): ficha de identidad con datos ficticios y bitácora de lectura imitada */
+window.__ident={}; window.__identLect=[];
+cemepi.identidadVer=async(e,fin)=>{ if (ROL==="direccion"||ROL==="administrativo") throw {message:"Tu cuenta no tiene acceso a la identidad de este consultante."};
+  window.__identLect.push({e,fin}); return window.__ident[e]||null; };
+cemepi.identidadGuardar=async(e,n,s,m)=>{ const prev=window.__ident[e]; if (prev && String(m||"").trim().length<10) throw {message:"Para corregir la identidad escribe el motivo (al menos 10 caracteres)."};
+  window.__ident[e]={nombre:n, sexo:s, capturado_en:prev?.capturado_en||new Date().toISOString(), actualizado_en:prev?new Date().toISOString():null}; };
