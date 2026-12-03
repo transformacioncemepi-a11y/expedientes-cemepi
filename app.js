@@ -90,6 +90,20 @@ function errMsg(e){ if(e?.code==="quota_exceeded") return "Se alcanzó el límit
   if(e?.code==="invalid_argument") return "No tienes permiso para guardar cambios aquí."; return "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo."; }
 const fechaHora = t => new Date(t).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"});
 
+/* P59 F2: una adenda se presenta ligada a su nota original (no es una sesión nueva) */
+function notaParaTexto(n){ const o = n.adendaDe ? S.notas.find(x=>x.id===n.adendaDe) : null;
+  return n.adendaDe ? `[Adenda del ${fmtDate(new Date(n.creado||Date.now()).toISOString().slice(0,10))} a la nota del ${fmtDate(o?.fecha||n.fecha)}]\n${n.texto}` : `[${fmtDate(n.fecha)}]\n${n.texto}`; }
+/* INC-011: lo identificable no sale de CEMEPI, tampoco al copiar y pegar (mismos patrones que la función redactar) */
+function omitirIdentificadores(texto){
+  const PAT=[["correo",/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g],["CURP",/\b[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d\b/g],
+    ["teléfono",/(?<![\d\/])(?:\+?52[\s-]?)?(?:\(?\d{2,3}\)?[\s.-]?)?\d{3,4}[\s.-]?\d{4}(?![\d\/])/g]];
+  let omitidos=0; const tipos=[];
+  for (const [tipo,re] of PAT) texto=String(texto||"").replace(re, m=>{
+    if (tipo==="teléfono"){ const d=m.replace(/\D/g,""); if (!(d.length===10 || (d.length===12 && d.startsWith("52")))) return m; }
+    omitidos++; if (!tipos.includes(tipo)) tipos.push(tipo); return "[dato omitido]"; });
+  return {texto, omitidos, tipos};
+}
+const diaMX = t => new Date(t).toLocaleDateString("en-CA",{timeZone:"America/Mexico_City"});
 function ctxOf(p){
   const f=p?.ficha||{}, pf=S.perfil||{};
   const notas=[...S.notas].sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||"")||(a.creado||0)-(b.creado||0));
@@ -98,7 +112,7 @@ function ctxOf(p){
   const propio = !ter || (ter.uid && ter.uid===S.uid);
   const sede = f.sede || ter?.sede || pf.sede || "";
   return { p, f, ini:f.nombre||PEND, folio:p?.folio||"", edad:age(f.fechaNac), primera:f.primeraSesion||"",
-    sede, prof:ter?.nombre||pf.nombre||"______________________________", ced:ter?.cedula||pf.cedula||"______________", notas,
+    sede, prof:ter?.nombre||pf.nombre||"______________________________", ced:ter?.cedula||pf.cedula||"______________", notas, sesiones:notas.filter(n=>!n.adendaDe),
     firma:propio?(pf.firma||""):"", firmaW:pf.firmaW||600, firmaH:pf.firmaH||200,
     lugar: sede==="Atizapán" ? "Atizapán de Zaragoza, Estado de México" : "Ciudad de México" };
 }
@@ -132,7 +146,7 @@ function contenidoFijo(tipo, c){
   if (tipo==="constancia_inicio") return { destinatario:t.dest, advertencias:[], secciones:[
     {titulo:"",texto:`Por medio de la presente se hace constar que ${quien(c)} inició un proceso de atención psicológica ${enCemepi(c)} el ${fechaLarga(c.primera)}, a cargo de ${c.prof}.`},
     {titulo:"",texto:"Se extiende la presente a solicitud de la persona interesada, para los fines que estime convenientes. Este documento no contiene información clínica."}]};
-  if (tipo==="constancia_asistencia"){ const fechas=[...new Set(c.notas.map(n=>n.fecha).filter(Boolean))];
+  if (tipo==="constancia_asistencia"){ const fechas=[...new Set(c.notas.filter(n=>!n.adendaDe).map(n=>n.fecha).filter(Boolean))];
     return { destinatario:t.dest, advertencias: fechas.length?["Las fechas se toman de tus notas. Verifica que cada una corresponda a una sesión a la que la persona asistió."]:["No hay notas con fecha: agrega las fechas de asistencia antes de emitir."], secciones:[
     {titulo:"",texto:`Por medio de la presente se hace constar que ${quien(c)} asistió a sesiones de atención psicológica ${enCemepi(c)}, a cargo de ${c.prof}, en las siguientes fechas:`},
     {titulo:"",texto:fechas.length?fechas.map(fmtDate).join(", "):PEND},
@@ -153,7 +167,7 @@ function contenidoFijo(tipo, c){
 /* Instrucciones para Claude: criterios institucionales del prompt maestro, en breve */
 function promptDe(tipo, c, indicaciones, notaId){
   const t=FORMATOS[tipo], base = notaId ? c.notas.find(n=>n.id===notaId) : null;
-  const notas = t.sinNotas ? "" : c.notas.map(n=>`[${fmtDate(n.fecha)}]\n${n.texto}`).join("\n\n").slice(-60000);
+  const notas = t.sinNotas ? "" : c.notas.map(notaParaTexto).join("\n\n").slice(-60000);
   return `Eres el asistente de documentación clínica del Centro Mexicano de Psicología Integrativa (CEMEPI), un centro de atención psicológica en Ciudad de México y Estado de México con visión integrativa, relacional y humanista.
 
 Redacta el cuerpo del documento "${t.nombre}" a partir de las notas del terapeuta.
@@ -177,7 +191,7 @@ DATOS DEL EXPEDIENTE
 - Folio: ${c.folio}
 - Edad: ${c.edad!==""?c.edad+" años":PEND}
 - Fecha de primera sesión: ${c.primera?fechaLarga(c.primera):PEND}
-- Notas registradas: ${c.notas.length}${c.notas.length?`, del ${fechaLarga(c.notas[0].fecha)} al ${fechaLarga(c.notas[c.notas.length-1].fecha)}`:""}
+- Notas registradas: ${c.sesiones.length}${c.sesiones.length?`, del ${fechaLarga(c.sesiones[0].fecha)} al ${fechaLarga(c.sesiones[c.sesiones.length-1].fecha)}`:""}${c.notas.length>c.sesiones.length?` (más ${c.notas.length-c.sesiones.length} adenda(s))`:""}
 - Profesional responsable: ${c.prof.startsWith("___")?PEND:c.prof}
 - Sede: ${c.sede||PEND}
 - Fecha del documento: ${fechaLarga(today())}
@@ -205,7 +219,7 @@ const REV_CRIT = {fidelidad:"Fidelidad a las notas", identidad:"Identidad y dato
 const REV_VER = {listo:"Listo para emitir", corregir:"Corregir antes de emitir", no_emitir:"No emitir todavía"};
 function promptRevision(g, c){
   const t=FORMATOS[g.tipo], k=g.contenido, base = g.notaId ? c.notas.find(n=>n.id===g.notaId) : null;
-  const notas = c.notas.map(n=>`[${fmtDate(n.fecha)}]\n${n.texto}`).join("\n\n").slice(-60000);
+  const notas = c.notas.map(notaParaTexto).join("\n\n").slice(-60000);
   const cuerpo = [k.destinatario?`DESTINATARIO:\n${k.destinatario}`:"", ...k.secciones.map((s,i)=>`[Sección ${i+1}${s.titulo?`: ${s.titulo}`:""}]\n${s.texto}`)].filter(Boolean).join("\n\n");
   return `Actúa como supervisor de calidad documental del Centro Mexicano de Psicología Integrativa (CEMEPI). Revisa el documento "${t.nombre}" ANTES de que se emita, comparándolo con las notas del expediente. No lo reescribas: identifica problemas concretos y propone la corrección.
 
@@ -366,7 +380,7 @@ function revTonalli(doc, ctx, R){
 }
 function tonCtx(p, tipo){
   const c=ctxOf(p), f=p?.ficha||{};
-  return {edad:c.edad, menor:esMenor(p), sede:f.sede||"", terapeutaAsignado:!!f.terapeutaId, numNotas:S.notas.length, primera:f.primeraSesion||"",
+  return {edad:c.edad, menor:esMenor(p), sede:f.sede||"", terapeutaAsignado:!!f.terapeutaId, numNotas:S.notas.filter(n=>!n.adendaDe).length, primera:f.primeraSesion||"",
     notasTexto:S.notas.map(n=>(n.texto||"")+" "+JSON.stringify(n.campos||{})).join("\n"), interno:!!FORMATOS[tipo]?.interno};
 }
 function revVeredicto(hs, R){
@@ -632,7 +646,8 @@ async function pdfExpediente(p, finalidad, generado){
   nueva(); titulo(`Notas de evolución (${notas.length})`);
   if (!notas.length) parrafo("Sin notas registradas.");
   notas.forEach((n,i)=>{
-    sub(`Sesión del ${fmtDate(n.fecha)}${n.formato==="nom004"?" · Nota estructurada NOM-004":""}`, azul);
+    const orig = n.adendaDe ? notas.find(x=>x.id===n.adendaDe) : null;
+    sub(n.adendaDe ? `Adenda del ${fechaHora(n.creado||0)} a la nota del ${fmtDate(orig?.fecha||n.fecha)}` : `Sesión del ${fmtDate(n.fecha)}${n.formato==="nom004"?" · Nota estructurada NOM-004":""}`, azul);
     if (n.formato==="nom004" && n.campos){ const cc=n.campos;
       parrafo([cc.hora&&`Hora: ${cc.hora}`, cc.duracion&&`Duración: ${cc.duracion} min`, cc.modalidad&&`Modalidad: ${cc.modalidad}`, cc.asistentes&&`Asistentes: ${cc.asistentes}`].filter(Boolean).join(" · "), {size:10, color:gris});
       for (const fd of NOM_CAMPOS){ const v=(cc[fd.k]||"").trim(); if (!v && !fd.req) continue; espacio(LH*2); y-=LH; T(fd.l,{b:1, size:10, color:gris}); parrafo(v||PEND); }
@@ -9699,7 +9714,7 @@ async function iaAccion(a){
 function expedienteHtml(p){
   const f=p.ficha||{}, ro=!S.canWrite, e=age(f.fechaNac);
   const admin = S.rol==="administrativo" && !tengo("supervision_clinica");   /* administrativo: ve los datos del expediente, no el contenido clínico */
-  const tabs=admin||p.nuevo ? [] : [["notas",`Notas (${S.notas.length})`],["documentos",`Documentos (${S.docs.length})`],...(S.api?[["admin",`Administrativas${Array.isArray(S.naData)&&S.naFor===p.id?` (${S.naData.filter(x=>!x.anulada_en).length})`:""}`]]:[])];
+  const tabs=admin||p.nuevo ? [] : [["notas",`Notas (${S.notas.filter(n=>!n.adendaDe).length})`],["documentos",`Documentos (${S.docs.length})`],...(S.api?[["admin",`Administrativas${Array.isArray(S.naData)&&S.naFor===p.id?` (${S.naData.filter(x=>!x.anulada_en).length})`:""}`]]:[])];
   const sedesOpc = ES_SEDE() ? [S.miSede] : SEDES;
   return `<div class="wrap"><div class="head">
       <div><button class="btn sm back" type="button" data-act="expedientes">← Expedientes</button></div>
@@ -9799,7 +9814,9 @@ function opcionesDocHtml(notaId, titulo){
 function notasHtml(p, ro){
   const soloLee = !ro && S.notasEscribir===false; ro = ro || soloLee;
   if (S.notasPermiso===false) return `<div class="banner">El contenido de las notas clínicas solo lo ven el terapeuta asignado, la supervisión clínica de la sede y el Superusuario. Desde tu cuenta ves los datos del expediente (folio, iniciales, terapeuta y documentos).${S.api?` Para asistencia, pagos, citas o avisos usa la pestaña <b>Administrativas</b>.`:""}</div>`;
-  const ns=[...S.notas].sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")||(b.creado||0)-(a.creado||0));
+  const ns=[...S.notas].filter(n=>!n.adendaDe || !S.notas.some(x=>x.id===n.adendaDe)).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")||(b.creado||0)-(a.creado||0));
+  const adendas=id=>S.notas.filter(x=>x.adendaDe===id).sort((a,b)=>(a.creado||0)-(b.creado||0));
+  const puedeBorrar=n=>S.rol==="superusuario" || (n.autor && n.autor===S.uid && diaMX(n.creado||0)===diaMX(Date.now()) && !adendas(n.id).length);
   return `${soloLee?`<div class="banner">Tu cuenta lee las notas clínicas de los expedientes de tu sede, sin escribirlas, editarlas ni eliminarlas. Las escribe el terapeuta asignado, y los documentos con su firma solo los emite el terapeuta. Lo que lees es confidencial: no lo copies a mensajes ni a otros archivos.</div>`:""}${ro?"":`<form id="frmNota" class="note">
       <div class="note-h"><h3>Agregar nota</h3><span class="spacer"></span>
         <span class="modo-nota" role="group" aria-label="Tipo de nota"><button type="button" data-act="modoNota" data-m="libre" aria-pressed="${notaModo==="libre"}">Nota libre</button><button type="button" data-act="modoNota" data-m="nom004" aria-pressed="${notaModo==="nom004"}">Estructurada (NOM-004)</button></span></div>
@@ -9812,8 +9829,12 @@ function notasHtml(p, ro){
       return `<article class="note${S.notaReciente===n.id?" nota-nueva":""}">
       <div class="note-h"><span class="num">Sesión</span><h3>${fmtDate(n.fecha)}</h3>${n.formato==="nom004"?`<span class="pill p-alta">NOM-004</span>`:""}<span class="spacer"></span>
         ${ro?"":`<button class="btn sm primary" type="button" data-act="toggleDocNota" data-id="${esc(n.id)}">${abierta?"Cerrar opciones":"Crear documento"}</button>`}
-        ${soloLee?"":`<button class="btn sm" type="button" data-act="copyNota" data-id="${esc(n.id)}">Copiar</button>`}${ro?"":`<button class="btn sm danger" type="button" data-act="delNota" data-id="${esc(n.id)}">Eliminar</button>`}</div>
+        ${soloLee?"":`<button class="btn sm" type="button" data-act="copyNota" data-id="${esc(n.id)}">Copiar</button>`}${ro?"":`<button class="btn sm" type="button" data-act="adendaNota" data-id="${esc(n.id)}">Agregar adenda</button>`}${!ro&&puedeBorrar(n)?`<button class="btn sm danger" type="button" data-act="delNota" data-id="${esc(n.id)}">Eliminar</button>`:""}</div>
       ${n.formato==="nom004"&&n.campos ? nom004Html(n) : `<div class="apunte">${esc(n.texto)}</div>`}
+      ${adendas(n.id).map(a=>`<div class="adenda"><span class="pill">Adenda</span> <span class="status">${esc(fechaHora(a.creado||0))}</span><div class="apunte">${esc(a.texto)}</div></div>`).join("")}
+      ${!ro && S.adendaDe===n.id ? `<div class="fld adenda-form"><label for="ad-texto">Adenda a la nota del ${esc(fmtDate(n.fecha))} *</label><textarea id="ad-texto" maxlength="5000" style="min-height:90px" placeholder="Escribe la corrección o el dato que se agrega. La nota original no cambia."></textarea>
+        <small class="hint">La nota guardada no se modifica: la adenda queda ligada a ella con su fecha y hora (NOM-004).</small>
+        <div class="actions"><button class="btn primary" type="button" data-act="adendaOk" data-id="${esc(n.id)}">Guardar adenda</button><button class="btn" type="button" data-act="adendaNo">Cancelar</button></div></div>` : ""}
       ${docs.length?`<div class="docs-nota"><span class="status">Documentos de esta nota:</span> ${docs.map(d=>`<button class="btn sm" type="button" data-act="openDoc" data-id="${esc(d.id)}">${esc(FORMATOS[d.tipo]?.nombre||d.tipo)} · ${esc(fmtDate(d.fecha))}</button>`).join(" ")}</div>`:""}
       ${!ro && abierta ? opcionesDocHtml(n.id, S.notaReciente===n.id?"Nota guardada. ¿Quieres crear un documento con ella?":"Crear un documento con esta nota") : ""}
       </article>`; }).join(""):`<p class="status" style="margin:0">${ro?"Aún no hay notas en este expediente.":"Aún no hay notas. Pega la primera arriba."}</p>`}</div>`;
@@ -10389,7 +10410,11 @@ async function despacharClic(ev){
     h.aplicado=true; leerGen(); g.guardado=false; render(); toast("Sugerencia aplicada. Revisa que el párrafo se lea bien."); return; }
   if (a==="copiarPrompt"){ const g=S.gen, t=FORMATOS[g.tipo]; g.indicaciones=$("#g-ind")?.value.trim()||"";
     if (t.sinNotas && !g.indicaciones){ toast("Pega primero el informe que quieres revisar."); return; }
-    return copiar(promptDe(g.tipo, ctxOf(p), g.indicaciones, g.notaId)); }
+    const lim=omitirIdentificadores(promptDe(g.tipo, ctxOf(p), g.indicaciones, g.notaId));
+    if (S.api?.iaRegistrarCopia && !S.sample) S.api.iaRegistrarCopia(p.id, lim.omitidos).catch(()=>{});
+    await copiar(lim.texto);
+    if (lim.omitidos) toast(`Se omitieron ${lim.omitidos} dato(s) identificable(s) (${lim.tipos.join(", ")}). Retíralos de las notas: en el expediente solo van iniciales.`);
+    return; }
   if (a==="usarRespuesta"){ const g=S.gen, t=FORMATOS[g.tipo], txt=($("#g-resp")?.value||"").trim();
     g.indicaciones=$("#g-ind")?.value.trim()||g.indicaciones||"";
     const i=txt.indexOf("{"), j=txt.lastIndexOf("}"); let r=null;
@@ -10501,8 +10526,20 @@ async function despacharClic(ev){
       toast("Nota guardada. Elige si quieres crear un documento con ella."); render(); }
     catch(e){ S.dirty=true; toast(errMsg(e)); } return;
   }
-  if (a==="delNota"){ if(!arm(b,"dn"+b.dataset.id,"¿Eliminar?")) return; armed=null;
-    try{ await S.db.doc("notas/"+b.dataset.id).delete(); toast("Nota eliminada"); }catch(e){ toast(errMsg(e)); } return; }
+  if (a==="delNota"){
+    const m=await pedirTexto("Eliminar la nota (10 caracteres o más)\nSolo el mismo día en que se guardó y con motivo (por ejemplo, se registró en otro expediente). Para corregir el contenido, usa «Agregar adenda». Queda registrado en la auditoría.");
+    if (!m) return;
+    try{ if (S.api?.notaEliminar && !S.sample) await S.api.notaEliminar(b.dataset.id, m); else await S.db.doc("notas/"+b.dataset.id).delete();
+      toast("Nota eliminada; el motivo quedó registrado."); }catch(e){ toast(e?.message||errMsg(e)); } return; }
+  if (a==="adendaNota"){ S.adendaDe = S.adendaDe===b.dataset.id ? null : b.dataset.id; render(); setTimeout(()=>$("#ad-texto")?.focus(),30); return; }
+  if (a==="adendaNo"){ S.adendaDe=null; return render(); }
+  if (a==="adendaOk"){ const o=S.notas.find(n=>n.id===b.dataset.id), texto=($("#ad-texto")?.value||"").trim();
+    if (!o){ toast("La nota ya no está disponible."); return; }
+    if (texto.length<5){ toast("Escribe el contenido de la adenda."); $("#ad-texto")?.focus(); return; }
+    if (!revisarSensibles(b,"nota",texto)) return;
+    try{ await S.db.collection("notas").add({pacienteId:S.sel, fecha:today(), texto, creado:Date.now(), autor:S.uid||"", formato:"libre", adendaDe:o.id});
+      await S.db.doc("pacientes/"+S.sel).update({actualizado:Date.now()}); S.adendaDe=null; toast("Adenda guardada. La nota original no cambió."); render(); }
+    catch(e){ toast(errMsg(e)); } return; }
   if (a==="toggleDocNota"){ S.notaDocs = S.notaDocs===b.dataset.id ? null : b.dataset.id; if (S.notaDocs!==S.notaReciente) S.notaReciente=null; return render(); }
   if (a==="masFormatos"){ S.notaElegida=b.dataset.nota; S.tab="documentos"; S.gen=null; render(); $("#detail").scrollTop=0; return; }
   if (a==="docDeNota"){ const tipo=b.dataset.tipo, t=FORMATOS[tipo];

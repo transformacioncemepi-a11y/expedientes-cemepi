@@ -125,9 +125,10 @@ const MAP = {
       if (d.actualizado) o.updated_at = new Date().toISOString();
       return o; } },
   notas: { tabla: "notas", campo: { pacienteId: "expediente_id" },
-    from: r => ({ pacienteId: r.expediente_id, fecha: r.fecha || "", texto: r.texto || "", creado: ms(r.created_at), autor: r.autor || "", formato: r.formato || "libre", campos: r.campos || null }),
+    from: r => ({ pacienteId: r.expediente_id, fecha: r.fecha || "", texto: r.texto || "", creado: ms(r.created_at), autor: r.autor || "", formato: r.formato || "libre", campos: r.campos || null, adendaDe: r.adenda_de || "" }),
     to: d => { const o = {}; if (d.pacienteId) o.expediente_id = d.pacienteId; if (d.fecha !== undefined) o.fecha = d.fecha; if (d.texto !== undefined) o.texto = d.texto;
-      if (d.formato !== undefined) o.formato = d.formato; if (d.campos !== undefined) o.campos = d.campos; return o; } },
+      if (d.formato !== undefined) o.formato = d.formato; if (d.campos !== undefined) o.campos = d.campos;
+      if (d.adendaDe) o.adenda_de = d.adendaDe; return o; } },
   documentos: { tabla: "documentos", campo: { pacienteId: "expediente_id" },
     from: r => ({ pacienteId: r.expediente_id, tipo: r.tipo, fecha: r.fecha || "", lugar: r.lugar || "", indicaciones: r.indicaciones || "", contenido: r.contenido, creado: ms(r.created_at), autor: r.autor || "", notaId: r.nota_id || "", revision: r.revision || null,
       estado: r.estado || "borrador", folioEmision: r.folio_emision || "", version: r.version || 1, versionDe: r.version_de || "", reemplazadoPor: r.reemplazado_por || "",
@@ -1078,6 +1079,10 @@ const cemepi = {
   /* Notas administrativas (P53, 130): se leen con RLS y se escriben solo por función */
   async notasAdmin(expId){ const { data, error } = await sb.from("notas_administrativas").select("id,tipo,fecha,texto,autor,creado_en,anulada_en,motivo_anulacion").eq("expediente_id", expId).order("fecha", { ascending: false }).order("creado_en", { ascending: false }); if (error) fallo(error); return data || []; },
   async notaAdminCrear(expId, tipo, fecha, texto){ const { data, error } = await sb.rpc("nota_admin_crear", { p_exp: expId, p_tipo: tipo, p_fecha: fecha || null, p_texto: texto }); if (error) fallo(error); return data; },
+  /* P59 F2 (143): las notas clínicas no se modifican; se eliminan solo con motivo (autor, mismo día; o Superusuario) */
+  async notaEliminar(id, motivo){ const { error } = await sb.rpc("nota_eliminar", { p_id: id, p_motivo: motivo }); if (error) fallo(error); },
+  /* INC-011 (143): registro del modo copiar y pegar, sin texto; si la función aún no existe, no se interrumpe la copia */
+  async iaRegistrarCopia(expId, omitidos){ const { error } = await sb.rpc("ia_registrar_copia", { p_expediente: expId, p_omitidos: omitidos || 0 }); if (error) console.warn("ia_registrar_copia", error.message); },
   async notaAdminAnular(id, motivo){ const { error } = await sb.rpc("nota_admin_anular", { p_id: id, p_motivo: motivo }); if (error) fallo(error); },
   async emitirDocumento(id){ const { data, error } = await sb.rpc("emitir_documento", { p_id: id }); if (error) fallo(error); avisar("documentos"); return data; },
   async anularDocumento(id, motivo){ const { error } = await sb.rpc("anular_documento", { p_id: id, p_motivo: motivo }); if (error) fallo(error); avisar("documentos"); },

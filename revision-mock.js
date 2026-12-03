@@ -1227,3 +1227,10 @@ cemepi.urlDoc=async()=>"about:blank";
     pagos:[{sede:"Lindavista",entidad:"S.C.",metodo:"Efectivo",n:60,importe:33000,facturado:5000,sin_venta:1},{sede:"Lindavista",entidad:"S.C.",metodo:"Tarjeta",n:55,importe:34000,facturado:12000,sin_venta:0},
            {sede:"Bosques de Santa Fe",entidad:"BSF",metodo:"Transferencia",n:30,importe:24000,facturado:24000,sin_venta:0}]});
 })();
+/* P59 F2 (143): eliminar nota con motivo y registro del modo copiar y pegar, imitando las reglas del servidor */
+window.__notaElim=[]; window.__copias=[];
+cemepi.notaEliminar=async(id,m)=>{ const r=docEn("notas/"+id); if(!r) throw {message:"No tienes acceso a esa nota."};
+  if (String(m||"").trim().length<10) throw {message:"Escribe el motivo de la eliminación (al menos 10 caracteres)."};
+  if (SEM.notas.some(([,x])=>x.adendaDe===id)) throw {message:"La nota tiene adendas: no se elimina."};
+  SEM.notas=SEM.notas.filter(x=>x!==r); window.__notaElim.push({id,m}); notif("notas"); };
+cemepi.iaRegistrarCopia=async(e,o)=>{ window.__copias.push({e,o}); };

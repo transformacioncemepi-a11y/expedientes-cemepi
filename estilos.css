@@ -678,3 +678,7 @@ p.siguiente{display:block}
 @media (prefers-reduced-motion:reduce){.rd-drop{transition:none}}
 .rd-valido{display:inline-block;font-weight:600;font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid var(--line)}
 .rd-valido.ok{border-color:var(--ok,#2e7d4f)}.rd-valido.adv{border-style:dashed}
+/* P59 F2 · Adendas de notas (la nota original no cambia) */
+.note .adenda{margin-top:8px;padding:8px 10px;border-left:3px solid var(--borde,#c9c9c9);background:var(--fondo-suave,rgba(0,0,0,.03));border-radius:4px}
+.note .adenda .apunte{margin-top:4px}
+.note .adenda-form{margin-top:10px}
