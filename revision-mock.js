@@ -19,6 +19,7 @@ const notif = c => (LIS[c]||[]).forEach(f=>setTimeout(()=>f(snap(SEM[c]||[])),20
 const docEn = p => { const [c,id]=p.split("/"); return (SEM[c]||[]).find(([i])=>i===id); };
 window.__emitir = id => { const r=docEn("documentos/"+id); const d=r[1]; window.__fol=(window.__fol||0)+1; const fol="CEMEPI-DOC-2026-"+String(window.__fol).padStart(5,"0");
   Object.assign(d,{estado:"emitido",folioEmision:fol,emitidoEn:new Date().toISOString(),version:d.version||1,emision:{profesional:"Psic. Congelada Prueba",cedula:"9999999",terapeuta_user:"me",iniciales:"A.B.C.",folio_expediente:"CEMEPI-PSI-LIN-2026-0001",fecha_nac:"1990-05-10",sede:"Lindavista"}});
+  if (window.__ident?.[d.pacienteId]){ const i=window.__ident[d.pacienteId]; window.__identEm[id]={nombre:i.nombre, sexo:i.sexo}; }   /* P60-2: congela la identidad */
   if (d.versionDe){ const prev=docEn("documentos/"+d.versionDe)[1]; prev.reemplazadoPor=id; } notif("documentos"); return fol; };
 const db = { collection: qry,
   doc: p => p.startsWith("documentos/") ? ({ async get(){ const r=docEn(p); return {exists:!!r, data:()=>r?{...r[1]}:undefined}; },
@@ -1238,5 +1239,11 @@ cemepi.iaRegistrarCopia=async(e,o)=>{ window.__copias.push({e,o}); };
 window.__ident={}; window.__identLect=[];
 cemepi.identidadVer=async(e,fin)=>{ if (ROL==="direccion"||ROL==="administrativo") throw {message:"Tu cuenta no tiene acceso a la identidad de este consultante."};
   window.__identLect.push({e,fin}); return window.__ident[e]||null; };
+window.__identEm={};
+cemepi.identidadDocumento=async(e,docId,fin)=>{ if (ROL==="direccion"||ROL==="administrativo") return {acceso:false};
+  const d=docId?docEn("documentos/"+docId)?.[1]:null, emit=d && d.estado && d.estado!=="borrador";
+  const i = emit ? window.__identEm[docId] : window.__ident[e]; if (i) window.__identLect.push({e,fin});
+  return {acceso:true, congelada:!!emit, nombre:i?.nombre||null, sexo:i?.sexo||null}; };
+cemepi.identidadEstado=async e=>({acceso:!(ROL==="direccion"||ROL==="administrativo"), capturada:!!window.__ident[e]});
 cemepi.identidadGuardar=async(e,n,s,m)=>{ const prev=window.__ident[e]; if (prev && String(m||"").trim().length<10) throw {message:"Para corregir la identidad escribe el motivo (al menos 10 caracteres)."};
   window.__ident[e]={nombre:n, sexo:s, capturado_en:prev?.capturado_en||new Date().toISOString(), actualizado_en:prev?new Date().toISOString():null}; };

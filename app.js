@@ -126,7 +126,7 @@ function ctxOf(p){
   const sinDir = !ter && !!S.sample;
   const propio = sinDir || !!(ter && ter.uid && ter.uid===S.uid);
   const sede = f.sede || ter?.sede || pf.sede || "";
-  return { p, f, ini:f.nombre||PEND, folio:p?.folio||"", edad:age(f.fechaNac), primera:f.primeraSesion||"",
+  return { p, f, ini:f.nombre||PEND, folio:p?.folio||"", edad:age(f.fechaNac), fechaNac:f.fechaNac||"", primera:f.primeraSesion||"",
     sede, prof:ter?.nombre||(sinDir?pf.nombre:"")||"______________________________", ced:ter?.cedula||(sinDir?pf.cedula:"")||"", notas, sesiones:notas.filter(n=>!n.adendaDe),
     firma:propio?(pf.firma||""):"", firmaW:pf.firmaW||600, firmaH:pf.firmaH||200,
     lugar: sede==="Atizapán" ? "Atizapán de Zaragoza, Estado de México" : "Ciudad de México" };
@@ -137,7 +137,7 @@ function ctxDoc(p, d){
   const c = ctxOf(p), em = d?.emision;
   if (em && d.estado!=="borrador"){
     Object.assign(c, {prof: em.profesional||c.prof, ced: em.cedula||c.ced, ini: em.iniciales||c.ini, folio: em.folio_expediente||c.folio, sede: em.sede||c.sede,
-      edad: em.fecha_nac ? edadEn(em.fecha_nac, d.fecha) : c.edad});
+      edad: em.fecha_nac ? edadEn(em.fecha_nac, d.fecha) : c.edad, fechaNac: em.fecha_nac||c.fechaNac});
     const propio = em.terapeuta_user && em.terapeuta_user===S.uid;
     c.firma = propio ? (S.perfil?.firma||"") : "";
   }
@@ -150,9 +150,40 @@ const MARCA_BORRADOR = "BORRADOR · Sin folio de emisión · No válido para ent
 const marcaTexto = m => m.t==="borrador" ? MARCA_BORRADOR
   : m.t==="anulado" ? `DOCUMENTO ANULADO · Folio ${m.folio} · Versión ${m.version}${m.motivo?` · Motivo: ${m.motivo}`:""}`
   : `Folio del documento: ${m.folio} · Versión ${m.version}`;
-const identRows = c => [["Iniciales del consultante",c.ini],["Folio",c.folio||PEND],["Edad",c.edad!==""?`${c.edad} años`:PEND],["Sede",c.sede||PEND],
-  ["Primera sesión",c.primera?fechaLarga(c.primera):PEND],["Profesional responsable",c.prof]];
-const quien = c => `la persona consultante identificada con las iniciales ${c.ini} y el folio ${c.folio}`;
+/* P60-2 (145) · Identidad en los documentos. El texto guardado nunca lleva el nombre: lleva MARCA_ID, que se sustituye al
+   generar el Word, el PDF o el texto, solo para quien ve la ficha (D-P60-5). Emitido: identidad congelada al emitir. */
+const MARCA_ID = "[NOMBRE COMPLETO DEL CONSULTANTE]";
+const SEXO_DOC = {mujer:"Mujer", hombre:"Hombre", otro:"Otro o prefiere no indicarlo"};
+function identRows(c){
+  const comunes=[["Folio del expediente",c.folio||PEND],["Sede",c.sede||PEND],["Primera sesión",c.primera?fechaLarga(c.primera):PEND],["Profesional responsable",c.prof]];
+  if (c.nombre) return [["Nombre del consultante",c.nombre],["Fecha de nacimiento",c.fechaNac?fmtDate(c.fechaNac):PEND],["Edad",c.edad!==""?`${c.edad} años`:PEND],
+    ["Sexo",SEXO_DOC[c.sexo]||PEND],...comunes];
+  return [["Iniciales del consultante",c.ini],...(c.identAcceso===false?[["Identificación completa","Disponible para el equipo clínico"]]:[]),
+    ["Edad",c.edad!==""?`${c.edad} años`:PEND],...comunes];
+}
+function sustituirId(txt, c){
+  const por = c?.nombre || `la persona consultante identificada con las iniciales ${c?.ini||PEND}`;
+  return String(txt??"").split(MARCA_ID).join(por);
+}
+function conIdentidad(g, c){
+  const k=g?.contenido; if (!k) return g;
+  return {...g, contenido:{...k, destinatario:k.destinatario?sustituirId(k.destinatario,c):k.destinatario,
+    secciones:(k.secciones||[]).map(x=>({...x, titulo:sustituirId(x.titulo,c), texto:sustituirId(x.texto,c)}))}};
+}
+function aplicarIdentidad(c, idn){
+  c.identAcceso = idn ? idn.acceso!==false : undefined;
+  c.nombre = idn?.acceso ? (idn.nombre||"") : ""; c.sexo = idn?.acceso ? (idn.sexo||"") : "";
+  return c;
+}
+/* Contexto del documento con la identidad del servidor (borrador: ficha vigente; emitido: la congelada). Sin servidor: iniciales. */
+async function ctxIdent(p, d, finalidad){
+  const c=ctxDoc(p, d), emit=d?.id && d.estado && d.estado!=="borrador";
+  let idn=null;
+  try{ if (S.api?.identidadDocumento && p?.id) idn = await S.api.identidadDocumento(p.id, d?.id||null, finalidad||(emit?"documento emitido":"borrador de documento")); }
+  catch(e){ console.warn(e); }
+  return aplicarIdentidad(c, idn);
+}
+const quien = c => `${MARCA_ID}, con folio de expediente ${c.folio},`;
 const enCemepi = c => `en ${CEMEPI_EN_TEXTO}${c.sede?`, sede ${c.sede}`:""}`;
 
 /* Formatos que se arman sin IA */
@@ -167,7 +198,7 @@ function contenidoFijo(tipo, c){
     {titulo:"",texto:fechas.length?fechas.map(fmtDate).join(", "):PEND},
     {titulo:"",texto:"Se extiende la presente a solicitud de la persona interesada, para los fines que estime convenientes. Este documento no contiene información clínica."}]}; }
   if (tipo==="consentimiento") return { destinatario:"", advertencias:["Borrador base: debe revisarse jurídicamente y ajustarse a las políticas de CEMEPI antes de usarse.","En menores de edad, considera la representación legal y la participación del propio menor conforme a su edad y madurez."], secciones:[
-    {titulo:"",texto:`Yo, la persona consultante identificada con el folio ${c.folio}${c.ini!==PEND?` (iniciales ${c.ini})`:""}, o su representante legal, declaro que ${CEMEPI_EN_TEXTO} me ha informado de manera clara sobre lo siguiente:`},
+    {titulo:"",texto:`Yo, ${MARCA_ID}, con folio de expediente ${c.folio}, o su representante legal, declaro que ${CEMEPI_EN_TEXTO} me ha informado de manera clara sobre lo siguiente:`},
     {titulo:"Naturaleza del servicio",texto:"La atención psicológica es un proceso profesional de acompañamiento orientado a comprender y atender las dificultades que motivan la consulta, desde una perspectiva integrativa, relacional y humanista."},
     {titulo:"Objetivos, metodología y alcances",texto:"Los objetivos se acuerdan con la persona consultante y se revisan durante el proceso. La metodología incluye entrevistas, intervenciones terapéuticas y, cuando se requiera, evaluaciones psicológicas. Los resultados no pueden garantizarse y dependen de múltiples factores."},
     {titulo:"Beneficios, limitaciones y riesgos",texto:"El proceso puede favorecer el bienestar, la comprensión de la propia experiencia y el desarrollo de recursos personales. En algunos momentos pueden surgir emociones intensas o incomodidad, que se trabajarán dentro del proceso."},
@@ -387,6 +418,8 @@ function revTonalli(doc, ctx, R){
   /* 4 · Requisitos formales */
   if (!ctx.terapeutaAsignado) add("requisito","El expediente no tiene terapeuta asignado","La firma quedaría sin nombre ni cédula. Asigna al terapeuta responsable antes de emitir.", null);
   else if (ctx.cedula!==undefined && !/\d/.test(ctx.cedula||"") && !ctx.interno) add("requisito","El terapeuta no tiene cédula profesional registrada","La firma saldrá sin «Lic. Psicología» ni cédula. Pide a la Dirección o a RR. HH. que la registren en el directorio de terapeutas. La emisión no se bloquea.", null);
+  if (!ctx.interno && ctx.identidad==="falta") add("requisito","Es necesario incorporar el nombre completo del consultante para cumplir los requisitos de identificación del documento clínico.","Captúralo en la ficha del expediente (Identidad del consultante), tomado de la Hoja administrativa. La emisión no se bloquea y nada debe retrasar una referencia urgente.", null);
+  else if (!ctx.interno && ctx.identidad==="sin_acceso") add("aclaracion","Tu cuenta no ve la identidad completa del consultante","El documento que descargues saldrá con iniciales y la leyenda «Identificación completa disponible para el equipo clínico». La copia para entregar la descarga el terapeuta asignado.", null);
   const lugar=(doc.lugar||"").trim();
   if (!lugar) add("requisito","Falta el lugar del documento","Usa el lugar de la sede donde se brindó la atención.", null);
   if (ctx.sede==="Atizapán" && /ciudad de méxico|cdmx/i.test(lugar+" "+todo)) add("requisito","Domicilio de la Ciudad de México en una atención de Atizapán","Atizapán está en el Estado de México. Usa el lugar y los datos del establecimiento donde se brindó la atención.", null);
@@ -603,6 +636,13 @@ async function pdfExpediente(p, finalidad, generado){
   const c=ctxOf(p), f=p.ficha||{};
   const notas=[...S.notas].sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||"")||(a.creado||0)-(b.creado||0));
   const fijos=S.docs.filter(d=>d.contenido && d.estado && d.estado!=="borrador").sort((a,b)=>String(a.emitidoEn).localeCompare(String(b.emitidoEn)));
+  /* P60-2 · identidad vigente para la portada y la congelada de cada documento emitido que lleva el marcador */
+  let idn=null; try{ if (S.api?.identidadDocumento) idn=await S.api.identidadDocumento(p.id, null, "expediente completo"); }catch(e){ console.warn(e); }
+  aplicarIdentidad(c, idn);
+  const idDocs=new Map();
+  for (const d of fijos){ if (!JSON.stringify(d.contenido||{}).includes(MARCA_ID)) continue; let r=null;
+    try{ if (S.api?.identidadDocumento) r=await S.api.identidadDocumento(p.id, d.id, "expediente completo"); }catch(e){ console.warn(e); }
+    idDocs.set(d.id, aplicarIdentidad({ini:d.emision?.iniciales||c.ini}, r)); }
   const borr=S.docs.filter(d=>!d.estado || d.estado==="borrador");
   const pdf=await PDFDocument.create();
   pdf.setTitle(`Expediente ${p.folio}`); pdf.setAuthor(CEMEPI_NOMBRE); pdf.setLanguage("es-MX");
@@ -646,7 +686,8 @@ async function pdfExpediente(p, finalidad, generado){
   titulo("Identificación");
   fila("Folio del expediente", p.folio||PEND);
   if ((p.foliosAnteriores||[]).length) fila("Folios anteriores", p.foliosAnteriores.join(", "));
-  fila("Iniciales del consultante", c.ini);
+  if (c.nombre){ fila("Nombre del consultante", c.nombre); fila("Sexo", SEXO_DOC[c.sexo]||PEND); fila("Iniciales", c.ini); }
+  else { fila("Iniciales del consultante", c.ini); if (c.identAcceso===false) fila("Identificación completa", "Disponible para el equipo clínico"); }
   fila("Fecha de nacimiento", f.fechaNac?`${fmtDate(f.fechaNac)} (${c.edad} años)`:PEND);
   fila("Sede", c.sede||PEND);
   fila("Profesional responsable", c.prof.startsWith("___")?PEND:`${c.prof} · Cédula profesional ${/\d/.test(c.ced||"")?c.ced:PEND}`);
@@ -676,7 +717,7 @@ async function pdfExpediente(p, finalidad, generado){
   /* Documentos emitidos y anulados */
   nueva(); titulo(`Documentos emitidos (${fijos.length})`);
   if (!fijos.length) parrafo("No hay documentos emitidos en este expediente.");
-  fijos.forEach(d=>{ const em=d.emision||{}, k=d.contenido||{};
+  fijos.forEach(d=>{ const em=d.emision||{}, k=idDocs.has(d.id) ? conIdentidad(d, idDocs.get(d.id)).contenido : (d.contenido||{});
     sub(`${FORMATOS[d.tipo]?.nombre||d.tipo} · ${d.folioEmision||""} · Versión ${d.version||1}`, d.estado==="anulado"?rojo:azul);
     parrafo([d.estado==="anulado"&&`ANULADO el ${fechaHora(Date.parse(d.anuladoEn))} · Motivo: ${d.motivoAnulacion||""}`, `Fecha del documento: ${d.fecha?fmtDate(d.fecha):PEND}`, `Emitido el ${d.emitidoEn?fechaHora(Date.parse(d.emitidoEn)):PEND}`, `Firma: ${em.profesional||c.prof} · Cédula ${em.cedula||c.ced}`, d.reemplazadoPor&&"Reemplazado por una versión posterior"].filter(Boolean).join(" · "), {size:10, color:gris});
     if (k.destinatario){ espacio(LH*2); y-=LH; T("Destinatario",{b:1, size:10, color:gris}); parrafo(k.destinatario); }
@@ -6122,7 +6163,7 @@ const GUIAS = [
   {t:"Abrir un expediente", si:()=>esClinico(), pasos:["Pulsa + Nuevo expediente.","Escribe solo las iniciales (J.L.M.R.), la fecha de nacimiento y la fecha de la primera sesión. Si escribes el nombre completo se convierte en iniciales.","Elige la sede y el terapeuta asignado y pulsa Guardar datos.","Si necesitas los datos de contacto, descarga la Hoja administrativa en Word: se llena a mano y se resguarda aparte."]},
   {t:"Registrar notas y redactar un documento", si:()=>esClinico() && S.rol!=="admin_sede" || ["superusuario","direccion"].includes(S.rol), pasos:["Abre el expediente y entra a la pestaña Notas; pega o escribe la nota de cada sesión (solo iniciales).","En la pestaña Documentos elige el formato (reporte, carta de proceso, referencia, etc.).","Claude redacta con tus notas. Revisa las advertencias, corrige lo necesario y pulsa Guardar.","Pulsa Revisar documento (Revisión Tonalli, sin IA): atiende primero lo prioritario y los requisitos; si quieres, pulsa también Revisar calidad con Claude.","Pulsa Emitir documento: recibe folio propio (CEMEPI-DOC-AAAA-NNNNN) y queda bloqueado. Descárgalo en Word o PDF para entregarlo; los borradores salen con la leyenda BORRADOR."]},
   {t:"Revisar un documento (Revisión Tonalli) y activar una referencia prioritaria", si:()=>esClinico(), pasos:["En el documento abierto pulsa Revisar documento. La Revisión Tonalli no usa IA ni envía nada: compara el texto con tus notas y con los criterios de CEMEPI.","Los hallazgos van en orden: prioritario de seguridad, requisito antes de emitir, aclaración, recomendación y redacción. «Ir a la sección» te lleva al texto. Nada se corrige solo: tú decides cada cambio.","Que no aparezcan alertas no significa que no haya riesgo ni sustituye tu revisión profesional final.","Si hay peligro inmediato para la vida, llama al 911. La Línea de la Vida (800 911 2000) orienta las 24 horas, pero no sustituye a los servicios de emergencia. CEMEPI no es un servicio de urgencias.","En el expediente pulsa Activar referencia prioritaria: se abre la carta de referencia a Psiquiatría para que la redactes solo con lo registrado, sin inventar datos. Nada bloquea ni retrasa la referencia."]},
-  {t:"Capturar o corregir la identidad del consultante (nombre completo y sexo)", si:()=>esClinico(), pasos:["Abre el expediente. En la tarjeta «Identidad del consultante · confidencial» pulsa Mostrar identidad. Cada vez que se muestra queda registrado quién la consultó.","Si aún no está capturada, escribe el nombre completo tal como aparece en la Hoja administrativa y elige el sexo (Mujer, Hombre u Otro o prefiere no indicarlo). No inventes ni completes apellidos.","La app compara el nombre con las iniciales del expediente (con o sin «de», «la», «y»). Si no coinciden, revisa el nombre o corrige las iniciales.","Para corregirla pulsa Corregir y escribe el motivo. La bitácora guarda quién y por qué, nunca el nombre.","La ven solo el terapeuta asignado, la supervisión clínica de la sede, la cuenta de la sede y el Superusuario. Pulsa Ocultar al terminar."]},
+  {t:"Capturar o corregir la identidad del consultante (nombre completo y sexo)", si:()=>esClinico(), pasos:["Abre el expediente. En la tarjeta «Identidad del consultante · confidencial» pulsa Mostrar identidad. Cada vez que se muestra queda registrado quién la consultó.","Si aún no está capturada, escribe el nombre completo tal como aparece en la Hoja administrativa y elige el sexo (Mujer, Hombre u Otro o prefiere no indicarlo). No inventes ni completes apellidos.","La app compara el nombre con las iniciales del expediente (con o sin «de», «la», «y»). Si no coinciden, revisa el nombre o corrige las iniciales.","Para corregirla pulsa Corregir y escribe el motivo. La bitácora guarda quién y por qué, nunca el nombre.","La ven solo el terapeuta asignado, la supervisión clínica de la sede, la cuenta de la sede y el Superusuario. Pulsa Ocultar al terminar.","En los documentos, el texto muestra el marcador [NOMBRE COMPLETO DEL CONSULTANTE]. Al descargar el Word o el PDF se sustituye por el nombre de la ficha y la tabla de identificación lleva nombre, fecha de nacimiento, edad y sexo. Si la ficha no está capturada, salen las iniciales y la Revisión Tonalli lo marca como requisito, sin bloquear la emisión.","Al emitir, el documento conserva la identidad con la que se emitió: corregir la ficha después no lo cambia. Para corregirlo usa Crear nueva versión. Quien no ve la ficha descarga una copia con iniciales y la leyenda «Identificación completa disponible para el equipo clínico».","El portal del consultante sigue mostrando solo folio e iniciales."]},
   {t:"Registrar una nota administrativa", si:()=>esClinico(), pasos:["Abre el expediente y entra a la pestaña Administrativas.","Elige el tipo (asistencia, pago, cita, aviso u otro), la fecha y escribe la nota en pocas palabras. Ej. «Asistió puntual» o «Reagendó para el jueves».","No escribas teléfonos, correos, domicilios ni contenido clínico: la app rechaza teléfonos, correos y CURP.","Las ven el terapeuta asignado, la administración de la sede y la Dirección. No se editan: si te equivocas, pulsa Anular y escribe el motivo."]},
   {t:"Preparar un documento para que lo emita el terapeuta", si:()=>ES_SEDE(), pasos:["Abre el expediente, entra a Documentos y elige el formato.","Llena o corrige el texto y pulsa Guardar en el expediente.","El terapeuta asignado lo verá como «Preparado por otra cuenta · por validar», lo revisa y lo emite. Emitir equivale a su firma, por eso tu cuenta no tiene ese botón."]},
   {t:"Corregir o anular un documento emitido", si:()=>esClinico(), pasos:["Abre el documento emitido. Ya no se puede editar ni borrar.","Para corregirlo pulsa Crear nueva versión: se crea un borrador con el mismo texto. Corrígelo y emítelo; la versión anterior queda marcada como reemplazada.","Si el documento ya no es válido, pulsa Anular y escribe el motivo. Se conserva en el expediente y, si estaba en el portal del consultante, se retira."]},
@@ -10117,7 +10158,7 @@ function generadorHtml(p, ro){
       ${k.secciones.map((s,i)=>`<div class="gsec"><input id="g-t-${i}" aria-label="Título de la sección ${i+1}" value="${esc(s.titulo)}" placeholder="(Párrafo sin título)"${RO}><textarea id="g-x-${i}" aria-label="Texto de la sección ${i+1}"${RO}>${esc(s.texto)}</textarea></div>`).join("")}
       ${fijo?"":tonalliHtml(g)}
       ${revisionHtml(g)}
-      ${fijo?"":`<p class="status" style="margin:0">Puedes corregir cualquier texto aquí, o después dentro del PDF editable.`} Al descargar se agregan el encabezado de CEMEPI, ${t.ident?"la tabla de identificación, ":""}tu firma con cédula y la nota aclaratoria al pie.${fijo?"":"</p>"}
+      ${fijo?"":`<p class="status" style="margin:0">Puedes corregir cualquier texto aquí, o después dentro del PDF editable.`} Al descargar se agregan el encabezado de CEMEPI, ${t.ident?"la tabla de identificación, ":""}tu firma con cédula y la nota aclaratoria al pie.${[k.destinatario,...k.secciones.map(x=>x.texto)].some(x=>String(x||"").includes(MARCA_ID))?` El marcador ${MARCA_ID} se sustituye por el nombre de la ficha de identidad (si tu cuenta la ve y está capturada) o por las iniciales.`:""}${fijo?"":"</p>"}
       ${g.anulando?`<div class="fld"><label for="g-motivo">Motivo de la anulación *</label><textarea id="g-motivo" style="min-height:66px" placeholder="Ej. Se emitió con la fecha de sesión equivocada. El documento se conserva en el expediente con este motivo."></textarea>
         <div class="actions"><button class="btn danger" type="button" data-act="confirmarAnular">Anular documento</button><button class="btn" type="button" data-act="cancelarAnular">Cancelar</button></div></div>`:""}
       <div class="actions">
@@ -10434,7 +10475,9 @@ async function despacharClic(ev){
       toast(`Versión ${d.version} creada como borrador. Corrígela y emítela.`); }catch(e){ toast(e?.message||"No se pudo crear la nueva versión."); } return; }
   if (a==="revisarCalidad") return revisarCalidad(p);
   if (a==="revTonalli"){ const g=leerGen(); if (!g?.contenido) return;   /* P59 · sin IA, en este equipo */
-    g.tonalli={hallazgos:revTonalli({tipo:g.tipo, contenido:g.contenido, lugar:g.lugar}, tonCtx(p, g.tipo), REV_TONALLI), firma:firmaContenido(g.contenido)};
+    const tctx=tonCtx(p, g.tipo);
+    try{ if (S.api?.identidadEstado){ const e=await S.api.identidadEstado(p.id); tctx.identidad = !e?.acceso ? "sin_acceso" : e.capturada ? "capturada" : "falta"; } }catch(e){ console.warn(e); }
+    g.tonalli={hallazgos:revTonalli({tipo:g.tipo, contenido:g.contenido, lugar:g.lugar}, tctx, REV_TONALLI), firma:firmaContenido(g.contenido)};
     render(); requestAnimationFrame(()=>$("#tonPanel")?.scrollIntoView({block:"nearest"})); return; }
   if (a==="tonIr"){ const el=$(`#g-x-${b.dataset.s}`); if (el){ el.scrollIntoView({block:"center"}); el.focus(); } return; }
   if (a==="prioritaria"){ S.prioritaria=p.id; if (S.gen) leerGen(); render(); $("#detail").scrollTop=0; return; }
@@ -10639,22 +10682,22 @@ async function despacharClic(ev){
     try{ S.codigoNuevo = await S.api.generarCodigo(p.id); toast("Código generado. Anótalo: no se vuelve a mostrar."); }catch(e){ toast(e?.message||"No se pudo generar el código."); } return cargarPortal(p.id); }
   if (a==="revCodigo"){ if (!arm(b,"rc","¿Revocar el código?")) return; armed=null;
     try{ await S.api.revocarCodigo(p.id); S.codigoNuevo=null; toast("Código revocado: el consultante ya no puede entrar."); }catch(e){ toast(e?.message||"No se pudo revocar."); } return cargarPortal(p.id); }
-  if (a==="wordDoc"){ const d=S.docs.find(x=>x.id===b.dataset.id); if(!d?.contenido) return; const c=ctxDoc(p, d);
-    return descargar(`${slug(FORMATOS[d.tipo].nombre)}-${d.folioEmision||p.folio+"-BORRADOR"}-${d.fecha||today()}.docx`, p.folio, bloquesXml(bloques(d,c),c)); }
-  if (a==="pdfSaved"){ const d=S.docs.find(x=>x.id===b.dataset.id); if(!d?.contenido) return;
-    return descargarPdf(`${slug(FORMATOS[d.tipo].nombre)}-${d.folioEmision||p.folio+"-BORRADOR"}-${d.fecha||today()}.pdf`, d, ctxDoc(p, d)); }
+  if (a==="wordDoc"){ const d=S.docs.find(x=>x.id===b.dataset.id); if(!d?.contenido) return; const c=await ctxIdent(p, d);
+    return descargar(`${slug(FORMATOS[d.tipo].nombre)}-${d.folioEmision||p.folio+"-BORRADOR"}-${d.fecha||today()}.docx`, p.folio, bloquesXml(bloques(conIdentidad(d,c),c),c)); }
+  if (a==="pdfSaved"){ const d=S.docs.find(x=>x.id===b.dataset.id); if(!d?.contenido) return; const c=await ctxIdent(p, d);
+    return descargarPdf(`${slug(FORMATOS[d.tipo].nombre)}-${d.folioEmision||p.folio+"-BORRADOR"}-${d.fecha||today()}.pdf`, conIdentidad(d,c), c); }
   if (a==="delDoc"){ if(!arm(b,"dd"+b.dataset.id,"¿Eliminar?")) return; armed=null;
     try{ await S.db.doc("documentos/"+b.dataset.id).delete(); toast("Documento eliminado"); }catch(e){ toast(errMsg(e)); } return; }
   if (a==="cancelDoc"){ if(S.gen?.contenido && !S.gen.guardado && !arm(b,"cd","¿Descartar documento?")) return; armed=null; S.ctl?.abort(); S.gen=null; return render(); }
   if (a==="generar") return generar(p);
   if (a==="stop"){ S.ctl?.abort(); return; }
   if (a==="regenerar"){ if(!arm(b,"rg","¿Reemplazar el texto actual?")) return; armed=null; S.gen.contenido=null; render(); return; }
-  if (a==="copyDoc"){ const g=leerGen(), c=ctxDoc(p, g); return copiar(textoPlano(bloques(g,c),c)); }
+  if (a==="copyDoc"){ const g=leerGen(), c=await ctxIdent(p, g); return copiar(textoPlano(bloques(conIdentidad(g,c),c),c)); }
   if (a==="downloadDoc"||a==="saveDoc"||a==="pdfDoc"){
     const g=leerGen(), c=ctxDoc(p, g), todo=[g.contenido.destinatario,...g.contenido.secciones.map(s=>s.titulo+"\n"+s.texto)].join("\n");
     if (!revisarSensibles(b, a, todo)) return;
-    if (a==="pdfDoc") return descargarPdf(`${slug(FORMATOS[g.tipo].nombre)}-${g.folioEmision||p.folio+"-BORRADOR"}-${g.fecha||today()}.pdf`, g, c);
-    if (a==="downloadDoc") return descargar(`${slug(FORMATOS[g.tipo].nombre)}-${g.folioEmision||p.folio+"-BORRADOR"}-${g.fecha||today()}.docx`, p.folio, bloquesXml(bloques(g,c),c));
+    if (a==="pdfDoc"){ const ci=await ctxIdent(p, g); return descargarPdf(`${slug(FORMATOS[g.tipo].nombre)}-${g.folioEmision||p.folio+"-BORRADOR"}-${g.fecha||today()}.pdf`, conIdentidad(g,ci), ci); }
+    if (a==="downloadDoc"){ const ci=await ctxIdent(p, g); return descargar(`${slug(FORMATOS[g.tipo].nombre)}-${g.folioEmision||p.folio+"-BORRADOR"}-${g.fecha||today()}.docx`, p.folio, bloquesXml(bloques(conIdentidad(g,ci),ci),ci)); }
     const st=$("#saveSt"); st.textContent="Guardando…";
     const data={tipo:g.tipo, fecha:g.fecha, lugar:g.lugar, indicaciones:g.indicaciones||"", contenido:g.contenido, notaId:g.notaId||"", revision:g.revision||null};
     try{ if (g.id) await S.db.doc("documentos/"+g.id).update({...data, actualizado:Date.now()});

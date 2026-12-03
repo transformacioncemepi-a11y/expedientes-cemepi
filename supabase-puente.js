@@ -1082,6 +1082,9 @@ const cemepi = {
   /* P59 F2 (143): las notas clínicas no se modifican; se eliminan solo con motivo (autor, mismo día; o Superusuario) */
   /* P60-1 (144): ficha de identidad del consultante; cada lectura queda en la bitácora del servidor */
   async identidadVer(expId, finalidad){ const { data, error } = await sb.rpc("identidad_ver", { p_expediente: expId, p_finalidad: finalidad || "consulta" }); if (error) fallo(error); return data || null; },
+  /* P60-2 (145): identidad para generar un documento (borrador: ficha vigente; emitido: la congelada) y estado para la Revisión Tonalli */
+  async identidadDocumento(expId, docId, finalidad){ const { data, error } = await sb.rpc("identidad_documento", { p_expediente: expId, p_documento: docId || null, p_finalidad: finalidad || "documento" }); if (error) fallo(error); return data || null; },
+  async identidadEstado(expId){ const { data, error } = await sb.rpc("identidad_estado", { p_expediente: expId }); if (error) fallo(error); return data || null; },
   async identidadGuardar(expId, nombre, sexo, motivo){ const { error } = await sb.rpc("identidad_guardar", { p_expediente: expId, p_nombre: nombre, p_sexo: sexo, p_motivo: motivo || null }); if (error) fallo(error); },
   async notaEliminar(id, motivo){ const { error } = await sb.rpc("nota_eliminar", { p_id: id, p_motivo: motivo }); if (error) fallo(error); },
   /* INC-011 (143): registro del modo copiar y pegar, sin texto; si la función aún no existe, no se interrumpe la copia */
