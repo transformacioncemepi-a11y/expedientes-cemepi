@@ -103,6 +103,28 @@ function omitirIdentificadores(texto){
     omitidos++; if (!tipos.includes(tipo)) tipos.push(tipo); return "[dato omitido]"; });
   return {texto, omitidos, tipos};
 }
+/* P60-3 (146): lo que va a la IA pasa por el filtro del servidor: el nombre registrado y las iniciales se sustituyen por
+   [CONSULTANTE] y el marcador de género se resuelve (D-P60-9 a 11). La IA nunca recibe el nombre ni las iniciales. */
+const GENERO_IA = "{{GENERO_CONSULTANTE}}", MARCA_IA = "[CONSULTANTE]";
+function filtroLocalIa(texto, ini){   /* respaldo sin servidor: solo iniciales y género neutro */
+  let n=0, t=String(texto||"");
+  const L=String(ini||"").replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g,"").toUpperCase();
+  if (L.length>=2){ const re=new RegExp("(?<!\\p{L})"+[...L].map((c,i)=>c+(i<L.length-1?"\\.\\s?":"\\.?")).join("")+"(?!\\p{L})","gu");
+    t=t.replace(re,()=>{ n++; return MARCA_IA; }); }
+  return {texto:t.split(GENERO_IA).join("la persona consultante"), nombre:0, iniciales:n, genero:"la persona consultante"};
+}
+async function prepararParaIa(p, texto){
+  const base=omitirIdentificadores(texto); let f=null;
+  try{ if (S.api?.filtrarParaIa && p?.id) f=await S.api.filtrarParaIa(p.id, base.texto); }catch(e){ console.warn(e); }
+  if (!f?.texto) f=filtroLocalIa(base.texto, p?.ficha?.nombre);
+  return {texto:f.texto, omitidos:base.omitidos, tipos:base.tipos, nombre:+f.nombre||0, genero:f.genero||"la persona consultante"};
+}
+/* La respuesta de la IA: [CONSULTANTE] vuelve a «la consultante», «el consultante» o «la persona consultante» */
+function sinMarcaIa(txt, genero){
+  const g=genero||"la persona consultante", G=g[0].toUpperCase()+g.slice(1);
+  return String(txt??"").replace(/(^|[.!?]\s+|\n|\\n|\x22)\[CONSULTANTE\]/g, (m,a)=>a+G).split(MARCA_IA).join(g);
+}
+const avisoNombreIa = n => n ? `Las notas o el texto mencionan ${n===1?"1 vez":`${n} veces`} el nombre registrado del consultante: se sustituyó antes de enviarlo a Claude. En las notas basta «la persona consultante».` : "";
 /* P60-0 (NOM-004 5.10): quién registró la nota y a qué hora. Nombre desde el directorio de terapeutas, la propia cuenta
    o las cuentas visibles; si la cuenta no es visible desde este perfil, se dice así (no se inventa). */
 function autorNota(n){
@@ -222,7 +244,8 @@ CRITERIOS OBLIGATORIOS
 - Fidelidad: usa solo lo que dicen las notas y las indicaciones. Nunca inventes antecedentes, sesiones, resultados, instrumentos, diagnósticos ni intervenciones. Si falta un dato necesario escribe exactamente "${PEND}".
 - Distingue siempre lo que la persona o terceros refieren ("refiere", "la madre refiere"), lo que el terapeuta observó directamente y las hipótesis clínicas. No presentes hipótesis como hechos.
 - Lenguaje neutral, prudente y respetuoso, en español de México. Describe experiencias y conductas sin etiquetar a la persona; reconoce recursos y factores protectores; no atribuyas intenciones ni juicios morales; no alarmes. No uses lenguaje neutral para ocultar indicadores reales de riesgo.
-- Confidencialidad: refiérete a la persona solo por sus iniciales. No incluyas nombres completos, teléfonos, correos, domicilios ni datos de terceros identificables; si aparecen en las notas, omítelos y avísalo en advertencias.
+- Identificación: refiérete a la persona como "${GENERO_IA}" (o "la persona atendida"). No escribas su nombre ni sus iniciales: la identificación completa se agrega automáticamente en el encabezado. Donde las notas digan ${MARCA_IA}, se refieren a la persona consultante.
+- Confidencialidad: no incluyas nombres, teléfonos, correos, domicilios ni datos de terceros identificables; si aparecen en las notas, omítelos y avísalo en advertencias.
 - No describas a la persona con identidades fijas ("es neurótica", "es dependiente"): describe patrones situacionales ("en estas situaciones tiende a…"), su sentido en la historia de la persona (ajustes que en su momento tuvieron sentido) y sus recursos. Esto no sustituye señalar con claridad los indicadores de riesgo.
 - No es un dictamen pericial: no concluyas sobre culpabilidad, capacidad parental, custodia ni veracidad de declaraciones.
 - Usa "organización" o "centro de atención psicológica", nunca "empresa" ni "clínica".
@@ -233,7 +256,7 @@ ESTRUCTURA DE ESTE DOCUMENTO
 ${t.guia.map(g=>"- "+g).join("\n")}
 
 DATOS DEL EXPEDIENTE
-- Iniciales: ${c.ini}
+- Persona consultante: ${GENERO_IA} (nombre e iniciales omitidos; se agregan en el encabezado)
 - Folio: ${c.folio}
 - Edad: ${c.edad!==""?c.edad+" años":PEND}
 - Fecha de primera sesión: ${c.primera?fechaLarga(c.primera):PEND}
@@ -271,11 +294,11 @@ function promptRevision(g, c){
 
 QUÉ REVISAR
 - fidelidad: todo lo afirmado debe estar en las notas o en los datos del expediente. Señala hechos, sesiones, antecedentes, instrumentos, diagnósticos o intervenciones que no aparecen en las notas, y cualquier información relevante de las notas que se haya omitido para ocultar un riesgo.
-- identidad: iniciales, folio, edad, fechas, sede y profesional coinciden con los datos del expediente.
+- identidad: folio, edad, fechas, sede y profesional coinciden con los datos del expediente. El cuerpo se refiere a la persona como "${GENERO_IA}" o "la persona atendida", sin nombre ni iniciales (${MARCA_IA} es la persona consultante).
 - consistencia: sin contradicciones internas ni con las notas.
 - sustento: conclusiones y recomendaciones apoyadas en lo documentado; sin afirmaciones deterministas.
 - niveles: distingue lo que la persona o terceros refieren, lo que el profesional observó y las hipótesis. Una hipótesis o un relato no deben presentarse como hecho ("refiere que…" y no "presenta…"). Sin diagnósticos sin fundamento.
-- confidencialidad: solo iniciales; nada de nombres completos, teléfonos, correos, domicilios ni datos identificables de terceros; solo la información necesaria para la finalidad y el destinatario del documento.
+- confidencialidad: nada de nombres, iniciales, teléfonos, correos, domicilios ni datos identificables de terceros; solo la información necesaria para la finalidad y el destinatario del documento.
 - alcance: no es un dictamen pericial; sin conclusiones sobre culpabilidad, custodia, capacidad parental o veracidad de declaraciones.
 - riesgo: si las notas muestran indicadores de riesgo (suicida, violencia, abuso, vulneración de derechos de menores), el documento no debe minimizarlos y debe señalarse la necesidad de valorar medidas de protección.
 - lenguaje: español de México profesional, neutral, respetuoso, sin etiquetar a la persona ni atribuir intenciones; "organización" o "centro de atención psicológica", nunca "empresa" ni "clínica".
@@ -283,7 +306,7 @@ QUÉ REVISAR
 El encabezado, la tabla de identificación, la firma con cédula y la nota aclaratoria al pie se agregan automáticamente: no los señales como faltantes.
 
 DATOS DEL EXPEDIENTE
-- Iniciales: ${c.ini}
+- Persona consultante: ${GENERO_IA} (nombre e iniciales omitidos)
 - Folio: ${c.folio}
 - Edad: ${c.edad!==""?c.edad+" años":PEND}
 - Fecha de primera sesión: ${c.primera?fechaLarga(c.primera):PEND}
@@ -493,7 +516,9 @@ async function revisarCalidad(p){
   g.revisando=true; render(); $("#revPanel")?.scrollIntoView({block:"center"});
   S.ctlRev=new AbortController();
   try{
-    const r = await S.sample.json(promptRevision(g, ctxOf(p)), {modelTier:"complex", signal:S.ctlRev.signal, cache:false, expediente:p?.id||S.sel});
+    const prep = await prepararParaIa(p, promptRevision(g, ctxOf(p)));
+    const r0 = await S.sample.json(prep.texto, {modelTier:"complex", signal:S.ctlRev.signal, cache:false, expediente:p?.id||S.sel});
+    const r = JSON.parse(sinMarcaIa(JSON.stringify(r0), prep.genero));
     g.revision = {...normalizarRevision(r), fecha:new Date().toISOString(), por:S.uid||"", firma:firmaContenido(g.contenido)}; g.guardado=false;
     toast(g.revision.veredicto==="listo"?"Revisión lista: Claude no encontró problemas importantes.":`Revisión lista: ${g.revision.hallazgos.length} hallazgo${g.revision.hallazgos.length===1?"":"s"}.`);
   }catch(e){ if (e?.code!=="cancelled") toast({rate_limited:"Alcanzaste el límite de solicitudes. Espera un momento.",limite_diario:"Alcanzaste el límite diario de uso de Claude que fijó la Dirección. Mañana se renueva.",invalid_json:"La revisión llegó incompleta. Intenta de nuevo.",
@@ -6161,7 +6186,7 @@ async function respaldoDocp(b){
 /* ---------- Ayuda: qué puede hacer cada rol y guías paso a paso ---------- */
 const GUIAS = [
   {t:"Abrir un expediente", si:()=>esClinico(), pasos:["Pulsa + Nuevo expediente.","Escribe solo las iniciales (J.L.M.R.), la fecha de nacimiento y la fecha de la primera sesión. Si escribes el nombre completo se convierte en iniciales.","Elige la sede y el terapeuta asignado y pulsa Guardar datos.","Si necesitas los datos de contacto, descarga la Hoja administrativa en Word: se llena a mano y se resguarda aparte."]},
-  {t:"Registrar notas y redactar un documento", si:()=>esClinico() && S.rol!=="admin_sede" || ["superusuario","direccion"].includes(S.rol), pasos:["Abre el expediente y entra a la pestaña Notas; pega o escribe la nota de cada sesión (solo iniciales).","En la pestaña Documentos elige el formato (reporte, carta de proceso, referencia, etc.).","Claude redacta con tus notas. Revisa las advertencias, corrige lo necesario y pulsa Guardar.","Pulsa Revisar documento (Revisión Tonalli, sin IA): atiende primero lo prioritario y los requisitos; si quieres, pulsa también Revisar calidad con Claude.","Pulsa Emitir documento: recibe folio propio (CEMEPI-DOC-AAAA-NNNNN) y queda bloqueado. Descárgalo en Word o PDF para entregarlo; los borradores salen con la leyenda BORRADOR."]},
+  {t:"Registrar notas y redactar un documento", si:()=>esClinico() && S.rol!=="admin_sede" || ["superusuario","direccion"].includes(S.rol), pasos:["Abre el expediente y entra a la pestaña Notas; pega o escribe la nota de cada sesión (solo iniciales).","En la pestaña Documentos elige el formato (reporte, carta de proceso, referencia, etc.).","Claude redacta con tus notas. Revisa las advertencias, corrige lo necesario y pulsa Guardar.","Pulsa Revisar documento (Revisión Tonalli, sin IA): atiende primero lo prioritario y los requisitos; si quieres, pulsa también Revisar calidad con Claude.","Pulsa Emitir documento: recibe folio propio (CEMEPI-DOC-AAAA-NNNNN) y queda bloqueado. Descárgalo en Word o PDF para entregarlo; los borradores salen con la leyenda BORRADOR.","Claude nunca recibe el nombre ni las iniciales: antes de enviar o copiar, el servidor los sustituye por [CONSULTANTE] y Claude escribe «la consultante», «el consultante» o «la persona consultante» según el sexo registrado. Si tus notas mencionan el nombre, la app te avisa: en las notas basta «la persona consultante» o las iniciales."]},
   {t:"Revisar un documento (Revisión Tonalli) y activar una referencia prioritaria", si:()=>esClinico(), pasos:["En el documento abierto pulsa Revisar documento. La Revisión Tonalli no usa IA ni envía nada: compara el texto con tus notas y con los criterios de CEMEPI.","Los hallazgos van en orden: prioritario de seguridad, requisito antes de emitir, aclaración, recomendación y redacción. «Ir a la sección» te lleva al texto. Nada se corrige solo: tú decides cada cambio.","Que no aparezcan alertas no significa que no haya riesgo ni sustituye tu revisión profesional final.","Si hay peligro inmediato para la vida, llama al 911. La Línea de la Vida (800 911 2000) orienta las 24 horas, pero no sustituye a los servicios de emergencia. CEMEPI no es un servicio de urgencias.","En el expediente pulsa Activar referencia prioritaria: se abre la carta de referencia a Psiquiatría para que la redactes solo con lo registrado, sin inventar datos. Nada bloquea ni retrasa la referencia."]},
   {t:"Capturar o corregir la identidad del consultante (nombre completo y sexo)", si:()=>esClinico(), pasos:["Abre el expediente. En la tarjeta «Identidad del consultante · confidencial» pulsa Mostrar identidad. Cada vez que se muestra queda registrado quién la consultó.","Si aún no está capturada, escribe el nombre completo tal como aparece en la Hoja administrativa y elige el sexo (Mujer, Hombre u Otro o prefiere no indicarlo). No inventes ni completes apellidos.","La app compara el nombre con las iniciales del expediente (con o sin «de», «la», «y»). Si no coinciden, revisa el nombre o corrige las iniciales.","Para corregirla pulsa Corregir y escribe el motivo. La bitácora guarda quién y por qué, nunca el nombre.","La ven solo el terapeuta asignado, la supervisión clínica de la sede, la cuenta de la sede y el Superusuario. Pulsa Ocultar al terminar.","En los documentos, el texto muestra el marcador [NOMBRE COMPLETO DEL CONSULTANTE]. Al descargar el Word o el PDF se sustituye por el nombre de la ficha y la tabla de identificación lleva nombre, fecha de nacimiento, edad y sexo. Si la ficha no está capturada, salen las iniciales y la Revisión Tonalli lo marca como requisito, sin bloquear la emisión.","Al emitir, el documento conserva la identidad con la que se emitió: corregir la ficha después no lo cambia. Para corregirlo usa Crear nueva versión. Quien no ve la ficha descarga una copia con iniciales y la leyenda «Identificación completa disponible para el equipo clínico».","El portal del consultante sigue mostrando solo folio e iniciales."]},
   {t:"Registrar una nota administrativa", si:()=>esClinico(), pasos:["Abre el expediente y entra a la pestaña Administrativas.","Elige el tipo (asistencia, pago, cita, aviso u otro), la fecha y escribe la nota en pocas palabras. Ej. «Asistió puntual» o «Reagendó para el jueves».","No escribas teléfonos, correos, domicilios ni contenido clínico: la app rechaza teléfonos, correos y CURP.","Las ven el terapeuta asignado, la administración de la sede y la Dirección. No se editan: si te equivocas, pulsa Anular y escribe el motivo."]},
@@ -10236,7 +10261,10 @@ async function generar(p){
   g.loading=true; g.contenido=null; render();
   S.ctl=new AbortController();
   try{
-    const r = await S.sample.json(promptDe(g.tipo, ctxOf(p), g.indicaciones, g.notaId), {modelTier:"complex", signal:S.ctl.signal, cache:false, expediente:p?.id||S.sel});
+    const prep = await prepararParaIa(p, promptDe(g.tipo, ctxOf(p), g.indicaciones, g.notaId));
+    const r0 = await S.sample.json(prep.texto, {modelTier:"complex", signal:S.ctl.signal, cache:false, expediente:p?.id||S.sel});
+    const r = r0 && typeof r0==="object" ? JSON.parse(sinMarcaIa(JSON.stringify(r0), prep.genero)) : r0;
+    if (r && prep.nombre) r.advertencias=[avisoNombreIa(prep.nombre), ...(Array.isArray(r.advertencias)?r.advertencias:[])];
     const secs = Array.isArray(r?.secciones) ? r.secciones.filter(s=>s&&typeof s.texto==="string").map(s=>({titulo:String(s.titulo||""),texto:s.texto})) : [];
     if (!secs.length) throw {code:"invalid_json"};
     g.contenido={destinatario:t.dest||"", secciones:secs, advertencias:Array.isArray(r.advertencias)?r.advertencias.map(String):[]};
@@ -10491,9 +10519,11 @@ async function despacharClic(ev){
       indicaciones:"Referencia prioritaria: redacta solo con lo registrado en las notas. Incluye las secciones «Medidas adoptadas» y «Limitaciones de la información» (lo que no se exploró o no se corroboró). No inventes datos para completar."};
     render(); return; }
   if (a==="stopRevision"){ S.ctlRev?.abort(); return; }
-  if (a==="copiarRevision"){ const g=leerGen(); return copiar(promptRevision(g, ctxOf(p))); }
+  if (a==="copiarRevision"){ const g=leerGen(), prep=await prepararParaIa(p, promptRevision(g, ctxOf(p))); S.generoIa=prep.genero;
+    if (S.api?.iaRegistrarCopia && !S.sample) S.api.iaRegistrarCopia(p.id, prep.omitidos).catch(()=>{});
+    await copiar(prep.texto); if (prep.nombre) toast(avisoNombreIa(prep.nombre)); return; }
   if (a==="usarRevision"){ const g=leerGen(), txt=($("#rev-resp")?.value||"").trim(), i=txt.indexOf("{"), j=txt.lastIndexOf("}");
-    try{ g.revision={...normalizarRevision(JSON.parse(txt.slice(i,j+1))), fecha:new Date().toISOString(), por:S.uid||"", firma:firmaContenido(g.contenido)}; g.guardado=false; render(); $("#revPanel")?.scrollIntoView({block:"center"}); }
+    try{ g.revision={...normalizarRevision(JSON.parse(sinMarcaIa(txt.slice(i,j+1), S.generoIa))), fecha:new Date().toISOString(), por:S.uid||"", firma:firmaContenido(g.contenido)}; g.guardado=false; render(); $("#revPanel")?.scrollIntoView({block:"center"}); }
     catch{ toast("No reconozco la respuesta. Copia la respuesta completa de Claude, desde la primera { hasta la última }."); } return; }
   if (a==="aplicarRev"){ const g=S.gen, h=g?.revision?.hallazgos[+b.dataset.i]; if (!h) return; const pos=citaEn(g,h);
     if (!pos){ toast("Ya no encuentro ese texto; corrígelo a mano."); return; }
@@ -10501,15 +10531,15 @@ async function despacharClic(ev){
     h.aplicado=true; leerGen(); g.guardado=false; render(); toast("Sugerencia aplicada. Revisa que el párrafo se lea bien."); return; }
   if (a==="copiarPrompt"){ const g=S.gen, t=FORMATOS[g.tipo]; g.indicaciones=$("#g-ind")?.value.trim()||"";
     if (t.sinNotas && !g.indicaciones){ toast("Pega primero el informe que quieres revisar."); return; }
-    const lim=omitirIdentificadores(promptDe(g.tipo, ctxOf(p), g.indicaciones, g.notaId));
+    const lim=await prepararParaIa(p, promptDe(g.tipo, ctxOf(p), g.indicaciones, g.notaId)); S.generoIa=lim.genero;
     if (S.api?.iaRegistrarCopia && !S.sample) S.api.iaRegistrarCopia(p.id, lim.omitidos).catch(()=>{});
     await copiar(lim.texto);
-    if (lim.omitidos) toast(`Se omitieron ${lim.omitidos} dato(s) identificable(s) (${lim.tipos.join(", ")}). Retíralos de las notas: en el expediente solo van iniciales.`);
+    if (lim.omitidos || lim.nombre) toast([lim.omitidos?`Se omitieron ${lim.omitidos} dato(s) identificable(s) (${lim.tipos.join(", ")}). Retíralos de las notas: en el expediente solo van iniciales.`:"", avisoNombreIa(lim.nombre)].filter(Boolean).join(" "));
     return; }
   if (a==="usarRespuesta"){ const g=S.gen, t=FORMATOS[g.tipo], txt=($("#g-resp")?.value||"").trim();
     g.indicaciones=$("#g-ind")?.value.trim()||g.indicaciones||"";
     const i=txt.indexOf("{"), j=txt.lastIndexOf("}"); let r=null;
-    try{ r = i>=0 && j>i ? JSON.parse(txt.slice(i,j+1)) : null; }catch{ r=null; }
+    try{ r = i>=0 && j>i ? JSON.parse(sinMarcaIa(txt.slice(i,j+1), S.generoIa)) : null; }catch{ r=null; }
     const secs = Array.isArray(r?.secciones) ? r.secciones.filter(s=>s&&typeof s.texto==="string").map(s=>({titulo:String(s.titulo||""),texto:s.texto})) : [];
     if (!secs.length){ toast("No se reconoció la respuesta. Copia la respuesta completa de Claude, desde la primera llave { hasta la última }."); return; }
     g.contenido={destinatario:t.dest||"", secciones:secs, advertencias:Array.isArray(r.advertencias)?r.advertencias.map(String):[]};

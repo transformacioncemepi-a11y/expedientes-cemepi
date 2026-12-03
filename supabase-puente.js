@@ -1084,6 +1084,8 @@ const cemepi = {
   async identidadVer(expId, finalidad){ const { data, error } = await sb.rpc("identidad_ver", { p_expediente: expId, p_finalidad: finalidad || "consulta" }); if (error) fallo(error); return data || null; },
   /* P60-2 (145): identidad para generar un documento (borrador: ficha vigente; emitido: la congelada) y estado para la Revisión Tonalli */
   async identidadDocumento(expId, docId, finalidad){ const { data, error } = await sb.rpc("identidad_documento", { p_expediente: expId, p_documento: docId || null, p_finalidad: finalidad || "documento" }); if (error) fallo(error); return data || null; },
+  /* P60-3 (146): filtro del servidor antes de la IA (nombre registrado e iniciales → [CONSULTANTE]; género gramatical) */
+  async filtrarParaIa(expId, texto){ const { data, error } = await sb.rpc("filtrar_para_ia", { p_expediente: expId, p_texto: texto }); if (error) fallo(error); return data || null; },
   async identidadEstado(expId){ const { data, error } = await sb.rpc("identidad_estado", { p_expediente: expId }); if (error) fallo(error); return data || null; },
   async identidadGuardar(expId, nombre, sexo, motivo){ const { error } = await sb.rpc("identidad_guardar", { p_expediente: expId, p_nombre: nombre, p_sexo: sexo, p_motivo: motivo || null }); if (error) fallo(error); },
   async notaEliminar(id, motivo){ const { error } = await sb.rpc("nota_eliminar", { p_id: id, p_motivo: motivo }); if (error) fallo(error); },

@@ -1244,6 +1244,14 @@ cemepi.identidadDocumento=async(e,docId,fin)=>{ if (ROL==="direccion"||ROL==="ad
   const d=docId?docEn("documentos/"+docId)?.[1]:null, emit=d && d.estado && d.estado!=="borrador";
   const i = emit ? window.__identEm[docId] : window.__ident[e]; if (i) window.__identLect.push({e,fin});
   return {acceso:true, congelada:!!emit, nombre:i?.nombre||null, sexo:i?.sexo||null}; };
+cemepi.filtrarParaIa=async(e,texto)=>{ const i=window.__ident[e], acc=!(ROL==="direccion"||ROL==="administrativo"); let n=0, ni=0, t=String(texto||"");
+  const sinAc=x=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  if (i?.nombre){ const parts=i.nombre.split(/\s+/).filter(w=>w.length>=3 && !/^(del|las|los)$/i.test(w));
+    for (const w of [i.nombre, ...parts]){ const re=new RegExp("(?<!\\p{L})"+sinAc(w).split("").map(c=>/[a-z]/i.test(c)?`[${c}${c.toUpperCase()}${({a:"áÁ",e:"éÉ",i:"íÍ",o:"óÓ",u:"úÚ",n:"ñÑ"})[c.toLowerCase()]||""}]`:c).join("")+"(?!\\p{L})", w===i.nombre?"giu":"gu");
+      t=t.replace(re,()=>{ n++; return "[CONSULTANTE]"; }); } }
+  t=t.replace(/(?<!\p{L})A\.\s?B\.\s?C\.?(?!\p{L})/gu,()=>{ ni++; return "[CONSULTANTE]"; });
+  const g = acc && i?.sexo==="mujer" ? "la consultante" : acc && i?.sexo==="hombre" ? "el consultante" : "la persona consultante";
+  return {texto:t.split("{{GENERO_CONSULTANTE}}").join(g), nombre:n, iniciales:ni, genero:g}; };
 cemepi.identidadEstado=async e=>({acceso:!(ROL==="direccion"||ROL==="administrativo"), capturada:!!window.__ident[e]});
 cemepi.identidadGuardar=async(e,n,s,m)=>{ const prev=window.__ident[e]; if (prev && String(m||"").trim().length<10) throw {message:"Para corregir la identidad escribe el motivo (al menos 10 caracteres)."};
   window.__ident[e]={nombre:n, sexo:s, capturado_en:prev?.capturado_en||new Date().toISOString(), actualizado_en:prev?new Date().toISOString():null}; };
