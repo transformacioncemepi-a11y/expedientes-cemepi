@@ -1,4 +1,5 @@
 /* GENERADO por pruebas/simulador/armar_revision.py desde pruebas/simulador/mock.js: no editar aquí. Datos 100 % ficticios. */
+try{ delete document.documentElement.dataset.entrada; }catch(e){}   /* INC-004: el simulador no usa la tarjeta de entrada previa */
 /* Parámetros del simulador: ?rol=… o, en el demo publicado, #rol=… (P29). Fuera de localhost (demo HTTPS en claude.ai),
    el visor no muestra confirm(): en el demo las confirmaciones se aceptan solas. Solo simulador; nunca se publica en cemepi.app. */
 const __P=k=>new URLSearchParams(location.search).get(k)||new URLSearchParams(location.hash.replace(/^#/,"")).get(k);

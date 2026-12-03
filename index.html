@@ -133,19 +133,16 @@
 </div>
 <div class="scrim-side" id="scrimSide"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="librerias.js"></script>
-
-<script src="contenidos.js"></script>
-<script src="app.js"></script>
-
-<!-- Estilos de la pantalla de acceso: en estilos.css (H-007) -->
+<!-- Pantalla de acceso (estilos en estilos.css, H-007). Va ANTES de app.js para que se pinte sin esperarlo (INC-004, 02/12/2026):
+     si el equipo no tiene sesión guardada, inicio.js marca data-entrada y la tarjeta se ve de inmediato. «Entrar» queda
+     desactivado hasta que el puente de datos está listo, para que nunca se envíe el formulario antes de tiempo. -->
 <div class="login" id="login" hidden>
   <div class="login-card">
-    <div class="marca"><img id="lgLogo" width="160" height="137" alt="Logotipo de CEMEPI"><div><h1>Tonalli CEMEPI</h1><small>Acceso para el equipo</small></div></div>
+    <div class="marca"><img id="lgLogo" src="iconos/logo.png" width="160" height="137" alt="Logotipo de CEMEPI"><div><h1>Tonalli CEMEPI</h1><small>Acceso para el equipo</small></div></div>
     <form id="lgForm">
       <div class="fld"><label for="lgEmail">Correo</label><input id="lgEmail" type="email" autocomplete="username" required></div>
       <div class="fld"><label for="lgPass">Contraseña</label><input id="lgPass" type="password" autocomplete="current-password" required></div>
-      <button class="btn primary" id="lgBtn" type="submit">Entrar</button>
+      <button class="btn primary" id="lgBtn" type="submit" disabled>Entrar</button>
       <button class="link" id="lgOlvide" type="button">Olvidé mi contraseña</button>
       <p class="lg-alt">¿Eres nuevo en el equipo? <button class="link" id="lgIrRegistro" type="button">Solicita tu cuenta</button></p>
       <p class="lg-alt">¿Eres consultante? <a href="consulta.html">Consulta tus reportes</a></p>
@@ -196,6 +193,11 @@
     <p class="lg-legal">Aviso de confidencialidad y protección integral · clave de control interno <span class="mono">CEMEPI-DG-PI-CI-2026-001</span>. La información, el software CEMEPIAPP y los materiales de esta plataforma son confidenciales o están protegidos; su uso se limita a las funciones autorizadas y los accesos y exportaciones quedan registrados. Este aviso es informativo y no crea obligaciones nuevas: las de cada persona son las de su contrato o acuerdo firmado.</p>
   </div>
 </div>
+<script src="librerias.js"></script>
+
+<script src="contenidos.js"></script>
+<script src="app.js"></script>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script type="module" src="supabase-puente.js"></script>
 </body>

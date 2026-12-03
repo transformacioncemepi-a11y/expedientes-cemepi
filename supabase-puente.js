@@ -12,7 +12,8 @@ const cfg = window.CEMEPI_CONFIG || {};
 const $ = s => document.querySelector(s);
 const login = $("#login");
 const vistas = ["#lgForm", "#lgRegistro", "#lgPendiente", "#lgNueva", "#lgMfa", "#lgMfaAlta"];
-const mostrar = sel => { login.hidden = false; vistas.forEach(v => { const el = $(v); if (el) el.hidden = v !== sel; }); };
+const sinPrevia = () => { delete document.documentElement.dataset.entrada; };   /* INC-004: el puente ya decide qué se ve */
+const mostrar = sel => { sinPrevia(); login.hidden = false; vistas.forEach(v => { const el = $(v); if (el) el.hidden = v !== sel; }); };
 function aviso(msg, ok){ const m = $("#lgMsg"); m.textContent = msg || ""; m.classList.toggle("ok", !!ok); }
 
 if (!cfg.supabaseUrl || !cfg.supabaseAnonKey){
@@ -234,7 +235,7 @@ async function esperarAcceso(){
       });
       continue;
     }
-    mostrar("#lgForm");
+    mostrar("#lgForm"); $("#lgBtn").disabled = false;
     await new Promise(resolve => {
       $("#lgForm").onsubmit = async ev => {
         ev.preventDefault(); aviso(""); $("#lgBtn").disabled = true;
@@ -333,7 +334,7 @@ const [{ data: permRows }, { data: orgNivel }, { data: rolesRows }, { data: cfgI
   sb.rpc("nivel_maximo", { p_modulo: "documentos" }),   /* Módulo 05 */
   sb.rpc("nivel_maximo", { p_modulo: "recursos_humanos" })]);
 const misRoles = (rolesRows || []).filter(r => !r.hasta || r.hasta >= new Date().toISOString().slice(0, 10)).map(r => r.rol);   /* Incorporación */   /* Módulo 03 */   /* Módulo 01: 0 sin acceso · 1 lectura · 2 operación · 3 admin · 4 superusuario */
-login.hidden = true;
+sinPrevia(); login.hidden = true;
 const rol = perfil.rol;
 const ROL_TXT = { superusuario: "Superusuario", direccion: "Directivo(a)", admin_sede: "Administración de sede", administrativo: "Administrativo", psicologo: "Psicólogo(a)" };
 document.body.dataset.rol = rol;

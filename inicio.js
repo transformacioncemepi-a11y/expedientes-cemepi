@@ -10,3 +10,7 @@ try{ const d=document.documentElement, g=k=>localStorage.getItem("cemepi."+k);
   if (g("densidad")==="compacta") d.dataset.densidad="compacta";
   const tx=g("texto"); if (tx==="grande"||tx==="muygrande") d.dataset.texto=tx;
   if (g("privado")==="1") d.dataset.privado="1"; }catch(e){}
+/* INC-004 · Sin sesión guardada en este equipo: mostrar la tarjeta de entrada sin esperar a app.js.
+   Solo mira si EXISTE la llave de sesión de Supabase; no lee su contenido. El puente quita la marca al tomar el control. */
+try{ let ses=false; for (let i=0;i<localStorage.length;i++){ const k=localStorage.key(i)||""; if (/^sb-.*-auth-token$/.test(k)){ ses=true; break; } }
+  if (!ses) document.documentElement.dataset.entrada="1"; }catch(e){}

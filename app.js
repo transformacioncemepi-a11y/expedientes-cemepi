@@ -6064,9 +6064,9 @@ const GUIAS = [
     "Bosques de Santa Fe se suma al «Total CEMEPI» como una sede más. Su razón social, contratos y reglamento interior siguen reservados a directivos.",
     "«Cobranza visible para las cuentas de sede» empieza desactivada. Actívala solo cuando el aviso de privacidad para consultantes incluya la finalidad de cobranza (revisión del abogado)."]},
   {t:"Medir la velocidad de la app en tu celular", si:()=>S.rol==="superusuario", pasos:[
-    "En tu celular, con datos móviles (no wifi), abre el navegador en pagespeed.web.dev. Es una herramienta gratuita de Google y no pide cuenta.",
-    "Escribe https://cemepi.app y pulsa «Analizar». Elige la pestaña «Celular».",
-    "Anota tres cifras: «Largest Contentful Paint» (bueno: 2,5 s o menos), «Cumulative Layout Shift» (bueno: 0,1 o menos) y «First Contentful Paint».",
+    "Abre pagespeed.web.dev en cualquier navegador (celular o computadora). Es una herramienta gratuita de Google y no pide cuenta. Google hace la prueba en sus servidores simulando un celular con red lenta, así que no importa tu red ni tu equipo.",
+    "Escribe https://cemepi.app y pulsa «Analizar». Elige la pestaña «Celulares».",
+    "Anota la calificación de «Rendimiento» (el círculo de 0 a 100) y, en «Métricas», «Largest Contentful Paint» (bueno: 2,5 s o menos), «Cumulative Layout Shift» (bueno: 0,1 o menos) y «First Contentful Paint».",
     "Solo mide la pantalla de entrada: Google no puede iniciar sesión. Para lo de adentro, cuenta cuántos segundos tarda en aparecer «Lo que te toca hoy» después de pulsar «Entrar», en tres intentos.",
     "Pasa las cifras a Claude para registrarlas en la auditoría. No se declara ninguna mejora sin medir antes y después."]},
   {t:"Revisar los pendientes de la sede (citas por cerrar, recibos y cobranza)", si:()=>ES_SEDE()||S.rol==="superusuario", pasos:[
