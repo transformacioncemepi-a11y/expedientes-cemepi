@@ -1128,6 +1128,9 @@ const cemepi = {
   /* ===== P30–P31 · Mis resultados (087): solo cifras; el servidor filtra por permisos (RLS) ===== */
   async rendTengoDatos(){ const { count } = await sb.from("rend_mensual").select("perfil_id", { count: "exact", head: true }).eq("perfil_id", usuario.id); return (count || 0) > 0; },
   /* P35: el tablero propio también sale del motor único (rend_consulta), con los últimos 3 meses cerrados */
+  /* P62 (150): ocupación semanal (solo conteos y horas, sin importes) y referencia propia o autorizada */
+  async ocupacion(perfil, desde, hasta){ const { data, error } = await sb.rpc("rend_ocupacion", { p_perfil: perfil || usuario.id, p_desde: desde, p_hasta: hasta }); if (error) fallo(error); return data; },
+  async referenciaGuardar(perfil, horas, desde, motivo){ const { error } = await sb.rpc("rend_referencia_guardar", { p_perfil: perfil || usuario.id, p_horas: horas, p_desde: desde, p_motivo: motivo || null }); if (error) fallo(error); },
   async rendimiento(id){ return this.rendConsulta({ perfil: id || usuario.id, per: 3, etiqueta: "" }); },
   async rendPsicologos(){ const { data, error } = await catQ("perfiles", { roles: ["psicologo"], orden: "nombre" }); if (error) fallo(error); return data || []; },
   async rendAlias(){ const { data } = await sb.from("rend_alias").select("nombre_archivo,perfil_id,ignorar"); return data || []; },

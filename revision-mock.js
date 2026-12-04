@@ -886,6 +886,14 @@ cemepi.urlDoc=async()=>"about:blank";
     return {demo:true, persona:{nombre:p.nombre,sede:p.sede,modalidad:p.modalidad}, meses, series:S, quinta_obs:obs, comisiones:p.modalidad==="comision"?com:null, continuidad,
       continuidad_org:{km:(()=>{ const o=[1]; let v=1; for (let k=1;k<40;k++){ v*=1-(k===1?0.32:k<5?0.14:k<12?0.09:0.04); o.push(+v.toFixed(4)); } return o; })(), mediana_km:3, base_t12:0.89}}; };
   cemepi.rendimiento=async id=>{ await new Promise(r=>setTimeout(r,120)); const p=(ROL==="psicologo"?EQ[0]:EQ.find(x=>x.id===id))||EQ[0]; return gen(p); };
+  /* P62: «Mi ocupación semanal» con datos FICTICIOS (6 semanas; la última incompleta) */
+  let ocRefPropia=null;
+  cemepi.ocupacion=async()=>{ await new Promise(r=>setTimeout(r,80)); const p=EQ[0], hoy=new Date(), lun=new Date(hoy); lun.setDate(hoy.getDate()-((hoy.getDay()+6)%7));
+    const ef=[31,36,29,42,38,24], semanas=ef.map((e,k)=>{ const d=new Date(lun); d.setDate(lun.getDate()-7*(5-k)); const ult=k===5;
+      return {semana:d.toLocaleDateString("en-CA"), efectivas:e, por_verificar:ult?3:1, sin_cobro:k%3===0?1:0, realizadas:e+(ult?3:1), sin_hora:k===2?1:0, canceladas:2, reagendas:1, inasistencias:k%2, confirmadas:ult?9:0,
+        referencia:p.modalidad==="comision"?ocRefPropia:40, ref_origen:p.modalidad==="comision"?(ocRefPropia?"propia":null):"horario"}; });
+    return {perfil:"demo", modalidad:p.modalidad, general_h:46, unidad_h:1, muestra_porcentaje:true, cobertura:hoy.toLocaleDateString("en-CA"), importado_en:new Date(hoy.getTime()-3*3600e3).toISOString(), semanas}; };
+  cemepi.referenciaGuardar=async(per,h)=>{ ocRefPropia=h||null; };
   cemepi.rendimientoEquipo=async()=>EQ.filter(p=>ROL==="superusuario"||p.sede!=="Bosques de Santa Fe").map(({semilla,...p})=>p);
 })();
 /* Demo: abrir una vista al cargar (#vista=rendimiento), para enlaces directos del demo publicado. Solo simulador. */

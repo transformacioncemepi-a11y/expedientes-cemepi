@@ -2065,6 +2065,7 @@ function inicioHtml(){
     ${suDirHtml()}
     <section class="note" id="pendSec"${S.pend?"":` style="min-height:${pendAltoGuardado()}px"`}><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}${S.pend&&S.pendCargando?` <span class="status" role="status">Actualizando…</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${S.pend?tuDiaHtml():""}${S.pend?siguienteHtml():""}${pend}</section>${tuSemanaHtml()}${graciasHtml()}
     ${miHoyHtml()}
+    ${ocupacionHtml()}
     ${ciTableroHtml()}
     ${proxFechasHtml()}
     ${continuar}${formRepasoInvHtml()}
@@ -4121,6 +4122,49 @@ function logrosHtml(l){
         <span class="status">${ok?"✓ ¡Completo! Gracias, equipo: su palabra también es su contribución.":`${p} % confirmó la lectura`}</span></div>`; }).join("")}</section>`;
 }
 const lunesDe=d=>{ const x=new Date(d); const k=(x.getDay()+6)%7; x.setDate(x.getDate()-k); return x.toLocaleDateString("en-CA"); };
+/* ===== P62 · Mi ocupación semanal (150). Solo la persona; nunca importes; contexto, no meta obligatoria (D3, D-P62-1/2) ===== */
+const OC_ESCALA=[[0,"Inicio del periodo","☀️"],[25,"Construyendo avance","🌱"],[50,"En progreso","🌿"],[75,"Avance significativo","✨"],[90,"Cerca de tu referencia","🙌"],[100,"Referencia alcanzada","🌟"]];
+const OC_FRASE={0:"Una nueva semana para construir oportunidades.",25:"Estás construyendo tu avance semanal.",50:"Has alcanzado la mitad de tu referencia.",75:"Avance significativo. Gracias por tu dedicación.",90:"Estás muy cerca de tu referencia semanal.",100:"Referencia semanal alcanzada. Gracias por tu contribución al proyecto CEMEPI."};
+function ocTramo(pct){ if (pct==null) return null; if (pct>100.0001) return [100,"Sobre la referencia · recuerda tus descansos","📊"]; let t=OC_ESCALA[0]; for (const x of OC_ESCALA) if (pct>=x[0]-1e-9) t=x; return t; }
+async function ocCargar(){
+  if (S.rol!=="psicologo" || !S.api?.ocupacion || S.ocup?.cargando) return;
+  S.ocup={cargando:true}; const hoy=new Date(), d=new Date(hoy); d.setDate(d.getDate()-35);
+  try{ const r=await S.api.ocupacion(null, d.toLocaleDateString("en-CA"), hoy.toLocaleDateString("en-CA")); S.ocup={datos:r, en:Date.now()}; }
+  catch(e){ S.ocup={error:true, en:Date.now()}; }   /* sin la migración 150 o sin permiso: la tarjeta no se muestra */
+  if (S.view==="inicio"&&!S.sel) render();
+}
+function ocupacionHtml(){
+  if (S.rol!=="psicologo") return "";
+  if (!S.ocup || (S.ocup.en && Date.now()-S.ocup.en>10*60*1000 && !S.ocup.cargando)){ setTimeout(ocCargar,0); return ""; }
+  const D=S.ocup.datos; if (!D || !Array.isArray(D.semanas)) return "";
+  const cob=D.cobertura||null, ws=D.semanas.filter(w=>!cob || w.semana<=cob);
+  const w=ws[ws.length-1], prev=ws[ws.length-2]; if (!w) return "";
+  const fin=new Date(w.semana+"T12:00:00"); fin.setDate(fin.getDate()+6); const finTxt=fin.toLocaleDateString("en-CA");
+  const hay=(w.realizadas||0)+(w.canceladas||0)+(w.inasistencias||0)+(w.confirmadas||0)>0;
+  const ref=D.muestra_porcentaje && w.referencia!=null ? Number(w.referencia) : null, h=Number(w.efectivas||0);
+  const pct=hay && ref ? ocPorcentaje(h, ref) : null, t=ocTramo(pct);
+  const ang=pct==null?0:Math.min(pct,100)/100*180, rad=(180-ang)*Math.PI/180, x=60+50*Math.cos(rad), y=60-50*Math.sin(rad);
+  const gauge = pct==null ? "" : `<svg class="oc-gauge" viewBox="0 0 120 68" role="img" aria-label="${pct.toFixed(1)} % de tu referencia"><path d="M10 60 A50 50 0 0 1 110 60" class="oc-fondo"/>${ang>0?`<path d="M10 60 A50 50 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)}" class="oc-avance"/>`:""}<text x="60" y="56" text-anchor="middle">${Math.round(pct)} %</text></svg>`;
+  const origen={autorizada:"referencia ajustada por la Dirección General",horario:"horas de atención de tu horario",propia:"referencia que tú elegiste"}[w.ref_origen]||"";
+  const linea = !hay ? `<p style="margin:0"><b>Aún no hay datos de esta semana.</b></p>`
+    : ref ? `<p style="margin:0"><b>${h} de ${ref} h</b> · ${pct.toFixed(2)} % · ${esc(t[2])} ${esc(t[1])}</p><p class="status" style="margin:2px 0 0">${h<ref?`Faltan ${Math.round((ref-h)*10)/10} h para tu referencia (${esc(origen)}).`:`${esc(OC_FRASE[100])}`}</p>`
+    : `<p style="margin:0"><b>${h} h</b> de citas realizadas y pagadas.</p><p class="status" style="margin:2px 0 0">${D.modalidad==="comision"?"Sin referencia: si quieres, elige una propia (opcional).":"Tu referencia aún no está registrada (horas de atención de tu horario)."}</p>`;
+  const frase = hay && pct!=null && pct<=100 ? (()=>{ let k=0; for (const u of [25,50,75,90,100]) if (pct>=u) k=u; return OC_FRASE[k]; })() : "";
+  const extras=[w.por_verificar?`${w.por_verificar} cita${w.por_verificar===1?"":"s"} realizada${w.por_verificar===1?"":"s"} con pago por verificar (no cuenta${w.por_verificar===1?"":"n"} todavía)`:"",
+    w.sin_cobro?`${w.sin_cobro} sin cobro (atención realizada, fuera del indicador)`:"",
+    w.sin_hora?`${w.sin_hora} sin hora en EODIN (posible sesión de grupo contada aparte)`:"",
+    prev?`Semana anterior: ${Number(prev.efectivas||0)} h`:""].filter(Boolean);
+  const filas=ws.slice(-5).map(s=>{ const r=D.muestra_porcentaje&&s.referencia!=null?Number(s.referencia):null, p=r?ocPorcentaje(Number(s.efectivas||0), r):null;
+    return `<tr><td>${esc(fmtDate(s.semana))}</td><td>${Number(s.efectivas||0)} h</td><td>${p==null?"—":p.toFixed(1)+" %"}</td><td>${s.por_verificar||0}</td><td>${s.canceladas||0}</td><td>${s.inasistencias||0}</td></tr>`; }).join("");
+  const imp=D.importado_en?new Date(D.importado_en).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"}):"";
+  return `<section class="note oc-card"><div class="note-h"><h3>Mi ocupación semanal</h3><span class="status">${esc(fmtDate(w.semana))} al ${esc(fmtDate(finTxt))}</span></div>
+    <div class="oc-cuerpo">${gauge}<div>${linea}${frase?`<p class="status" style="margin:4px 0 0">${esc(frase)}</p>`:""}
+      ${extras.length?`<ul class="oc-extra">${extras.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}</div></div>
+    <details class="oc-det"><summary>Últimas semanas</summary><div class="rd-tabla-scroll"><table class="rd-coh-tabla"><thead><tr><th>Semana del</th><th>Realizadas y pagadas</th><th>%</th><th>Por verificar</th><th>Canceladas</th><th>Inasistencias</th></tr></thead><tbody>${filas}</tbody></table></div>
+      ${D.modalidad==="comision"?`<p style="margin:8px 0 0"><button class="btn sm" type="button" data-act="ocReferencia">${ref?"Cambiar mi referencia":"Elegir una referencia propia"}</button> <span class="status">Opcional. Solo tú ves el porcentaje.</span></p>`:""}</details>
+    <p class="status" style="margin:6px 0 0">Datos de EODIN${cob?` hasta el ${esc(fmtDate(cob))}`:""}${imp?` · importados el ${esc(imp)}`:""}</p><p class="status" style="margin:2px 0 0">Cada sesión realizada y pagada cuenta 1 h. Referencia general CEMEPI: ${D.general_h||46} h.</p>
+    <p class="status" style="margin:2px 0 0">Indicador operativo de ocupación remunerada: no mide todo tu trabajo ni tu calidad profesional, y no se usa para descuentos, sanciones ni evaluaciones.</p></section>`;
+}
 function tuSemanaHtml(){
   const w=S.semana; if (!w) return "";
   const partes=[[w.jornadas,"registraste","jornada","jornadas"],[w.lecturas,"confirmaste","lectura","lecturas"],[w.notas,"escribiste","nota clínica","notas clínicas"],[w.firmas,"firmaste","documento","documentos"],[w.documentos,"subiste","archivo","archivos"]]
@@ -6458,6 +6502,7 @@ const GUIAS = [
   {t:"Conversaciones de desarrollo y reconocimientos", si:()=>!!S.rol, pasos:["Jefaturas, RR. HH. y supervisión clínica: abre a la persona en Desarrollo del personal → Perfiles de puesto y competencias → pestaña Personas (o desde Mi información → Mi desarrollo → «Conversaciones con mi equipo») y usa «Reconocer», «Registrar conversación» u «Observación de mejora».","En la conversación anota los temas, los acuerdos (quién hace qué) y la próxima revisión. Sugerencia: al menos una cada trimestre; la guía breve aparece en el formulario.","Todo lo que registras lo ve la persona en Mi información → Mi desarrollo y puede responder una vez. No se edita ni se borra: una corrección es un registro nuevo.","Por omisión es privado (la persona, su jefatura, RR. HH. de su sede y su supervisión clínica). Un reconocimiento se muestra al equipo solo si quien lo recibe pulsa «Compartir con mi equipo»; las observaciones nunca.","Con psicólogos independientes no hay observaciones de jefatura: solo reconocimientos y conversaciones de acompañamiento con acuerdos que la persona decide.","Cada persona puede dejar una sugerencia a su jefatura desde Mi desarrollo."]},
   {t:"Planes de desarrollo: proponer, avanzar y enlazar formación", si:()=>!!S.rol, pasos:["Cada persona puede proponer una acción para sí: Mi información → Mi desarrollo → «Proponer una acción» (competencia, objetivo, qué hará, fecha de revisión y, si quiere, una formación).","La propuesta llega a su jefatura, que la pone «En curso» desde la ficha de la persona (Desarrollo del personal → Perfiles de puesto y competencias → Personas). Las acciones que propone la jefatura las acepta la persona.","En cada acción abierta, la persona y quienes la acompañan registran avances breves y pueden enlazar un manual o documento de formación publicado.","Inicio avisa cuando una revisión vence esta semana o ya venció, y a la jefatura cuando hay propuestas por revisar.","Cerrar una acción (completada o cancelada) lo hace quien acompaña, con el resultado. Los psicólogos independientes deciden y cierran sus propios acuerdos."]},
   {t:"Editar la carta de bienvenida del Manual de Bienvenida", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["La carta «Una carta para ti · Del Director General» es la página 2 del Manual de Bienvenida y está en su primer apartado, «Bienvenida».","Entra a Desarrollo del personal → «Acuerdos y documentos» y elige el documento «Manual de Bienvenida para Psicólogos CEMEPI». Abre la pestaña «Contenido y versiones».","En la versión publicada pulsa «Crear nueva versión (borrador)». La versión publicada no cambia hasta que publiques la nueva.","En el borrador pulsa «Editar». En «Sección 1 · Bienvenida» busca el texto que empieza con «[Manual, página 2] Una carta para ti» y corrígelo. Escribe un resumen de cambios y pulsa «Guardar borrador».","Con «Previsualizar» revisa cómo se ve. Cuando esté lista, publícala desde la misma tarjeta.","Ten en cuenta que la lectura se confirma por versión: al publicar una versión nueva, los psicólogos verán de nuevo el aviso para recorrer y reconocer el manual.","El texto original también está en el PDF y en la fuente del proyecto: pide que se actualicen para que coincidan con la versión publicada."]},
+  {t:"Mi ocupación semanal (horas de atención)", si:()=>S.rol==="psicologo", pasos:["En Inicio aparece la tarjeta «Mi ocupación semanal» con la semana en curso (lunes a domingo).","Cuenta 1 h por cada sesión realizada y pagada según EODIN. Una sesión de pareja o grupo a la misma hora cuenta una sola vez.","Tu referencia son las horas de atención de tu horario; 46 h es solo la referencia general de CEMEPI. Si eres independiente no tienes meta: puedes elegir una referencia propia en «Últimas semanas» (opcional y solo tú ves el porcentaje).","«Por verificar» son citas realizadas cuyo pago todavía no aparece en EODIN: se suman cuando el pago se registra. «Sin cobro» son atenciones sin precio y quedan fuera del indicador.","No verás importes: solo horas y número de citas. Los datos llegan hasta la fecha de la última importación de EODIN que indica la tarjeta.","Es un indicador operativo de ocupación remunerada: no mide todo tu trabajo ni tu calidad profesional y no se usa para descuentos, sanciones ni evaluaciones. Si ves un dato que no coincide, avisa a tu sede."]},
   {t:"Leer las notas de un expediente", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["En el menú, entra a Atención → Expedientes.","Arriba de la lista puedes filtrar por sede y terapeuta, o buscar por iniciales, folio o fecha de nacimiento (dd/mm/aaaa). Pulsa el expediente.","Abre la pestaña Notas (el número indica cuántas hay). Las notas aparecen completas, de la más reciente a la más antigua, con la fecha de la sesión, quién la escribió y cuándo. Las estructuradas llevan la etiqueta NOM-004.","Si una nota tiene adendas, aparecen debajo de ella con su fecha y hora. La nota original no cambia.","Debajo de cada nota, «Documentos de esta nota» abre los documentos que se hicieron con ella.","Lo que lees es confidencial: no lo copies a mensajes ni a otros archivos. En notas, mensajes y supervisión usa el folio o las iniciales.","Si ves el aviso «El contenido de las notas clínicas solo lo ven…», tu cuenta no tiene acceso a las notas de ese expediente; lo que sí puedes usar es la pestaña Administrativas."]},
   {t:"Quién puede leer las notas clínicas", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Leen y escriben las notas de un expediente el terapeuta asignado, la supervisión clínica de la sede (Coordinación clínica), la cuenta de Administración de la sede, la Dirección (en sus sedes de atención) y el Superusuario. Las notas guardadas no se modifican: se corrigen con una adenda. Cada quien elimina solo las notas que escribió, el mismo día y con motivo.","Lo único que la cuenta de Administración de sede no hace es emitir documentos con la firma del psicólogo: eso le corresponde al terapeuta, la supervisión clínica o la Dirección (decisiones del Director, 02/12 y 03/12/2026).","El personal administrativo ve el expediente (folio, iniciales, terapeuta, documentos y estado), pero no el texto de las notas. En la pestaña Notas verá un aviso.","El nombre completo del consultante (ficha de identidad) lo ven solo el terapeuta asignado, la supervisión clínica, la cuenta de sede y el Superusuario; la Dirección escribe notas sin ver ese nombre.","Si alguien necesita leer las notas por un motivo clínico (por ejemplo, una supervisión), el Superusuario le asigna el rol de Coordinación clínica con vigencia desde Usuarios y permisos.","Estas reglas se aplican en el servidor y protegen la confidencialidad del consultante (decisiones de la Dirección del 30/11, el 02/12 y el 03/12/2026)."]},
   {t:"Revisar los errores de la app", si:()=>S.rol==="superusuario", pasos:["Entra a Administración → Salud integral.","Al final está «Errores de la app (últimos 7 días)»: mensaje, pantalla, versión, cuántas veces ocurrió y a cuántas personas les pasó, sin decir quiénes.","La app reporta sola los errores del navegador. No envía nombres, notas ni datos del consultante, y el servidor borra correos y números largos del mensaje.","Si un error se repite después de publicar una versión, avísale a Claude con el mensaje y la pantalla para corregirlo."]},
@@ -8084,6 +8129,41 @@ const rdPesos=n=>"$"+Math.round(n||0).toLocaleString("es-MX");
 /* Comisiones por estado, sin doble conteo: «generada» = calculada y pendiente de validar; «validada» = pendiente de pago; «pagada». Total generado = las tres. */
 const rdComTotal=c=>c?(c.generada||0)+(c.validada||0)+(c.pagada||0):0;
 /* Regla de comparación (§3): sin base si el mes previo tiene menos de 3; estable si |Δ| ≤ 1 o ≤ 10 %; si no, sube o baja */
+/* P62 · Ocupación semanal (fase 1: solo cálculo, aún sin pantalla). Diseño: diseno/MARCADOR-RENDIMIENTO-P62.md §3–4.
+   Hora efectiva = cita realizada Y pagada (nunca se supone el pago). Se cuenta en la semana de la fecha de atención.
+   Nunca se promedian porcentajes: siempre Σ horas ÷ Σ referencias. Sin datos → null (nunca 0 %). */
+function ocEstadoPago(c){
+  if (!c || c.ausente || c.estado!=="realizada") return "no_realizada";
+  const precio = (c.subtotal==null && c.ajuste==null) ? null : Number(c.subtotal||0)+Number(c.ajuste||0);
+  if (precio!==null && precio<=0) return "sin_cobro";
+  if (c.pagos_n!=null && c.saldo!=null) return (Number(c.pagos_n)>0 && Number(c.saldo)<=0) ? "pagada" : "por_verificar";
+  if (c.pagado!=null && precio!==null) return Number(c.pagado)>=precio ? "pagada" : "por_verificar";
+  return "por_verificar";
+}
+function ocSemana(fecha){   /* lunes (AAAA-MM-DD) de la semana de lunes a domingo; la fecha ya viene en hora de la Ciudad de México */
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fecha||"")); if (!m) return null;
+  const d=new Date(Date.UTC(+m[1], +m[2]-1, +m[3])), dw=(d.getUTCDay()+6)%7; d.setUTCDate(d.getUTCDate()-dw);
+  return d.toISOString().slice(0,10);
+}
+function ocUnidades(citas, minutos){   /* por semana: horas efectivas, realizadas, por verificar y sin cobro; una hora del profesional cuenta una vez */
+  const u=(Number(minutos)||60)/60, R={}, vistos={};
+  for (const c of citas||[]){
+    const est=ocEstadoPago(c); if (est==="no_realizada") continue;
+    const sem=ocSemana(c.fecha); if (!sem) continue;
+    const S=R[sem]||(R[sem]={efectivas:0, realizadas:0, por_verificar:0, sin_cobro:0, sin_hora:0});
+    const clave = c.hora ? [c.perfil||"", c.fecha, c.hora].join("|") : null;
+    if (clave){ const v=vistos[clave];
+      if (v){ if (est==="pagada" && v.est!=="pagada"){ S[v.est]-=u; S.efectivas+=u; v.est="pagada"; } continue; }   /* grupo o pareja: la misma hora */
+      vistos[clave]={est}; } else S.sin_hora++;
+    S.realizadas+=u; if (est==="pagada") S.efectivas+=u; else S[est]+=u;
+  }
+  return R;
+}
+function ocPorcentaje(horas, ref){ const h=Number(horas), r=Number(ref); return (horas==null || !(r>0) || !isFinite(h)) ? null : h/r*100; }
+function ocConsolidado(filas){   /* [{horas, ref}] → Σ horas ÷ Σ referencias; cada persona una sola vez */
+  let h=0, r=0, n=0; for (const f of filas||[]){ if (f==null || f.horas==null || !(Number(f.ref)>0)) continue; h+=Number(f.horas); r+=Number(f.ref); n++; }
+  return n ? {horas:h, ref:r, pct:h/r*100} : null;
+}
 function rdCambio(act, prev){
   if (act==null || prev==null || prev<3) return {e:"nb"};
   const d=act-prev, p=prev?d/prev:0;
@@ -10480,6 +10560,11 @@ async function despacharClic(ev){
   if (a==="sigFin"){ render(); return; }
   if (a==="refrescarPend"){ S.pend=null; S.avisos=null; render(); return cargarPendientes(); }
   if (a==="semanaVer"){ await semanaCargar(true); if (!tuSemanaHtml()) toast("Aún no hay actividad registrada en los últimos 7 días."); return; }
+  if (a==="ocReferencia"){
+    const v=await pedirTexto("Referencia propia (horas por semana)\nOpcional: es solo para ti. Escribe un número entre 1 y 60, o 0 para quitarla. Nadie de la organización la fija ni la revisa.");
+    if (v===null||v===undefined) return; const n=Number(String(v).replace(",",".")); if (!isFinite(n)||n<0||n>60) return toast("Escribe un número entre 0 y 60.");
+    try{ await S.api.referenciaGuardar(null, n>0?n:null, lunesDe(new Date()), null); toast(n>0?"Referencia guardada.":"Referencia quitada."); S.ocup=null; ocCargar(); }catch(e){ toast(e?.message||"No se pudo guardar."); } return;
+  }
   if (a==="semanaCerrar"){ if (S.uid) lsSet("cemepi.semana."+S.uid, lunesDe(new Date())); S.semana=null; return render(); }
   if (a==="graciasEnviar"){ const x=(S.graciasProp||[]).find(g=>g.clave===b.dataset.c); if (!x) return;
     const t=await pedirTexto(`Revisa el agradecimiento (10 caracteres o más)\n${x.motivo}. Se enviará como notificación dentro de la app.`, x.texto); if (t==null) return;
