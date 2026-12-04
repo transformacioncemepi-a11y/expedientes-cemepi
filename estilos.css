@@ -686,3 +686,15 @@ p.siguiente{display:block}
 .note .nota-autor{margin:2px 0 6px;font-size:.82rem}
 /* P60-1 · Ficha de identidad del consultante */
 .ident-box{border-left:3px solid var(--accent,#0560BD)}
+
+/* P61 · Consentimiento informado */
+.ci-panel{margin:10px 0 0}
+.ci-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ci-acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ci-acc .btn{min-height:44px}
+.ci-firm{margin:6px 0;padding-left:20px} .ci-firm li{margin:4px 0}
+.ci-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:8px}
+.ci-kpi>div{background:var(--surface,#fff);border:1px solid var(--line,#cfdbeb);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column}
+.ci-kpi b{font-size:20px} .ci-kpi span{font-size:12.5px;color:var(--muted,#55688a)}
+#ci-sec .ci-texto{max-height:60vh;overflow:auto;text-align:justify}
+@media (max-width:480px){.ci-acc .btn{flex:1 1 100%}}

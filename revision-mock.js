@@ -12,6 +12,8 @@ const SEM = { pacientes:[["e1",{folio:"CEMEPI-PSI-LIN-2026-0001",foliosAnteriore
   documentos:[["d1",{pacienteId:"e1",tipo:"reporte",fecha:"2026-11-20",lugar:"Ciudad de México",indicaciones:"",contenido:{secciones:[{titulo:"Motivo de consulta",texto:"A.B.C. acude por dificultades para dormir asociadas a cambios laborales, de acuerdo con lo que refiere en la entrevista inicial.\n\nDurante las sesiones se observó disposición al trabajo terapéutico y recursos personales para identificar sus necesidades."},{titulo:"Recomendaciones",texto:"Continuar el proceso con frecuencia semanal."}],advertencias:[]},creado:2,estado:"emitido",folioEmision:"CEMEPI-DOC-2026-00003",version:1,emitidoEn:"2026-11-20T18:00:00Z",emision:{profesional:"Psic. Prueba Emisora",cedula:"1234567"}}],["d2",{pacienteId:"e1",tipo:"constancia_inicio",fecha:"2026-11-20",lugar:"",indicaciones:"",contenido:{secciones:[]},creado:1}]] };
 SEM.notas=[["n1",{pacienteId:"e1",fecha:"2026-10-01",texto:"La consultante A.B.C. refiere dificultad para dormir desde hace tres meses, asociada a cambios en su trabajo. Se observa afecto ansioso y lenguaje fluido. Se exploraron recursos personales y redes de apoyo.",creado:1,formato:"libre"}],
  ["n2",{pacienteId:"e1",fecha:"2026-10-15",texto:"(estructurada)",creado:2,formato:"nom004",campos:{hora:"17:00",duracion:"50",modalidad:"Presencial",asistentes:"consultante",motivo:"Seguimiento",refiere:"Refiere mejoría en el descanso nocturno.",observa:"Se observa mayor tranquilidad en la postura y el tono de voz.",intervencion:"Experimento de respiración consciente y diálogo sobre límites en el trabajo.",respuesta:"Responde con apertura.",evolucion:"",acuerdos:"Registrar horas de sueño.",plan:"Sesión semanal.",riesgo:"Sin indicadores de riesgo identificados",riesgo_det:""}}]]; const LIS={};
+/* P61: con ?rol=psicologo la cuenta ficticia («me») es la terapeuta asignada de e1, para probar «Firmar como profesional» */
+if (ROL_U==="psicologo"){ SEM.terapeutas=[["t1",{nombre:"Psic. Prueba Ficticia",cedula:"0000000",sede:"Lindavista",uid:"me",activo:true}]]; SEM.pacientes[0][1].ficha.terapeutaId="t1"; }
 const qry = c => ({ doc(id){ id=id||c[0]+Math.random().toString(36).slice(2,8); return { id, async set(d){ (SEM[c]=SEM[c]||[]).push([id,{...d}]); (LIS[c]||[]).forEach(f=>setTimeout(()=>f(snap(SEM[c])),20)); }, async update(u){ const r=(SEM[c]||[]).find(([i])=>i===id); if (r) Object.assign(r[1],u); (LIS[c]||[]).forEach(f=>setTimeout(()=>f(snap(SEM[c])),20)); } }; },
   onSnapshot(cb){ (LIS[c]=LIS[c]||[]).push(cb); setTimeout(()=>cb(snap(SEM[c]||[])),50); return ()=>{}; }, where(){ return qry(c); },
   async add(d){ const id=c[0]+Math.random().toString(36).slice(2,8); (SEM[c]=SEM[c]||[]).push([id,d]); (LIS[c]||[]).forEach(f=>setTimeout(()=>f(snap(SEM[c])),20)); return {id}; } });
@@ -47,7 +49,24 @@ const cemepi = { rol:ROL, sede:SEDEP, async docsPersonal(uid){ const a=__docp.fi
   async firmarConsentimiento(e,t,f,p,a,firma){ (window.__cis=window.__cis||[]).unshift({id:"ci"+Date.now(),expediente_id:e,estado:"firmado",via:"sesion",texto:t,profesional:"Psic. Prueba",cedula:"1234567",firmante:f,parentesco:p||null,aceptaciones:a,firma:firma.src,firma_w:firma.w,firma_h:firma.h,firmado_en:new Date().toISOString(),creado_en:new Date().toISOString()}); },
   async enviarConsentimientoPortal(e,t){ (window.__cis=window.__cis||[]).unshift({id:"cp"+Date.now(),expediente_id:e,estado:"pendiente",via:"portal",texto:t,creado_en:new Date().toISOString()}); },
   async cancelarConsentimientoPortal(id){ window.__cis.find(x=>x.id===id).estado="cancelado"; },
-  async revocarConsentimiento(id,m){ Object.assign(window.__cis.find(x=>x.id===id),{estado:"revocado",revocado_en:new Date().toISOString(),motivo_revocacion:m}); },
+  /* P61 · consentimiento con plantillas, firmantes y enlaces: lo resuelve ci_mock.js (espejo de la 148) */
+  async ciLista(id){ return window.CI_SIM.lista(id).then(xs=>xs.map(x=>({...x, eventos:[]}))).then(async xs=>{ for (const x of xs) x.eventos=await window.CI_SIM.eventos(x.id); return xs; }); },
+  async ciEnlaces(ci){ return window.CI_SIM.enlaces(ci); },
+  async ciEventos(ci){ return window.CI_SIM.eventos(ci); },
+  async ciPlantillas(){ return window.CI_SIM.plantillas(); },
+  async ciConfig(){ return window.CI_SIM.cfg(); },
+  async ciPreparar(id,o){ const r=docEn("pacientes/"+id)[1], f=r.ficha||{}, t=(SEM.terapeutas||[]).find(([i])=>i===f.terapeutaId)?.[1];
+    return window.CI_SIM.preparar({ id, folio:r.folio, iniciales:f.nombre, fecha_nac:f.fechaNac||null, sede:f.sede, profesional:t?.nombre||"Psic. Prueba Ficticia", cedula:t?.cedula||"0000000",
+      nombre:window.__ident?.[id]?.nombre||null }, o); },
+  async ciEnlace(ci,tipo,rol,orden,horas){ return window.CI_SIM.enlaceCrear(ci,tipo,rol,orden||1,horas); },
+  async ciEnlaceRevocar(id){ return window.CI_SIM.enlaceRevocar(id); },
+  async ciFirmarProfesional(ci,sha,pw,f){ return window.CI_SIM.firmarProfesional(ci,sha,pw,f); },
+  async ciIdentidad(ci){ return window.CI_SIM.identidad(ci, ["superusuario","admin_sede","psicologo"].includes(ROL)); },
+  async ciCancelar(ci){ return window.CI_SIM.cancelar(ci); },
+  async ciTablero(sede){ const xs=[...SEM.pacientes].map(([id,r])=>({ id, folio:r.folio, iniciales:r.ficha?.nombre, sede:r.ficha?.sede, profesional:(SEM.terapeutas||[]).find(([i])=>i===r.ficha?.terapeutaId)?.[1]?.nombre||"Psic. Prueba Ficticia" }))
+    .filter(x=>!sede||x.sede===sede); return window.CI_SIM.tablero(xs); },
+  async cerrarSesionLocal(){ sessionStorage.setItem("cemepi.sim.volver", location.pathname+location.search); },
+  async revocarConsentimiento(id,m){ if (!(window.__cis||[]).some(x=>x.id===id)) return window.CI_SIM.revocar(id,m); Object.assign(window.__cis.find(x=>x.id===id),{estado:"revocado",revocado_en:new Date().toISOString(),motivo_revocacion:m}); },
   async registrarExportacion(id,fin,n,d){ (window.__exp=window.__exp||[]).push([id,fin,n,d]); return new Date().toISOString(); },
   async tablero(d,h,sede){ return {expedientes:{total:42,activos:30,alta:6,sin_terapeuta:2,nuevos:9,
       nuevos_mes:[{mes:"2026-09",n:3},{mes:"2026-10",n:4},{mes:"2026-11",n:2}],

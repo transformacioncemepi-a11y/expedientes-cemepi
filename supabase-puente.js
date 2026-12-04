@@ -1059,6 +1059,24 @@ const cemepi = {
   async archivoDocPersonal(ruta){ const { data, error } = await sb.storage.from("documentos-personal").download(ruta); if (error) fallo(error); return data; },
   async registrarRespaldoDocs(n, bytes){ const { error } = await sb.rpc("registrar_respaldo_documentos", { p_archivos: n, p_bytes: bytes }); if (error) fallo(error); },
   async verificarDocPersonal(id, v){ const { error } = await sb.rpc("verificar_documento", { p_id: id, p_verificado: !!v }); if (error) fallo(error); },
+  /* P61 · Consentimiento informado con plantillas, firmantes y enlaces (148). Si la base aún no la tiene: error con sinP61. */
+  async ciLista(expId){ const { data, error } = await sb.from("consentimientos").select("*, consentimiento_firmas(id, rol, orden, parentesco, metodo, firma, firma_w, firma_h, identificacion, firmado_en), eventos:consentimiento_eventos(evento, en)").eq("expediente_id", expId).order("creado_en", { ascending: false });
+    if (error){ if (["PGRST200", "42703", "42P01"].includes(error.code)) throw Object.assign(new Error("P61 no disponible"), { sinP61: true }); fallo(error); } return data || []; },
+  async ciEnlaces(ci){ const { data, error } = await sb.rpc("ci_enlaces", { p_ci: ci }); if (error) fallo(error); return data || []; },
+  async ciEventos(ci){ const { data, error } = await sb.from("consentimiento_eventos").select("evento, rol, en").eq("consentimiento_id", ci).order("en"); if (error) fallo(error); return data || []; },
+  async ciPlantillas(){ const { data, error } = await sb.from("consentimiento_plantillas").select("clave, version, titulo, servicio, edad_min, edad_max, estado").eq("estado", "aprobada").order("clave"); if (error) fallo(error); return data || []; },
+  async ciConfig(){ const { data, error } = await sb.from("ci_config").select("clave, valor"); if (error) fallo(error); return Object.fromEntries((data || []).map(x => [x.clave, x.valor])); },
+  async ciPreparar(expId, o){ const { data, error } = await sb.rpc("ci_preparar", { p_expediente: expId, p_servicio: o.servicio, p_modalidad: o.modalidad, p_plantilla: o.plantilla || null,
+    p_condiciones: o.condiciones || null, p_participantes: o.participantes || 1, p_proposito: o.proposito || null }); if (error) fallo(error); return data; },
+  async ciEnlace(ci, tipo, rol, orden, horas){ const { data, error } = await sb.rpc("ci_enlace_crear", { p_ci: ci, p_tipo: tipo, p_rol: rol, p_orden: orden || 1, p_horas: horas || null }); if (error) fallo(error); return data; },
+  async ciEnlaceRevocar(id){ const { error } = await sb.rpc("ci_enlace_revocar", { p_enlace: id }); if (error) fallo(error); },
+  async ciFirmarProfesional(ci, sha, contrasena, firma){ const { data, error } = await sb.rpc("ci_firmar_profesional", { p_ci: ci, p_sha256: sha, p_acepto: true, p_contrasena: contrasena, p_firma: firma.src, p_w: firma.w, p_h: firma.h }); if (error) fallo(error); return data; },
+  async ciIdentidad(ci){ const { data, error } = await sb.rpc("ci_identidad", { p_ci: ci }); if (error) fallo(error); return data; },
+  async ciCancelar(ci){ const { error } = await sb.rpc("ci_cancelar", { p_ci: ci }); if (error) fallo(error); },
+  async ciTablero(sede){ const { data, error } = await sb.rpc("ci_tablero", { p_sede: sede || null });
+    if (error){ if (error.code === "PGRST202") throw Object.assign(new Error("P61 no disponible"), { sinP61: true }); fallo(error); } return data || []; },
+  /* MODO FIRMA DEL CONSULTANTE: se cierra la sesión del colaborador SOLO en este dispositivo antes de entregarlo */
+  async cerrarSesionLocal(){ await sb.auth.signOut({ scope: "local" }); window.cemepiSaliendo = true; },
   /* Consentimiento informado firmado (en sesión o desde el portal) */
   async consentimientos(expId){ const { data, error } = await sb.from("consentimientos").select("*").eq("expediente_id", expId).order("creado_en", { ascending: false }); if (error) fallo(error); return data || []; },
   async firmarConsentimiento(expId, texto, firmante, parentesco, aceptaciones, firma){ const { data, error } = await sb.rpc("firmar_consentimiento_sesion", { p_expediente: expId, p_texto: texto, p_firmante: firmante, p_parentesco: parentesco || null, p_aceptaciones: aceptaciones, p_firma: firma.src, p_w: firma.w, p_h: firma.h }); if (error) fallo(error); return data; },

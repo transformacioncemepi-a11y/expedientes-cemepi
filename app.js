@@ -1339,7 +1339,7 @@ function renderVista(){
   if (S.view==="reglamento"){ d.innerHTML=reglamentoHtml(); return; }
   if (S.view==="contratos"){ d.innerHTML=contratosHtml(); return; }
   if (!p){ d.innerHTML=inicioHtml(); return; }
-  d.innerHTML=expedienteHtml(p); if (S.firmaCI) activarPad("padCI");
+  d.innerHTML=expedienteHtml(p); if (S.firmaCI) activarPad("padCI"); if (S.ci?.vista==="profesional" && $("#padCI2")) activarPad("padCI2");
 }
 /* ---------- Inicio por rol: qué tengo pendiente y qué puedo hacer ---------- */
 /* ================= P51 · Paquete 1: reconocer cada pendiente realizado =================
@@ -2065,6 +2065,7 @@ function inicioHtml(){
     ${suDirHtml()}
     <section class="note" id="pendSec"${S.pend?"":` style="min-height:${pendAltoGuardado()}px"`}><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}${S.pend&&S.pendCargando?` <span class="status" role="status">Actualizando…</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${S.pend?tuDiaHtml():""}${S.pend?siguienteHtml():""}${pend}</section>${tuSemanaHtml()}${graciasHtml()}
     ${miHoyHtml()}
+    ${ciTableroHtml()}
     ${proxFechasHtml()}
     ${continuar}${formRepasoInvHtml()}
     ${S.pend?avisosHtml():""}
@@ -6263,6 +6264,7 @@ const GUIAS = [
   {t:"Capturar o corregir la identidad del consultante (nombre completo y sexo)", si:()=>esClinico(), pasos:["Abre el expediente. En la tarjeta «Identidad del consultante · confidencial» pulsa Mostrar identidad. Cada vez que se muestra queda registrado quién la consultó.","Si aún no está capturada, escribe el nombre completo tal como aparece en la Hoja administrativa y elige el sexo (Mujer, Hombre u Otro o prefiere no indicarlo). No inventes ni completes apellidos.","La app compara el nombre con las iniciales del expediente (con o sin «de», «la», «y»). Si no coinciden, revisa el nombre o corrige las iniciales.","Para corregirla pulsa Corregir y escribe el motivo. La bitácora guarda quién y por qué, nunca el nombre.","La ven solo el terapeuta asignado, la supervisión clínica de la sede, la cuenta de la sede y el Superusuario. Pulsa Ocultar al terminar.","En los documentos, el texto muestra el marcador [NOMBRE COMPLETO DEL CONSULTANTE]. Al descargar el Word o el PDF se sustituye por el nombre de la ficha y la tabla de identificación lleva nombre, fecha de nacimiento, edad y sexo. Si la ficha no está capturada, salen las iniciales y la Revisión Tonalli lo marca como requisito, sin bloquear la emisión.","Al emitir, el documento conserva la identidad con la que se emitió: corregir la ficha después no lo cambia. Para corregirlo usa Crear nueva versión. Quien no ve la ficha descarga una copia con iniciales y la leyenda «Identificación completa disponible para el equipo clínico».","El portal del consultante sigue mostrando solo folio e iniciales."]},
   {t:"Registrar una nota administrativa", si:()=>esClinico(), pasos:["Abre el expediente y entra a la pestaña Administrativas.","Elige el tipo (asistencia, pago, cita, aviso u otro), la fecha y escribe la nota en pocas palabras. Ej. «Asistió puntual» o «Reagendó para el jueves».","No escribas teléfonos, correos, domicilios ni contenido clínico: la app rechaza teléfonos, correos y CURP.","Las ven el terapeuta asignado, la administración de la sede y la Dirección. No se editan: si te equivocas, pulsa Anular y escribe el motivo."]},
   {t:"Preparar un documento para que lo emita el terapeuta", si:()=>ES_SEDE(), pasos:["Abre el expediente, entra a Documentos y elige el formato.","Llena o corrige el texto y pulsa Guardar en el expediente.","El terapeuta asignado lo verá como «Preparado por otra cuenta · por validar», lo revisa y lo emite. Emitir equivale a su firma, por eso tu cuenta no tiene ese botón."]},
+  {t:"Preparar y firmar el consentimiento informado", si:()=>esClinico(), pasos:["Abre el expediente. En la barra «Consentimiento informado» pulsa Preparar consentimiento: el sistema sugiere la plantilla según la edad y el servicio (adulto, infantil, adolescente, pareja, familiar, grupal, evaluación; en línea se agrega sola si la modalidad lo es). Solo aparecen plantillas aprobadas por la Dirección.","Si faltan datos indispensables (por ejemplo la fecha de nacimiento), el sistema lo indica: complétalos antes de seguir.","En persona: pulsa Firmar en este dispositivo. Tu sesión se cierra en ese equipo y se abre solo el documento. Entrega el dispositivo: la persona lee, marca que leyó y firma. Si hay otro firmante (representante, asentimiento del adolescente, testigos), se lo pasa. Al terminar pulsa Devolver el dispositivo al colaborador y vuelve a iniciar sesión.","A distancia: pulsa Generar enlace para firma. Envía el enlace y, por otro medio (en persona, llamada o mensaje con solo folio e iniciales), el código de 6 dígitos. La persona abre el enlace, escribe su fecha de nacimiento y el código, lee y firma. El enlace vence en 72 horas y sirve una sola vez.","El terapeuta asignado firma al final con Firmar como profesional (pide su contraseña). El consentimiento queda Firmado solo cuando firmaron todos los obligatorios.","Con Consultar estado e historial ves quién falta, los enlaces activos y las dudas registradas. Lo firmado no se modifica: si la persona retira su consentimiento usa Registrar revocación; si nadie ha firmado puedes Cancelar.","Usa Descargar documento o Entregar copia al consultante. El tablero «Control de consentimientos informados» de Inicio muestra lo pendiente con solo folio, iniciales y estado."]},
   {t:"Corregir o anular un documento emitido", si:()=>esClinico(), pasos:["Abre el documento emitido. Ya no se puede editar ni borrar.","Para corregirlo pulsa Crear nueva versión: se crea un borrador con el mismo texto. Corrígelo y emítelo; la versión anterior queda marcada como reemplazada.","Si el documento ya no es válido, pulsa Anular y escribe el motivo. Se conserva en el expediente y, si estaba en el portal del consultante, se retira."]},
   {t:"Compartir un reporte con el consultante", si:()=>esClinico(), pasos:["Emite primero el reporte o la evaluación (botón Emitir documento): solo se comparten documentos emitidos.","En Documentos, junto al reporte o evaluación emitidos, pulsa Compartir con el consultante.","En Portal del consultante pulsa Generar código de acceso y anótalo: no se vuelve a mostrar.","Entrega el código en persona. El consultante entra en la página de consulta con folio, fecha de nacimiento y código.","Puedes retirar el reporte o revocar el código cuando quieras. Con menores de edad, verifica antes la representación legal."]},
   {t:"Firmar mi contrato", si:()=>tieneContrato(), pasos:["Entra a Mi contrato y pulsa Comenzar mi contrato.","Captura tus datos y beneficiarios y pulsa Guardar mis datos.","La Dirección registra tu fecha de alta ante el IMSS y tu salario.","Guarda tu firma en Mi perfil y pulsa Firmar mi contrato. Al final firma el representante legal de CEMEPI.","Puedes descargar tu contrato en Word."]},
@@ -6456,6 +6458,7 @@ const GUIAS = [
   {t:"Conversaciones de desarrollo y reconocimientos", si:()=>!!S.rol, pasos:["Jefaturas, RR. HH. y supervisión clínica: abre a la persona en Desarrollo del personal → Perfiles de puesto y competencias → pestaña Personas (o desde Mi información → Mi desarrollo → «Conversaciones con mi equipo») y usa «Reconocer», «Registrar conversación» u «Observación de mejora».","En la conversación anota los temas, los acuerdos (quién hace qué) y la próxima revisión. Sugerencia: al menos una cada trimestre; la guía breve aparece en el formulario.","Todo lo que registras lo ve la persona en Mi información → Mi desarrollo y puede responder una vez. No se edita ni se borra: una corrección es un registro nuevo.","Por omisión es privado (la persona, su jefatura, RR. HH. de su sede y su supervisión clínica). Un reconocimiento se muestra al equipo solo si quien lo recibe pulsa «Compartir con mi equipo»; las observaciones nunca.","Con psicólogos independientes no hay observaciones de jefatura: solo reconocimientos y conversaciones de acompañamiento con acuerdos que la persona decide.","Cada persona puede dejar una sugerencia a su jefatura desde Mi desarrollo."]},
   {t:"Planes de desarrollo: proponer, avanzar y enlazar formación", si:()=>!!S.rol, pasos:["Cada persona puede proponer una acción para sí: Mi información → Mi desarrollo → «Proponer una acción» (competencia, objetivo, qué hará, fecha de revisión y, si quiere, una formación).","La propuesta llega a su jefatura, que la pone «En curso» desde la ficha de la persona (Desarrollo del personal → Perfiles de puesto y competencias → Personas). Las acciones que propone la jefatura las acepta la persona.","En cada acción abierta, la persona y quienes la acompañan registran avances breves y pueden enlazar un manual o documento de formación publicado.","Inicio avisa cuando una revisión vence esta semana o ya venció, y a la jefatura cuando hay propuestas por revisar.","Cerrar una acción (completada o cancelada) lo hace quien acompaña, con el resultado. Los psicólogos independientes deciden y cierran sus propios acuerdos."]},
   {t:"Editar la carta de bienvenida del Manual de Bienvenida", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["La carta «Una carta para ti · Del Director General» es la página 2 del Manual de Bienvenida y está en su primer apartado, «Bienvenida».","Entra a Desarrollo del personal → «Acuerdos y documentos» y elige el documento «Manual de Bienvenida para Psicólogos CEMEPI». Abre la pestaña «Contenido y versiones».","En la versión publicada pulsa «Crear nueva versión (borrador)». La versión publicada no cambia hasta que publiques la nueva.","En el borrador pulsa «Editar». En «Sección 1 · Bienvenida» busca el texto que empieza con «[Manual, página 2] Una carta para ti» y corrígelo. Escribe un resumen de cambios y pulsa «Guardar borrador».","Con «Previsualizar» revisa cómo se ve. Cuando esté lista, publícala desde la misma tarjeta.","Ten en cuenta que la lectura se confirma por versión: al publicar una versión nueva, los psicólogos verán de nuevo el aviso para recorrer y reconocer el manual.","El texto original también está en el PDF y en la fuente del proyecto: pide que se actualicen para que coincidan con la versión publicada."]},
+  {t:"Leer las notas de un expediente", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["En el menú, entra a Atención → Expedientes.","Arriba de la lista puedes filtrar por sede y terapeuta, o buscar por iniciales, folio o fecha de nacimiento (dd/mm/aaaa). Pulsa el expediente.","Abre la pestaña Notas (el número indica cuántas hay). Las notas aparecen completas, de la más reciente a la más antigua, con la fecha de la sesión, quién la escribió y cuándo. Las estructuradas llevan la etiqueta NOM-004.","Si una nota tiene adendas, aparecen debajo de ella con su fecha y hora. La nota original no cambia.","Debajo de cada nota, «Documentos de esta nota» abre los documentos que se hicieron con ella.","Lo que lees es confidencial: no lo copies a mensajes ni a otros archivos. En notas, mensajes y supervisión usa el folio o las iniciales.","Si ves el aviso «El contenido de las notas clínicas solo lo ven…», tu cuenta no tiene acceso a las notas de ese expediente; lo que sí puedes usar es la pestaña Administrativas."]},
   {t:"Quién puede leer las notas clínicas", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Leen y escriben las notas de un expediente el terapeuta asignado, la supervisión clínica de la sede (Coordinación clínica), la cuenta de Administración de la sede, la Dirección (en sus sedes de atención) y el Superusuario. Las notas guardadas no se modifican: se corrigen con una adenda. Cada quien elimina solo las notas que escribió, el mismo día y con motivo.","Lo único que la cuenta de Administración de sede no hace es emitir documentos con la firma del psicólogo: eso le corresponde al terapeuta, la supervisión clínica o la Dirección (decisiones del Director, 02/12 y 03/12/2026).","El personal administrativo ve el expediente (folio, iniciales, terapeuta, documentos y estado), pero no el texto de las notas. En la pestaña Notas verá un aviso.","El nombre completo del consultante (ficha de identidad) lo ven solo el terapeuta asignado, la supervisión clínica, la cuenta de sede y el Superusuario; la Dirección escribe notas sin ver ese nombre.","Si alguien necesita leer las notas por un motivo clínico (por ejemplo, una supervisión), el Superusuario le asigna el rol de Coordinación clínica con vigencia desde Usuarios y permisos.","Estas reglas se aplican en el servidor y protegen la confidencialidad del consultante (decisiones de la Dirección del 30/11, el 02/12 y el 03/12/2026)."]},
   {t:"Revisar los errores de la app", si:()=>S.rol==="superusuario", pasos:["Entra a Administración → Salud integral.","Al final está «Errores de la app (últimos 7 días)»: mensaje, pantalla, versión, cuántas veces ocurrió y a cuántas personas les pasó, sin decir quiénes.","La app reporta sola los errores del navegador. No envía nombres, notas ni datos del consultante, y el servidor borra correos y números largos del mensaje.","Si un error se repite después de publicar una versión, avísale a Claude con el mensaje y la pantalla para corregirlo."]},
   {t:"Invitar a psicólogos que aún no tienen cuenta", si:()=>["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Por el WhatsApp o el correo institucional de tu sede (nunca desde cuentas personales), invita a cada psicóloga o psicólogo que atiende en tu sede y aún no tiene cuenta.","Pídeles entrar a https://cemepi.app, pulsar «Solicita tu cuenta» y escribir su nombre completo como aparece en su cédula: así sus citas de EODIN se vinculan sin errores.","Su cuenta queda pendiente: autorízala desde Usuarios y permisos (cuentas de tu sede).","Después, el Superusuario la concilia en «Pendientes de conciliación» y sus citas, indicadores y avisos de continuidad se atribuyen solos.","No envíes datos de consultantes, folios ni contraseñas en la invitación."]},
@@ -9906,6 +9909,7 @@ function expedienteHtml(p){
       <div class="head-top"><div style="min-width:0"><span class="mono" style="color:var(--accent);font-size:12px">${esc(p.folio||"")}</span><h2>${esc(f.nombre||"Sin iniciales")}</h2></div></div>
       <div class="meta"><span>Sede <b>${esc(f.sede||"Sin sede")}</b></span><span>Terapeuta <b>${esc(terEtiqueta(S.terapeutas.get(f.terapeutaId)))}</b></span><span>Edad <b>${e!==""?e+" años":"—"}</b></span><span>Primera sesión <b class="mono">${fmtDate(f.primeraSesion)}</b></span>${admin?"":`<span>Notas <b>${S.notas.length}</b></span>`}</div>
       <div id="staleBox"></div>
+      ${ciPanelHtml(p, admin)}
       ${admin||p.nuevo?"":S.prioritaria===p.id?`<div class="prio-box"><h3 class="sec-h" style="margin:0 0 6px">Referencia prioritaria</h3>${urgenciasHtml(REV_TONALLI,true)}<p class="status" style="margin:6px 0 0">Documenta lo disponible y sus limitaciones; completa después lo pendiente. La vía prioritaria no permite inventar datos ni omitir la trazabilidad. Ruta hospitalaria de tu sede: pendiente de registrar por la Dirección.</p></div>`
         :`<div class="prio-linea"><button class="btn sm danger" type="button" data-act="prioritaria">Activar referencia prioritaria</button><span class="status">Si hay peligro inmediato: ${REV_TONALLI.urgencias.emergencia} · ${REV_TONALLI.urgencias.linea}</span></div>`}
       ${admin||p.nuevo||S.identidadPermiso===false||S.notasPermiso===false||!S.api?.identidadVer?"":identidadHtml(p)}
@@ -10058,7 +10062,7 @@ function estadoDocHtml(d){
 }
 function documentosHtml(p, ro){
   if (S.firmaCI) return firmaCIHtml(p);
-  return `${S.api?consentHtml(p, ro):""}<section class="doc-sec">
+  return `${S.api&&S.ci?.v2===false?consentHtml(p, ro):""}<section class="doc-sec">
       ${S.notaElegida?`<p class="banner" style="margin:0">El documento que elijas quedará vinculado a la nota del ${esc(fmtDate(S.notas.find(n=>n.id===S.notaElegida)?.fecha||""))}.</p>`:""}
       <div><h3 class="sec-h">Crear un documento</h3><p class="status" style="margin:4px 0 0">${S.sample?"Claude redacta el documento con tus notas. Tú lo revisas, lo corriges si hace falta y lo descargas en Word.":"Para los formatos que redacta Claude, la app prepara las instrucciones con tus notas: las pegas en claude.ai y regresas la respuesta aquí. Después lo revisas y lo descargas en Word o PDF."}</p></div>
       <div class="fmt-grid">${ORDEN.map(k=>{ const t=FORMATOS[k], off=false; return `<article class="fmt">
@@ -10969,6 +10973,281 @@ const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); instalacion = e; const b=$("#instalarBtn"); if (b && !enStandalone()) b.hidden=false; });
 window.addEventListener("appinstalled", () => { instalacion=null; const b=$("#instalarBtn"); if (b) b.hidden=true; toast("App instalada. Ábrela desde el ícono de CEMEPI."); });
 if (esIOS() && !enStandalone()) setTimeout(()=>{ const b=$("#instalarBtn"); if (b) b.hidden=false; }, 0);
+/* =====================================================================================================================
+   P61 · Consentimiento informado y firma electrónica (04/12/2026). Amplía el consentimiento de la 024; no es otro sistema.
+   Vive dentro de app.js (mismo ámbito): usa S, $, esc, render, toast, arm, procesarFirma, activarPad y las utilidades de PDF.
+   · Panel «✍️ Consentimiento informado» en la cabecera del expediente: un solo lugar, pocas pantallas.
+   · El texto lo prepara el servidor con plantillas APROBADAS y datos ya registrados (ci_preparar); aquí no se redacta.
+   · «Firmar en este dispositivo» abre firma.html (MODO FIRMA DEL CONSULTANTE) tras cerrar la sesión del colaborador en este
+     dispositivo: el consultante no puede volver a la cuenta. «Generar enlace» crea un enlace de un solo uso + código.
+   · Si la base todavía no tiene la 148, el panel no aparece y sigue el consentimiento de la 024 en Documentos.
+   · Sin IA: plantillas y reglas determinísticas. Sin nombre en el texto guardado: se inserta solo para quien ve la ficha.
+   ===================================================================================================================== */
+const CI_ESTADO = { sin_consentimiento:["Sin consentimiento registrado",""], pendiente:["Pendiente de firma","estado-pendiente"], enlace_generado:["Enlace generado","estado-pendiente"],
+  en_revision:["En revisión por el consultante","estado-pendiente"], firmas_pendientes:["Firmas adicionales pendientes","estado-pendiente"], firmado:["Consentimiento firmado","estado-activo"],
+  rechazado:["Consentimiento rechazado","estado-suspendido"], revocado:["Consentimiento revocado","estado-suspendido"], enlace_vencido:["Enlace vencido","estado-suspendido"],
+  requiere_actualizacion:["Requiere actualización justificada","estado-pendiente"], cancelado:["Cancelado",""] };
+const CI_ROL = { consultante:"Persona consultante", representante:"Representante legal", representante_2:"Segundo representante legal", asentimiento:"Asentimiento del menor",
+  participante:"Participante", profesional:"Profesional que informa", testigo:"Testigo" };
+const CI_SERV = [["individual","Psicoterapia individual"],["pareja","Psicoterapia de pareja"],["familiar","Psicoterapia familiar"],["grupal","Psicoterapia grupal"],["evaluacion","Evaluación psicológica"]];
+const ciPill = e => { const [t,c]=CI_ESTADO[e]||[e,""]; return `<span class="pill ${c}">${esc(t)}</span>`; };
+const ciQuien = r => r.etiqueta || (CI_ROL[r.rol]||r.rol) + (r.orden>1 && r.rol!=="participante" && r.rol!=="testigo" ? " "+r.orden : "");
+S.ci = { for:null, data:null, vista:null, abierto:false, enlace:null, tab:null, v2:undefined };
+const ciSoyTerapeuta = p => { const t=S.terapeutas?.get?.(p?.ficha?.terapeutaId); return !!t && !!S.uid && t.uid===S.uid; };
+const ciActual = () => Array.isArray(S.ci.data) ? S.ci.data.find(x=>x.plantilla_clave && x.estado!=="cancelado") || null : null;
+function ciEstadoDe(c){
+  if (!c) return "sin_consentimiento";
+  if (["pendiente","firmas_pendientes"].includes(c.estado)){ const en=c.enlaces||[], vivo=en.some(e=>!e.revocado_en&&!e.usado_en&&Date.parse(e.vence)>=Date.now());
+    if (en.some(e=>!e.revocado_en&&!e.usado_en&&Date.parse(e.vence)<Date.now()) && !vivo) return "enlace_vencido";
+    if (c.estado==="pendiente" && en.some(e=>e.verificado_en)) return "en_revision";
+    if (c.estado==="pendiente" && vivo) return "enlace_generado"; }
+  return c.estado;
+}
+async function ciCargar(p){
+  try{ const xs=await S.api.ciLista(p.id); S.ci.v2=true;
+    await Promise.all(xs.filter(x=>x.plantilla_clave && ["pendiente","firmas_pendientes"].includes(x.estado)).map(async x=>{ try{ x.enlaces=await S.api.ciEnlaces(x.id); }catch{ x.enlaces=[]; } }));
+    S.ci.data=xs; }
+  catch(e){ if (e?.sinP61){ S.ci.v2=false; S.ci.data=null; } else S.ci.data={error:e?.message||"No se pudo cargar el consentimiento."}; }
+  if (S.sel===p.id) render();
+}
+/* Cabecera del expediente: botón principal y panel */
+function ciPanelHtml(p, admin){
+  if (!S.api?.ciLista || p.nuevo || S.ci.v2===false) return "";
+  if (S.ciCfg===undefined){ S.ciCfg=null; S.api.ciConfig?.().then(c=>{ S.ciCfg=c||{}; render(); }).catch(()=>{ S.ciCfg={}; }); }
+  if (admin && S.ciCfg?.administrativos_gestionan!=="true") return "";
+  if (S.ci.for!==p.id){ S.ci={...S.ci, for:p.id, data:null, vista:null, enlace:null, abierto:S.ci.abrirEn===p.id}; ciCargar(p); }
+  const d=S.ci.data, act=ciActual(), est=Array.isArray(d)?ciEstadoDe(act):null;
+  const barra=`<div class="ci-barra"><button class="btn sm${est==="firmado"?"":" primary"}" type="button" data-act="ci2Abrir" aria-expanded="${S.ci.abierto}">✍️ Consentimiento informado</button>
+    ${d===null?`<span class="status">Revisando…</span>`:d.error?`<span class="status">${esc(d.error)}</span>`:ciPill(est)}
+    ${est==="firmado"&&!S.ci.abierto?`<button class="btn sm" type="button" data-act="ci2Pdf" data-id="${esc(act.id)}">Ver consentimiento firmado</button>`:""}</div>`;
+  if (!S.ci.abierto || !Array.isArray(d)) return `<div class="ci-panel">${barra}</div>`;
+  return `<div class="ci-panel">${barra}<section class="doc-sec" id="ci-sec" style="margin-top:8px">${ciCuerpo(p, act, est)}</section></div>`;
+}
+/* Candado de activación (148, «activo_real»): mientras esté apagado solo el Superusuario genera enlaces (el servidor también lo exige) */
+const ciActivo = () => S.rol==="superusuario" || S.ciCfg?.activo_real==="true";
+function ciCuerpo(p, c, est){
+  const v=S.ci.vista;
+  if (v==="preparar" || !c || ["rechazado","revocado"].includes(c?.estado) && v!=="ver") return ciPrepararHtml(p, c, est);
+  if (v==="enlace") return ciEnlaceHtml(p, c);
+  if (v==="profesional") return ciProfesionalHtml(p, c);
+  if (v==="historial") return ciHistorialHtml(p, c);
+  if (v==="ver") return ciVerHtml(p, c);
+  const firmas=c.consentimiento_firmas||[], hecho=r=>firmas.find(f=>f.rol===r.rol&&f.orden===r.orden);
+  const lista=(c.requeridos||[]).map(r=>{ const f=hecho(r); return `<li>${f?"✅":r.obligatorio?"⏳":"◻️"} ${esc(ciQuien(r))}${r.obligatorio?"":" <span class=\"status\">(si corresponde)</span>"}${f?` <span class="status">· ${esc(fmtFH(f.firmado_en))}${f.metodo==="alternativa"?" · sin trazo, en presencia":""}${f.identificacion==="enlace_codigo"?" · por enlace":""}</span>`:""}</li>`; }).join("");
+  const abierto=["pendiente","firmas_pendientes"].includes(c.estado), dudas=(c.eventos||[]).some(e=>e.evento==="dudas");
+  const otros=(S.ci.data||[]).filter(x=>x!==c && x.estado!=="cancelado");
+  return `<div class="note-h"><h3 style="margin:0">${esc(c.texto?.titulo||"Consentimiento informado")}</h3></div>
+    <p class="status" style="margin:2px 0 8px">Folio ${esc(c.folio_ci)} · Versión ${esc(c.plantilla_version)} · ${esc(c.modalidad==="en_linea"?"En línea":"Presencial")} · Sede ${esc(c.sede||"")}</p>
+    ${c.demo?`<p class="banner" style="display:block">Demostración con datos ficticios: plantilla en borrador, sin validez.</p>`:""}
+    ${dudas&&abierto?`<p class="banner" style="display:block">📋 La persona pidió aclaraciones antes de firmar. Resuélvelas por el canal institucional.</p>`:""}
+    <ul class="ci-firm">${lista}</ul>
+    ${abierto&&c.estado!=="firmado"&&firmas.length?`<p class="status">Documento incompleto: no se considera firmado hasta reunir todas las firmas obligatorias.</p>`:""}
+    <div class="ci-acc">
+      ${c.estado==="firmado"?`<button class="btn primary" type="button" data-act="ci2Pdf" data-id="${esc(c.id)}">Ver consentimiento firmado</button>
+        <button class="btn" type="button" data-act="ci2Copia" data-id="${esc(c.id)}">Entregar copia al consultante</button>`:""}
+      <button class="btn" type="button" data-act="ci2Vista" data-v="ver">Ver consentimiento</button>
+      ${abierto&&!ciActivo()?`<p class="banner" style="display:block;flex-basis:100%">La firma con consultantes todavía no está activada por la Dirección. Puedes preparar, revisar y descargar el documento; firmar en el dispositivo o por enlace se habilita cuando la Dirección la active.</p>`:""}
+      ${abierto&&ciActivo()?`<button class="btn primary" type="button" data-act="ci2Aqui">Firmar en este dispositivo</button>
+        <button class="btn" type="button" data-act="ci2Vista" data-v="enlace">🔗 Generar enlace para firma</button>`:""}
+      ${abierto?`
+        <button class="btn" type="button" data-act="ci2Pdf" data-id="${esc(c.id)}">Descargar documento</button>
+        ${ciSoyTerapeuta(p)&&!hecho({rol:"profesional",orden:1})?`<button class="btn" type="button" data-act="ci2Vista" data-v="profesional">Firmar como profesional</button>`:""}`:""}
+      <button class="btn" type="button" data-act="ci2Vista" data-v="historial">Consultar estado e historial</button>
+      ${c.estado==="pendiente"&&!firmas.length?`<button class="btn danger" type="button" data-act="ci2Cancelar">Cancelar</button>`:""}
+      ${c.estado==="firmado"?`<button class="btn" type="button" data-act="ci2Vista" data-v="preparar">Preparar uno nuevo</button><button class="btn danger" type="button" data-act="ci2Revocar">Registrar revocación</button>`:""}
+    </div>
+    ${S.ci.revocar?`<div class="fld" style="margin-top:8px"><label for="ci2-motivo">Motivo de la revocación (la persona retiró su consentimiento) *</label><textarea id="ci2-motivo" style="min-height:60px"></textarea>
+      <div class="actions"><button class="btn danger" type="button" data-act="ci2RevocarOk">Revocar</button><button class="btn" type="button" data-act="ci2Vista" data-v="">Cancelar</button></div></div>`:""}
+    ${otros.length?`<details style="margin-top:10px"><summary>Consentimientos anteriores (${otros.length})</summary><ul class="ci-firm">${otros.map(x=>`<li>${ciPill(x.estado)} ${esc(x.folio_ci||"Formato anterior (024)")} · ${esc(fmtFH(x.firmado_en||x.creado_en))}
+      ${x.estado!=="pendiente"?` <button class="btn sm" type="button" data-act="ci2Pdf" data-id="${esc(x.id)}">PDF</button>`:""}</li>`).join("")}</ul></details>`:""}`;
+}
+function ciPrepararHtml(p, c, est){
+  const f=p.ficha||{}, e=age(f.fechaNac), serv=S.ci.serv||"individual", mod=S.ci.mod||"presencial";
+  const sug = ["pareja","familiar","grupal","evaluacion"].includes(serv) ? serv : e===""||e==null ? null : e<12 ? "infantil" : e<18 ? "adolescente" : mod==="en_linea" ? "en_linea" : "adulto_individual";
+  const pls=S.ci.plantillas||[]; if (!S.ci.plantillas && !S.ci.plCargando){ S.ci.plCargando=true; S.api.ciPlantillas().then(x=>{ S.ci.plantillas=x; },()=>{ S.ci.plantillas=[]; }).finally(()=>{ S.ci.plCargando=false; render(); }); }
+  const nombreSug=pls.find(x=>x.clave===sug)?.titulo;
+  return `${c&&est!=="sin_consentimiento"?`<p style="margin:0 0 8px">Estado actual: ${ciPill(est)} ${c.estado==="firmado"?"· Prepara uno nuevo solo si hay una razón (cambio de servicio, mayoría de edad, plantilla que requiere actualización).":""}</p>`:""}
+    <p class="status" style="margin:0 0 8px">Se llena solo con los datos del expediente, la sede y el terapeuta asignado. La persona no vuelve a capturar nada. Elige el servicio; la plantilla se selecciona automáticamente.</p>
+    <div class="datos">
+      <div class="fld"><label for="ci2-serv">Servicio</label><select id="ci2-serv" data-ci2="serv">${CI_SERV.map(([k,t])=>`<option value="${k}"${k===serv?" selected":""}>${esc(t)}</option>`).join("")}</select></div>
+      <div class="fld"><label for="ci2-mod">Modalidad</label><select id="ci2-mod" data-ci2="mod"><option value="presencial"${mod==="presencial"?" selected":""}>Presencial</option><option value="en_linea"${mod==="en_linea"?" selected":""}>En línea</option></select></div>
+      <div class="fld"><label for="ci2-pl">Plantilla</label><select id="ci2-pl"><option value="">${sug?`Automática: ${esc(nombreSug||sug)}`:"Falta la fecha de nacimiento: elige una"}</option>${pls.map(x=>`<option value="${esc(x.clave)}">${esc(x.titulo)}</option>`).join("")}</select>
+        <span class="status">Cambiarla solo cuando esté justificado.</span></div>
+      ${["pareja","familiar","grupal"].includes(serv)?`<div class="fld"><label for="ci2-n">Personas que firman su propio consentimiento</label><input id="ci2-n" type="number" min="1" max="8" value="${serv==="pareja"?2:serv==="grupal"?1:3}"></div>`:""}
+    </div>
+    ${serv==="evaluacion"?`<div class="fld"><label for="ci2-prop">Propósito de la evaluación *</label><input id="ci2-prop" maxlength="300" placeholder="Ej. Orientar el plan de atención"></div>`:""}
+    <div class="fld"><label for="ci2-cond">Condiciones administrativas (frecuencia, duración, cancelaciones y honorarios)</label><textarea id="ci2-cond" style="min-height:56px" placeholder="Ej. Sesiones semanales de 50 minutos. Las cancelaciones se avisan con 24 horas.">${esc(S.ciCond||"")}</textarea></div>
+    <div class="actions"><button class="btn primary" type="button" data-act="ci2Preparar">Preparar consentimiento</button>${c?`<button class="btn" type="button" data-act="ci2Vista" data-v="">Volver</button>`:""}</div>`;
+}
+async function ciTextoParaMostrar(p, c){
+  let nom=null; try{ const i=await S.api.ciIdentidad(c.id); if (i?.acceso && i.nombre) nom=i.nombre; S.ci.ident={ci:c.id, ...i}; }catch(e){ console.warn(e); }
+  const sust=nom||`${p.ficha?.nombre||""} (identificación completa disponible para el equipo clínico)`;
+  return { titulo:c.texto?.titulo, secciones:(c.texto?.secciones||[]).map(s=>({titulo:s.titulo, texto:String(s.texto||"").split("{{nombre}}").join(sust)})) };
+}
+function ciVerHtml(p, c){
+  if (S.ci.verFor!==c.id){ S.ci.verFor=c.id; S.ci.verTexto=null; ciTextoParaMostrar(p, c).then(t=>{ S.ci.verTexto=t; render(); }); }
+  const t=S.ci.verTexto;
+  return `<div class="note-h"><button class="btn sm" type="button" data-act="ci2Vista" data-v="">← Volver</button><h3>${esc(c.texto?.titulo||"")}</h3></div>
+    <p class="status">Folio ${esc(c.folio_ci)} · Huella SHA-256 <span class="mono" style="word-break:break-all">${esc(c.sha256||"")}</span></p>
+    ${t?`<div class="ci-texto">${t.secciones.map(s=>`${s.titulo?`<h4>${esc(s.titulo)}</h4>`:""}${String(s.texto).split(/\n{2,}/).map(x=>`<p class="sens">${esc(x)}</p>`).join("")}`).join("")}</div>`:`<p class="est-carga"><span class="spin" aria-hidden="true"></span>Cargando…</p>`}`;
+}
+function ciEnlaceHtml(p, c){
+  const firmas=c.consentimiento_firmas||[], pend=(c.requeridos||[]).filter(r=>r.rol!=="profesional"&&!firmas.some(f=>f.rol===r.rol&&f.orden===r.orden));
+  const en=S.ci.enlace, url=en?`${location.origin}${location.pathname.replace(/[^/]*$/,"")}firma.html#t=${en.token}`:"";
+  const vivos=(c.enlaces||[]).filter(e=>e.tipo==="remoto"&&!e.revocado_en&&!e.usado_en);
+  return `<div class="note-h"><button class="btn sm" type="button" data-act="ci2Vista" data-v="">← Volver</button><h3>🔗 Enlace para firma</h3></div>
+    ${en?`<div class="banner" style="display:block"><p style="margin:0 0 6px"><b>Enlace para ${esc(ciQuien(en.r))}</b> · vence ${esc(fmtFH(en.vence))}</p>
+        <input class="mono" readonly value="${esc(url)}" aria-label="Enlace para firma" style="width:100%">
+        <p style="margin:8px 0 4px">Código de verificación: <b class="mono" style="font-size:20px;letter-spacing:.15em">${esc(en.codigo)}</b></p>
+        <p class="status" style="margin:0">Comunica el código por un canal distinto del enlace (en persona o por el teléfono institucional). Se muestra solo ahora; no se guarda en claro.</p>
+        <div class="usr-fila" style="margin-top:8px"><button class="btn sm primary" type="button" data-act="ci2Copiar">Copiar enlace</button>${navigator.share?`<button class="btn sm" type="button" data-act="ci2Compartir">Compartir enlace</button>`:""}<button class="btn sm" type="button" data-act="ci2Qr">Código QR</button><button class="btn sm danger" type="button" data-act="ci2Revocar1" data-id="${esc(en.enlace)}">Revocar enlace</button></div>
+        <div id="ci2-qr" style="margin-top:8px"></div>
+        <p class="status" style="margin:6px 0 0">Compártelo solo por un canal institucional autorizado. El enlace no lleva nombre, teléfono, diagnóstico ni folio del expediente.</p></div>`
+      :`<p class="status">Un enlace por persona y documento. La persona confirma su fecha de nacimiento y el código; no necesita cuenta. Al firmar, el enlace deja de servir para firmar.</p>
+      ${pend.length?`<div class="datos"><div class="fld"><label for="ci2-quien">¿Para quién?</label><select id="ci2-quien">${pend.map((r,i)=>`<option value="${i}">${esc(ciQuien(r))}${r.obligatorio?"":" (si corresponde)"}</option>`).join("")}</select></div>
+        <div class="fld"><label for="ci2-h">Vigencia</label><select id="ci2-h"><option value="24">24 horas</option><option value="72" selected>72 horas</option><option value="168">7 días</option></select></div></div>
+        <div class="actions"><button class="btn primary" type="button" data-act="ci2Generar">Generar enlace</button></div>`:`<p>No hay firmas pendientes que puedan hacerse por enlace.</p>`}`}
+    ${vivos.length?`<h4 style="margin:12px 0 4px">Enlaces vigentes</h4><ul class="ci-firm">${vivos.map(e=>`<li>${esc(CI_ROL[e.rol]||e.rol)}${e.orden>1?" "+e.orden:""} · vence ${esc(fmtFH(e.vence))}${e.verificado_en?" · abierto":""} <button class="btn sm danger" type="button" data-act="ci2Revocar1" data-id="${esc(e.id)}">Revocar</button></li>`).join("")}</ul>`:""}`;
+}
+function ciProfesionalHtml(p, c){
+  return `<div class="note-h"><button class="btn sm" type="button" data-act="ci2Vista" data-v="">← Volver</button><h3>Firma del profesional</h3></div>
+    <p class="status">Firmas tú, con tu cuenta y tu contraseña, este documento en particular (folio ${esc(c.folio_ci)}). No se usa una firma guardada.</p>
+    <label class="ck"><input type="checkbox" id="ci2-inf"> Proporcioné la información de este consentimiento y resolví las dudas de la persona.</label>
+    <div class="fld"><label for="padCI2">Firma *</label><canvas id="padCI2" width="900" height="260" aria-label="Área para firmar"></canvas>
+      <div class="usr-fila" style="margin-top:6px"><button class="btn sm" type="button" data-act="ci2Limpiar">Borrar firma</button></div></div>
+    <div class="fld"><label for="ci2-pass">Contraseña de tu cuenta *</label><input id="ci2-pass" type="password" autocomplete="current-password"></div>
+    <div class="actions"><button class="btn primary" type="button" data-act="ci2FirmaProf">Confirmar y firmar</button></div>`;
+}
+const CI_EV = { preparado:"Se preparó el documento", enlace_generado:"Se generó un enlace", enlace_revocado:"Se revocó un enlace", abierto:"Se abrió en modo firma", identidad_verificada:"La persona verificó su identidad",
+  intento_fallido:"Intento de verificación fallido", dudas:"La persona pidió aclaraciones", firma:"Firma registrada", rechazo:"La persona no aceptó", completado:"Consentimiento completo", revocado:"Revocado", cancelado:"Cancelado", copia:"Copia entregada", pdf:"PDF generado" };
+function ciHistorialHtml(p, c){
+  if (S.ci.evFor!==c.id){ S.ci.evFor=c.id; S.ci.ev=null; S.api.ciEventos(c.id).then(x=>{ S.ci.ev=x; },()=>{ S.ci.ev=[]; }).finally(render); }
+  return `<div class="note-h"><button class="btn sm" type="button" data-act="ci2Vista" data-v="">← Volver</button><h3>Estado e historial</h3></div>
+    <p>${ciPill(ciEstadoDe(c))} · Folio ${esc(c.folio_ci)} · Plantilla ${esc(c.plantilla_clave)} v${esc(c.plantilla_version)}</p>
+    ${S.ci.ev?`<ol class="ci-firm">${S.ci.ev.map(e=>`<li>${esc(fmtFH(e.en))} · ${esc(CI_EV[e.evento]||e.evento)}${e.rol?` · ${esc(CI_ROL[e.rol]||e.rol)}`:""}</li>`).join("")||"<li>Sin eventos</li>"}</ol>`:`<p class="est-carga"><span class="spin"></span>Cargando…</p>`}
+    <p class="status">La bitácora no guarda nombres, direcciones IP ni datos del dispositivo.</p>`;
+}
+
+/* ---------- PDF (texto aceptado + firmas + evidencia) ---------- */
+async function ciPdf(p, x){
+  await libCargar("pdf"); await sedesDirCargar();
+  const {PDFDocument, StandardFonts, rgb}=PDFLib, t=await ciTextoParaMostrar(p, x), idf=S.ci.ident?.firmantes||{};
+  const pdf=await PDFDocument.create(); pdf.setTitle(x.texto?.titulo||"Consentimiento informado"); pdf.setAuthor(CEMEPI_NOMBRE); pdf.setLanguage("es-MX");
+  const font=await pdf.embedFont(StandardFonts.Helvetica), bold=await pdf.embedFont(StandardFonts.HelveticaBold);
+  const b64=await logoB64(), logo=b64?await pdf.embedPng(Uint8Array.from(atob(b64), ch=>ch.charCodeAt(0))):null;
+  const W=612, H=792, M=54, CW=W-2*M, FS=11, LH=13.8, azul=rgb(0.02,0.376,0.741), tinta=rgb(0.06,0.14,0.25), gris=rgb(0.33,0.41,0.54), rojo=rgb(0.776,0.157,0.157);
+  const nota=envolver(NOTA_ACLARATORIA, font, 7, CW), pieH=nota.length*8.6, BASE=26+pieH+18; let page, y;
+  const nueva=()=>{ page=pdf.addPage([W,H]); y=H-M; }, espacio=h=>{ if (y-h<BASE) nueva(); };
+  const centro=(s,sz,f,col)=>{ const s2=limpiarPdf(s); page.drawText(s2,{x:(W-f.widthOfTextAtSize(s2,sz))/2, y, size:sz, font:f, color:col}); };
+  const parrafo=(texto, o={})=>{ const fo=o.b?bold:font, sz=o.size||FS, lh=o.lh||LH;
+    for (const par of limpiarPdf(String(texto??"")).split("\n")){ if (!par.trim()){ y-=lh*0.5; continue; }
+      const pal=par.split(/ +/).filter(Boolean), ls=[]; let a=[]; for (const w of pal){ if (fo.widthOfTextAtSize([...a,w].join(" "),sz)<=CW||!a.length) a.push(w); else { ls.push(a); a=[w]; } } if (a.length) ls.push(a);
+      ls.forEach((ws,i)=>{ espacio(lh); y-=lh; if (i===ls.length-1||ws.length<2){ page.drawText(ws.join(" "),{x:M,y,size:sz,font:fo,color:o.color||tinta}); return; }
+        const an=ws.map(w=>fo.widthOfTextAtSize(w,sz)), gap=(CW-an.reduce((s,b)=>s+b,0))/(ws.length-1); let xx=M; ws.forEach((w,k)=>{ page.drawText(w,{x:xx,y,size:sz,font:fo,color:o.color||tinta}); xx+=an[k]+gap; }); });
+      y-=3; } };
+  nueva();
+  if (logo) page.drawImage(logo,{x:M, y:y-42, width:48, height:42});
+  y-=15; page.drawText(CEMEPI_NOMBRE_LARGO,{x:M+58, y, size:13, font:bold, color:azul});
+  y-=14; page.drawText("CEMEPI · Atención psicológica · www.cemepi.com.mx",{x:M+58, y, size:8.5, font, color:gris});
+  const fol=limpiarPdf(x.folio_ci||p.folio); page.drawText("Folio",{x:W-M-font.widthOfTextAtSize("Folio",8), y:y+16, size:8, font, color:gris});
+  page.drawText(fol,{x:W-M-bold.widthOfTextAtSize(fol,10), y:y+2, size:10, font:bold, color:tinta});
+  y-=26; pdfContacto(page, font, y, W, M, gris, contactoDe(p.ficha?.sede));
+  y-=8; page.drawLine({start:{x:M,y}, end:{x:W-M,y}, thickness:1.5, color:azul});
+  const marca = x.estado==="firmado" ? null : x.estado==="revocado" ? `CONSENTIMIENTO REVOCADO el ${fechaHora(Date.parse(x.revocado_en))}` : x.estado==="rechazado" ? "CONSENTIMIENTO NO ACEPTADO" : "PENDIENTE DE FIRMA · NO VÁLIDO COMO CONSENTIMIENTO";
+  if (x.demo){ y-=14; centro("DEMOSTRACIÓN CON DATOS FICTICIOS · SIN VALIDEZ", 9, bold, rojo); }
+  if (marca){ y-=16; centro(marca, 10, bold, rojo); }
+  y-=28; centro((t.titulo||"").toUpperCase(), 11.5, bold, azul); y-=8;
+  for (const sc of t.secciones){ if (sc.titulo){ espacio(LH*3); y-=LH+2; page.drawText(limpiarPdf(sc.titulo),{x:M, y, size:FS, font:bold, color:azul}); } parrafo(sc.texto||""); }
+  /* Firmas: cada firmante con su calidad; nunca se mezclan */
+  const firmas=x.consentimiento_firmas||[];
+  for (const r of (x.requeridos||[])){ const f=firmas.find(z=>z.rol===r.rol&&z.orden===r.orden); if (!f && !r.obligatorio) continue;
+    espacio(150); y-=20; let img=null;
+    if (f?.firma) try{ img=await pdf.embedPng(Uint8Array.from(atob(String(f.firma).split(",")[1]), ch=>ch.charCodeAt(0))); }catch(e){ console.warn(e); }
+    if (img){ let fw=170, fh=fw*img.height/img.width; if (fh>56){ fh=56; fw=fh*img.width/img.height; } page.drawImage(img,{x:W/2-fw/2, y:y-fh, width:fw, height:fh}); y-=fh+2; }
+    else { y-=40; if (f?.metodo==="alternativa"){ centro("Manifestó su consentimiento sin trazo, en presencia de un colaborador", 8.5, font, gris); } }
+    page.drawLine({start:{x:W/2-130,y}, end:{x:W/2+130,y}, thickness:0.8, color:tinta});
+    const nomF = r.rol==="profesional" ? x.profesional : r.rol==="consultante" ? (S.ci.ident?.nombre||null) : idf[r.rol+":"+r.orden]||null;
+    y-=13; centro(`${ciQuien(r)}${f?.parentesco?` (${f.parentesco})`:""}${nomF?`: ${nomF}`:""}`, 9.5, bold, tinta);
+    y-=12; centro(f ? `Firmado electrónicamente el ${fechaHora(Date.parse(f.firmado_en))} · ${f.identificacion==="enlace_codigo"?"identificado por enlace y código":f.identificacion==="sesion_profesional"?"sesión y contraseña del profesional":"en presencia de un colaborador de CEMEPI"}` : "Pendiente", 8, font, gris);
+    if (r.rol==="profesional"){ y-=11; centro(`Cédula profesional: ${x.cedula||PEND}`, 8.5, font, tinta); } }
+  /* Evidencia de integridad */
+  espacio(70); y-=22; page.drawText("Datos de integridad",{x:M, y, size:9, font:bold, color:azul});
+  parrafo(`Folio ${x.folio_ci} · Plantilla ${x.plantilla_clave}, versión ${x.plantilla_version} · Preparado el ${fechaHora(Date.parse(x.creado_en))}${x.completado_en?` · Completo el ${fechaHora(Date.parse(x.completado_en))}`:""}. Huella SHA-256 del texto aceptado: ${x.sha256}. Firma electrónica simple con evidencia (no es firma electrónica avanzada).`, {size:8, lh:10, color:gris});
+  const total=pdf.getPageCount();
+  pdf.getPages().forEach((pg,i)=>{ nota.forEach((l,j)=>pg.drawText(l,{x:M, y:26+(nota.length-1-j)*8.6, size:7, font, color:gris}));
+    const s=limpiarPdf(`Folio ${x.folio_ci} · Página ${i+1} de ${total}`); pg.drawText(s,{x:W-M-font.widthOfTextAtSize(s,7), y:26+pieH+4, size:7, font, color:gris}); });
+  return await pdf.save();
+}
+
+/* ---------- Tablero «Control de consentimientos informados» (en Inicio; sin contenido clínico) ---------- */
+function ciTableroHtml(){
+  if (!S.api?.ciTablero || S.ci.v2===false || !esClinico() || (S.rol==="administrativo" && S.ciCfg?.administrativos_gestionan!=="true")) return "";
+  if (S.ciT===undefined){ S.ciT=null; S.api.ciTablero(S.ciTSede||null).then(x=>{ S.ciT=x; },e=>{ S.ciT=e?.sinP61?false:{error:e?.message}; }).finally(()=>{ if (S.view==="inicio"&&!S.sel) render(); }); }
+  if (S.ciT===false) return "";
+  const xs=Array.isArray(S.ciT)?S.ciT:[], filtro=S.ciTF||"pendientes";
+  const n=k=>xs.filter(x=>k(x.estado)).length, pend=e=>["sin_consentimiento","pendiente","enlace_generado","en_revision","firmas_pendientes","enlace_vencido","requiere_actualizacion"].includes(e);
+  const vis=xs.filter(x=>filtro==="todos"||filtro==="pendientes"&&pend(x.estado)||filtro===x.estado).slice(0,30);
+  return `<details class="note plegable"${S.ciTAbierto?" open":""} data-ci2tab><summary><h3 style="display:inline">Control de consentimientos informados</h3>
+      ${Array.isArray(S.ciT)?` <span class="pill estado-pendiente">${n(pend)} pendientes</span> <span class="pill estado-activo">${n(e=>e==="firmado")} firmados</span>`:""}</summary>
+    ${S.ciT===null?`<p class="est-carga"><span class="spin"></span>Cargando…</p>`:S.ciT.error?`<p class="status">${esc(S.ciT.error)}</p>`:`
+    <div class="ci-kpi">${[["Registrados",xs.filter(x=>x.ci).length],["Firmados",n(e=>e==="firmado")],["Pendientes",n(pend)],["Enlaces activos",n(e=>e==="enlace_generado"||e==="en_revision")],["Enlaces vencidos",n(e=>e==="enlace_vencido")],["Incompletos",n(e=>e==="firmas_pendientes")]].map(([t,v])=>`<div><b>${v}</b><span>${t}</span></div>`).join("")}</div>
+    <div class="usr-fila" style="margin:8px 0">${[["pendientes","Pendientes"],["firmado","Firmados"],["firmas_pendientes","Incompletos"],["enlace_vencido","Vencidos"],["todos","Todos"]].map(([k,t])=>`<button class="btn sm${filtro===k?" primary":""}" type="button" data-act="ci2TabF" data-f="${k}">${t}</button>`).join("")}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>Expediente</th><th>Sede</th><th>Profesional</th><th>Estado</th><th></th></tr></thead><tbody>
+      ${vis.map(x=>`<tr><td class="mono">${esc(x.folio)} · ${esc(x.iniciales)}</td><td>${esc(x.sede)}</td><td>${esc(x.profesional||"—")}</td><td>${ciPill(x.estado)}${x.dudas?" 📋":""}</td>
+        <td><button class="btn sm" type="button" data-act="ci2TabAbrirExp" data-id="${esc(x.expediente)}">Abrir consentimiento</button></td></tr>`).join("")||`<tr><td colspan="5" class="status">Sin consultantes en este filtro.</td></tr>`}</tbody></table></div>
+    <p class="status">Solo folio, iniciales y estado documental: sin contenido clínico. ${S.rol==="psicologo"?"Ves tus consultantes asignados.":"Ves los consultantes de tus sedes autorizadas."}</p>`}</details>`;
+}
+
+/* ---------- Acciones ---------- */
+document.addEventListener("change", e=>{ const k=e.target.closest?.("[data-ci2]")?.dataset.ci2; if (!k) return; S.ciCond=$("#ci2-cond")?.value||S.ciCond; S.ci[k]=e.target.value; render(); });
+document.addEventListener("toggle", e=>{ if (e.target.matches?.("details[data-ci2tab]")) S.ciTAbierto=e.target.open; }, true);
+document.addEventListener("click", async ev=>{
+  const b=ev.target.closest?.('[data-act^="ci2"]'); if (!b || b.tagName==="DETAILS") return; const a=b.dataset.act;
+  if (a==="ci2TabF"){ S.ciTF=b.dataset.f; return render(); }
+  if (a==="ci2TabAbrirExp"){ S.ci.abrirEn=b.dataset.id; S.ci.for=null; return select(b.dataset.id); }
+  const p=S.sel && S.pacientes.get(S.sel); if (!p) return;
+  const c=ciActual(), recargar=async()=>{ S.ciT=undefined; await ciCargar(p); };
+  if (a==="ci2Abrir"){ S.ci.abierto=!S.ci.abierto; S.ci.vista=null; return render(); }
+  if (a==="ci2Vista"){ S.ci.vista=b.dataset.v||null; S.ci.revocar=false; if (S.ci.vista!=="enlace") S.ci.enlace=null; render(); if (S.ci.vista==="profesional") setTimeout(()=>activarPad("padCI2"),30); $("#ci-sec")?.scrollIntoView({block:"start"}); return; }
+  if (a==="ci2Preparar"){ S.ciCond=$("#ci2-cond")?.value||"";
+    const o={ servicio:$("#ci2-serv").value, modalidad:$("#ci2-mod").value, plantilla:$("#ci2-pl").value||null, condiciones:S.ciCond, participantes:+($("#ci2-n")?.value||1), proposito:$("#ci2-prop")?.value||null };
+    if (o.servicio==="evaluacion" && !(o.proposito||"").trim()){ toast("Escribe el propósito de la evaluación."); return; }
+    b.disabled=true; b.textContent="Preparando…";
+    try{ const r=await S.api.ciPreparar(p.id, o); S.ci.vista=null; toast(r?.existente?"Ya había un consentimiento en curso: se abrió el mismo (sin duplicar).":"Consentimiento preparado con los datos del expediente."); await recargar(); }
+    catch(e){ b.disabled=false; b.textContent="Preparar consentimiento"; toast(e?.message||"No se pudo preparar."); } return; }
+  if (!c) return;
+  if (a==="ci2Aqui"){ if (!arm(b,"ci2aqui","Se cerrará tu sesión aquí. ¿Entregar?")) { toast("Por seguridad se cierra tu sesión en este dispositivo antes de entregarlo. Al terminar, inicia sesión de nuevo."); return; } armed=null;
+    b.disabled=true;
+    try{ const r=await S.api.ciEnlace(c.id, "presencial", "all"); try{ window.cemepiGuardarBorrador?.(); }catch{}
+      await S.api.cerrarSesionLocal(); location.replace(`firma.html#p=${r.token}`); }
+    catch(e){ b.disabled=false; toast(e?.message||"No se pudo abrir el modo de firma."); } return; }
+  if (a==="ci2Generar"){ const firmas=c.consentimiento_firmas||[], pend=(c.requeridos||[]).filter(r=>r.rol!=="profesional"&&!firmas.some(f=>f.rol===r.rol&&f.orden===r.orden)), r=pend[+$("#ci2-quien").value];
+    b.disabled=true; try{ const x=await S.api.ciEnlace(c.id, "remoto", r.rol, r.orden, +$("#ci2-h").value); S.ci.enlace={...x, r}; await recargar(); }catch(e){ b.disabled=false; toast(e?.message||"No se pudo generar el enlace."); } return; }
+  const url=()=>`${location.origin}${location.pathname.replace(/[^/]*$/,"")}firma.html#t=${S.ci.enlace.token}`;
+  if (a==="ci2Copiar"){ try{ await navigator.clipboard.writeText(url()); toast("Enlace copiado. Comunica el código por otro canal."); }catch{ toast("No se pudo copiar: selecciona el enlace y cópialo."); } return; }
+  if (a==="ci2Compartir"){ try{ await navigator.share({title:"Consentimiento informado · CEMEPI", text:"Enlace para leer y firmar tu consentimiento informado de CEMEPI. Te daremos el código por separado.", url:url()}); }catch{} return; }
+  if (a==="ci2Qr"){ if (!(await libLista("qr"))){ toast("No se pudo generar el código QR."); return; } const q=qrcode(0,"M"); q.addData(url()); q.make();
+    $("#ci2-qr").innerHTML=`<img alt="Código QR del enlace para firma" src="${q.createDataURL(6,8)}" style="max-width:240px;background:#fff;padding:6px;border-radius:8px">`; return; }
+  if (a==="ci2Revocar1"){ if (!arm(b,"ci2rev1"+b.dataset.id,"¿Revocar el enlace?")) return; armed=null; try{ await S.api.ciEnlaceRevocar(b.dataset.id); if (S.ci.enlace?.enlace===b.dataset.id) S.ci.enlace=null; toast("Enlace revocado: ya no abre el documento."); await recargar(); }catch(e){ toast(e?.message||"No se pudo revocar."); } return; }
+  if (a==="ci2Limpiar"){ const cv=$("#padCI2"); cv.getContext("2d").clearRect(0,0,cv.width,cv.height); S.trazo=false; return; }
+  if (a==="ci2FirmaProf"){ if (!$("#ci2-inf").checked){ toast("Confirma que proporcionaste la información."); return; } const cv=$("#padCI2"); if (!S.trazo){ toast("Falta la firma."); return; }
+    const f=procesarFirma(cv, cv.width, cv.height); if (!f){ toast("No se detectó la firma."); return; } const pw=$("#ci2-pass").value; if (!pw){ toast("Escribe tu contraseña."); return; }
+    b.disabled=true; try{ const r=await S.api.ciFirmarProfesional(c.id, c.sha256, pw, f); $("#ci2-pass").value=""; S.ci.vista=null;
+      toast(r?.estado==="firmado"?"✅ Consentimiento informado registrado. 📁 Documento incorporado al expediente.":"Tu firma quedó registrada. Faltan otras firmas obligatorias."); await recargar(); }
+    catch(e){ b.disabled=false; toast(e?.message||"No se pudo firmar."); } return; }
+  if (a==="ci2Cancelar"){ if (!arm(b,"ci2can","¿Cancelar este consentimiento?")) return; armed=null; try{ await S.api.ciCancelar(c.id); toast("Consentimiento cancelado; sus enlaces dejaron de funcionar."); await recargar(); }catch(e){ toast(e?.message||"No se pudo cancelar."); } return; }
+  if (a==="ci2Revocar"){ S.ci.revocar=true; render(); setTimeout(()=>$("#ci2-motivo")?.focus(),30); return; }
+  if (a==="ci2RevocarOk"){ const m=($("#ci2-motivo")?.value||"").trim(); if (m.length<10){ toast("Escribe el motivo (al menos 10 caracteres)."); return; }
+    if (!arm(b,"ci2revok","¿Revocar? No se puede deshacer")) return; armed=null;
+    try{ await S.api.revocarConsentimiento(c.id, m); S.ci.revocar=false; toast("Revocación registrada. El documento se conserva con su motivo."); await recargar(); }catch(e){ toast(e?.message||"No se pudo revocar."); } return; }
+  if (a==="ci2Pdf"||a==="ci2Copia"){ const x=(S.ci.data||[]).find(y=>y.id===b.dataset.id); if (!x) return;
+    if (!(await libLista("pdf"))){ toast("No se pudo preparar el PDF. Recarga la página."); return; }
+    const dl=await window.claude?.use?.("downloads"); if (!dl){ toast("La descarga no está disponible en esta vista."); return; }
+    try{ await dl.save({filename:`Consentimiento-${x.folio_ci||p.folio}.pdf`, data:x.plantilla_clave?await ciPdf(p, x):await pdfConsentimiento(p, x)});   /* sin plantilla = formato anterior (024) */
+      toast(a==="ci2Copia"?"PDF listo: entrégalo a la persona en persona o por el canal institucional, nunca por números personales.":"PDF del consentimiento descargado."); }
+    catch(e){ if (e?.code!=="declined"){ console.warn(e); toast("No se pudo generar el PDF."); } } return; }
+});
+
 if ("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost")) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(e=>console.warn("sw", e)));
 }
