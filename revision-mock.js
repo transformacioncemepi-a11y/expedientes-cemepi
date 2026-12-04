@@ -804,7 +804,8 @@ cemepi.urlDoc=async()=>"about:blank";
 (()=>{ const yo="me", ahora=new Date().toISOString();
   let N=[{id:"n1",para:yo,titulo:"Propuesta de bloques de Psicóloga Prueba por valorar",vista:"acuerdos",leida:false,creado:ahora},
          {id:"n2",para:"u2",titulo:"Tu propuesta de bloques de colaboración requiere modificaciones.",vista:"misacuerdos",leida:false,creado:ahora,persona:{nombre:"Psicóloga Prueba"}},
-         {id:"n3",para:"u3",titulo:"Tu solicitud SOL-0003 está en revisión",vista:"misSol",leida:true,creado:ahora,persona:{nombre:"Administrativo Prueba"}}];
+         {id:"n3",para:"u3",titulo:"Tu solicitud SOL-0003 está en revisión",vista:"misSol",leida:true,creado:ahora,persona:{nombre:"Administrativo Prueba"}},
+         ...(ROL!=="psicologo"?[]:[{id:"n4",para:yo,titulo:"Mi ocupación semanal (semana del 30/11): 24 h de citas realizadas y pagadas, 60 % de tu referencia. 3 citas con pago por verificar. Has alcanzado la mitad de tu referencia.",vista:"ocupacion",leida:false,creado:ahora}])];   /* P62 · 152 (ficticio), solo psicólogo */
   cemepi.uid=yo;
   cemepi.notificaciones=async()=>JSON.parse(JSON.stringify(ROL==="admin_sede"?N:N.filter(n=>n.para===yo)));
   cemepi.marcarLeidas=async ids=>{ N.forEach(n=>{ if (ids.includes(n.id)&&n.para===yo) n.leida=true; }); };
@@ -895,6 +896,7 @@ cemepi.urlDoc=async()=>"about:blank";
     return {perfil:"demo", modalidad:p.modalidad, general_h:46, unidad_h:1, muestra_porcentaje:true, cobertura:hoy.toLocaleDateString("en-CA"), importado_en:new Date(hoy.getTime()-3*3600e3).toISOString(), semanas}; };
   cemepi.referenciaGuardar=async(per,h)=>{ ocRefPropia=h||null; };
   /* P62 · F4: tablero de ocupación por sede con datos FICTICIOS (12 semanas; la última incompleta) */
+  cemepi.rendAvisosOcupacion=async()=>({semana:null, avisos:3});
   cemepi.ocupacionSede=async(sedes)=>{ await new Promise(r=>setTimeout(r,120)); const hoy=new Date(), lun=new Date(hoy); lun.setDate(hoy.getDate()-((hoy.getDay()+6)%7));
     const MS=await cemepi.rendMisSedes(), mis=MS.map(x=>x.sede), n2=MS.filter(x=>x.nivel>=2).map(x=>x.sede), vis=(sedes&&sedes.length?sedes:mis).filter(x=>mis.includes(x)); if (!vis.length) throw {message:"Sin permiso para consultar estas sedes."};
     const ws=[...Array(12)].map((_,k)=>{ const d=new Date(lun); d.setDate(lun.getDate()-7*(11-k)); return d.toLocaleDateString("en-CA"); });
