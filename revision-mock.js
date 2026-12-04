@@ -894,6 +894,18 @@ cemepi.urlDoc=async()=>"about:blank";
         referencia:p.modalidad==="comision"?ocRefPropia:40, ref_origen:p.modalidad==="comision"?(ocRefPropia?"propia":null):"horario"}; });
     return {perfil:"demo", modalidad:p.modalidad, general_h:46, unidad_h:1, muestra_porcentaje:true, cobertura:hoy.toLocaleDateString("en-CA"), importado_en:new Date(hoy.getTime()-3*3600e3).toISOString(), semanas}; };
   cemepi.referenciaGuardar=async(per,h)=>{ ocRefPropia=h||null; };
+  /* P62 · F4: tablero de ocupación por sede con datos FICTICIOS (12 semanas; la última incompleta) */
+  cemepi.ocupacionSede=async(sedes)=>{ await new Promise(r=>setTimeout(r,120)); const hoy=new Date(), lun=new Date(hoy); lun.setDate(hoy.getDate()-((hoy.getDay()+6)%7));
+    const MS=await cemepi.rendMisSedes(), mis=MS.map(x=>x.sede), n2=MS.filter(x=>x.nivel>=2).map(x=>x.sede), vis=(sedes&&sedes.length?sedes:mis).filter(x=>mis.includes(x)); if (!vis.length) throw {message:"Sin permiso para consultar estas sedes."};
+    const ws=[...Array(12)].map((_,k)=>{ const d=new Date(lun); d.setDate(lun.getDate()-7*(11-k)); return d.toLocaleDateString("en-CA"); });
+    const gente=EQ.filter(p=>vis.includes(p.sede)), detalle=p=>n2.includes(p.sede), personas=[], semanas=[];
+    ws.forEach((w,k)=>{ const ult=k===11; let T={efectivas:0,por_verificar:0,sin_cobro:0,sin_hora:ult?1:0,sin_psicologo:0,canceladas:0,canceladas_sin_reagenda:0,inasistencias:0,confirmadas:0};
+      gente.forEach(p=>{ const r=azar(p.semilla*100+k), ref=p.modalidad==="nomina"?(p.semilla%3?40:30):null, ef=Math.round((ult?0.55:1)*(18+r()*20)), pv=Math.round(r()*3), ca=Math.round(r()*3), sr=Math.round(r()*ca), ina=Math.round(r()*2), co=ult?Math.round(4+r()*8):0;
+        if (detalle(p)) personas.push({perfil:p.id,nombre:p.nombre,modalidad:p.modalidad,sede:p.sede,semana:w,efectivas:ef,por_verificar:pv,realizadas:ef+pv,canceladas:ca,canceladas_sin_reagenda:sr,inasistencias:ina,confirmadas:co,bloques_h:p.semilla%5?44:null,referencia:ref,ref_origen:ref?(p.semilla===23?"autorizada":"horario"):null,ref_sin_bloques:!!ref&&!(p.semilla%5)});
+        T.efectivas+=ef; T.por_verificar+=pv; T.canceladas+=ca; T.canceladas_sin_reagenda+=sr; T.inasistencias+=ina; T.confirmadas+=co; });
+      semanas.push({semana:w,...T}); });
+    const mapa=[]; for (let d=1;d<=6;d++) for (let h=8;h<=20;h++){ const n=Math.round(Math.max(0,(d===6?0.4:1)*(6-Math.abs(h-(d%2?11:17))*0.9)+((d*h)%3))); if (n>0) mapa.push({dia:d,hora:h,n}); }
+    return {sedes:vis,general_h:46,unidad_h:1,cobertura:hoy.toLocaleDateString("en-CA"),importado_en:new Date(hoy.getTime()-3*3600e3).toISOString(),reservadas_excluidas:0,personas_sin_bloques:1,semanas,personas,mapa}; };
   cemepi.rendimientoEquipo=async()=>EQ.filter(p=>ROL==="superusuario"||p.sede!=="Bosques de Santa Fe").map(({semilla,...p})=>p);
 })();
 /* Demo: abrir una vista al cargar (#vista=rendimiento), para enlaces directos del demo publicado. Solo simulador. */
