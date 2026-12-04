@@ -6399,7 +6399,7 @@ const GUIAS = [
   {t:"Importar el archivo de citas y actualizar los indicadores", si:()=>S.rol==="superusuario", pasos:[
     "Importa una vez por semana (acuerdo del 01/12/2026). Si pasan más de 7 días sin importar, «Lo que te toca hoy» te lo recuerda con el botón «Importar».",
     "En el sistema de citas exporta el archivo de ventas completo (el mismo de siempre), sin editarlo. Conviene que abarque al menos las últimas semanas; solo se aplica lo nuevo o lo que cambió.",
-    "Entra a Mi espacio → «Estadísticas por sede», pestaña «Importación». En «Actualizar estadísticas — EODIN» arrastra el archivo a la zona punteada o pulsa «Seleccionar archivo» (Excel .xlsx, .csv o .txt; hasta 60 MB; sin contraseña). Se procesa en tu computadora.",
+    "Entra a Mi espacio → «Estadísticas por sede», pestaña «Importación». En «Actualizar estadísticas — EODIN» pulsa el botón azul «📤 Subir archivo» o arrastra el archivo a la zona punteada (Excel .xlsx, .csv o .txt; hasta 60 MB; sin contraseña). Se procesa en tu computadora. Cuando se lee bien aparece en verde «✅ Archivo subido con éxito» con su nombre y tamaño; las estadísticas cambian hasta que pulses «Aplicar» y veas «¡Importación completada!».",
     "Si el archivo no sirve, el aviso dice por qué: vacío, tipo no admitido, Excel antiguo (.xls), protegido con contraseña, sin columnas obligatorias o con fechas ambiguas (por ejemplo 03/04/2026). Corrígelo y vuelve a elegirlo; nada se aplica hasta el último paso.",
     "Al leer el archivo, la app calcula en tu computadora las iniciales del consultante (J.L.M.R.) y su seudónimo; el nombre, el celular y el correo nunca se envían. La primera importación después de este cambio actualiza todas las citas una sola vez para agregar las iniciales.",
     "Revisa el aviso de calidad, si aparece: citas ya pasadas que siguen «confirmadas» (falta marcar si se realizaron) y citas repetidas con la misma persona, fecha, hora y terapeuta. No impide importar: corrígelas en el sistema de citas y se actualizan en la importación siguiente.",
@@ -6417,7 +6417,7 @@ const GUIAS = [
     "Arriba del tablero verás la fecha del último registro de cita, la de la última importación, la de actualización y la de corte. Las citas cuentan en el mes en que ocurrieron."]},
   {t:"Importar el archivo de pagos y revisar ingresos y conciliación", si:()=>S.rol==="superusuario", pasos:[
     "Del archivo de ventas, la app ya toma en cada importación los datos de cobro (subtotal, ajuste de precio, saldo, número de pagos, recibo enviado, parte de CEMEPI, corte y cambio de estatus). No cambian los indicadores ni lo que ve el psicólogo.",
-    "En el sistema de citas exporta el archivo de pagos. Entra a Mi espacio → «Estadísticas por sede» y, en «Importar el archivo de pagos», elígelo: se procesa en tu computadora.",
+    "En el sistema de citas exporta el archivo de pagos. Entra a Mi espacio → «Estadísticas por sede» y, en «Importar el archivo de pagos», pulsa «📤 Subir archivo» o arrástralo a la zona punteada: se procesa en tu computadora. Verás «✅ Archivo subido con éxito»; después pulsa «Aplicar» y aparecerá «✅ ¡Pagos aplicados con éxito!» con el nombre del archivo y la hora.",
     "De «Venta» se toma solo el número; «Creado por» no se lee; de «Cuenta» se guardan solo los últimos 4 dígitos de cualquier número; las observaciones que parezcan traer un correo, un teléfono o una CURP se omiten. Revisa el resumen y pulsa «Aplicar pagos».",
     "En «Ingresos y conciliación» elige el periodo. Verás por sede las sesiones realizadas, subtotal, ajustes, comisión de psicólogos, parte de CEMEPI, saldo pendiente, realizadas sin pago y días promedio para cerrar una cita; y por sede y método, los pagos, lo facturado y los pagos sin venta.",
     "Bosques de Santa Fe se suma al «Total CEMEPI» como una sede más. Su razón social, contratos y reglamento interior siguen reservados a directivos.",
@@ -9280,12 +9280,19 @@ function rdiCalidadHtml(Q){
     ${Q.repetidas?`<br>· ${Q.repetidas.toLocaleString("es-MX")} ${pl(Q.repetidas,"horario","horarios")} con la misma persona, fecha, hora y terapeuta ${pl(Q.repetidas,"registrado","registrados")} más de una vez (${Q.repCitas.toLocaleString("es-MX")} citas; ${sd(Q.repSedes)}). Puede ser una captura duplicada.`:""}
     <br><span class="status">Corrígelo en el sistema de citas y vuelve a importar: la app aplica solo lo que cambió.</span></div>`;
 }
+/* 04/12/2026 · Zona de subida tipo «documento»: botón grande «Subir archivo» (el campo nativo queda oculto pero accesible por teclado) y arrastrar y soltar */
+function subidaHtml(id, titulo, nota){
+  return `<div class="rd-drop subida" data-drop-for="${id}"><div class="subida-ico" aria-hidden="true">📄</div>
+    <p style="margin:0"><b>${titulo}</b></p><p class="status" style="margin:2px 0 10px">Arrástralo aquí o pulsa el botón</p>
+    <input id="${id}" class="sr-solo" type="file" accept="${ACC_HOJA}"><label for="${id}" class="btn primary subida-btn">📤 Subir archivo</label>
+    <p class="status" style="margin:10px 0 0">${nota}</p></div>`; }
+const ACC_HOJA=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain,text/tab-separated-values";
+function subidaOkHtml(a, txt){ return a?`<p class="banner ok-b subida-ok" role="status" style="display:block;margin:0 0 10px"><b>✅ Archivo subido con éxito:</b> ${esc(a.nombre)} · ${esc(a.tam)}. ${txt}</p>`:""; }
+function tamTxt(n){ return n<1048576?`${Math.max(1,Math.round(n/1024)).toLocaleString("es-MX")} KB`:`${(n/1048576).toFixed(1)} MB`; }
 function rdImpHtml(){
   const I=S.rdImp||{}, tit=`<div class="note-h"><h3>Actualizar estadísticas — EODIN</h3></div>`;
   const intro=`<p class="status" style="margin:0 0 8px">Elige el archivo de ventas que se exporta del sistema de citas. Se procesa <b>en esta computadora</b> y solo se envía lo nuevo o lo que cambió desde la última importación. Del consultante viaja solo un seudónimo; su nombre, celular y correo nunca se envían ni se guardan.</p>
-    <div class="rd-drop" data-drop-for="rdImpArchivo"><p style="margin:0"><b>Arrastra tu archivo Excel aquí</b></p><p class="status" style="margin:2px 0 6px">o selecciónalo:</p>
-      <div class="fld" style="margin:0"><label for="rdImpArchivo" class="sr-solo">Archivo de ventas de EODIN</label><input id="rdImpArchivo" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain,text/tab-separated-values"></div>
-      <p class="status" style="margin:6px 0 0">Excel .xlsx (preferido), .csv o .txt · hasta ${P56_ARCH_MB} MB · sin contraseña.</p></div>`;
+    ${subidaHtml("rdImpArchivo", "Archivo de ventas de EODIN", `Excel .xlsx (preferido), .csv o .txt · hasta ${P56_ARCH_MB} MB · sin contraseña.`)}`;
   const pend=S.rdPend?.length?`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Pendientes de conciliación (${S.rdPend.length})</h3></div>
       <p class="status" style="margin:0 0 8px">Citas cuyo terapeuta del archivo aún no tiene una cuenta confirmada. Suman en el total de su sede, pero no se atribuyen a nadie hasta que elijas su cuenta.</p>
       <div class="tbl-wrap"><table><thead><tr><th>Nombre en el archivo</th><th>Citas</th><th>Sedes</th><th>Cuenta</th><th></th></tr></thead><tbody>${S.rdPend.map((p,i)=>`<tr><td>${esc(p.nombre)}</td><td>${p.citas}</td><td>${esc((p.sedes||[]).join(", "))}</td>
@@ -9294,7 +9301,7 @@ function rdImpHtml(){
   if (I.guardando) return `<section class="note" style="margin-bottom:14px">${tit}${cargandoHtml(esc(I.guardando))}<p class="status">No cierres esta ventana hasta que termine.</p></section>`;
   if (I.procesando) return `<section class="note" style="margin-bottom:14px">${tit}${cargandoHtml(esc(I.procesando===true?"Procesando el archivo en esta computadora…":I.procesando))}</section>`;
   if (I.error) return `<section class="note" style="margin-bottom:14px">${tit}${intro}<p class="banner bad">${esc(I.error)}</p></section>${pend}`;
-  const ok=S.rdImpOk?`<p class="banner ok-b" role="status" style="display:block;margin:0 0 10px"><b>${S.rdImpOk.obs?"📋 Archivo procesado con observaciones":"✅ ¡Importación completada! 🌱 Tus estadísticas están actualizadas"}</b> · el ${esc(S.rdImpOk.cuando)}: ${S.rdImpOk.n.toLocaleString("es-MX")} citas nuevas o cambiadas, ${S.rdImpOk.aus.toLocaleString("es-MX")} ausentes. Corte: ${esc(fechaTxt(S.rdImpOk.corte))}${S.rdImpOk.cerrado?` (${esc(rdMesTxt(S.rdImpOk.corte.slice(0,7)))} ya cuenta como mes cerrado)`:""}.</p>`:"";
+  const ok=S.rdImpOk?`<p class="banner ok-b" role="status" style="display:block;margin:0 0 10px"><b>${S.rdImpOk.obs?"📋 Archivo procesado con observaciones":"✅ ¡Importación completada! 🌱 Tus estadísticas están actualizadas"}</b>${S.rdImpOk.archivo?` · ${esc(S.rdImpOk.archivo)}`:""} · el ${esc(S.rdImpOk.cuando)}: ${S.rdImpOk.n.toLocaleString("es-MX")} citas nuevas o cambiadas, ${S.rdImpOk.aus.toLocaleString("es-MX")} ausentes. Corte: ${esc(fechaTxt(S.rdImpOk.corte))}${S.rdImpOk.cerrado?` (${esc(rdMesTxt(S.rdImpOk.corte.slice(0,7)))} ya cuenta como mes cerrado)`:""}.</p>`:"";
   if (!I.res) return `<section class="note" style="margin-bottom:14px">${tit}${ok}${intro}</section>${pend}`;
   const R=I.res, L=I.llave||{}, nueva=!L.verif;
   const opts=t=>`<option value="">— Sin cuenta (queda pendiente) —</option><option value="__ignorar"${I.asig[t.nombre]==="__ignorar"?" selected":""}>Ignorar siempre</option>${I.psic.map(p=>`<option value="${esc(p.id)}"${I.asig[t.nombre]===p.id?" selected":""}>${esc(p.nombre)} · ${esc(p.sede||"")}</option>`).join("")}`;
@@ -9306,6 +9313,7 @@ function rdImpHtml(){
   const pasoTxt=(n,t,ok)=>`<b>${ok?"✓":n}</b> ${t}`, mT=m=>rdMesTxt(m), mc=R.corte?.slice(0,7), cerrado=R.corte&&R.corte===rdiFinMes(R.corte);
   const meses=Object.keys(R.porMes||{}).filter(m=>m<=R.hoy.slice(0,7)).sort().slice(-4);
   return `<section class="note" id="rdImpSec" style="margin-bottom:14px">${tit}
+    ${subidaOkHtml(R.archivo, "Se leyó en esta computadora. Sigue los pasos para aplicarlo.")}
     <div class="banner" role="status" style="display:block;margin:0 0 10px"><b>El archivo aún no se aplica: las estadísticas no cambian hasta el último paso.</b><br>${pasoTxt(1,I.recordada?"Llave recordada en este equipo: pulsa «Continuar»":"Escribe la frase de la llave y pulsa «Continuar»",!!D)} → ${pasoTxt(2,"Revisa los cambios",!!D)} → ${pasoTxt(3,"Pulsa «Aplicar» y espera a que termine",false)}</div>
     ${meses.length?`<p class="status" style="margin:0 0 6px">Citas por mes en el archivo: ${meses.map(m=>{ const o=R.porMes[m]; return `<b>${esc(mT(m))}</b> ${o.t.toLocaleString("es-MX")} (${o.r.toLocaleString("es-MX")} realizadas${o.c?`, ${o.c.toLocaleString("es-MX")} pasadas aún «confirmadas»`:""})`; }).join(" · ")}.</p>`:""}
     ${(()=>{ const Q=R.calidad||{}, om=Object.values(R.omit||{}).reduce((a,b)=>a+b,0), adv=om||Q.confPasadas||Q.repetidas||R.otras?.length;
@@ -9361,7 +9369,7 @@ document.addEventListener("change", async e=>{
       const finMes=ultPasada?rdiFinMes(ultPasada):null, corteSug=finMes&&finMes<hoyIso&&fechas[fechas.length-1]>finMes?finMes:(ultPasada||hoyIso);
       const porMes={}; C.citas.forEach(c=>{ const o=porMes[c.fecha.slice(0,7)]=porMes[c.fecha.slice(0,7)]||{t:0,r:0,c:0}; o.t++; if (c.estado==="realizada") o.r++; else if (c.estado==="confirmada"&&c.fecha<hoyIso) o.c++; });
       const [psic, alias, llave]=await Promise.all([S.api.rendPsicologos(), S.api.rendAlias(), S.api.rendLlave()]), recordada=await p56Recordada(llave);
-      S.rdImp={recordada, res:{...C, huella, previa, archivo:{nombre:f.name, tam:f.size<1048576?`${Math.max(1,Math.round(f.size/1024)).toLocaleString("es-MX")} KB`:`${(f.size/1048576).toFixed(1)} MB`, tipo:/\.xlsx$/i.test(f.name)?"Excel .xlsx":/\.csv$/i.test(f.name)?"CSV":"Texto"}, tLeer:Math.round(performance.now()-tLeer0), otras:Object.entries(otras).sort((a,b)=>b[1]-a[1]), terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:corteSug, finMes, porMes, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso, calidad:rdiCalidad(C.citas, hoyIso)}, psic, alias, llave,
+      S.rdImp={recordada, res:{...C, huella, previa, archivo:{nombre:f.name, tam:tamTxt(f.size), tipo:/\.xlsx$/i.test(f.name)?"Excel .xlsx":/\.csv$/i.test(f.name)?"CSV":"Texto"}, tLeer:Math.round(performance.now()-tLeer0), otras:Object.entries(otras).sort((a,b)=>b[1]-a[1]), terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:corteSug, finMes, porMes, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso, calidad:rdiCalidad(C.citas, hoyIso)}, psic, alias, llave,
         asig:Object.fromEntries(res.terapeutas.map(t=>[t.nombre, rdiEmparejar(t.nombre, psic, alias)]))}; }
     catch(err){ S.rdImp={error:err?.message||"No se pudo leer el archivo."}; }
     S.rdImpOk=null; render(); rdiIrA("#rdImpSec", "#rdLlave"); return; }
@@ -9377,7 +9385,7 @@ document.addEventListener("dragleave", e=>{ const z=e.target.closest?.("[data-dr
 document.addEventListener("drop", e=>{ const z=e.target.closest?.("[data-drop-for]"); if (!z) return; e.preventDefault(); z.classList.remove("sobre");
   const fs=e.dataTransfer?.files, inp=document.getElementById(z.dataset.dropFor); if (!fs?.length||!inp) return;
   if (fs.length>1) return toast("Suelta un solo archivo a la vez.");
-  try{ inp.files=fs; }catch{ return toast("Este navegador no permite soltar el archivo; usa «Seleccionar archivo»."); }
+  try{ inp.files=fs; }catch{ return toast("Este navegador no permite soltar el archivo; usa el botón «Subir archivo»."); }
   inp.dispatchEvent(new Event("change",{bubbles:true})); });
 /* P56 · flechas izquierda/derecha entre pestañas del observatorio (patrón accesible de pestañas) */
 document.addEventListener("keydown", e=>{ const t=e.target; if (!t?.matches?.(".rd-obs-tabs [role=tab]") || !["ArrowLeft","ArrowRight","Home","End"].includes(e.key)) return;
@@ -9451,7 +9459,7 @@ async function rdImpGuardar(){
     await p56Put("huellas", R.huella, {en:Date.now(), corte:R.corte, n:R.citas.length}).catch(()=>{});   /* P56 */
     try{ const Q=R.calidad||{}; localStorage.setItem("cemepi.rd.porRevisar", JSON.stringify({n:Q.confPasadas||0, sedes:(Q.confSedes||[]).slice(0,4), desde:Q.confDesde, corte:R.corte, en:Date.now()})); }catch{}
     const Qc=R.calidad||{}, obs=!!(Object.values(R.omit||{}).some(Boolean)||Qc.confPasadas||Qc.repetidas||R.otras?.length);
-    S.rdImpOk={obs, n:env.length, aus:fin?.ausentes||0, corte:R.corte, cerrado:R.corte===rdiFinMes(R.corte), cuando:new Date().toLocaleString("es-MX",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})};
+    S.rdImpOk={obs, archivo:R.archivo?.nombre, n:env.length, aus:fin?.ausentes||0, corte:R.corte, cerrado:R.corte===rdiFinMes(R.corte), cuando:new Date().toLocaleString("es-MX",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})};
     S.rdImp=null; toast(`${obs?"📋 Archivo procesado con observaciones. Revisa los detalles.":"✅ ¡Importación completada! 🌱 Tus estadísticas están actualizadas."} ${env.length.toLocaleString("es-MX")} citas nuevas o cambiadas y ${fin?.ausentes||0} ausentes${cs?` · ${cs.nuevos||0} casos de continuidad nuevos`:""}${oc?` · ${oc.avisos||0} avisos de ocupación semanal`:""}.`);
     S.rdPend=await S.api.rendPendientes().catch(()=>[]); S.rdHist=await S.api.rendImportacionesLista?.(15).catch(()=>null); S.rd=null; render(); await rdCargar();
   }catch(e){ S.rdImp={...I, guardando:null, errGuardar:e?.message||"error desconocido."}; toast(e?.message||"No se pudo guardar. Puedes repetir la importación: no se duplica nada."); render(); }
@@ -9499,13 +9507,14 @@ function p55PagosHtml(){
   if (!S.api?.rendPagosLote) return "";
   const P=S.pag||{}, sec=x=>`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Importar el archivo de pagos</h3></div>${x}</section>`;
   const intro=`<p class="status" style="margin:0 0 8px">Opcional y solo para ti. Elige el archivo de pagos que se exporta del sistema de citas; se procesa <b>en esta computadora</b>. De «Venta» se toma solo el número de la venta; «Creado por» no se lee; de «Cuenta» se guardan solo los últimos 4 dígitos de cualquier número, y las observaciones que parezcan traer un correo, un teléfono o una CURP se omiten.</p>
-    <div class="fld"><label for="rdPagArchivo">Archivo de pagos (Excel .xlsx, .csv o .txt)</label><input id="rdPagArchivo" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain,text/tab-separated-values"></div>`;
+    ${subidaHtml("rdPagArchivo", "Archivo de pagos", "Excel .xlsx, .csv o .txt · sin contraseña.")}`;
+  const ok=S.pagOk?`<p class="banner ok-b" role="status" style="display:block;margin:0 0 10px"><b>✅ ¡Pagos aplicados con éxito!</b> · ${esc(S.pagOk.archivo)} · el ${esc(S.pagOk.cuando)}: ${S.pagOk.n.toLocaleString("es-MX")} pagos en el archivo y ${S.pagOk.aus.toLocaleString("es-MX")} ausentes.</p>`:"";
   if (P.guardando) return sec(`${cargandoHtml(esc(P.guardando))}<p class="status">No cierres esta ventana hasta que termine.</p>`);
   if (P.procesando) return sec(cargandoHtml("Procesando el archivo en esta computadora…"));
   if (P.error) return sec(`${intro}<p class="banner bad">${esc(P.error)}</p>`);
-  if (!P.res) return sec(intro);
+  if (!P.res) return sec(ok+intro);
   const R=P.res, tot=R.pagos.reduce((a,p)=>a+p.importe,0), om=Object.entries(R.omit).filter(([,n])=>n).map(([k,n])=>`${esc(k)} ${n}`).join(", ")||"ninguno";
-  return sec(`<p style="margin:0"><b>Archivo leído.</b> ${R.pagos.length.toLocaleString("es-MX")} pagos del ${esc(fechaTxt(R.desde))} al ${esc(fechaTxt(R.hasta))} · ${esc(R.sedes.join(", "))} · importe ${rdPesos(tot)} · omitidos: ${om} · observaciones omitidas por traer datos de contacto: ${R.obsFilt}.</p>
+  return sec(`${subidaOkHtml(R.archivo, "Se leyó en esta computadora; revisa el resumen y pulsa «Aplicar».")}<p style="margin:0"><b>Archivo leído.</b> ${R.pagos.length.toLocaleString("es-MX")} pagos del ${esc(fechaTxt(R.desde))} al ${esc(fechaTxt(R.hasta))} · ${esc(R.sedes.join(", "))} · importe ${rdPesos(tot)} · omitidos: ${om} · observaciones omitidas por traer datos de contacto: ${R.obsFilt}.</p>
     <p class="status">Importar dos veces el mismo archivo no duplica nada. Dentro de este periodo y estas sedes, los pagos que ya no vengan quedan «ausentes» (no se borran).</p>
     <div class="actions"><button class="btn primary" type="button" data-act="pagGuardar">Aplicar ${R.pagos.length.toLocaleString("es-MX")} pagos</button><button class="btn" type="button" data-act="pagCancelar">Cancelar</button></div>`);
 }
@@ -9582,13 +9591,14 @@ async function p55Accion(a, b){
     try{ for (let k=0;k<R.pagos.length;k+=Lt){ S.pag={...S.pag, guardando:`Enviando pagos: ${Math.min(k+Lt,R.pagos.length).toLocaleString("es-MX")} de ${R.pagos.length.toLocaleString("es-MX")}…`}; render();
         await S.api.rendPagosLote(R.pagos.slice(k,k+Lt)); }
       const c=await S.api.rendPagosCierre(R.pagos.map(p=>p.k), R.desde, R.hasta, R.sedes);
-      S.pag=null; toast(`Pagos aplicados: ${R.pagos.length.toLocaleString("es-MX")} en el archivo y ${c?.ausentes||0} ausentes.`); return p55ConcCargar(); }
+      S.pag=null; S.pagOk={archivo:R.archivo?.nombre||"", n:R.pagos.length, aus:+c?.ausentes||0, cuando:new Date().toLocaleString("es-MX",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})};
+      toast(`✅ Pagos aplicados con éxito: ${R.pagos.length.toLocaleString("es-MX")} en el archivo y ${c?.ausentes||0} ausentes.`); return p55ConcCargar(); }
     catch(e){ S.pag={...S.pag, guardando:null}; toast(e?.message||"No se pudo guardar. Puedes repetir la importación: no se duplica nada."); return render(); } }
 }
 document.addEventListener("change", async e=>{
   if (e.target?.id!=="rdPagArchivo" || !e.target.files?.[0]) return; const f=e.target.files[0]; S.pag={procesando:true}; render();
   try{ const {cab,filas}=await p56Tabla(f), R=p55Pagos(cab, filas); if (!R.pagos.length) throw new Error("El archivo no tiene pagos válidos.");
-    const fs=R.pagos.map(p=>p.fecha).sort(); S.pag={res:{...R, desde:fs[0], hasta:fs[fs.length-1], sedes:[...new Set(R.pagos.map(p=>p.sede))].sort()}}; }
+    const fs=R.pagos.map(p=>p.fecha).sort(); S.pagOk=null; S.pag={res:{...R, archivo:{nombre:f.name, tam:tamTxt(f.size)}, desde:fs[0], hasta:fs[fs.length-1], sedes:[...new Set(R.pagos.map(p=>p.sede))].sort()}}; }
   catch(err){ S.pag={error:err?.message||"No se pudo leer el archivo."}; }
   render(); });
 

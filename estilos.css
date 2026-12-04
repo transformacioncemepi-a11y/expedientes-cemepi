@@ -675,6 +675,11 @@ p.siguiente{display:block}
 .rd-drop.sobre{border-color:var(--accent);background:var(--accent-soft)}
 .rd-drop .fld{display:flex;justify-content:center}
 .sr-solo{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.rd-drop.subida{padding:20px 16px}
+.subida-ico{font-size:34px;line-height:1;margin-bottom:6px}
+.subida-btn{min-height:44px;padding:10px 22px;font-size:15px;cursor:pointer}
+.rd-drop.subida:focus-within .subida-btn{outline:3px solid var(--accent);outline-offset:2px}
+.subida-ok{border-left:4px solid var(--ok,#2e7d32)}
 @media (prefers-reduced-motion:reduce){.rd-drop{transition:none}}
 .rd-valido{display:inline-block;font-weight:600;font-size:13px;padding:2px 10px;border-radius:999px;border:1px solid var(--line)}
 .rd-valido.ok{border-color:var(--ok,#2e7d4f)}.rd-valido.adv{border-style:dashed}
