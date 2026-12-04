@@ -699,11 +699,13 @@ p.siguiente{display:block}
 #ci-sec .ci-texto{max-height:60vh;overflow:auto;text-align:justify}
 @media (max-width:480px){.ci-acc .btn{flex:1 1 100%}}
 /* P62 · Mi ocupación semanal */
-.oc-cuerpo{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.oc-gauge{width:120px;height:68px;flex:0 0 auto}
-.oc-gauge .oc-fondo{fill:none;stroke:var(--line,#e3ddd2);stroke-width:10;stroke-linecap:round}
-.oc-gauge .oc-avance{fill:none;stroke:var(--accent,#2f6f5e);stroke-width:10;stroke-linecap:round}
-.oc-gauge text{font-size:16px;font-weight:600;fill:currentColor}
-.oc-cuerpo>div{flex:1 1 200px;min-width:0}
+.oc-cuerpo{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.oc-gauge{display:block;width:100%;max-width:340px;height:auto;margin:4px auto 0}
+.oc-gauge .oc-fondo{fill:none;stroke:var(--line,#e3ddd2);stroke-width:20;stroke-linecap:round}
+.oc-gauge .oc-avance{fill:none;stroke:var(--accent,#2f6f5e);stroke-width:20;stroke-linecap:round}
+.oc-gauge .oc-pct{font-size:34px;font-weight:700;fill:currentColor}
+.oc-gauge .oc-horas{font-size:14px;fill:var(--muted,currentColor)}
+.oc-gauge .oc-marca{font-size:11px;fill:var(--muted,currentColor)}
+.oc-cuerpo>div{min-width:0}
 .oc-extra{margin:6px 0 0;padding-left:18px;font-size:.92em}
 .oc-det{margin-top:8px}
