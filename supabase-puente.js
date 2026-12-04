@@ -190,7 +190,9 @@ function consulta(col, filtro){
       if (!subs.has(m.tabla)) subs.set(m.tabla, new Set()); subs.get(m.tabla).add(f); f();
       return () => { vivo = false; subs.get(m.tabla).delete(f); }; },
     doc: id => refDoc(col, id || crypto.randomUUID()),
-    async add(d){ const r = refDoc(col, crypto.randomUUID()); await r.set(d); return r; },
+    /* Alta nueva: INSERT, no upsert. Un upsert pide además permiso de UPDATE, y las notas ya no lo tienen (143):
+       guardar una nota respondía «sin permiso» a todos (INC, 03/12/2026). */
+    async add(d){ const m = MAP[col], id = crypto.randomUUID(); const { error } = await sb.from(m.tabla).insert({ id, ...m.to(d) }); if (error) throw err(error); avisar(m.tabla); return refDoc(col, id); },
   };
 }
 
@@ -922,6 +924,7 @@ const cemepi = {
   async canEstado(f, e, n){ const { error } = await sb.rpc("can_estado", { p_folio: f, p_estado: e, p_nota: n || null }); if (error) fallo(error); },
   async canResumen(){ const { data, error } = await sb.rpc("can_resumen"); if (error) return {}; return data || {}; },
   async puedeVerNotas(e){ const { data, error } = await sb.rpc("puede_ver_notas", { e }); if (error) return null; return data; },
+  async puedeNotas(e){ const { data, error } = await sb.rpc("puede_notas", { e }); if (error) return null; return data; },   /* 147: + Dirección */
   async puedeLeerNotas(e){ const { data, error } = await sb.rpc("puede_leer_notas", { e }); if (error) return null; return data; },
   async contResumen(){ const { data, error } = await sb.rpc("rend_seg_resumen"); if (error) fallo(error); return data || {}; },
   async contConfig(){ const { data, error } = await sb.rpc("rend_seg_config"); if (error) fallo(error); return data || {}; },

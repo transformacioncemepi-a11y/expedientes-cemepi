@@ -18,7 +18,7 @@ const qry = c => ({ doc(id){ id=id||c[0]+Math.random().toString(36).slice(2,8); 
 const notif = c => (LIS[c]||[]).forEach(f=>setTimeout(()=>f(snap(SEM[c]||[])),20));
 const docEn = p => { const [c,id]=p.split("/"); return (SEM[c]||[]).find(([i])=>i===id); };
 window.__emitir = id => { const r=docEn("documentos/"+id); const d=r[1]; window.__fol=(window.__fol||0)+1; const fol="CEMEPI-DOC-2026-"+String(window.__fol).padStart(5,"0");
-  Object.assign(d,{estado:"emitido",folioEmision:fol,emitidoEn:new Date().toISOString(),version:d.version||1,emision:{profesional:"Psic. Congelada Prueba",cedula:"9999999",terapeuta_user:"me",iniciales:"A.B.C.",folio_expediente:"CEMEPI-PSI-LIN-2026-0001",fecha_nac:"1990-05-10",sede:"Lindavista"}});
+  Object.assign(d,{estado:"emitido",folioEmision:fol,emitidoEn:new Date().toISOString(),version:d.version||1,emision:(()=>{ const x=(docEn("pacientes/"+d.pacienteId)||[])[1]||{}, f=x.ficha||{}; return {profesional:"Psic. Profesional de Ejemplo",cedula:"0000000",terapeuta_user:"me",iniciales:f.nombre||"A.B.C.",folio_expediente:x.folio||"CEMEPI-PSI-LIN-2026-0001",fecha_nac:f.fechaNac||"1990-05-10",sede:f.sede||"Lindavista"}; })()});   /* datos ficticios del propio expediente */
   if (window.__ident?.[d.pacienteId]){ const i=window.__ident[d.pacienteId]; window.__identEm[id]={nombre:i.nombre, sexo:i.sexo}; }   /* P60-2: congela la identidad */
   if (d.versionDe){ const prev=docEn("documentos/"+d.versionDe)[1]; prev.reemplazadoPor=id; } notif("documentos"); return fol; };
 const db = { collection: qry,
@@ -399,7 +399,7 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
   cemepi.decidirInc=async(inc,d,m,f,res)=>{ const i=W.incs.find(x=>x.id===inc); if (i.colaborador_id===YO) den("Nadie decide sobre sí mismo."); Object.assign(i,{estado:d,decision_motivo:m,fecha_revision:f||i.fecha_revision,resultado:res||i.resultado}); W.hist.push({inc_id:inc,estado:d,fecha:new Date().toISOString(),motivo:m}); if (d==="confirmada"){ i.doc_confirmacion="x4"; return "x4"; } return null; };
   cemepi.cancelarInc=async(inc,m)=>{ Object.assign(W.incs.find(i=>i.id===inc),{estado:"cancelada",decision_motivo:m}); };
 })();
-window.__cemepi.resolve({ use: async n => ({db,user,cemepi,sample,downloads:{save:async({filename,data})=>{ const r=new FileReader(); r.onload=()=>{ document.body.dataset.f=filename; document.body.dataset.b64=r.result; }; r.readAsDataURL(data instanceof Blob ? data : new Blob([data],{type:"application/pdf"})); return {status:"saved"}; }}})[n] ?? null });
+window.__cemepi.resolve({ use: async n => ({db,user,cemepi,sample,downloads:{save:async({filename,data})=>{ const r=new FileReader(); r.onload=()=>{ document.body.dataset.f=filename; document.body.dataset.b64=r.result; if (!navigator.webdriver && !window.__sinDescarga){ try{ const a=document.createElement("a"); a.href=r.result; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} } }; r.readAsDataURL(data instanceof Blob ? data : new Blob([data],{type:"application/pdf"})); return {status:"saved"}; }}})[n] ?? null });
 /* Módulo 06 · Mi espacio (simulado) */
 window.__rec={};
 cemepi.miFicha=async()=>({cuenta:{nombre:"Lucía Herrera Campos",cedula:ROL==="psicologo"?"1234567":"",sede:"Calzada de Guadalupe",rol:ROL,modalidad:ROL==="psicologo"?"nomina":null,telefono:"5500000000"},
@@ -491,6 +491,7 @@ cemepi.notaAdminCrear=async(exp,tipo,fecha,texto)=>{ if(/@|(\d[\s.-]?){10}/.test
 cemepi.notaAdminAnular=async(id,m)=>{ const n=window.__na.find(x=>x.id===id); if(n){ n.anulada_en=new Date().toISOString(); n.motivo_anulacion=m; } };
 cemepi.puedeVerNotas=async()=>ROL!=="direccion";
 cemepi.puedeLeerNotas=async()=>ROL!=="direccion";
+cemepi.puedeNotas=async()=>ROL!=="administrativo";   /* 147: la Dirección escribe notas; la ficha de identidad sigue con puedeVerNotas */
 cemepi.misComunicados=async()=>__M.todos.filter(x=>!x.retirado_en).map(x=>({id:x.id,doc_id:x.doc_id,titulo:x.titulo,resumen:x.resumen,requiere_acuse:x.requiere_acuse,vigente_hasta:x.vigente_hasta,publicado_en:x.publicado_en,folio:(__M.docs.find(d=>d.id===x.doc_id)||{}).folio,tipo:"circular",leido_en:__M.acuses[x.id]||null}));
 cemepi.comunicados=async()=>__M.todos.map(x=>({...x}));
 cemepi.docsComunicables=async()=>__M.docs.map(x=>({...x}));
