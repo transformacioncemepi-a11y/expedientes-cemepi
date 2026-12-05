@@ -752,3 +752,18 @@ p.siguiente{display:block}
   :root:not([data-theme="light"]) .oc-sim-flecha{background:#1b1b1b;border-color:#444;color:#ddd}:root:not([data-theme="light"]) .oc-mc-ok{color:#7fd08a!important}}
 :root[data-theme="dark"] .oc-marcador{--oc-gris:#3a3a3a;--oc-caja:#262626;--oc-txt:#f2f2f2;--oc-sub:#aaa;background:#1b1b1b;border-color:#333}
 :root[data-theme="dark"] .oc-mc-ok{color:#7fd08a!important}
+
+/* 04/12/2026 · Semáforo de ocupación por psicólogo (tabla «Por psicólogo»): color + texto (no solo color) */
+.oc-sem-rojo{--oc-sem:#c62828;--oc-sem-fondo:#fdecea}
+.oc-sem-naranja{--oc-sem:#d9730d;--oc-sem-fondo:#fff1e0}
+.oc-sem-verde{--oc-sem:#2e7d32;--oc-sem-fondo:#e8f5e9}
+.oc-sem-fila td:first-child{box-shadow:inset 4px 0 0 var(--oc-sem)}
+.oc-sem-punto{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--oc-sem);margin-right:6px;vertical-align:middle}
+.oc-sem{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--oc-sem-fondo);color:var(--oc-sem);font-weight:700}
+.oc-sem-l{display:inline-block;padding:0 8px;border-radius:999px;background:var(--oc-sem-fondo);color:var(--oc-sem);font-weight:600;margin:2px 2px 0 0}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .oc-sem-rojo{--oc-sem:#ef9a9a;--oc-sem-fondo:rgba(239,154,154,.16)}
+  :root:not([data-theme="light"]) .oc-sem-naranja{--oc-sem:#ffb366;--oc-sem-fondo:rgba(255,179,102,.16)}
+  :root:not([data-theme="light"]) .oc-sem-verde{--oc-sem:#81c784;--oc-sem-fondo:rgba(129,199,132,.16)}}
+:root[data-theme="dark"] .oc-sem-rojo{--oc-sem:#ef9a9a;--oc-sem-fondo:rgba(239,154,154,.16)}
+:root[data-theme="dark"] .oc-sem-naranja{--oc-sem:#ffb366;--oc-sem-fondo:rgba(255,179,102,.16)}
+:root[data-theme="dark"] .oc-sem-verde{--oc-sem:#81c784;--oc-sem-fondo:rgba(129,199,132,.16)}
