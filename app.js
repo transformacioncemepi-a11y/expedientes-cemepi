@@ -1001,14 +1001,14 @@ function renderList(){
   el.innerHTML=grupos.map(s=>{ const g=arr.filter(p=>(p.ficha?.sede||"")===s); if(!g.length) return "";
     return `<div class="grupo"><span>${esc(s||"Sin sede")}</span><b>${g.length}</b></div>${porTerapeuta(g)}`; }).join("");
 }
-const VISTA_TXT={impulso:"Impulso CEMEPI",reconocimientos:"Reconocimientos Tonalli",inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
+const VISTA_TXT={editorial:"Inteligencia editorial",edihoy:"Contenidos CEMEPI de hoy",impulso:"Impulso CEMEPI",reconocimientos:"Reconocimientos Tonalli",inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
   reglamento:"Reglamento",contratos:"Contratos",permisos:"Usuarios y permisos",documentacion:"Documentación",ayuda:"Ayuda"};
 /* Estructura de la organización: un solo botón con pestañas (2026-11-22) */
 const ESTR_VISTAS=[["sedes","Sedes"],["entidades","Entidades fiscales"],["areas","Áreas"],["puestos","Puestos y funciones"],["vacantes","Vacantes"]];
-const VISTA_BTN={impulso:"impBtn",reconocimientos:"isorBtn",inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
+const VISTA_BTN={editorial:"ediBtn",edihoy:"ediHoyBtn",impulso:"impBtn",reconocimientos:"isorBtn",inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
 const GRUPO_VISTA={canal:"Mi espacio",exp:"Atención",terapeutas:"Atención",colaboradores:"Personas",organigrama:"Personas",supervision:"Personas",incorporacion:"Desarrollo del personal",asistencia:"Personas",
   docs:"Documentos",contratos:"Documentos",documentacion:"Documentos",reglamento:"Documentos",miasis:"Mi espacio",continuidad:"Mi espacio",miinc:"Mi espacio",miinfo:"Mi espacio",misol:"Mi espacio",rendimiento:"Mi espacio",micalendario:"Mi espacio",comunidad:"Comunidad y desarrollo",raices:"Comunidad y desarrollo",misacuerdos:"Mi espacio",miintegracion:"Comunidad y desarrollo",porleer:"Mi espacio",docreq:"Mi espacio",docrv:"Mi espacio",acuerdos:"Desarrollo del personal",bandejaSol:"Personas",perfprof:"Desarrollo del personal",catalogo:"Desarrollo del personal",
-  tablero:"Administración",salud:"Administración",reconocimientos:"Administración",impulso:"Administración",orgresumen:"Administración",indicadores:"Administración",uso:"Administración",
+  tablero:"Administración",salud:"Administración",reconocimientos:"Administración",impulso:"Administración",editorial:"Administración",edihoy:"Comunidad y desarrollo",orgresumen:"Administración",indicadores:"Administración",uso:"Administración",
   sedes:"Configuración",entidades:"Configuración",areas:"Configuración",puestos:"Configuración",vacantes:"Configuración",seguridad:"Configuración",usuarios:"Configuración",permisos:"Configuración",
   ayuda:"Mi cuenta",perfil:"Mi cuenta"};
 /* Ruta de navegación: Inicio / grupo / [vista padre]. El título de la página va en el h1. */
@@ -1295,7 +1295,7 @@ function renderVista(){
   if (S.nuevoExp && (S.view!=="exp" || S.sel!==S.nuevoExp.id)){ S.pacientes.delete(S.nuevoExp.id); S.nuevoExp=null; S.nuevoRef=null; setTimeout(renderList,0); }
   const d=$("#detail"); S.dirty=false; S.stale=false; S.editado=false; marcarNav(); document.body.classList.remove("menu-abierto");
   const p=S.pacientes.get(S.sel);
-  $("#app").classList.toggle("open", !!p || ["perfil","reconocimientos","impulso","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
+  $("#app").classList.toggle("open", !!p || ["perfil","reconocimientos","impulso","editorial","edihoy","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
   if (S.view==="perfil"){ d.innerHTML=perfilHtml(); activarPad(); return; }
   if (S.view==="terapeutas"){ d.innerHTML=terapeutasHtml(); return; }
   if (S.view==="usuarios"){ d.innerHTML=usuariosHtml(); return; }
@@ -1331,6 +1331,8 @@ function renderVista(){
   if (S.view==="salud"){ d.innerHTML=saludHtml(); return; }
   if (S.view==="reconocimientos"){ d.innerHTML=isorPanelHtml(); return; }   /* P64 */
   if (S.view==="impulso"){ d.innerHTML=impulsoPanelHtml(); return; }   /* P65 */
+  if (S.view==="editorial"){ d.innerHTML=ediPanelHtml(); return; }   /* P66 */
+  if (S.view==="edihoy"){ d.innerHTML=ediHoyHtml(); return; }   /* P66 */
   if (S.view==="porleer"){ d.innerHTML=porLeerHtml(); return; }
   if (S.view==="docreq"){ d.innerHTML=docreqHtml(); return; }
   if (S.view==="docrv"){ d.innerHTML=docrvHtml(); return; }
@@ -4521,6 +4523,229 @@ async function impAccion(a, b){
     return celebrar(txt||"✨ ¡Nuevo avance!", {quieto:an==="ninguna"||tonalliModo()==="sin_animacion", completo:an==="completa"&&tonalliModo()==="completo"}); }
   if (a==="impVcLista") return impVcLista();
   if (a==="impRes") return impResCargar(); }
+/* ================= P66 · Inteligencia Editorial (canal de WhatsApp) =================
+   LOS CONTENIDOS SON TEMPORALES. EL CONOCIMIENTO EDITORIAL PERMANECE.
+   Los textos viven en edi_publicaciones solo hasta su fecha (se borran al pasar la medianoche de Ciudad de México);
+   la memoria guarda categoría, formato, estrategia, encabezado, modelo y extensión, nunca el texto (D-P66-2).
+   La cuenta lectora (sede Victoria) solo recibe del servidor la fecha y los dos textos de hoy (edi_hoy). La publicación
+   en el canal es manual. Sin datos de consultantes ni información clínica (D-P66-4). */
+const EDI_FIN_DEF="www.cemepi.com.mx";
+const EDI_TURNO={manana:"9:00 a. m.", tarde:"6:00 p. m."};
+const EDI_CRIT=[["profundidad","Profundidad psicológica"],["originalidad","Originalidad"],["sensibilidad","Sensibilidad humana"],["identificacion","Identificación emocional"],
+  ["curiosidad","Curiosidad intelectual"],["conversacion","Abre conversación"],["reenvio","Potencial de reenvío"],["claridad","Claridad"],["naturalidad","Naturalidad"],
+  ["congruencia","Congruencia con CEMEPI"],["atraccion","Atrae seguidores"]];
+const EDI_MET=[["seguidores","Seguidores al cierre"],["nuevos","Nuevos"],["bajas","Bajas"],["visualizaciones","Visualizaciones"],["reacciones","Reacciones"],["reenvios","Reenvíos"],["encuesta","Votos en encuestas"],["visitas_web","Visitas a la web"]];
+const EDI_MODELO={claude:"Claude",chatgpt:"ChatGPT",otro:"Otro modelo",humano:"Escrito por una persona"};
+/* Misma regla que edi_formato_ok() en el servidor (161): null si cumple o el motivo si no */
+function ediValidar(texto, fin){
+  fin=fin||EDI_FIN_DEF; const t=String(texto??"");
+  if (t.trim().length<10) return "El texto está vacío.";
+  if (/\s$/.test(t)) return "No debe haber nada (ni espacios ni saltos de línea) después de la línea final.";
+  const l=t.split(/\r?\n/), ult=l[l.length-1];
+  if (ult!==fin) return "La última línea debe ser exactamente: "+fin;
+  let i=l.length-2; while (i>=0 && l[i].trim()==="") i--;
+  if (i<0) return "Falta el contenido y la invitación a compartir.";
+  if (!/comp[aá]rt/i.test(l[i])) return "La línea anterior a la dirección debe ser una invitación a compartir.";
+  return null;
+}
+function ediErr(e){ return e?.message||errMsg(e); }   /* el servidor ya da un motivo claro (fecha fuera de rango, formato…) */
+function ediFechaMas(iso, n){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+function ediLunes(iso){ const d=new Date(iso+"T12:00:00"), w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return d.toISOString().slice(0,10); }
+function ediFechaTxt(iso){ const t=iso?new Date(iso+"T12:00:00").toLocaleDateString("es-MX",{weekday:"long", day:"numeric", month:"long", year:"numeric"}):""; return t.charAt(0).toUpperCase()+t.slice(1); }
+/* Lote local (JSON de catalogos/editorial/): {publicaciones:[{dia, turno, texto, meta}]} → textos con fecha, desde el día elegido */
+function ediLote(obj, inicio, fin){
+  const P=Array.isArray(obj)?obj:obj?.publicaciones; if (!Array.isArray(P)||!P.length) return {error:"El archivo no trae publicaciones."};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio||"")) return {error:"Elige la fecha de inicio."};
+  const items=[], errores=[];
+  P.forEach((p,k)=>{ const dia=Number(p.dia), turno=p.turno, e=ediValidar(p.texto, fin);
+    if (!(dia>=1&&dia<=31)) errores.push(`#${k+1}: día inválido`);
+    else if (!EDI_TURNO[turno]) errores.push(`#${k+1}: turno inválido`);
+    else if (e) errores.push(`Día ${dia} (${EDI_TURNO[turno]}): ${e}`);
+    else items.push({fecha:ediFechaMas(inicio, dia-1), turno, texto:p.texto, meta:p.meta&&typeof p.meta==="object"?p.meta:{}}); });
+  const vistos=new Set(); for (const x of items){ const c=x.fecha+x.turno; if (vistos.has(c)) errores.push(`Se repite ${x.fecha} ${EDI_TURNO[x.turno]}`); vistos.add(c); }
+  return {items, errores};
+}
+/* Pizarrón: solo agrega lo que existe. Sin métricas capturadas no hay cifras (P66 §18: no inventar estadísticas). */
+function ediResumen(memoria, metricas){
+  const M=[...(metricas||[])].sort((a,b)=>a.semana<b.semana?-1:1), cuenta=(k)=>{ const o={}; (memoria||[]).forEach(m=>{ const v=m[k]||"sin dato"; o[v]=(o[v]||0)+1; }); return Object.entries(o).sort((a,b)=>b[1]-a[1]); };
+  const semanas=M.map((m,i)=>({semana:m.semana, seguidores:m.seguidores, crecimiento:i&&m.seguidores!=null&&M[i-1].seguidores!=null?m.seguidores-M[i-1].seguidores:null,
+    neto:m.nuevos!=null&&m.bajas!=null?m.nuevos-m.bajas:null, reenvios:m.reenvios, reacciones:m.reacciones}));
+  const ult=M.at(-1)||null;
+  return {semanas, ultima:ult, hayMetricas:M.length>0, porCat:cuenta("cat"), porFormato:cuenta("formato"), porEstrategia:cuenta("estrategia"), porModelo:cuenta("modelo"),
+    extMedia:{manana:ediMedia((memoria||[]).filter(m=>m.turno==="manana").map(m=>m.extension)), tarde:ediMedia((memoria||[]).filter(m=>m.turno==="tarde").map(m=>m.extension))}};
+}
+function ediMedia(a){ const v=a.filter(x=>x!=null&&isFinite(x)); return v.length?Math.round(v.reduce((s,x)=>s+Number(x),0)/v.length):null; }
+function ediCompPromedio(p){ const v=Object.values(p||{}).map(Number).filter(x=>x>=1&&x<=5); return v.length?Math.round(v.reduce((s,x)=>s+x,0)/v.length*100)/100:null; }
+/* Comparativa por modelo de las rondas guardadas (promedio de totales; se muestra con el número de propuestas) */
+function ediCompModelos(C){ const o={}; (C||[]).forEach(c=>{ const k=c.modelo||"otro"; (o[k]=o[k]||{n:0,s:0,elegidas:0}); o[k].n++; o[k].s+=Number(c.total)||0; if (c.elegido) o[k].elegidas++; });
+  return Object.entries(o).map(([k,v])=>({modelo:k, n:v.n, promedio:Math.round(v.s/v.n*100)/100, elegidas:v.elegidas})).sort((a,b)=>b.promedio-a.promedio); }
+
+/* ---------- Vista de la cuenta lectora (y del Superusuario): solo hoy ---------- */
+function ediHoyHtml(){
+  const H=S.ediHoy, env=x=>`<div class="phead">${migas()}<h1>CONTENIDOS CEMEPI DE HOY</h1><span><button class="btn sm" type="button" data-act="edihoy">Actualizar</button></span></div><div class="wrap edi-hoy" style="padding-block:24px;display:flex;flex-direction:column;gap:14px">${x}</div>`;
+  if (!H||H.cargando) return env(`<p class="status">Cargando…</p>`);
+  if (H.error) return env(`<div class="banner bad">${esc(H.error)}</div>`);
+  const caja=(k)=>{ const t=H[k]; return `<section class="tb-card edi-pub"><h4>Publicación de las ${EDI_TURNO[k]}</h4>
+    ${t?`<pre class="edi-txt" tabindex="0">${esc(t)}</pre><div class="actions" style="justify-content:flex-start"><button class="btn primary" type="button" data-act="ediCopiar" data-turno="${k}">COPIAR TEXTO</button></div>`
+       :`<p class="status">Todavía no hay texto para este horario.</p>`}</section>`; };
+  return env(`<p class="edi-fecha"><b>${esc(ediFechaTxt(H.fecha))}</b></p>${caja("manana")}${caja("tarde")}
+    <p class="status">Copia el texto completo y pégalo tal cual en el canal de WhatsApp de CEMEPI. A medianoche estos textos desaparecen solos.</p>`);
+}
+async function ediHoyCargar(){
+  S.ediHoy={cargando:true}; render();
+  try{ S.ediHoy=await S.api.ediHoy(); }catch(e){ S.ediHoy={error:ediErr(e)}; }
+  if (S.view==="edihoy") render(); }
+
+/* ---------- Panel del Superusuario ---------- */
+const EDI_PEST=[["hoy","Hoy y programación"],["comparar","Comparación"],["metricas","Métricas"],["pizarron","Pizarrón"],["memoria","Memoria"],["config","Configuración"]];
+async function ediPanelCargar(){
+  S.ediA={...(S.ediA||{}), cargando:true, error:null}; if (S.view==="editorial") render();
+  try{ const d=await S.api.ediPanel(); S.ediA={...S.ediA, cargando:false, d, lect:new Set((d.lectores||[]).map(x=>x.id))}; }
+  catch(e){ S.ediA={...S.ediA, cargando:false, error:ediErr(e)}; }
+  if (S.view==="editorial") render(); }
+function ediPanelHtml(){
+  const A=S.ediA, env=x=>`<div class="phead">${migas()}<h1>📰 Inteligencia editorial</h1><span><button class="btn sm" type="button" data-act="editorial">Actualizar</button></span></div><div class="wrap edi-adm" style="padding-block:24px;display:flex;flex-direction:column;gap:14px">${x}</div>`;
+  if (S.rol!=="superusuario") return env(`<div class="banner bad">Solo el Superusuario administra la Inteligencia editorial.</div>`);
+  if (!A || A.cargando && !A.d) return env(`<p class="status">Cargando…</p>`);
+  if (A.error && !A.d) return env(`<div class="banner bad">${esc(A.error)}</div>`);
+  const p=A.p||"hoy", tabs=`<div class="edi-tabs" role="tablist">${EDI_PEST.map(([k,n])=>`<button type="button" role="tab" class="btn sm ${p===k?"primary":""}" aria-selected="${p===k}" data-act="ediPest" data-p="${k}">${n}</button>`).join("")}</div>`;
+  const cuerpo={hoy:ediPHoy, comparar:ediPComparar, metricas:ediPMetricas, pizarron:ediPPizarron, memoria:ediPMemoria, config:ediPConfig}[p](A, A.d);
+  return env(`${tabs}${cuerpo}`);
+}
+function ediPHoy(A, d){
+  const hoy=d.hoy, prog=d.programadas||[], deHoy=k=>prog.find(x=>x.fecha===hoy&&x.turno===k);
+  const caja=k=>{ const x=deHoy(k); return `<section class="tb-card edi-pub"><h4>Hoy · ${EDI_TURNO[k]}</h4>${x?`<pre class="edi-txt">${esc(x.texto)}</pre>
+    <div class="actions" style="justify-content:flex-start"><button class="btn sm" type="button" data-act="ediCopiarP" data-f="${x.fecha}" data-t="${k}">COPIAR TEXTO</button>
+    <button class="btn sm" type="button" data-act="ediRetirar" data-f="${x.fecha}" data-t="${k}">Retirar</button></div>`:`<p class="status">Sin texto programado.</p>`}</section>`; };
+  const L=A.lote, lote=`<section class="tb-card"><h4>Programar un lote</h4>
+    <p class="status" style="margin:0 0 6px">Carga el archivo JSON del lote (por ejemplo <code>catalogos/editorial/experimento-15-dias.json</code>). El archivo se lee en tu equipo; al servidor solo suben los textos de hoy a 31 días, que se borran solos al pasar su fecha.</p>
+    <div class="edi-fila"><label>Archivo <input type="file" accept="application/json,.json" id="ediArchivo" data-edi-k="archivo"></label>
+      <label>Primer día <input type="date" value="${esc(A.inicio||hoy)}" min="${esc(hoy)}" data-edi-k="inicio"></label></div>
+    ${L?.error?`<div class="banner bad">${esc(L.error)}</div>`:""}
+    ${L?.items?`<p class="status">${L.items.length} textos válidos${L.errores.length?` · <b>${L.errores.length} con problemas</b>`:""}.</p>
+      ${L.errores.length?`<ul class="edi-err">${L.errores.slice(0,20).map(e=>`<li>${esc(e)}</li>`).join("")}</ul>`:""}
+      <details><summary>Revisar los textos antes de programar</summary>${L.items.map(x=>`<div class="edi-prev"><b>${esc(ediFechaTxt(x.fecha))} · ${EDI_TURNO[x.turno]}</b>${x.meta?.cat?` <span class="status">· ${esc(x.meta.cat)} · ${esc(x.meta.formato||"")}</span>`:""}<pre class="edi-txt">${esc(x.texto)}</pre></div>`).join("")}</details>
+      <div class="actions" style="justify-content:flex-start"><button class="btn primary" type="button" data-act="ediProgramar" ${L.errores.length||!L.items.length?"disabled":""}>Programar ${L.items.length} textos</button></div>`:""}</section>`;
+  const prox=prog.filter(x=>x.fecha>hoy), lista=`<section class="tb-card"><h4>Programados (${prox.length} después de hoy)</h4>${prox.length?`<table class="tbl"><thead><tr><th>Fecha</th><th>Horario</th><th>Inicio del texto</th><th></th></tr></thead><tbody>${prox.map(x=>`<tr><td>${esc(x.fecha)}</td><td>${EDI_TURNO[x.turno]}</td><td>${esc(String(x.texto).split("\n").find(s=>s.trim())?.slice(0,70)||"")}</td><td><button class="btn sm" type="button" data-act="ediRetirar" data-f="${x.fecha}" data-t="${x.turno}">Retirar</button></td></tr>`).join("")}</tbody></table>`:`<p class="status">Nada programado después de hoy.</p>`}</section>`;
+  const V=A.val??"", r=V?ediValidar(V, d.linea_final):null, val=`<section class="tb-card"><h4>Validar un texto</h4><p class="status" style="margin:0 0 6px">Pega un texto para revisar el formato obligatorio (invitación a compartir y, al final, exactamente <code>${esc(d.linea_final)}</code>).</p>
+    <textarea rows="6" data-edi-k="val" style="width:100%">${esc(V)}</textarea><p class="status" id="ediValRes">${V?(r?`❌ ${esc(r)}`:"✅ Cumple el formato."):""}</p></section>`;
+  return `${caja("manana")}${caja("tarde")}${lote}${lista}${val}`;
+}
+function ediPComparar(A, d){
+  const R=A.cmp||(A.cmp={ronda:"", props:[{etiqueta:"Propuesta A", modelo:"claude", texto:"", p:{}},{etiqueta:"Propuesta B", modelo:"chatgpt", texto:"", p:{}}]});
+  const fila=(x,i)=>`<section class="tb-card edi-cmp"><div class="edi-fila"><label>Etiqueta <input value="${esc(x.etiqueta)}" maxlength="80" data-edi-k="c-etq" data-i="${i}"></label>
+      <label>Origen <select data-edi-k="c-mod" data-i="${i}">${Object.entries(EDI_MODELO).map(([k,n])=>`<option value="${k}" ${x.modelo===k?"selected":""}>${n}</option>`).join("")}</select></label>
+      <label><input type="radio" name="ediElegida" data-edi-k="c-eleg" data-i="${i}" ${R.elegida===i?"checked":""}> Elegida</label></div>
+    <textarea rows="5" placeholder="Pega aquí el texto (se queda en tu pantalla; no se guarda)" data-edi-k="c-txt" data-i="${i}" style="width:100%">${esc(x.texto)}</textarea>
+    <p class="status">${x.texto?(ediValidar(x.texto, d.linea_final)?`Formato: ❌ ${esc(ediValidar(x.texto, d.linea_final))}`:"Formato: ✅"):""}</p>
+    <div class="edi-crit">${EDI_CRIT.map(([k,n])=>`<label>${n} <select data-edi-k="c-p" data-i="${i}" data-c="${k}"><option value="">–</option>${[1,2,3,4,5].map(v=>`<option ${x.p[k]==v?"selected":""}>${v}</option>`).join("")}</select></label>`).join("")}</div>
+    <p class="status">Promedio: <b>${ediCompPromedio(x.p)??"–"}</b> ${R.props.length>2?`<button class="btn sm" type="button" data-act="ediCmpQuitar" data-i="${i}">Quitar</button>`:""}</p></section>`;
+  const hist=ediCompModelos(d.comparaciones);
+  return `<section class="tb-card"><h4>Comparación editorial ciega por criterios</h4><p class="status" style="margin:0">Pega propuestas de Claude, ChatGPT u otra fuente y califícalas con los mismos 11 criterios (1 a 5). Sugerencia: oculta el origen mientras calificas. <b>Solo se guardan los puntajes, el origen y la etiqueta; nunca el texto.</b> No se usa ninguna API adicional.</p>
+    <label>Ronda <input value="${esc(R.ronda)}" maxlength="80" placeholder="Ej. Experimento 15 días · día 3" data-edi-k="c-ronda"></label></section>
+    ${R.props.map(fila).join("")}
+    <div class="actions" style="justify-content:flex-start">${R.props.length<12?`<button class="btn sm" type="button" data-act="ediCmpMas">Agregar propuesta</button>`:""}<button class="btn primary" type="button" data-act="ediCmpGuardar">Guardar puntajes</button></div>
+    <section class="tb-card"><h4>Historial por origen</h4>${hist.length?`<table class="tbl"><thead><tr><th>Origen</th><th>Propuestas</th><th>Promedio</th><th>Elegidas</th></tr></thead><tbody>${hist.map(h=>`<tr><td>${esc(EDI_MODELO[h.modelo]||h.modelo)}</td><td>${h.n}</td><td>${h.promedio}</td><td>${h.elegidas}</td></tr>`).join("")}</tbody></table><p class="status">Son calificaciones del Superusuario, no métricas del canal. Con pocas propuestas, las diferencias pueden ser azar.</p>`:`<p class="status">Todavía no hay comparaciones guardadas.</p>`}</section>`;
+}
+function ediPMetricas(A, d){
+  const sem=A.sem||ediLunes(ediFechaMas(d.hoy,-7)), m=(d.metricas||[]).find(x=>x.semana===sem)||{};
+  return `<section class="tb-card"><h4>Captura semanal</h4><p class="status" style="margin:0 0 6px">WhatsApp no ofrece una API oficial de estadísticas de canales: copia aquí los datos que muestra la app de WhatsApp (información del canal). Deja vacío lo que no tengas; un vacío no es un cero.</p>
+    <label>Semana que empieza el lunes <input type="date" value="${esc(sem)}" max="${esc(d.hoy)}" data-edi-k="sem"></label>
+    <div class="edi-crit">${EDI_MET.map(([k,n])=>`<label>${n} <input type="number" min="0" max="999999999" inputmode="numeric" id="ediM_${k}" value="${m[k]??""}"></label>`).join("")}</div>
+    <label>Nota (sin datos personales) <input maxlength="300" id="ediM_nota" value="${esc(m.nota||"")}" style="width:100%"></label>
+    <div class="actions" style="justify-content:flex-start"><button class="btn primary" type="button" data-act="ediMetGuardar">Guardar semana</button></div></section>
+    <section class="tb-card"><h4>Semanas capturadas</h4>${(d.metricas||[]).length?`<table class="tbl"><thead><tr><th>Semana</th>${EDI_MET.map(([,n])=>`<th>${n}</th>`).join("")}</tr></thead><tbody>${[...d.metricas].reverse().map(x=>`<tr><td>${esc(x.semana)}</td>${EDI_MET.map(([k])=>`<td>${x[k]??"–"}</td>`).join("")}</tr>`).join("")}</tbody></table>`:`<p class="status">Aún no hay semanas capturadas.</p>`}</section>`;
+}
+function ediBarras(lista, max){ const tope=max||Math.max(1,...lista.map(x=>x[1])); return `<div class="edi-barras">${lista.slice(0,8).map(([k,v])=>`<div class="edi-barra"><span>${esc(k)}</span><i style="width:${Math.max(4,Math.round(v/tope*100))}%"></i><b>${v}</b></div>`).join("")}</div>`; }
+function ediPPizarron(A, d){
+  const R=ediResumen(d.memoria, d.metricas), al=d.almacen||{}, et=(t,c)=>`<span class="edi-et edi-et-${c}">${t}</span>`;
+  const sem=R.semanas.filter(s=>s.seguidores!=null), maxS=Math.max(1,...sem.map(s=>s.seguidores));
+  const graf=sem.length>=2?`<svg class="edi-graf" viewBox="0 0 320 120" role="img" aria-label="Seguidores por semana">${(()=>{ const min=Math.min(...sem.map(s=>s.seguidores)), rg=Math.max(1,maxS-min), pts=sem.map((s,i)=>[10+i*(300/(sem.length-1)), 105-(s.seguidores-min)/rg*90]);
+      return `<polyline fill="none" stroke="currentColor" stroke-width="2" points="${pts.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ")}"/>${pts.map((p,i)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3"><title>${esc(sem[i].semana)}: ${sem[i].seguidores}</title></circle>`).join("")}`; })()}</svg>`:`<p class="status">Se necesita capturar al menos dos semanas con seguidores para ver la tendencia.</p>`;
+  const u=R.ultima;
+  return `<p class="status">Leyenda: ${et("Dato real","real")} capturado por ti de WhatsApp · ${et("Conteo interno","int")} de lo programado o de tus calificaciones · ${et("Hipótesis","hip")} por comprobar · ${et("Objetivo","obj")} decisión pendiente. No se inventan cifras.</p>
+  <div class="edi-tarjetas">
+    <section class="tb-card"><h4>Seguidores ${et("Dato real","real")}</h4><p class="edi-num">${u?.seguidores??"–"}</p><p class="status">${u?`Semana del ${esc(u.semana)}`:"Sin captura todavía"}</p></section>
+    <section class="tb-card"><h4>Crecimiento semanal ${et("Dato real","real")}</h4><p class="edi-num">${R.semanas.at(-1)?.crecimiento!=null?(R.semanas.at(-1).crecimiento>=0?"+":"")+R.semanas.at(-1).crecimiento:"–"}</p><p class="status">Diferencia de seguidores entre las dos últimas semanas</p></section>
+    <section class="tb-card"><h4>Reenvíos ${et("Dato real","real")}</h4><p class="edi-num">${u?.reenvios??"–"}</p><p class="status">Reacciones: ${u?.reacciones??"–"}. Las reacciones no son crecimiento.</p></section>
+    <section class="tb-card"><h4>Almacenamiento temporal ${et("Conteo interno","int")}</h4><p class="edi-num">${al.textos_vivos??0}</p><p class="status">textos vivos${al.mas_antiguo?` · el más antiguo es de ${esc(al.mas_antiguo)}`:""} · limpieza diaria ${al.limpieza_diaria?"programada (00:05)":"sin pg_cron: se limpia al abrir"}</p></section>
+  </div>
+  <section class="tb-card"><h4>Evolución semanal ${et("Dato real","real")}</h4>${graf}</section>
+  <div class="edi-tarjetas">
+    <section class="tb-card"><h4>Temas publicados ${et("Conteo interno","int")}</h4>${R.porCat.length?ediBarras(R.porCat):`<p class="status">Sin memoria todavía.</p>`}</section>
+    <section class="tb-card"><h4>Formatos ${et("Conteo interno","int")}</h4>${R.porFormato.length?ediBarras(R.porFormato):`<p class="status">Sin memoria todavía.</p>`}</section>
+    <section class="tb-card"><h4>Estrategias emocionales ${et("Conteo interno","int")}</h4>${R.porEstrategia.length?ediBarras(R.porEstrategia):`<p class="status">Sin memoria todavía.</p>`}</section>
+    <section class="tb-card"><h4>Comparación de modelos ${et("Calificación propia","int")}</h4>${(()=>{ const h=ediCompModelos(d.comparaciones); return h.length?ediBarras(h.map(x=>[EDI_MODELO[x.modelo]||x.modelo, x.promedio]),5)+`<p class="status">Promedio de tus calificaciones (1 a 5).</p>`:`<p class="status">Sin comparaciones todavía.</p>`; })()}</section>
+  </div>
+  <section class="tb-card"><h4>Lo que todavía no sabemos ${et("Hipótesis","hip")}</h4><ul>
+    <li>Qué tema o formato hace crecer el canal: WhatsApp da cifras por publicación, pero aquí solo se capturan semanales; no se atribuye un cambio de seguidores a una publicación concreta.</li>
+    <li>Si el asombro y la curiosidad se comparten más que la calidez (Berger y Milkman, 2012, lo encontraron en artículos de noticias, no en canales de WhatsApp).</li>
+    <li>Si las frases originales superan a las citas de autores: el experimento de 15 días alterna ambos para compararlo.</li></ul></section>
+  <section class="tb-card"><h4>Costos y automatización ${et("Conteo interno","int")}</h4><p class="status" style="margin:0">Costo adicional: <b>$0</b>. No hay APIs contratadas: los lotes se preparan en el equipo del Director con Claude Code y se programan aquí; la publicación en el canal es manual. Generación diaria automática con IA: <b>no activada</b> (requiere tu autorización; usaría la función <code>redactar</code> ya existente).</p></section>
+  <section class="tb-card"><h4>Objetivos ${et("Objetivo","obj")}</h4><p class="status" style="margin:0">Pendiente de que la Dirección fije una meta de seguidores. Sugerencia: medir primero 4 semanas para tener una línea base.</p></section>`;
+}
+function ediPMemoria(A, d){
+  const M=d.memoria||[];
+  return `<section class="tb-card"><h4>Memoria editorial (${M.length})</h4><p class="status" style="margin:0 0 6px">Solo rasgos de cada publicación (sin el texto), hasta 400 días. Sirve para no repetir temas, encabezados ni estructuras.</p>
+    ${M.length?`<table class="tbl"><thead><tr><th>Fecha</th><th>Horario</th><th>Tema</th><th>Formato</th><th>Estrategia</th><th>Encabezado</th><th>Origen</th><th>Caracteres</th></tr></thead><tbody>${M.slice(0,120).map(m=>`<tr><td>${esc(m.fecha)}</td><td>${EDI_TURNO[m.turno]||""}</td><td>${esc(m.cat||"")}</td><td>${esc(m.formato||"")}</td><td>${esc(m.estrategia||"")}</td><td>${esc(m.encabezado||"")}</td><td>${esc(EDI_MODELO[m.modelo]||m.modelo||"")}</td><td>${m.extension??""}</td></tr>`).join("")}</tbody></table>`:`<p class="status">Vacía.</p>`}</section>`;
+}
+function ediPConfig(A, d){
+  const L=A.lect||new Set();
+  return `<section class="tb-card"><h4>Canal y formato</h4>
+    <label>Enlace oficial del canal de WhatsApp <input id="ediCanal" type="url" maxlength="300" placeholder="https://whatsapp.com/channel/…" value="${esc(d.canal_url||"")}" style="width:100%"></label>
+    <label>Última línea obligatoria <input id="ediFin" maxlength="120" value="${esc(d.linea_final||EDI_FIN_DEF)}" style="width:100%"></label>
+    <p class="status">WhatsApp no convierte el formato <code>[texto](enlace)</code>: se vería literal. Por eso la línea predeterminada es <code>${EDI_FIN_DEF}</code>, que WhatsApp vuelve enlace solo (decisión por confirmar con la Dirección).</p></section>
+    <section class="tb-card"><h4>Cuentas que pueden ver y copiar los textos de hoy</h4><p class="status" style="margin:0 0 6px">Solo cuentas de sede activas. Ven la fecha y los dos textos del día; nada más (ni configuración, ni métricas, ni días anteriores). No concede ningún otro acceso.</p>
+    ${(d.cuentas_sede||[]).map(c=>`<label class="edi-lect"><input type="checkbox" data-edi-k="lect" data-id="${esc(c.id)}" ${L.has(c.id)?"checked":""}> ${esc(c.nombre||"Cuenta de sede")} · ${esc(c.sede||"")}</label>`).join("")||`<p class="status">No hay cuentas de sede activas.</p>`}</section>
+    <div class="actions" style="justify-content:flex-start"><button class="btn primary" type="button" data-act="ediCfgGuardar">Guardar configuración</button></div>`;
+}
+const EDI_ACC=new Set(["editorial","edihoy","ediPest","ediCopiar","ediCopiarP","ediRetirar","ediProgramar","ediCmpMas","ediCmpQuitar","ediCmpGuardar","ediMetGuardar","ediCfgGuardar"]);
+async function ediAccion(a, b){
+  if (a==="edihoy"){ S.view="edihoy"; S.sel=null; render(); return ediHoyCargar(); }
+  if (a==="ediCopiar"){ const t=S.ediHoy?.[b.dataset.turno]; return t?copiar(t):null; }
+  if (a==="editorial"){ S.view="editorial"; S.sel=null; render(); return ediPanelCargar(); }
+  const A=S.ediA; if (!A?.d) return;
+  if (a==="ediPest"){ A.p=b.dataset.p; return render(); }
+  if (a==="ediCopiarP"){ const x=(A.d.programadas||[]).find(y=>y.fecha===b.dataset.f&&y.turno===b.dataset.t); return x?copiar(x.texto):null; }
+  if (a==="ediRetirar"){ if (!await confirmar(`¿Retirar el texto del ${b.dataset.f} (${EDI_TURNO[b.dataset.t]})?\nSe borra y queda en la bitácora.`)) return;
+    try{ await S.api.ediRetirar(b.dataset.f, b.dataset.t); toast("Retirado."); }catch(e){ return toast(ediErr(e)); } return ediPanelCargar(); }
+  if (a==="ediProgramar"){ const L=A.lote; if (!L?.items?.length||L.errores.length) return;
+    if (!await confirmar(`¿Programar ${L.items.length} textos desde el ${L.items[0].fecha}?\nSi ya hay texto en el mismo día y horario, se reemplaza.`)) return;
+    try{ for (let i=0;i<L.items.length;i+=62) await S.api.ediProgramar(L.items.slice(i,i+62)); toast("Programados. Quedó en la bitácora."); A.lote=null; }catch(e){ return toast(ediErr(e)); }
+    return ediPanelCargar(); }
+  if (a==="ediCmpMas"){ A.cmp.props.push({etiqueta:"Propuesta "+String.fromCharCode(65+A.cmp.props.length), modelo:"otro", texto:"", p:{}}); return render(); }
+  if (a==="ediCmpQuitar"){ A.cmp.props.splice(Number(b.dataset.i),1); if (A.cmp.elegida>=A.cmp.props.length) A.cmp.elegida=null; return render(); }
+  if (a==="ediCmpGuardar"){ const R=A.cmp, it=R.props.map((x,i)=>({etiqueta:x.etiqueta, modelo:x.modelo, formato:"", cat:"", puntajes:Object.fromEntries(Object.entries(x.p).filter(([,v])=>v)), elegido:R.elegida===i}));
+    if (it.some(x=>!Object.keys(x.puntajes).length)) return toast("Califica al menos un criterio de cada propuesta.");
+    try{ await S.api.ediComparacionGuardar(R.ronda||"Sin nombre", it); toast("Puntajes guardados (sin los textos)."); A.cmp=null; }catch(e){ return toast(ediErr(e)); } return ediPanelCargar(); }
+  if (a==="ediMetGuardar"){ const sem=A.sem||ediLunes(ediFechaMas(A.d.hoy,-7)), p={};
+    for (const [k] of EDI_MET){ const v=document.getElementById("ediM_"+k)?.value.trim(); if (v!==""&&v!=null){ if (!/^\d{1,9}$/.test(v)) return toast("Solo números enteros."); p[k]=Number(v); } }
+    p.nota=document.getElementById("ediM_nota")?.value.trim()||"";
+    try{ await S.api.ediMetricaGuardar(sem, p); toast("Semana guardada."); }catch(e){ return toast(ediErr(e)); } return ediPanelCargar(); }
+  if (a==="ediCfgGuardar"){ const url=document.getElementById("ediCanal")?.value.trim()||"", fin=document.getElementById("ediFin")?.value.trim()||"";
+    if (url && !/^https:\/\//.test(url)) return toast("El enlace del canal debe empezar con https://");
+    if (!await confirmar(`¿Guardar la configuración?\nCuentas que verán los textos de hoy: ${A.lect.size}. Queda en la bitácora.`)) return;
+    try{ await S.api.ediConfigGuardar(url, fin, [...A.lect]); toast("Configuración guardada."); }catch(e){ return toast(ediErr(e)); } return ediPanelCargar(); }
+}
+/* Cambios del panel sin re-pintar mientras se escribe */
+function ediCambio(e){
+  const t=e.target, k=t?.dataset?.ediK, A=S.ediA; if (!k || !A || !t.closest(".edi-adm")) return;
+  const i=Number(t.dataset.i), P=A.cmp?.props?.[i];
+  if (k==="val"){ A.val=t.value; const r=document.getElementById("ediValRes"); if (r){ const m=t.value?ediValidar(t.value, A.d.linea_final):null; r.textContent=t.value?(m?"❌ "+m:"✅ Cumple el formato."):""; } return; }
+  if (k==="c-txt"){ if (P) P.texto=t.value; if (e.type==="change") render(); return; }
+  if (k==="c-etq"){ if (P) P.etiqueta=t.value; return; }
+  if (k==="c-ronda"){ A.cmp.ronda=t.value; return; }
+  if (e.type!=="change") return;
+  if (k==="c-mod"){ if (P) P.modelo=t.value; return; }
+  if (k==="c-eleg"){ A.cmp.elegida=i; return; }
+  if (k==="c-p"){ if (P){ P.p[t.dataset.c]=t.value?Number(t.value):undefined; } return render(); }
+  if (k==="lect"){ t.checked?A.lect.add(t.dataset.id):A.lect.delete(t.dataset.id); return; }
+  if (k==="sem"){ A.sem=t.value?ediLunes(t.value):null; return render(); }
+  if (k==="inicio"){ A.inicio=t.value; if (A.loteObj){ A.lote=ediLote(A.loteObj, A.inicio, A.d.linea_final); render(); } return; }
+  if (k==="archivo"){ const f=t.files?.[0]; if (!f) return; if (f.size>500000) return toast("El archivo es demasiado grande (máx. 500 KB).");
+    f.text().then(s=>{ try{ A.loteObj=JSON.parse(s); A.lote=ediLote(A.loteObj, A.inicio||A.d.hoy, A.d.linea_final); }catch{ A.lote={error:"El archivo no es un JSON válido."}; } render(); }); }
+}
+document.addEventListener("input", ediCambio); document.addEventListener("change", ediCambio);
 /* ================= P64 · Reconocimiento Tonalli (sin valor económico, D-P64-5) =================
    La persona ve su último mes cerrado con el semáforo (gris sin datos) y, si el programa está activo y supera el 60 %, la
    felicitación y el botón para solicitar su reconocimiento. Los reconocimientos son carta, constancia, conversación de
@@ -6982,6 +7207,8 @@ const GUIAS = [
   {t:"Ocupación semanal de la sede (tablero)", si:()=>["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Entra a Mi espacio → «Estadísticas por sede» (Observatorio de rendimiento y continuidad) y abre la pestaña «Ocupación semanal».","Arriba eliges sedes con los mismos filtros del Observatorio. La Dirección puede elegir «Todas mis sedes»; solo aparecen las sedes que su acceso permite. Esta pestaña siempre muestra las últimas 12 semanas: el periodo (1, 3, 6 o 12 meses) aplica a las demás pestañas.","Sin psicólogo elegido, la pestaña muestra el total de la sede (la suma de todos sus psicólogos). Si eliges una persona en «Psicólogo(a)», muestra solo sus horas semana a semana; de un independiente se ven sus horas sin porcentaje.","Por omisión se muestra la última semana completa; con «Semana anterior» y «Semana siguiente» cambias de semana. La semana en curso se marca como parcial y no se compara.","Arriba está el «Marcador del personal de base»: suma de horas realizadas ÷ suma de metas de las personas de base de lo elegido, con las horas restantes y un simulador. Si eliges a una persona de base, ves su propio marcador contra su meta semanal (o la parte proporcional de 46 h en las sedes que ves). De las personas independientes no se muestra marcador: no tienen meta.","Las tarjetas muestran las horas de sesiones realizadas (1 h por sesión realizada, pagada o con pago por verificar; aparte se indica cuántas tienen pago confirmado), la ocupación consolidada del personal de base (suma de horas ÷ suma de referencias, nunca un promedio de porcentajes; la referencia de cada persona de base es la general de 46 h, repartida entre sus sedes según sus bloques), horas de bloque libres, citas por verificar pago, cancelaciones y confirmadas.","La tabla por psicólogo va en orden alfabético. Los independientes aparecen con sus horas, sin referencia ni porcentaje: no tienen meta. Nunca se muestran importes.","En la tabla por psicólogo, el % del personal de base lleva color: rojo menos de 40 %, naranja de 40 a 60 % y verde más de 60 %. Sirve para ubicar dónde revisar asignaciones, demanda o datos; no es una evaluación de la persona. Los independientes no llevan color.","«Para revisar esta semana» sugiere acciones con reglas fijas (horarios disponibles, cancelaciones sin reagenda, pagos por verificar, datos incompletos). No atribuye causas a nadie.","Es un indicador operativo: no se usa para descuentos."]},
   {t:"Reconocimiento Tonalli (psicólogos)", si:()=>S.rol==="psicologo", pasos:["En Inicio, arriba de «Mi rendimiento semanal», aparece tu último mes cerrado con su color: rojo menos de 40 %, naranja de 40 a 60 %, verde más de 60 % y gris cuando todavía no hay información suficiente.","Un mes se considera cerrado cuando terminó y la importación de EODIN ya cubre todas sus semanas. El mes en curso no cuenta todavía.","Si los reconocimientos están activos y tu mes cerrado supera el 60 % de tu meta, verás «¡FELICIDADES!» y el botón «🌱 SOLICITAR MI RECONOCIMIENTO». Púlsalo una sola vez: la solicitud queda registrada con la fecha y la hora, y la Dirección y RR. HH. reciben el aviso.","Después verás «¡SOLICITUD RECIBIDA!». Te avisaremos cuando tu reconocimiento esté en preparación y cuando se entregue.","El reconocimiento no tiene valor económico: puede ser una carta, una constancia, una conversación de agradecimiento o una invitación a compartir tu práctica. No es una evaluación de desempeño, no hay sorteos ni comparaciones con otras personas, y no se premia trabajar fuera de tu horario autorizado."]},
   {t:"Impulso CEMEPI (psicólogos)", si:()=>S.rol==="psicologo", pasos:["En Inicio, dentro de «Mi rendimiento semanal», aparece un botón de color con un mensaje. Púlsalo para abrir tu detalle; vuelve a pulsarlo para cerrarlo.","Verás tu nivel (de 1 a 8, con el mismo color del semáforo: rojo menos de 40 %, naranja de 40 a 60 %, verde más de 60 %), un mensaje, la barra hacia tu siguiente nivel y cuántas horas de sesiones realizadas te faltan.","«Contigo mismo» compara solo tus semanas cerradas: la anterior, tu mejor semana y tu promedio. Nunca te compara con otras personas.","«Tu siguiente objetivo» te lleva a Mi calendario, Continuidad terapéutica o Mis solicitudes. Agenda solo lo clínicamente pertinente; la autonomía del consultante va primero.","Cuando tus horas suben, verás una celebración breve una sola vez. Si no quieres animaciones, en Inicio → «Reconocimientos» elige «Sin animación» o «Solo confirmaciones».","Con el simulador del marcador («Simula diferentes horas») el botón también cambia, sin guardar nada ni celebrar.","Es un indicador operativo: no mide tu calidad ni tu valor y no se usa para evaluarte. Si eres independiente, es tu referencia, no una meta."]},
+  {t:"Copiar los contenidos CEMEPI de hoy (canal de WhatsApp)", si:()=>S.rol==="admin_sede"||S.rol==="superusuario", pasos:["En el menú, en «Comunidad y desarrollo», abre «Contenidos de hoy». Solo aparece en la cuenta de sede que autorizó el Superusuario.","Verás la fecha y las dos publicaciones del día: la de las 9:00 a. m. y la de las 6:00 p. m.","Pulsa «COPIAR TEXTO» y pégalo tal cual en el canal de WhatsApp de CEMEPI a la hora indicada. No cambies ni agregues nada: el texto ya termina con la invitación a compartir y la dirección de la página.","Si un horario dice «Todavía no hay texto», avisa al Superusuario.","A medianoche los textos desaparecen solos; al día siguiente aparecen los nuevos."]},
+  {t:"Administrar la Inteligencia editorial", si:()=>S.rol==="superusuario", pasos:["Menú → Administración → «Inteligencia editorial».","«Hoy y programación»: ves los dos textos del día. Para programar, carga el archivo JSON del lote (por ejemplo catalogos/editorial/experimento-15-dias.json), elige el primer día, revisa los textos y pulsa «Programar». Se aceptan de hoy a 31 días; cada texto se borra solo al pasar su fecha.","Todo texto debe cerrar con una línea de invitación a compartir y, en la última línea, exactamente la dirección configurada. La app y el servidor lo revisan; usa «Validar un texto» para probar uno.","«Comparación»: pega propuestas de Claude, ChatGPT u otra fuente, califícalas de 1 a 5 en los 11 criterios y guarda. Solo se guardan los puntajes y el origen, nunca el texto.","«Métricas»: cada semana copia de WhatsApp (información del canal) seguidores, nuevos, bajas, visualizaciones, reacciones y reenvíos. Deja vacío lo que no tengas.","«Pizarrón»: distingue datos reales (capturados), conteos internos, hipótesis y objetivos. No muestra cifras que no hayas capturado.","«Configuración»: enlace del canal, última línea obligatoria y cuentas de sede que pueden ver y copiar los textos de hoy. Autorizar una cuenta no le da ningún otro acceso.","Cada programación, retiro y cambio de configuración queda en Usuarios y permisos → Auditoría (EDITORIAL_PROGRAMAR, EDITORIAL_RETIRAR, EDITORIAL_CONFIG)."]},
   {t:"Configurar Impulso CEMEPI", si:()=>S.rol==="superusuario", pasos:["Entra a Administración → «Impulso CEMEPI».","En «Estado y ajustes» activa o pausa el botón, elige la animación (ninguna, discreta o completa) y el avance mínimo para celebrar; pulsa «Guardar cambios» (queda en la bitácora).","«Simulador de 0 a 110 %» muestra el botón y el panel en cualquier nivel, para personal de base o independiente, con el momento de la semana y el contexto (cancelaciones, baja, subida, marca personal, constancia). «Probar la microinteracción» muestra la celebración.","«Ver como» muestra lo que ve una psicóloga o psicólogo de base con sus datos reales. Para independientes usa el simulador.","«Banco de mensajes»: elige una categoría, apaga o edita mensajes, restaura el original o agrega mensajes nuevos (hasta 200). Los cambios se aplican al pulsar «Guardar cambios».","«Resultados» compara las semanas cerradas antes y después de la activación con cifras agregadas del personal de base. La demanda y la temporada también influyen: una diferencia no prueba causa.","Para supervisar: «Simulador de 0 a 110 %» y «Ver como» muestran lo que ve cada persona sin cambiar nada; cada guardado queda en Usuarios y permisos → Auditoría (busca «IMPULSO_CONFIG»: quién, cuándo y si quedó activo)."]},
   {t:"Gestionar los reconocimientos Tonalli", si:()=>S.rol==="superusuario"||(S.api?.misRoles||[]).includes("rrhh"), pasos:["Entra a Administración → «Reconocimientos». Lo ven el Superusuario y quien tenga el rol de RR. HH.","Elige el mes arriba. Las tarjetas muestran elegibles sin solicitud (solo Superusuario), solicitados, pendientes, autorizados y entregados.","Superusuario: «Activar» enciende la felicitación y el botón para los psicólogos que superen el 60 % en un mes cerrado; «Pausar» la apaga sin borrar lo registrado.","Superusuario: en cada solicitud pendiente eliges el tipo (carta, constancia, conversación de agradecimiento o invitación a compartir su práctica), escribes si quieres una nota interna y pulsas «Autorizar», o «No procede». La persona recibe un aviso.","Superusuario: si el tipo es carta o constancia, «Descargar carta (Word)» genera el documento con su nombre, sin cifras ni porcentajes. Revísalo, fírmalo y entrégalo en persona.","Cuando lo entregues, pulsa «Registrar entrega». RR. HH. puede registrar entregas de las personas que gestiona, sin ver porcentajes ni notas. Nadie registra la entrega de su propio reconocimiento.","Nunca se entregan dinero, vales, obsequios ni días libres: así el reconocimiento no se vuelve parte del salario (JLAB-0024). Cada paso queda en la bitácora."]},
   {t:"Mi ocupación semanal (horas de atención)", si:()=>S.rol==="psicologo", pasos:["En Inicio aparece la tarjeta «Mi rendimiento semanal» con la semana en curso (lunes a domingo): un marcador de medio arco con tu porcentaje, y abajo tres cuadros: sesiones realizadas, tu meta semanal (personal de base) o tu referencia (independientes) y las horas restantes.","El ícono de gráfica (arriba a la derecha) abre «Detalle y semanas anteriores»: pagos por verificar, últimas 5 semanas y fecha de los datos.","Abre «Simula diferentes horas efectivas de atención» y mueve el control para ver qué porcentaje darían otras horas. Es solo una simulación: no cambia ningún dato y al cerrarla vuelve a tus horas reales.","Cuenta 1 h por cada sesión realizada según EODIN, esté pagada o con pago por verificar. Una sesión de pareja o grupo a la misma hora cuenta una sola vez.","Si eres psicólogo(a) de base, tu meta semanal es la general de CEMEPI: 46 h, igual para todo el personal de base. Si eres independiente no tienes meta: tu referencia son las horas de tu disponibilidad registrada en la app y, si prefieres, puedes elegir una referencia propia en «Últimas semanas», que la reemplaza (opcional; solo tú ves tu porcentaje).","«Por verificar» son sesiones realizadas cuyo pago todavía no aparece en EODIN: ya cuentan en tus horas y se indican aparte. «Sin cobro» son atenciones con precio 0 y quedan fuera del indicador.","No verás importes: solo horas y número de citas. Los datos llegan hasta la fecha de la última importación de EODIN que indica la tarjeta.","Después de cada importación de EODIN puede llegarte un aviso (la campana) con tus horas de la semana. Solo llega si tus horas cambiaron; si no has leído el anterior, se actualiza en lugar de sumarse. Nunca incluye importes.","Es un indicador operativo de ocupación remunerada: no mide todo tu trabajo ni tu calidad profesional y no se usa para descuentos. Si ves un dato que no coincide, avisa a tu sede."]},
@@ -11160,6 +11387,7 @@ async function despacharClic(ev){
   if (FORM_ACC.has(a)) return formAccion(a, b);
   if (ISOR_ACC.has(a)) return isorAccion(a, b);   /* P64 · reconocimiento Tonalli */
   if (IMP_ACC.has(a)) return impAccion(a, b);   /* P65 · Impulso CEMEPI */
+  if (EDI_ACC.has(a)) return ediAccion(a, b);   /* P66 · Inteligencia editorial */
   if (a==="salud"){ S.view="salud"; S.salud=null; render(); return saludCargar(); }
   if (a==="porleer"){ S.view="porleer"; S.porLeer=null; render(); return porLeerCargar(); }
   if (DOCREQ_ACC.has(a)) return docreqAccion(a, b);   /* 121 · P50 */
@@ -12066,6 +12294,8 @@ render();
     $("#saludBtn").hidden = !["superusuario","direccion"].includes(S.rol) || !S.api?.saludIntegral;
     $("#isorBtn").hidden = !S.api?.isorPanel || !(S.rol==="superusuario" || (S.api?.misRoles||[]).includes("rrhh"));   /* P64 · Superusuario y RR. HH. */
     if ($("#impBtn")) $("#impBtn").hidden = !S.api?.impulsoConfig || S.rol!=="superusuario";   /* P65 · solo Superusuario */
+    if ($("#ediBtn")) $("#ediBtn").hidden = !S.api?.ediPanel || S.rol!=="superusuario";   /* P66 · solo Superusuario */
+    if ($("#ediHoyBtn")){ let lee=false; if (S.api?.ediPuedeLeer && S.rol==="admin_sede"){ try{ lee=!!await S.api.ediPuedeLeer(); }catch{} } $("#ediHoyBtn").hidden=!lee; }   /* P66 · el servidor decide quién lee (lectores de edi_config) */
     $("#permBtn").hidden = true;
     $("#docpBtn").hidden = !S.rol;
     /* Las cuentas de Administración de sede no son personas (decisión 2026-11-25): no registran asistencia ni hacen solicitudes propias */

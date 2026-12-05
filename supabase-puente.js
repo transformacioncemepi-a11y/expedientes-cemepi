@@ -1167,6 +1167,15 @@ const cemepi = {
   async isorNoProcede(id, nota){ const { data, error } = await sb.rpc("isor_no_procede", { p_id: id, p_nota: nota || null }); if (error) fallo(error); return data; },
   /* P65 · 160 · Impulso CEMEPI: lectura de la configuracion (sin datos personales); solo el Superusuario guarda */
   async impulsoConfig(){ const { data, error } = await sb.from("impulso_config").select("activo, ajustes, activado_en, actualizado_en").eq("id", 1).maybeSingle(); if (error) fallo(error); return data; },
+  /* P66 · Inteligencia editorial (161): todo por funciones; la cuenta lectora solo llega a edi_hoy() */
+  async ediPuedeLeer(){ const { data, error } = await sb.rpc("edi_puede_leer"); if (error) fallo(error); return !!data; },
+  async ediHoy(){ const { data, error } = await sb.rpc("edi_hoy"); if (error) fallo(error); return data; },
+  async ediPanel(){ const { data, error } = await sb.rpc("edi_panel"); if (error) fallo(error); return data; },
+  async ediProgramar(items){ const { data, error } = await sb.rpc("edi_programar", { p_items: items }); if (error) fallo(error); return data; },
+  async ediRetirar(fecha, turno){ const { data, error } = await sb.rpc("edi_retirar", { p_fecha: fecha, p_turno: turno }); if (error) fallo(error); return data; },
+  async ediConfigGuardar(url, fin, lectores){ const { data, error } = await sb.rpc("edi_config_guardar", { p_canal_url: url, p_linea_final: fin, p_lectores: lectores }); if (error) fallo(error); return data; },
+  async ediMetricaGuardar(semana, p){ const { data, error } = await sb.rpc("edi_metrica_guardar", { p_semana: semana, p: p }); if (error) fallo(error); return data; },
+  async ediComparacionGuardar(ronda, items){ const { data, error } = await sb.rpc("edi_comparacion_guardar", { p_ronda: ronda, p_items: items }); if (error) fallo(error); return data; },
   async impulsoGuardar(activo, ajustes){ const { data, error } = await sb.rpc("impulso_guardar", { p_activo: !!activo, p_ajustes: ajustes || {} }); if (error) fallo(error); return data; },
   async isorEntregar(id){ const { data, error } = await sb.rpc("isor_entregar", { p_id: id }); if (error) fallo(error); return data; },
   async rendImportarHuecos(desde, sedes){ const { data, error } = await sb.rpc("rend_importar_huecos", { p_desde: desde, p_sedes: sedes || null }); if (error) fallo(error); return data; },   /* 158 · aviso de huecos (solo cifras por sede) */

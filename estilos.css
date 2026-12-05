@@ -821,3 +821,25 @@ p.siguiente{display:block}
 :root[data-theme="dark"] .imp{--imp-f:rgba(255,255,255,.08)}
 :root[data-theme="dark"] .imp-rojo{--imp-c:#b3322a}:root[data-theme="dark"] .imp-naranja{--imp-c:#a65a0c}:root[data-theme="dark"] .imp-verde{--imp-c:#2e7d32}
 :root[data-theme="dark"] .imp-principal b,:root[data-theme="dark"] .imp-nivel{color:var(--fg)}
+/* P66 · Inteligencia editorial */
+.edi-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.edi-txt{white-space:pre-wrap;word-break:break-word;font:inherit;line-height:1.5;background:var(--panel-2,rgba(127,127,127,.08));border-radius:10px;padding:12px 14px;margin:6px 0;max-height:60vh;overflow:auto}
+.edi-fecha{font-size:1.05rem;margin:0}
+.edi-fila{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+.edi-crit{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 12px;margin:6px 0}
+.edi-crit label{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.edi-crit input{width:8em}
+.edi-err{margin:4px 0;color:var(--bad,#b3261e)}
+.edi-prev{margin:10px 0}
+.edi-lect{display:block;margin:4px 0}
+.edi-tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.edi-num{font-size:2rem;font-weight:700;margin:4px 0}
+.edi-et{display:inline-block;font-size:.72rem;font-weight:600;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:middle;border:1px solid currentColor}
+.edi-et-real{color:#1b6e3a}.edi-et-int{color:#3d5a80}.edi-et-hip{color:#8a5a00}.edi-et-obj{color:#7a3e9d}
+@media (prefers-color-scheme:dark){.edi-et-real{color:#7fd49b}.edi-et-int{color:#9db8e0}.edi-et-hip{color:#f0c060}.edi-et-obj{color:#d3a6f0}}
+.edi-barras{display:flex;flex-direction:column;gap:4px}
+.edi-barra{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px;align-items:center;font-size:.9rem}
+.edi-barra span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edi-barra i{display:block;height:10px;border-radius:5px;background:var(--acc,#3d7a5c)}
+.edi-graf{width:100%;max-width:560px;height:auto;color:var(--acc,#3d7a5c)}
+.edi-hoy .tb-card .btn.primary{min-height:44px}

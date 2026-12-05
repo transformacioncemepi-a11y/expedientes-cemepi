@@ -901,6 +901,28 @@ cemepi.urlDoc=async()=>"about:blank";
   cemepi.referenciaGuardar=async(per,h)=>{ ocRefPropia=h||null; };
   /* P65 · Impulso CEMEPI (160) con ajustes FICTICIOS; ?imp=off lo muestra apagado */
   const IMPC={activo:new URLSearchParams(location.search).get("imp")!=="off", ajustes:{anim:"discreta", min_puntos:1}, activado_en:new Date(Date.now()-21*864e5).toISOString(), actualizado_en:new Date().toISOString()};
+  /* P66 · Inteligencia editorial (datos ficticios; la cuenta de sede simulada hace de cuenta lectora autorizada) */
+  const EDH=()=>{ const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+  const EDC={canal_url:"", linea_final:"www.cemepi.com.mx", lectores:["sim-sede-victoria"]};
+  const EDP=[{fecha:EDH(), turno:"manana", meta:{cat:"vínculos", formato:"frase original", estrategia:"identificación", encabezado:"afirmación", modelo:"claude"}, texto:"Hay personas que no nos resuelven nada…\n\n…y aun así, a su lado, *TODO PESA MENOS*. 🌿\n\n🫶🏼 Compartir también es acompañar.\nwww.cemepi.com.mx"},
+    {fecha:EDH(), turno:"tarde", meta:{cat:"emociones", formato:"investigación", estrategia:"descubrimiento", encabezado:"pregunta", modelo:"claude"}, texto:"¿Por qué nombrar lo que sentimos ayuda? 🤔\n\nTexto ficticio del simulador.\n\n💙 Comparte este aprendizaje.\nwww.cemepi.com.mx"}];
+  const EDM=[], EDX=[];
+  const edSU=()=>{ if (ROL!=="superusuario") throw {message:"Solo el Superusuario administra la Inteligencia editorial."}; };
+  cemepi.ediPuedeLeer=async()=>ROL==="superusuario"||ROL==="admin_sede";
+  cemepi.ediHoy=async()=>{ if (!(ROL==="superusuario"||ROL==="admin_sede")) throw {message:"Sin acceso a los contenidos de hoy."}; const h=EDH(); return {fecha:h, manana:EDP.find(x=>x.fecha===h&&x.turno==="manana")?.texto||null, tarde:EDP.find(x=>x.fecha===h&&x.turno==="tarde")?.texto||null}; };
+  cemepi.ediPanel=async()=>{ edSU(); const h=EDH(); for (let i=EDP.length-1;i>=0;i--) if (EDP[i].fecha<h) EDP.splice(i,1);
+    return JSON.parse(JSON.stringify({hoy:h, canal_url:EDC.canal_url, linea_final:EDC.linea_final, lectores:EDC.lectores.map(id=>({id, nombre:"Administración Victoria (ficticia)", sede:"Victoria"})),
+      cuentas_sede:[{id:"sim-sede-victoria", nombre:"Administración Victoria (ficticia)", sede:"Victoria"},{id:"sim-sede-lindavista", nombre:"Administración Lindavista (ficticia)", sede:"Lindavista"}],
+      programadas:[...EDP].sort((a,b)=>(a.fecha+a.turno)<(b.fecha+b.turno)?-1:1), memoria:EDP.map(x=>({fecha:x.fecha, turno:x.turno, ...x.meta, extension:x.texto.length})).concat(EDM), metricas:EDX, comparaciones:EDCMP,
+      almacen:{textos_vivos:EDP.length, mas_antiguo:EDP.map(x=>x.fecha).sort()[0]||null, borrados_ahora:0, limpieza_diaria:true}})); };
+  const EDCMP=[];
+  cemepi.ediProgramar=async(items)=>{ edSU(); const h=EDH(), tope=new Date(h+"T12:00:00"); tope.setDate(tope.getDate()+31); const t=tope.toISOString().slice(0,10);
+    for (const x of items){ if (x.fecha<h||x.fecha>t) throw {message:"Fecha fuera de rango (de hoy a 31 días): "+x.fecha}; const l=String(x.texto).split(/\r?\n/); if (l.at(-1)!==EDC.linea_final || /\s$/.test(x.texto)) throw {message:"La última línea debe ser exactamente: "+EDC.linea_final};
+      const i=EDP.findIndex(y=>y.fecha===x.fecha&&y.turno===x.turno); if (i>=0) EDP.splice(i,1); EDP.push(JSON.parse(JSON.stringify(x))); } return {programados:items.length}; };
+  cemepi.ediRetirar=async(f,t)=>{ edSU(); const i=EDP.findIndex(y=>y.fecha===f&&y.turno===t); if (i>=0) EDP.splice(i,1); return i>=0; };
+  cemepi.ediConfigGuardar=async(u,f,l)=>{ edSU(); EDC.canal_url=u||""; if (f) EDC.linea_final=f; EDC.lectores=[...(l||[])]; return {ok:true}; };
+  cemepi.ediMetricaGuardar=async(sem,p)=>{ edSU(); const i=EDX.findIndex(x=>x.semana===sem); if (i>=0) EDX.splice(i,1); EDX.push({semana:sem, ...p}); EDX.sort((a,b)=>a.semana<b.semana?-1:1); return {ok:true}; };
+  cemepi.ediComparacionGuardar=async(r,items)=>{ edSU(); items.forEach(x=>EDCMP.unshift({ronda:r, etiqueta:x.etiqueta, modelo:x.modelo, puntajes:x.puntajes, total:(v=>v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*100)/100:null)(Object.values(x.puntajes).map(Number)), elegido:!!x.elegido})); return {guardadas:items.length}; };
   cemepi.impulsoConfig=async()=>JSON.parse(JSON.stringify(IMPC));
   cemepi.impulsoGuardar=async(activo, aj)=>{ if (ROL!=="superusuario") throw {message:"Solo el Superusuario configura Impulso CEMEPI."}; if (activo && !IMPC.activo) IMPC.activado_en=new Date().toISOString(); IMPC.activo=!!activo; IMPC.ajustes=JSON.parse(JSON.stringify(aj||{})); return {activo:IMPC.activo}; };
   /* P62 · F4: tablero de ocupación por sede con datos FICTICIOS (12 semanas; la última incompleta) */
