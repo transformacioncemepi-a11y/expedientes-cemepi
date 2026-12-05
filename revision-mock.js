@@ -889,11 +889,11 @@ cemepi.urlDoc=async()=>"about:blank";
   cemepi.rendimiento=async id=>{ await new Promise(r=>setTimeout(r,120)); const p=(ROL==="psicologo"?EQ[0]:EQ.find(x=>x.id===id))||EQ[0]; return gen(p); };
   /* P62: «Mi ocupación semanal» con datos FICTICIOS (6 semanas; la última incompleta) */
   let ocRefPropia=null;
-  cemepi.ocupacion=async()=>{ await new Promise(r=>setTimeout(r,80)); const p=EQ[0], hoy=new Date(), lun=new Date(hoy); lun.setDate(hoy.getDate()-((hoy.getDay()+6)%7));
-    const ef=[31,36,29,42,38,24], semanas=ef.map((e,k)=>{ const d=new Date(lun); d.setDate(lun.getDate()-7*(5-k)); const ult=k===5;
+  cemepi.ocupacion=async(per)=>{ await new Promise(r=>setTimeout(r,80)); const p=(per&&EQ.find(x=>x.id===per))||EQ[0], ajeno=!!per&&p!==EQ[0]&&ROL!=="superusuario"&&p.modalidad==="comision", hoy=new Date(), lun=new Date(hoy); lun.setDate(hoy.getDate()-((hoy.getDay()+6)%7));
+    const ef=(p===EQ[0]?[31,36,29,42,38,24]:[6,7,10,12,8,5]), semanas=ef.map((e,k)=>{ const d=new Date(lun); d.setDate(lun.getDate()-7*(5-k)); const ult=k===5;
       return {semana:d.toLocaleDateString("en-CA"), efectivas:e, pagadas:e-(ult?3:1), por_verificar:ult?3:1, sin_cobro:k%3===0?1:0, realizadas:e+(k%3===0?1:0), sin_hora:k===2?1:0, canceladas:2, reagendas:1, inasistencias:k%2, confirmadas:ult?9:0,
-        referencia:p.modalidad==="comision"?(ocRefPropia||30):46, ref_origen:p.modalidad==="comision"?(ocRefPropia?"propia":"disponibilidad"):"general"}; });
-    return {perfil:"demo", modalidad:p.modalidad, general_h:46, unidad_h:1, muestra_porcentaje:true, cobertura:hoy.toLocaleDateString("en-CA"), importado_en:new Date(hoy.getTime()-3*3600e3).toISOString(), semanas}; };
+        referencia:ajeno?null:p.modalidad==="comision"?(ocRefPropia||30):46, ref_origen:ajeno?null:p.modalidad==="comision"?(ocRefPropia?"propia":"disponibilidad"):"general"}; });
+    return {perfil:"demo", modalidad:p.modalidad, general_h:46, unidad_h:1, muestra_porcentaje:!ajeno, cobertura:hoy.toLocaleDateString("en-CA"), importado_en:new Date(hoy.getTime()-3*3600e3).toISOString(), semanas}; };
   cemepi.referenciaGuardar=async(per,h)=>{ ocRefPropia=h||null; };
   /* P62 · F4: tablero de ocupación por sede con datos FICTICIOS (12 semanas; la última incompleta) */
   cemepi.rendAvisosOcupacion=async()=>({semana:null, avisos:3});
