@@ -805,7 +805,7 @@ cemepi.urlDoc=async()=>"about:blank";
   let N=[{id:"n1",para:yo,titulo:"Propuesta de bloques de Psicóloga Prueba por valorar",vista:"acuerdos",leida:false,creado:ahora},
          {id:"n2",para:"u2",titulo:"Tu propuesta de bloques de colaboración requiere modificaciones.",vista:"misacuerdos",leida:false,creado:ahora,persona:{nombre:"Psicóloga Prueba"}},
          {id:"n3",para:"u3",titulo:"Tu solicitud SOL-0003 está en revisión",vista:"misSol",leida:true,creado:ahora,persona:{nombre:"Administrativo Prueba"}},
-         ...(ROL!=="psicologo"?[]:[{id:"n4",para:yo,titulo:"Mi ocupación semanal (semana del 30/11): 24 h de citas realizadas y pagadas, 60 % de tu referencia. 3 citas con pago por verificar. Has alcanzado la mitad de tu referencia.",vista:"ocupacion",leida:false,creado:ahora}])];   /* P62 · 152 (ficticio), solo psicólogo */
+         ...(ROL!=="psicologo"?[]:[{id:"n4",para:yo,titulo:"Mi ocupación semanal (semana del 30/11): 24 h de sesiones realizadas, 60 % de tu referencia. 3 citas con pago por verificar. Has alcanzado la mitad de tu referencia.",vista:"ocupacion",leida:false,creado:ahora}])];   /* P62 · 152 (ficticio), solo psicólogo */
   cemepi.uid=yo;
   cemepi.notificaciones=async()=>JSON.parse(JSON.stringify(ROL==="admin_sede"?N:N.filter(n=>n.para===yo)));
   cemepi.marcarLeidas=async ids=>{ N.forEach(n=>{ if (ids.includes(n.id)&&n.para===yo) n.leida=true; }); };
@@ -1256,7 +1256,7 @@ cemepi.urlDoc=async()=>"about:blank";
   cemepi.rendPagosLote=async l=>{ l.forEach(p=>P.pagos[p.k]=p); return {recibidos:l.length, observaciones_omitidas:0}; };
   cemepi.rendPagosCierre=async()=>({ausentes:0});
   cemepi.rendCobranzaSede=async v=>{ P.cob=!!v; };
-  P.avisos=P.avisos||[{id:"a1",sede:"Lindavista",dia:hace(0),total:2,estado:"pendiente",revisado_en:null},{id:"a2",sede:"Lindavista",dia:hace(7),total:5,estado:"revisado",revisado_en:new Date(Date.now()-5*864e5).toISOString()},{id:"a3",sede:"Victoria",dia:hace(0),total:1,estado:"pendiente",revisado_en:null}];
+  P.avisos=P.avisos||[{id:"a1",sede:"Lindavista",dia:hace(0),total:2,estado:"pendiente",revisado_en:null},{id:"a2",sede:"Lindavista",dia:hace(7),total:5,estado:"revisado",revisado_en:new Date(Date.now()-5*864e5).toISOString()},{id:"a3",sede:"Victoria",dia:hace(0),total:1,estado:"pendiente",revisado_en:null},{id:"a4",sede:"Lindavista",dia:hace(14),total:3,estado:"resuelto",revisado_en:new Date(Date.now()-12*864e5).toISOString()}];
   cemepi.rendAvisosVencidas=async()=>P.avisos.filter(a=>ROL_U==="superusuario"||a.sede==="Lindavista").map(a=>({...a}));
   cemepi.rendAvisoMarcar=async(id,e)=>{ const a=P.avisos.find(x=>x.id===id); if (a){ a.estado=e; a.revisado_en=e==="pendiente"?null:new Date().toISOString(); } };
   cemepi.rendSedePendientes=async()=>({sede:"Lindavista", cobranza_activa:P.cob,

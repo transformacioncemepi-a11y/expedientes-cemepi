@@ -6354,7 +6354,7 @@ const GUIAS = [
     "En «Psicólogo(a)» aparecen solo los psicólogos activos adscritos a la sede elegida, aunque todavía no tengan citas; con «Buscar por nombre» filtras la lista. Deja «Todos los psicólogos activos» para ver los totales de la sede, o elige a una persona para ver sus resultados en esa sede. Con «Toda CEMEPI», sus resultados se consolidan y se desglosan por sede. Al cambiar de sede, la lista vuelve a «Todos». Cada consulta individual queda en la bitácora.",
     "Los totales de una sede incluyen todos sus servicios válidos, también los de quienes ya no colaboran (no aparecen en la lista, pero sus citas se conservan). Si una persona no tiene actividad en el periodo, verás un aviso informativo: no significa bajo rendimiento.",
     "El «Resumen del periodo» muestra citas, consultantes únicos (sin duplicar entre sedes), nuevos, primeras y segundas sesiones, quinta sesión, procesos que alcanzaron 12, 33 y 66 sesiones, cancelaciones, reagendamientos, inasistencias, comisión generada y las variaciones de cada mes. Con varias sedes aparece la comparativa, con cada tasa calculada sobre los totales de su sede.",
-    "Las horas efectivas de atención solo aparecen al elegir a un psicólogo de base: se comparan con la jornada de atención registrada en Asistencia (referencia: 46 h por semana).",
+    "Las horas de sesiones realizadas solo aparecen al elegir a un psicólogo de base. Usan la misma regla de «Ocupación semanal» (1 h por sesión realizada, pagada o por verificar) y se comparan con la referencia general de 46 h por semana.",
     "El memorándum indica el alcance, las sedes, el periodo y la fecha de actualización; descárgalo con «Descargar PDF». Describe actividad registrada: no evalúa la calidad clínica ni señala a personas."]},
   {t:"Completar expedientes sin sede o sin terapeuta", si:()=>["superusuario","direccion"].includes(S.rol), pasos:[
     "En «Gestión» abre Administración → Tablero. El recuadro «Expedientes incompletos» lista por folio los que no tienen sede o terapeuta.",
@@ -6508,7 +6508,7 @@ const GUIAS = [
   {t:"Conversaciones de desarrollo y reconocimientos", si:()=>!!S.rol, pasos:["Jefaturas, RR. HH. y supervisión clínica: abre a la persona en Desarrollo del personal → Perfiles de puesto y competencias → pestaña Personas (o desde Mi información → Mi desarrollo → «Conversaciones con mi equipo») y usa «Reconocer», «Registrar conversación» u «Observación de mejora».","En la conversación anota los temas, los acuerdos (quién hace qué) y la próxima revisión. Sugerencia: al menos una cada trimestre; la guía breve aparece en el formulario.","Todo lo que registras lo ve la persona en Mi información → Mi desarrollo y puede responder una vez. No se edita ni se borra: una corrección es un registro nuevo.","Por omisión es privado (la persona, su jefatura, RR. HH. de su sede y su supervisión clínica). Un reconocimiento se muestra al equipo solo si quien lo recibe pulsa «Compartir con mi equipo»; las observaciones nunca.","Con psicólogos independientes no hay observaciones de jefatura: solo reconocimientos y conversaciones de acompañamiento con acuerdos que la persona decide.","Cada persona puede dejar una sugerencia a su jefatura desde Mi desarrollo."]},
   {t:"Planes de desarrollo: proponer, avanzar y enlazar formación", si:()=>!!S.rol, pasos:["Cada persona puede proponer una acción para sí: Mi información → Mi desarrollo → «Proponer una acción» (competencia, objetivo, qué hará, fecha de revisión y, si quiere, una formación).","La propuesta llega a su jefatura, que la pone «En curso» desde la ficha de la persona (Desarrollo del personal → Perfiles de puesto y competencias → Personas). Las acciones que propone la jefatura las acepta la persona.","En cada acción abierta, la persona y quienes la acompañan registran avances breves y pueden enlazar un manual o documento de formación publicado.","Inicio avisa cuando una revisión vence esta semana o ya venció, y a la jefatura cuando hay propuestas por revisar.","Cerrar una acción (completada o cancelada) lo hace quien acompaña, con el resultado. Los psicólogos independientes deciden y cierran sus propios acuerdos."]},
   {t:"Editar la carta de bienvenida del Manual de Bienvenida", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["La carta «Una carta para ti · Del Director General» es la página 2 del Manual de Bienvenida y está en su primer apartado, «Bienvenida».","Entra a Desarrollo del personal → «Acuerdos y documentos» y elige el documento «Manual de Bienvenida para Psicólogos CEMEPI». Abre la pestaña «Contenido y versiones».","En la versión publicada pulsa «Crear nueva versión (borrador)». La versión publicada no cambia hasta que publiques la nueva.","En el borrador pulsa «Editar». En «Sección 1 · Bienvenida» busca el texto que empieza con «[Manual, página 2] Una carta para ti» y corrígelo. Escribe un resumen de cambios y pulsa «Guardar borrador».","Con «Previsualizar» revisa cómo se ve. Cuando esté lista, publícala desde la misma tarjeta.","Ten en cuenta que la lectura se confirma por versión: al publicar una versión nueva, los psicólogos verán de nuevo el aviso para recorrer y reconocer el manual.","El texto original también está en el PDF y en la fuente del proyecto: pide que se actualicen para que coincidan con la versión publicada."]},
-  {t:"Ocupación semanal de la sede (tablero)", si:()=>["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Entra a Mi espacio → «Estadísticas por sede» (Observatorio de rendimiento y continuidad) y abre la pestaña «Ocupación semanal».","Arriba eliges sedes y periodo con los mismos filtros del Observatorio. La Dirección puede elegir «Todas mis sedes»; solo aparecen las sedes que su acceso permite.","Sin psicólogo elegido, la pestaña muestra el total de la sede (la suma de todos sus psicólogos). Si eliges una persona en «Psicólogo(a)», muestra solo sus horas semana a semana; de un independiente se ven sus horas sin porcentaje.","Por omisión se muestra la última semana completa; con «Semana anterior» y «Semana siguiente» cambias de semana. La semana en curso se marca como parcial y no se compara.","Las tarjetas muestran las horas de sesiones realizadas (1 h por sesión realizada, pagada o con pago por verificar; aparte se indica cuántas tienen pago confirmado), la ocupación consolidada del personal de base (suma de horas ÷ suma de referencias, nunca un promedio de porcentajes; la referencia de cada persona de base es la general de 46 h, repartida entre sus sedes según sus bloques), horas de bloque libres, citas por verificar pago, cancelaciones y confirmadas.","La tabla por psicólogo va en orden alfabético. Los independientes aparecen con sus horas, sin referencia ni porcentaje: no tienen meta. Nunca se muestran importes.","«Para revisar esta semana» sugiere acciones con reglas fijas (horarios disponibles, cancelaciones sin reagenda, pagos por verificar, datos incompletos). No atribuye causas a nadie.","Es un indicador operativo: no se usa para descuentos, sanciones ni evaluaciones del personal."]},
+  {t:"Ocupación semanal de la sede (tablero)", si:()=>["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Entra a Mi espacio → «Estadísticas por sede» (Observatorio de rendimiento y continuidad) y abre la pestaña «Ocupación semanal».","Arriba eliges sedes con los mismos filtros del Observatorio. La Dirección puede elegir «Todas mis sedes»; solo aparecen las sedes que su acceso permite. Esta pestaña siempre muestra las últimas 12 semanas: el periodo (1, 3, 6 o 12 meses) aplica a las demás pestañas.","Sin psicólogo elegido, la pestaña muestra el total de la sede (la suma de todos sus psicólogos). Si eliges una persona en «Psicólogo(a)», muestra solo sus horas semana a semana; de un independiente se ven sus horas sin porcentaje.","Por omisión se muestra la última semana completa; con «Semana anterior» y «Semana siguiente» cambias de semana. La semana en curso se marca como parcial y no se compara.","Las tarjetas muestran las horas de sesiones realizadas (1 h por sesión realizada, pagada o con pago por verificar; aparte se indica cuántas tienen pago confirmado), la ocupación consolidada del personal de base (suma de horas ÷ suma de referencias, nunca un promedio de porcentajes; la referencia de cada persona de base es la general de 46 h, repartida entre sus sedes según sus bloques), horas de bloque libres, citas por verificar pago, cancelaciones y confirmadas.","La tabla por psicólogo va en orden alfabético. Los independientes aparecen con sus horas, sin referencia ni porcentaje: no tienen meta. Nunca se muestran importes.","«Para revisar esta semana» sugiere acciones con reglas fijas (horarios disponibles, cancelaciones sin reagenda, pagos por verificar, datos incompletos). No atribuye causas a nadie.","Es un indicador operativo: no se usa para descuentos, sanciones ni evaluaciones del personal."]},
   {t:"Mi ocupación semanal (horas de atención)", si:()=>S.rol==="psicologo", pasos:["En Inicio aparece la tarjeta «Mi ocupación semanal» con la semana en curso (lunes a domingo).","Cuenta 1 h por cada sesión realizada según EODIN, esté pagada o con pago por verificar. Una sesión de pareja o grupo a la misma hora cuenta una sola vez.","Si eres psicólogo(a) de base, tu referencia es la general de CEMEPI: 46 h por semana, igual para todo el personal de base. Si eres independiente no tienes meta: tu referencia son las horas de tu disponibilidad registrada en la app y, si prefieres, puedes elegir una referencia propia en «Últimas semanas», que la reemplaza (opcional; solo tú ves tu porcentaje).","«Por verificar» son sesiones realizadas cuyo pago todavía no aparece en EODIN: ya cuentan en tus horas y se indican aparte. «Sin cobro» son atenciones con precio 0 y quedan fuera del indicador.","No verás importes: solo horas y número de citas. Los datos llegan hasta la fecha de la última importación de EODIN que indica la tarjeta.","Después de cada importación de EODIN puede llegarte un aviso (la campana) con tus horas de la semana. Solo llega si tus horas cambiaron; si no has leído el anterior, se actualiza en lugar de sumarse. Nunca incluye importes.","Es un indicador operativo de ocupación remunerada: no mide todo tu trabajo ni tu calidad profesional y no se usa para descuentos, sanciones ni evaluaciones. Si ves un dato que no coincide, avisa a tu sede."]},
   {t:"Leer las notas de un expediente", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["En el menú, entra a Atención → Expedientes.","Arriba de la lista puedes filtrar por sede y terapeuta, o buscar por iniciales, folio o fecha de nacimiento (dd/mm/aaaa). Pulsa el expediente.","Abre la pestaña Notas (el número indica cuántas hay). Las notas aparecen completas, de la más reciente a la más antigua, con la fecha de la sesión, quién la escribió y cuándo. Las estructuradas llevan la etiqueta NOM-004.","Si una nota tiene adendas, aparecen debajo de ella con su fecha y hora. La nota original no cambia.","Debajo de cada nota, «Documentos de esta nota» abre los documentos que se hicieron con ella.","Lo que lees es confidencial: no lo copies a mensajes ni a otros archivos. En notas, mensajes y supervisión usa el folio o las iniciales.","Si ves el aviso «El contenido de las notas clínicas solo lo ven…», tu cuenta no tiene acceso a las notas de ese expediente; lo que sí puedes usar es la pestaña Administrativas."]},
   {t:"Quién puede leer las notas clínicas", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Leen y escriben las notas de un expediente el terapeuta asignado, la supervisión clínica de la sede (Coordinación clínica), la cuenta de Administración de la sede, la Dirección (en sus sedes de atención) y el Superusuario. Las notas guardadas no se modifican: se corrigen con una adenda. Cada quien elimina solo las notas que escribió, el mismo día y con motivo.","Lo único que la cuenta de Administración de sede no hace es emitir documentos con la firma del psicólogo: eso le corresponde al terapeuta, la supervisión clínica o la Dirección (decisiones del Director, 02/12 y 03/12/2026).","El personal administrativo ve el expediente (folio, iniciales, terapeuta, documentos y estado), pero no el texto de las notas. En la pestaña Notas verá un aviso.","El nombre completo del consultante (ficha de identidad) lo ven solo el terapeuta asignado, la supervisión clínica, la cuenta de sede y el Superusuario; la Dirección escribe notas sin ver ese nombre.","Si alguien necesita leer las notas por un motivo clínico (por ejemplo, una supervisión), el Superusuario le asigna el rol de Coordinación clínica con vigencia desde Usuarios y permisos.","Estas reglas se aplican en el servidor y protegen la confidencialidad del consultante (decisiones de la Dirección del 30/11, el 02/12 y el 03/12/2026)."]},
@@ -8065,13 +8065,13 @@ function ayudaHtml(){
    Propuesta en diseno/RENDIMIENTO-P30-PROMPT-CONSOLIDADO.md (sin autorizar como módulo definitivo). Solo aparece si el servicio
    S.api.rendimiento existe (hoy, solo en el simulador). Reglas visibles (§3): base mínima 3, estable si el cambio es ≤10 % o ≤1,
    segunda sesión en 30 días, quinta en 90. Sin datos del consultante, sin rankings entre colegas, sin juicios clínicos. */
-const RD_ACC=new Set(["rdReset","rendimiento","rdSede","rdLente","rdAbierto","rdMes","rdPersona","rdPdf","rdDef","rdImpGuardar","rdImpCancelar","rdImpRevisar","rdPendOk","rdPer","rdAccAbrir","rdAccOtorgar","rdAccRevocar","rdResQuitar","rdResPoner","p56Olvidar","p56Revertir","p56RevOk","p56RevCancelar","rdTab","rdXlsx","rdVerPersona","ocSem"]);
+const RD_ACC=new Set(["rdReintentar","rdReset","rendimiento","rdSede","rdLente","rdAbierto","rdMes","rdPersona","rdPdf","rdDef","rdImpGuardar","rdImpCancelar","rdImpRevisar","rdPendOk","rdPer","rdAccAbrir","rdAccOtorgar","rdAccRevocar","rdResQuitar","rdResPoner","p56Olvidar","p56Revertir","p56RevOk","p56RevCancelar","rdTab","rdXlsx","rdVerPersona","ocSem"]);
 const rdVeEquipo=()=>["superusuario","direccion"].includes(S.rol)||(S.api?.misRoles||[]).includes("coord_clinica");
 const RD_DEF={
   nuevos:["Consultantes nuevos asignados","Expedientes que se te asignaron durante el mes.","+"],
   primeras:["Primeras sesiones realizadas","Consultantes que tuvieron contigo su primera sesión realizada en el mes.","+"],
   citas:["Citas realizadas","Citas con estado «realizada» en el mes. No incluye canceladas ni inasistencias.","+"],
-  horas:["Horas efectivas de atención","Suma de la duración de tus citas realizadas (solo personal de base). No incluye tiempo administrativo.","+"],
+  horas:["Horas de sesiones realizadas","1 h por sesión realizada, pagada o con pago por verificar (sin las de precio 0; un grupo o pareja a la misma hora cuenta 1), en las semanas que inician dentro del periodo. Es la misma regla de «Ocupación semanal». Solo personal de base; referencia general de 46 h por semana. No incluye tiempo administrativo.","+"],
   cancel:["Cancelaciones","Citas canceladas con anticipación por el consultante o por la agenda.","-"],
   reagenda:["Reagendamientos","Citas que se movieron a otra fecha. Reagendar puede cuidar la continuidad: su cambio se lee como neutro.","="],
   inasist:["Inasistencias","Citas no canceladas a las que el consultante no asistió.","-"],
@@ -8137,7 +8137,7 @@ const rdPesos=n=>"$"+Math.round(n||0).toLocaleString("es-MX");
 const rdComTotal=c=>c?(c.generada||0)+(c.validada||0)+(c.pagada||0):0;
 /* Regla de comparación (§3): sin base si el mes previo tiene menos de 3; estable si |Δ| ≤ 1 o ≤ 10 %; si no, sube o baja */
 /* P62 · Ocupación semanal (fase 1: solo cálculo, aún sin pantalla). Diseño: diseno/MARCADOR-RENDIMIENTO-P62.md §3–4.
-   Hora efectiva = cita realizada Y pagada (nunca se supone el pago). Se cuenta en la semana de la fecha de atención.
+   Hora = sesión realizada, pagada o con pago por verificar (D-P62-4); precio 0 = «sin cobro», fuera. Se cuenta en la semana de la fecha de atención.
    Nunca se promedian porcentajes: siempre Σ horas ÷ Σ referencias. Sin datos → null (nunca 0 %). */
 function ocEstadoPago(c){
   if (!c || c.ausente || c.estado!=="realizada") return "no_realizada";
@@ -8152,17 +8152,18 @@ function ocSemana(fecha){   /* lunes (AAAA-MM-DD) de la semana de lunes a doming
   const d=new Date(Date.UTC(+m[1], +m[2]-1, +m[3])), dw=(d.getUTCDay()+6)%7; d.setUTCDate(d.getUTCDate()-dw);
   return d.toISOString().slice(0,10);
 }
-function ocUnidades(citas, minutos){   /* por semana: horas efectivas, realizadas, por verificar y sin cobro; una hora del profesional cuenta una vez */
-  const u=(Number(minutos)||60)/60, R={}, vistos={};
+function ocUnidades(citas, minutos){   /* por semana (D-P62-4): efectivas = pagadas + por verificar; sin cobro aparte; una hora del profesional cuenta una vez */
+  const u=(Number(minutos)||60)/60, R={}, vistos={}, RANGO={pagada:3, por_verificar:2, sin_cobro:1};
+  const suma=(S,est,k)=>{ if (est==="pagada"){ S.pagadas+=k; S.efectivas+=k; } else if (est==="por_verificar"){ S.por_verificar+=k; S.efectivas+=k; } else S.sin_cobro+=k; };
   for (const c of citas||[]){
     const est=ocEstadoPago(c); if (est==="no_realizada") continue;
     const sem=ocSemana(c.fecha); if (!sem) continue;
-    const S=R[sem]||(R[sem]={efectivas:0, realizadas:0, por_verificar:0, sin_cobro:0, sin_hora:0});
+    const S=R[sem]||(R[sem]={efectivas:0, pagadas:0, realizadas:0, por_verificar:0, sin_cobro:0, sin_hora:0});
     const clave = c.hora ? [c.perfil||"", c.fecha, c.hora].join("|") : null;
     if (clave){ const v=vistos[clave];
-      if (v){ if (est==="pagada" && v.est!=="pagada"){ S[v.est]-=u; S.efectivas+=u; v.est="pagada"; } continue; }   /* grupo o pareja: la misma hora */
+      if (v){ if (RANGO[est]>RANGO[v.est]){ suma(S,v.est,-u); suma(S,est,u); v.est=est; } continue; }   /* grupo o pareja: la misma hora, con el mejor estado */
       vistos[clave]={est}; } else S.sin_hora++;
-    S.realizadas+=u; if (est==="pagada") S.efectivas+=u; else S[est]+=u;
+    S.realizadas+=u; suma(S,est,u);
   }
   return R;
 }
@@ -8320,6 +8321,18 @@ function rdEstadoHtml(D){
     <p class="status" style="margin:4px 0 0">Un mes cuenta como cerrado cuando el corte llega a su último día. Las citas se cuentan en el mes en que ocurrieron, no en el que se cargaron. Sin nombres, teléfonos ni correos de consultantes.</p></section>`;
 }
 /* P32 · Resumen del periodo elegido (meses cerrados): totales, consultantes únicos, horas y variaciones mensuales */
+/* D-P63-2: horas del periodo para la tarjeta del Resumen, con la regla de ocupación (servidor: rend_ocupacion; mismos permisos) */
+function rdHorasPeriodo(R, P){
+  const per=R?.f?.perfil, m0=P?.meses?.[0], m1=P?.meses?.[P.meses.length-1]; if (!per || !m0) return {error:"Sin periodo."};
+  const [y1,mo1]=m1.split("-").map(Number), desde=m0+"-01", hasta=new Date(y1,mo1,0).toLocaleDateString("en-CA"), k=[per,desde,hasta].join("|");
+  const H=S.rdHor; if (H?.k===k) return H.cargando?null:H.datos;
+  S.rdHor={k, cargando:true};
+  S.api.ocupacion(per, desde, hasta).then(r=>{ const ws=(r?.semanas||[]).filter(w=>w.semana>=desde && w.semana<=hasta);
+      S.rdHor={k, datos:{horas:ws.reduce((x,w)=>x+Number(w.efectivas||0),0), pv:ws.reduce((x,w)=>x+Number(w.por_verificar||0),0), semanas:ws.length}}; })
+    .catch(e=>{ S.rdHor={k, datos:{error:e?.message||"No se pudieron calcular las horas."}}; })
+    .finally(()=>{ if (S.view==="rendimiento") render(); });
+  return null;
+}
 function rdPeriodoHtml(D, modo){
   const P=D.periodo; if (!P) return modo==="sedes"?`<p class="status">Aún no hay periodo para comparar.</p>`:"";
   const sum=k=>(P.series[k]||[]).reduce((x,y)=>x+Number(y||0),0), com=(P.comision||[]).reduce((x,y)=>x+Number(y||0),0), C=D.continuidad||{}, A=C.alcanzaron||{};
@@ -8330,9 +8343,13 @@ function rdPeriodoHtml(D, modo){
   const tasaMad=(k,d)=>{ const T=rdTasaMadura(D, P, k, d), nm=T.maduros, ex=T.enMad; if (!nm) return `en maduración (aún no pasan ${d} días)`;
     return `${pc(T.num, T.den)} de las primeras${ex?` · solo ${nm===1?"el mes":`los ${nm} meses`} con ${d} días de observación; ${ex} en maduración no se ${ex===1?"cuenta":"cuentan"}`:""}`; };
   const segMadTodo=madM(30).every(Boolean), quiMadTodo=madM(90).every(Boolean);
-  /* Horas efectivas: solo personal de base, contra la jornada de atención registrada en Asistencia (referencia: 46 h por semana) */
-  const base=!D.tipo && D.persona?.modalidad==="nomina", horas=citas*50/60, dias=P.meses.reduce((x,m)=>{ const [y,mo]=m.split("-").map(Number); return x+new Date(y,mo,0).getDate(); },0), sem=dias/7;
-  const horasTxt = !base ? "" : `<div class="rd-card"><small>Horas efectivas de atención ${rdOrigenHtml("horas")}</small><b>${horas.toFixed(1)} h</b><span class="status">${P.jornada_h?`${pc(horas, P.jornada_h*sem)} de la jornada de atención registrada en Asistencia (${P.jornada_h} h por semana × ${sem.toFixed(1)} semanas)`:"Sin jornada registrada en Asistencia"}. Referencia: 46 h por semana. Estimadas con 50 min por sesión (duración por validar).</span></div>`;
+  /* D-P63-2: horas = la misma regla de «Mi ocupación semanal» (D-P62-4): 1 h por sesión realizada, pagada o por verificar; sin cobro fuera; grupo = 1.
+     Se suman las semanas que inician dentro del periodo; referencia general de 46 h por semana (D-P62-10). Se piden al servidor (rend_ocupacion). */
+  const base=!D.tipo && D.persona?.modalidad==="nomina";
+  const horasTxt = !base ? "" : (()=>{ const H=rdHorasPeriodo(S.rd, P);
+    if (!H) return `<div class="rd-card"><small>Horas de sesiones realizadas ${rdOrigenHtml("horas")}</small><b>…</b><span class="status">Calculando con la regla de «Mi ocupación semanal»…</span></div>`;
+    if (H.error) return `<div class="rd-card"><small>Horas de sesiones realizadas ${rdOrigenHtml("horas")}</small><b>—</b><span class="status">${esc(H.error)}</span></div>`;
+    return `<div class="rd-card"><small>Horas de sesiones realizadas ${rdOrigenHtml("horas")}</small><b>${H.horas} h</b><span class="status">${H.semanas?`${pc(H.horas, 46*H.semanas)} de la referencia general (46 h × ${H.semanas} semana${H.semanas===1?"":"s"})`:"Sin semanas completas en el periodo"}${H.pv?` · ${H.pv} con pago por verificar`:""}. Misma regla que «Ocupación semanal»: 1 h por sesión realizada. Es contexto, no una meta.</span></div>`; })();
   /* Variaciones mensuales: cada mes contra el anterior (el primero, contra el mes previo si está en la ventana) */
   const ser=k=>P.meses.map((m,j)=>Number(P.series[k][j]||0)), prevDe=(k,m)=>{ const j=D.meses.indexOf(m); return j>0?Number(D.series[k][j-1]||0):null; };
   const vari=k=>{ const v=ser(k); return P.meses.map((m,j)=>{ const a=v[j], b=j?v[j-1]:prevDe(k,m); return b==null?"—":`${a-b>0?"+":""}${a-b}${b?` (${a-b>0?"+":""}${Math.round((a-b)/b*100)}%)`:""}`; }); };
@@ -8356,9 +8373,9 @@ function rdPeriodoHtml(D, modo){
       ${card("Llegaron a la quinta sesión (en 90 días)", sum("quinta").toLocaleString("es-MX"), tasaMad("quinta", 90), "quinta")}
       ${card("Procesos que alcanzaron 12 · 33 · 66 sesiones", `${A["12"]??"—"} · ${A["33"]??"—"} · ${A["66"]??"—"}`, "Procesos iniciados desde febrero de 2026 (acumulado, no solo del periodo). Son referencias, no metas.", "hitos")}
       ${horasTxt}
-      ${card("Cancelaciones", sum("cancel").toLocaleString("es-MX"), `${pc(sum("cancel"), prog)} de las citas programadas`, "cancel")}
+      ${card("Cancelaciones", sum("cancel").toLocaleString("es-MX"), `${pc(sum("cancel"), prog)} de realizadas + canceladas + inasistencias`, "cancel")}
       ${card("Reagendamientos", sum("reagenda").toLocaleString("es-MX"), "Se leen como neutros: pueden cuidar la continuidad.", "reagenda")}
-      ${card("Inasistencias", sum("inasist").toLocaleString("es-MX"), `${pc(sum("inasist"), prog)} de las citas programadas`, "inasist")}
+      ${card("Inasistencias", sum("inasist").toLocaleString("es-MX"), `${pc(sum("inasist"), prog)} de realizadas + canceladas + inasistencias`, "inasist")}
       ${P.comision?card("Comisión generada", rdPesos(com), "Calculada por las citas realizadas; el estado de validación y pago no está en los datos.", "comision"):""}</div>
     <details style="margin-top:10px"${P.meses.length>1?" open":""}><summary>Variaciones mensuales absolutas y porcentuales</summary>
       <div class="tbl-wrap"><table><thead><tr><th>Mes</th><th>Citas realizadas</th><th>Cambio</th><th>Nuevos</th><th>Cambio</th>${P.comision?"<th>Comisión generada</th>":""}</tr></thead>
@@ -8537,7 +8554,7 @@ function rdHtml(){
     return `<div class="wrap tablero rd" style="padding-block:24px">${cab()}${imp}${rdFiltrosHtml()}${cargandoHtml(esc(txt))}</div>`; }
   if (!R || R.cargando) return `<div class="wrap tablero rd" style="padding-block:24px">${cab()}${cargandoHtml?cargandoHtml("Preparando tu tablero…"):"<p class='status'>Preparando tu tablero…</p>"}</div>`;
   const dirBox=rdFiltrosHtml()+(R.accAbierto&&S.rol==="superusuario"?rdAccesosHtml():"");
-  if (R.error) return `<div class="wrap tablero rd" style="padding-block:24px">${cab()}${imp}<p class="banner bad">${esc(R.error)}</p></div>`;
+  if (R.error) return `<div class="wrap tablero rd" style="padding-block:24px">${cab()}${imp}${dirBox}<p class="banner bad">${esc(R.error)}</p><div class="actions" style="justify-content:flex-start"><button class="btn sm" type="button" data-act="rdReintentar">Reintentar</button> <button class="btn sm" type="button" data-act="rdReset">Restablecer filtros</button></div></div>`;
   if (R.sinDatos) return `<div class="wrap tablero rd" style="padding-block:24px">${cab()}${imp}${dirBox}${R.f?.perfil?`<p class="banner" style="display:block"><b>Sin actividad registrada en este periodo${R.f.sedes.length===1&&R.misSedes.length>1?" en "+esc(R.f.sedes[0]):""}.</b> Es un dato informativo: no indica bajo rendimiento (puede tratarse de una incorporación reciente, vacaciones, otra sede o citas aún no importadas).</p>`:`<p class="banner" style="display:block">Aún no hay cifras importadas${R.misSedes?" para lo elegido":" para ti"}. ${S.rol==="superusuario"?"Importa el archivo de citas (arriba) para comenzar.":"Aparecerán cuando la Dirección importe el archivo del mes."}</p>`}</div>`;
   const D=R.datos, mes=R.mes, i=D.meses.indexOf(mes), mp=D.meses[i-1], enCurso=i===D.meses.length-1, base=D.persona.modalidad==="nomina";
   const v=k=>D.series[k][i], pv=k=>i>0?D.series[k][i-1]:null, cmp=k=>rdCambio(v(k), pv(k));
@@ -8691,12 +8708,12 @@ function ocSedeHtml(R){
       return `<tr><td>${esc(f.nombre||"")}</td><td>${esc(f.sede)}</td><td>${ind?"Independiente · sin referencia":ref?`${Math.round(ref*10)/10} h${f.ref_sin_bloques?" *":""}`:"Sin registrar"}</td><td>${f.efectivas} h</td><td>${ind?"—":pct(p)}</td><td>${lib==null?"—":Math.round(lib*10)/10+" h"}</td><td>${f.confirmadas}</td><td>${f.canceladas}</td><td>${f.inasistencias}</td><td>${f.por_verificar}</td></tr>`; }).join("")
     :`<tr><td colspan="10">Tu acceso permite ver solo los totales de lo elegido (sin detalle por persona).</td></tr>`;
   const tabla=`<section class="note" style="margin-top:14px"><div class="note-h"><h3>Por psicólogo (orden alfabético)</h3></div>
-    <div class="rd-tabla-scroll"><table class="rd-coh-tabla"><thead><tr><th>Psicólogo</th><th>Sede</th><th>Referencia</th><th>Efectivas</th><th>%</th><th>Bloques libres</th><th>Confirmadas</th><th>Canceladas</th><th>Inasistencias</th><th>Por verificar</th></tr></thead><tbody>${filas}</tbody></table></div>
+    <div class="rd-tabla-scroll"><table class="rd-coh-tabla"><thead><tr><th>Psicólogo</th><th>Sede</th><th>Referencia</th><th>Horas realizadas</th><th>%</th><th>Bloques libres</th><th>Confirmadas</th><th>Canceladas</th><th>Inasistencias</th><th>Por verificar</th></tr></thead><tbody>${filas}</tbody></table></div>
     ${P.some(f=>f.ref_sin_bloques)?`<p class="status" style="margin:6px 0 0">* Sin bloques autorizados registrados: la referencia completa se asigna a su sede principal.</p>`:""}
     <p class="status" style="margin:6px 0 0">Los horarios libres dependen también de la demanda de la sede, de las asignaciones y de la disponibilidad de los consultantes. Los bloques son los autorizados vigentes hoy.</p></section>`;
   const imp=D.importado_en?new Date(D.importado_en).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"}):"";
   return `<section class="note oc-sede"><div class="note-h"><h3>Ocupación semanal · total de ${sedesTxt}</h3></div>
-    <p class="status" style="margin:0 0 8px">Suma de todos los psicólogos de lo elegido. Para ver a una sola persona, elígela en el filtro «Psicólogo(a)».</p>
+    <p class="status" style="margin:0 0 8px">Suma de todos los psicólogos de lo elegido. Para ver a una sola persona, elígela en el filtro «Psicólogo(a)». Esta pestaña siempre muestra las últimas 12 semanas: el periodo de arriba aplica a las demás pestañas.</p>
     <p class="status" style="margin:0 0 8px">Datos de EODIN${cob?` hasta el ${esc(fmtDate(cob))}`:""}${imp?` · importados el ${esc(imp)}`:""}${/\.$/.test(imp||"")?"":"."} Cada sesión realizada cuenta 1 h (pagada o con pago por verificar). Referencia del personal de base: ${D.general_h||46} h por semana para todas las personas, repartidas entre sus sedes según sus bloques de disponibilidad. Las personas independientes no tienen referencia en este tablero.</p>
     ${D.reservadas_excluidas?`<p class="status" style="margin:0 0 8px">Se excluyeron ${D.reservadas_excluidas} cita${D.reservadas_excluidas===1?"":"s"} con resultados reservados.</p>`:""}
     ${nav}${tarjetas}
@@ -8716,7 +8733,7 @@ function ocPersonaSedeHtml(R, D){
   const parcial=!cob || fin(sel)>cob, prev=parcial?null:ws[iw-1];
   const ind=D.modalidad==="comision", ref=Number(w.referencia)>0?Number(w.referencia):null, p=ref?ocPorcentaje(w.efectivas, ref):null;
   const pct=x=>x==null?"—":x.toFixed(1)+" %";
-  const refTxt=ref?`${Math.round(ref*10)/10} h (${w.ref_origen==="propia"?"elegida por la persona":w.ref_origen==="disponibilidad"?"su disponibilidad registrada":"referencia general"})`:ind?"Independiente: sin porcentaje para la organización":"Sin referencia registrada";
+  const refTxt=ref?`${Math.round(ref*10)/10} h (${w.ref_origen==="propia"?"elegida por la persona":w.ref_origen==="disponibilidad"?"su disponibilidad registrada":w.ref_origen==="proporcional"?"parte proporcional de 46 h según sus bloques en las sedes que ves":"referencia general"})`:ind?"Independiente: sin porcentaje para la organización":"Sin referencia registrada";
   const nav=`<div class="actions" style="justify-content:flex-start;gap:6px;margin:0 0 10px;flex-wrap:wrap">
     <button class="btn sm" type="button" data-act="ocSem" data-s="${iw>0?ws[iw-1].semana:""}" ${iw>0?"":"disabled"}>← Semana anterior</button>
     <b style="align-self:center">${esc(fmtDate(sel))} al ${esc(fmtDate(fin(sel)))}</b>
@@ -8732,7 +8749,7 @@ function ocPersonaSedeHtml(R, D){
       return `<tr${s.semana===sel?' style="font-weight:600"':""}><td>${esc(fmtDate(s.semana))}${!cob||fin(s.semana)>cob?" (parcial)":""}</td><td>${s.efectivas} h</td><td>${r?pct(ocPorcentaje(s.efectivas, r)):"—"}</td><td>${s.por_verificar}</td><td>${s.canceladas}</td><td>${s.inasistencias}</td></tr>`; }).join("")}</tbody></table></div></div>`;
   const imp=D.importado_en?new Date(D.importado_en).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"}):"";
   return `<section class="note oc-sede"><div class="note-h"><h3>Ocupación semanal · ${esc(nom)}</h3></div>
-    <p class="status" style="margin:0 0 8px">Solo las horas de esta persona, en todas las sedes que tu acceso permite ver. Datos de EODIN${cob?` hasta el ${esc(fmtDate(cob))}`:""}${imp?` · importados el ${esc(imp)}`:""}${/\.$/.test(imp||"")?"":"."} Cada sesión realizada cuenta 1 h (pagada o con pago por verificar). Para ver el total de la sede, quita el psicólogo del filtro.</p>
+    <p class="status" style="margin:0 0 8px">Solo las horas de esta persona, en todas las sedes que tu acceso permite ver${(R.f?.sedes||[]).length===1&&(R.misSedes||[]).length>1?` (no solo ${esc(R.f.sedes[0])})`:""}, en las últimas 12 semanas (el periodo de arriba aplica a las demás pestañas). Datos de EODIN${cob?` hasta el ${esc(fmtDate(cob))}`:""}${imp?` · importados el ${esc(imp)}`:""}${/\.$/.test(imp||"")?"":"."} Cada sesión realizada cuenta 1 h (pagada o con pago por verificar). Para ver el total de la sede, quita el psicólogo del filtro.</p>
     ${nav}${tarjetas}
     <div class="tb-grid" style="margin-top:12px">${ev}</div>
     <p class="status" style="margin:10px 0 0">Indicador operativo de ocupación remunerada: no mide todo el trabajo ni la calidad profesional, y no se usa para descuentos, sanciones ni evaluaciones. Sin importes.</p></section>`;
@@ -8753,7 +8770,7 @@ function rdObsTabs(R, imp){
 function rdSum(a){ return (a||[]).reduce((x,y)=>x+Number(y||0),0); }
 function rdPsicologosHtml(R){
   const L=[...(R.psic||[])].sort((a,b)=>String(a.nombre||"").localeCompare(String(b.nombre||""),"es")), sel=R.f?.perfil||"";
-  return `<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Psicólogos con citas en lo elegido</h3></div>
+  return `<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Psicólogos activos de lo elegido</h3></div>
     <p class="status" style="margin:0 0 8px">Orden alfabético (decisión del 02/12/2026). No es una clasificación ni una evaluación: cada vista individual describe actividad registrada en la agenda. Solo aparecen las personas que tu acceso permite ver; el servidor vuelve a validar cada consulta.</p>
     <div class="tbl-wrap"><table><thead><tr><th>Psicólogo</th><th>Sede</th><th>Relación con CEMEPI</th><th>Acción</th></tr></thead><tbody>
     ${L.map(p=>`<tr${p.id===sel?' aria-current="true"':""}><td><b>${esc(p.nombre||"")}</b>${p.reservado?' <span class="status">· resultados reservados</span>':""}</td><td>${esc(p.sede||"")}</td><td>${esc(MOD_TXT[p.modalidad]||"—")}</td>
@@ -8918,14 +8935,15 @@ async function rdAccion(a, b){
     await rdCargar(); return rdComparativas(); }
   if (a==="rdMes"){ S.rd.mes=b.dataset.m; S.rd.comp=null; S.rd.compSedes=null; render(); return rdComparativas(); }
   if (a==="rdPer"){ S.rd.f={...S.rd.f, per:+b.dataset.n}; return rdCargar(); }
-  if (a==="rdReset"){ S.rd.f={sedes:rdTodas(S.rd), per:3, perfil:"", abierto:false}; S.rd.buscar=""; S.rdTab="resumen"; toast("Filtros restablecidos: todas tus sedes, 3 meses."); return rdCargar(""); }
+  if (a==="rdReset"){ S.rd.f={sedes:rdTodas(S.rd), per:3, perfil:"", abierto:false}; S.rd.buscar=""; S.rd.mes=null; S.rd.lente="coh"; S.ocSem=null; S.ocS=null; S.rdTab="resumen"; toast("Filtros restablecidos: todas tus sedes, 3 meses."); return rdCargar(""); }
   if (a==="rdLente"){ S.rd.lente=b.dataset.l==="hit"?"hit":"coh"; return render(); }
   if (a==="rdAbierto"){ if (!S.rd.f) return; S.rd.f={...S.rd.f, abierto:!S.rd.f.abierto}; return rdCargar(); }
   if (a==="rdSede"){ const v=b.dataset.s, todas=rdTodas(S.rd), sedes=v==="*"?todas:[v];
     if (S.rd.f && sedes.join("|")===S.rd.f.sedes.join("|") && !S.rd.f.perfil) return;
     S.rd.f={...S.rd.f, sedes, perfil:""}; S.rd.buscar=""; S.rd.comp=null; S.rd.compSedes=null; await rdCargar(); return rdComparativas(); }
   if (["rdAccAbrir","rdAccOtorgar","rdAccRevocar","rdResQuitar","rdResPoner"].includes(a)) return rdAccAccion(a, b);
-  if (a==="rdPdf") return rdPdf();
+  if (a==="rdReintentar") return rdCargar();
+  if (a==="rdPdf") return rdPdf().catch(e=>toast("No se pudo generar el PDF: "+(e?.message||"intenta de nuevo")));
   if (a==="rdImpGuardar") return rdImpGuardar();
   if (a==="rdImpRevisar") return rdImpRevisar();
   if (a==="rdPendOk") return rdPendOk(b);
@@ -9214,7 +9232,7 @@ async function p56Revertir(){
     const r=await S.api.rendImportarRevertir(id, motivo);
     await rdRecalcularTodo("Actualizando indicadores."); await S.api.casosSincronizar?.().catch(()=>null);
     S.rdImp=null; S.rdImpOk=null; toast(`Importación revertida: ${(+r?.restauradas||0).toLocaleString("es-MX")} citas restauradas y ${(+r?.ausentes||0).toLocaleString("es-MX")} marcadas «ausentes».`);
-    S.rdHist=await S.api.rendImportacionesLista(15).catch(()=>S.rdHist); S.rd=null; render(); await rdCargar();
+    S.rdHist=await S.api.rendImportacionesLista(15).catch(()=>S.rdHist); S.rd=null; S.ocS=null; render(); await rdCargar();
   }catch(e){ S.rdImp=null; toast(e?.message||"No se pudo revertir."); render(); }
 }
 /* P56 · Fase 3 (decisión del Director 02/12/2026: EODIN exporta .xlsx y .csv; se prefiere .xlsx). Lector propio de .xlsx, sin librerías
@@ -9501,7 +9519,7 @@ async function rdImpGuardar(){
     const Qc=R.calidad||{}, obs=!!(Object.values(R.omit||{}).some(Boolean)||Qc.confPasadas||Qc.repetidas||R.otras?.length);
     S.rdImpOk={obs, archivo:R.archivo?.nombre, n:env.length, aus:fin?.ausentes||0, corte:R.corte, cerrado:R.corte===rdiFinMes(R.corte), cuando:new Date().toLocaleString("es-MX",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})};
     S.rdImp=null; toast(`${obs?"📋 Archivo procesado con observaciones. Revisa los detalles.":"✅ ¡Importación completada! 🌱 Tus estadísticas están actualizadas."} ${env.length.toLocaleString("es-MX")} citas nuevas o cambiadas y ${fin?.ausentes||0} ausentes${cs?` · ${cs.nuevos||0} casos de continuidad nuevos`:""}${oc?` · ${oc.avisos||0} avisos de ocupación semanal`:""}.`);
-    S.rdPend=await S.api.rendPendientes().catch(()=>[]); S.rdHist=await S.api.rendImportacionesLista?.(15).catch(()=>null); S.rd=null; render(); await rdCargar();
+    S.rdPend=await S.api.rendPendientes().catch(()=>[]); S.rdHist=await S.api.rendImportacionesLista?.(15).catch(()=>null); S.rd=null; S.ocS=null; render(); await rdCargar();
   }catch(e){ S.rdImp={...I, guardando:null, errGuardar:e?.message||"error desconocido."}; toast(e?.message||"No se pudo guardar. Puedes repetir la importación: no se duplica nada."); render(); }
 }
 async function rdPendOk(b){
@@ -9589,14 +9607,14 @@ function p55ConcHtml(){
 async function p55SedeCargar(){ try{ const [datos, avisos]=await Promise.all([S.rol==="superusuario"?Promise.resolve({}):S.api.rendSedePendientes(), S.api.rendAvisosVencidas?S.api.rendAvisosVencidas().catch(()=>null):null]);
     S.psd={datos, avisos}; }catch(e){ S.psd={error:e?.message||"No se pudo consultar."}; } if (S.view==="pendsede") render(); }
 /* P57 · 138: avisos guardados de citas confirmadas con fecha pasada (por sede y día; nunca cambian el estado de una cita) */
-const P57_EST={pendiente:"⏳ Pendiente", en_seguimiento:"🔎 En seguimiento", revisado:"✅ Revisado"};
+const P57_EST={pendiente:"⏳ Pendiente", en_seguimiento:"🔎 En seguimiento", revisado:"✅ Revisado", resuelto:"🌱 Resuelto por la importación"};
 function p57AvisosHtml(L){
   if (L==null) return "";
-  const su=S.rol==="superusuario", pend=L.filter(a=>a.estado!=="revisado").length;
-  const bt=(a,e,t)=>a.estado===e?"":`<button class="btn sm" type="button" data-act="p57Marcar" data-id="${esc(a.id)}" data-e="${e}">${t}</button>`;
+  const su=S.rol==="superusuario", pend=L.filter(a=>!["revisado","resuelto"].includes(a.estado)).length;
+  const bt=(a,e,t)=>a.estado===e||a.estado==="resuelto"?"":`<button class="btn sm" type="button" data-act="p57Marcar" data-id="${esc(a.id)}" data-e="${e}">${t}</button>`;
   const filas=L.map(a=>`<tr>${su?`<td>${esc(a.sede)}</td>`:""}<td>${esc(fechaTxt(a.dia))}</td><td class="mono">${Number(a.total||0).toLocaleString("es-MX")}</td><td>${P57_EST[a.estado]||esc(a.estado)}${a.revisado_en?`<br><span class="status">${esc(new Date(a.revisado_en).toLocaleString("es-MX",{dateStyle:"short",timeStyle:"short"}))}</span>`:""}</td><td><div class="row" style="gap:6px;flex-wrap:wrap">${bt(a,"en_seguimiento","En seguimiento")}${bt(a,"revisado","Revisado")}${a.estado!=="pendiente"?bt(a,"pendiente","Reabrir"):""}</div></td></tr>`).join("");
   return `<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Avisos de citas confirmadas con fecha pasada (${pend} sin revisar)</h3></div>
-    <p class="status" style="margin:0 0 6px">Se guardan al importar el archivo de citas: uno por sede y día, solo si las citas pendientes cambiaron. Marcar un aviso no cambia ninguna cita: se cierran en el sistema de citas.</p>
+    <p class="status" style="margin:0 0 6px">Se guardan al importar el archivo de citas: uno por sede y día, solo si las citas pendientes cambiaron. Cuando una importación ya no trae citas vencidas de la sede, su aviso se marca solo como «Resuelto por la importación». Marcar un aviso no cambia ninguna cita: se cierran en el sistema de citas.</p>
     ${L.length?`<div class="tbl-wrap"><table><thead><tr>${su?"<th>Sede</th>":""}<th>Día</th><th>Citas</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${filas}</tbody></table></div>`:`<p class="status" style="margin:0">Aún no hay avisos guardados.</p>`}</section>`;
 }
 function p55SedeHtml(){
