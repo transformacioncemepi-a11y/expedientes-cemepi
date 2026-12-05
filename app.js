@@ -6458,7 +6458,7 @@ const GUIAS = [
     "Debajo, «Historial de actualizaciones EODIN» muestra cada importación: fecha, estado, corte, filas, cambios, ausentes y cuánto tardó. Si la última no terminó, aparece un aviso en rojo: vuelve a aplicar el archivo o reviértela.",
     "Para deshacer la importación más reciente, pulsa «Revertir…», escribe el motivo y confirma. Las citas vuelven a como estaban; las que trajo por primera vez quedan «ausentes» (no se borran) y los indicadores se recalculan.",
     "Revisa la tabla de terapeutas: las equivalencias confirmadas se recuerdan; «sugerencia» es una propuesta por nombre que debes revisar. Lo que dejes «sin cuenta» queda en pendientes de conciliación.",
-    "En «Cobertura del archivo» revisa el corte validado: es hasta cuándo el archivo trae TODAS las citas, no la fecha de hoy. Por omisión es la última fecha con citas ya ocurridas. Marca si el archivo es completo (todas las sedes) o parcial (solo algunas sedes): con uno parcial solo esas sedes avanzan su cobertura y solo en ellas se marcan «ausentes».",
+    "Si aparece «🗓️ Revisa las fechas del archivo», el archivo empieza después de citas que en la app siguen «confirmadas» o deja días que ninguna importación trajo. No impide importar: si en EODIN ya cambiaron, exporta el archivo desde la fecha que indica el aviso (lo ya importado no se duplica).","En «Cobertura del archivo» revisa el corte validado: es hasta cuándo el archivo trae TODAS las citas, no la fecha de hoy. Por omisión es la última fecha con citas ya ocurridas. Marca si el archivo es completo (todas las sedes) o parcial (solo algunas sedes): con uno parcial solo esas sedes avanzan su cobertura y solo en ellas se marcan «ausentes».",
     "Pulsa «Revisar cambios»: verás cuántas citas son nuevas, cuántas cambiaron, cuántas siguen igual y cuántas ya no vienen en el archivo (quedan «ausentes», no se borran).",
     "Pulsa «Aplicar cambios» y espera a que termine «Actualizando indicadores». Mientras no lo pulses, el aviso amarillo «El archivo aún no se aplica» sigue arriba y las estadísticas no cambian. Al terminar verás «✓ Importación aplicada». Importar dos veces el mismo archivo no duplica nada.",
     "Un mes cuenta como cerrado cuando el corte llega a su último día. Si el archivo ya trae citas posteriores al fin del mes, la app sugiere el corte al fin de mes (por ejemplo, 30/11) y noviembre entra en las estadísticas de meses cerrados.",
@@ -9378,6 +9378,34 @@ function rdiCalidad(citas, hoy){
   const rep=Object.values(grupos).filter(g=>g.length>1), porSede=l=>{ const o={}; l.forEach(c=>o[c.sede]=(o[c.sede]||0)+1); return Object.entries(o).sort((a,b)=>b[1]-a[1]); };
   return {confPasadas:cp.length, confSedes:porSede(cp), confDesde:cp.map(c=>c.fecha).sort()[0]||null, repetidas:rep.length, repCitas:rep.reduce((a,g)=>a+g.length,0), repSedes:porSede(rep.map(g=>g[0]))};
 }
+/* 04/12/2026 · Aviso de huecos (158): fechas que este archivo NO actualizará o que ninguna importación trajo. No impide importar
+   ni marca días como cubiertos; solo cifras por sede. */
+function rdiSumaDias(iso, n){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+function rdiHuecos(citas, desde, hasta, hoy, sedes, srv){
+  const H={previas:[], previasTotal:0, previasDesde:null, antiguas:0, antes:[], dentro:[]};
+  if (srv){ H.previas=(srv.previas||[]).filter(x=>x.n>0); H.previasTotal=H.previas.reduce((a,x)=>a+x.n,0);
+    H.previasDesde=H.previas.length?H.previas.map(x=>x.desde).sort()[0]:null; H.antiguas=srv.antiguas||0;
+    /* días entre la cobertura de la sede y el inicio del archivo que ninguna importación trajo */
+    sedes.forEach(sd=>{ const cb=(srv.cobertura||{})[sd]; if (cb && desde>rdiSumaDias(cb,1)) H.antes.push({sede:sd, desde:rdiSumaDias(cb,1), hasta:rdiSumaDias(desde,-1)}); }); }
+  /* dentro del archivo: 4 o más días seguidos sin ninguna cita en una sede (hasta hoy) */
+  const fin=hasta<hoy?hasta:hoy, por={}; citas.forEach(c=>{ (por[c.sede]=por[c.sede]||new Set()).add(c.fecha); });
+  sedes.forEach(sd=>{ const f=por[sd]||new Set(); let ini=null, n=0;
+    for (let d=desde; d<=fin; d=rdiSumaDias(d,1)){ if (!f.has(d)){ if (!ini) ini=d; n++; } else { if (n>=4) H.dentro.push({sede:sd, desde:ini, hasta:rdiSumaDias(d,-1), dias:n}); ini=null; n=0; } }
+    if (n>=4) H.dentro.push({sede:sd, desde:ini, hasta:fin, dias:n}); });
+  H.hay=!!(H.previasTotal||H.antes.length||H.dentro.length);
+  return H;
+}
+function rdiHuecosHtml(H){
+  if (!H) return "";
+  if (!H.hay) return `<p class="status" style="margin:6px 0 0">Fechas: sin huecos detectados entre importaciones ni dentro del archivo.</p>`;
+  const n=v=>v.toLocaleString("es-MX"), pl=(k,a,b)=>k===1?a:b, sd=l=>l.map(x=>`${esc(x.sede)} ${n(x.n)}`).join(", ");
+  return `<div class="banner" role="status" style="margin:8px 0 0;display:block"><b>🗓️ Revisa las fechas del archivo (no impide importar):</b>
+    ${H.previasTotal?`<br>· El archivo empieza el <b>${esc(fechaTxt(H.desdeArchivo))}</b>. En la app hay <b>${n(H.previasTotal)}</b> ${pl(H.previasTotal,"cita anterior","citas anteriores")} (del ${esc(fechaTxt(H.previasDesde))} en adelante) que ${pl(H.previasTotal,"sigue","siguen")} «confirmada${pl(H.previasTotal,"","s")}» (${sd(H.previas)}). <b>Este archivo no ${pl(H.previasTotal,"la","las")} actualizará.</b> Si en EODIN ya se marcaron como realizadas, canceladas o inasistencias, exporta el archivo <b>desde el ${esc(fechaTxt(H.previasDesde))}</b>: lo que ya importaste no se duplica, solo se aplica lo que cambió.`:""}
+    ${H.antes.map(x=>`<br>· ${esc(x.sede)}: ninguna importación trajo citas del ${esc(fechaTxt(x.desde))} al ${esc(fechaTxt(x.hasta))}. Exporta desde el ${esc(fechaTxt(x.desde))} para cubrir esos días.`).join("")}
+    ${H.dentro.length?`<br>· Días seguidos sin ninguna cita en el archivo: ${H.dentro.slice(0,8).map(x=>`${esc(x.sede)} del ${esc(fechaTxt(x.desde))} al ${esc(fechaTxt(x.hasta))} (${x.dias} días)`).join("; ")}${H.dentro.length>8?"…":""}. Si la sede sí atendió esos días, el archivo puede venir incompleto.`:""}
+    ${H.antiguas?`<br><span class="status">Además hay ${n(H.antiguas)} ${pl(H.antiguas,"cita confirmada","citas confirmadas")} con más de un mes de antigüedad; ya ${pl(H.antiguas,"aparece","aparecen")} en el aviso de citas vencidas de cada sede.</span>`:""}
+    <br><span class="status">La app no marca esos días como revisados: el aviso desaparece cuando un archivo los trae.</span></div>`;
+}
 function rdiCalidadHtml(Q){
   if (!Q||(!Q.confPasadas&&!Q.repetidas)) return `<p class="status" style="margin:6px 0 0">Calidad del archivo: sin citas pasadas «confirmadas» ni citas repetidas.</p>`;
   const sd=l=>l.map(([k,n])=>`${esc(k)} ${n}`).join(", "), pl=(n,a,b)=>n===1?a:b;
@@ -9422,13 +9450,14 @@ function rdImpHtml(){
     ${subidaOkHtml(R.archivo, "Se leyó en esta computadora. Sigue los pasos para aplicarlo.")}
     <div class="banner" role="status" style="display:block;margin:0 0 10px"><b>El archivo aún no se aplica: las estadísticas no cambian hasta el último paso.</b><br>${pasoTxt(1,I.recordada?"Llave recordada en este equipo: pulsa «Continuar»":"Escribe la frase de la llave y pulsa «Continuar»",!!D)} → ${pasoTxt(2,"Revisa los cambios",!!D)} → ${pasoTxt(3,"Pulsa «Aplicar» y espera a que termine",false)}</div>
     ${meses.length?`<p class="status" style="margin:0 0 6px">Citas por mes en el archivo: ${meses.map(m=>{ const o=R.porMes[m]; return `<b>${esc(mT(m))}</b> ${o.t.toLocaleString("es-MX")} (${o.r.toLocaleString("es-MX")} realizadas${o.c?`, ${o.c.toLocaleString("es-MX")} pasadas aún «confirmadas»`:""})`; }).join(" · ")}.</p>`:""}
-    ${(()=>{ const Q=R.calidad||{}, om=Object.values(R.omit||{}).reduce((a,b)=>a+b,0), adv=om||Q.confPasadas||Q.repetidas||R.otras?.length;
+    ${(()=>{ const Q=R.calidad||{}, om=Object.values(R.omit||{}).reduce((a,b)=>a+b,0), adv=om||Q.confPasadas||Q.repetidas||R.otras?.length||R.huecos?.hay;
       return `<p style="margin:0 0 6px"><span class="rd-valido ${adv?"adv":"ok"}">${adv?"📋 Válido con advertencias":"✅ Válido"}</span> <span class="status">${esc(R.archivo?.nombre||"")} · ${esc(R.archivo?.tam||"")} · ${esc(R.archivo?.tipo||"")}</span></p>`; })()}
     <p style="margin:0"><b>Archivo leído.</b> ${R.citas.length.toLocaleString("es-MX")} citas del ${esc(R.desde.split("-").reverse().join("/"))} al ${esc(R.hasta.split("-").reverse().join("/"))} · omitidas: ${Object.entries(R.omit).filter(([,n])=>n).map(([k,n])=>`${esc(k)} ${n}`).join(", ")||"ninguna"}.</p>
     ${R.otras?.length?`<p class="status" style="margin:2px 0 0">Sucursales que no se reconocen (se omiten): ${R.otras.slice(0,8).map(([k,n])=>`${esc(k)} ${n.toLocaleString("es-MX")}`).join(", ")}${R.otras.length>8?"…":""}. Si alguna es de CEMEPI, avísame para agregar su nombre.</p>`:""}
     ${R.previa?`<p class="banner" role="status" style="display:block;margin:6px 0 0"><b>🛡️ Este archivo ya está registrado:</b> se aplicó el ${esc(p56Fecha(R.previa.en))} (corte ${esc(fechaTxt(R.previa.corte))}). Evitamos duplicar información: volver a aplicarlo no traerá cambios. Revisa que sea el archivo más reciente; el detalle está en el «Historial de actualizaciones EODIN».</p>`:""}
     <p class="status" style="margin:2px 0 0">Huella del archivo: <code>${esc(R.huella.slice(0,16))}</code></p>
     ${rdiCalidadHtml(R.calidad)}
+    ${rdiHuecosHtml(R.huecos&&{...R.huecos, desdeArchivo:R.desde})}
     <h4 style="margin:12px 0 4px">1 · Llave del seudónimo</h4>
     ${I.recordada?`<p style="margin:0 0 6px">✓ <b>La llave está recordada en este equipo</b> desde el ${esc(p56Fecha(I.recordada.creada))} (vence el ${esc(p56Fecha(I.recordada.creada+P56_DIAS*864e5))}). No necesitas escribir la frase; se verifica con el servidor en cada importación.</p>
     <div class="actions" style="justify-content:flex-start;margin-top:4px">${D?"":`<button class="btn primary" type="button" data-act="rdImpRevisar">Continuar</button>`}<button class="btn sm" type="button" data-act="p56Olvidar">Olvidar la llave en este equipo</button>`:`    <p class="status" style="margin:0 0 6px">${nueva?"Es la primera importación: crea una frase de al menos 11 caracteres y guárdala en tu gestor de contraseñas. <b>Sin ella no se puede continuar la continuidad de los procesos</b> en importaciones futuras. La app no guarda la frase; si marcas «Recordar», este equipo conserva la llave sin que nadie pueda leerla.":"Escribe la frase de la llave. Solo se usa en esta computadora para calcular los seudónimos."}</p>
@@ -9474,8 +9503,9 @@ document.addEventListener("change", async e=>{
       /* 01/12/2026: si el archivo ya trae citas posteriores al fin del mes de la última cita ocurrida y ese mes terminó, se sugiere el corte al fin de mes (el mes queda cerrado) */
       const finMes=ultPasada?rdiFinMes(ultPasada):null, corteSug=finMes&&finMes<hoyIso&&fechas[fechas.length-1]>finMes?finMes:(ultPasada||hoyIso);
       const porMes={}; C.citas.forEach(c=>{ const o=porMes[c.fecha.slice(0,7)]=porMes[c.fecha.slice(0,7)]||{t:0,r:0,c:0}; o.t++; if (c.estado==="realizada") o.r++; else if (c.estado==="confirmada"&&c.fecha<hoyIso) o.c++; });
-      const [psic, alias, llave]=await Promise.all([S.api.rendPsicologos(), S.api.rendAlias(), S.api.rendLlave()]), recordada=await p56Recordada(llave);
-      S.rdImp={recordada, res:{...C, huella, previa, archivo:{nombre:f.name, tam:tamTxt(f.size), tipo:/\.xlsx$/i.test(f.name)?"Excel .xlsx":/\.csv$/i.test(f.name)?"CSV":"Texto"}, tLeer:Math.round(performance.now()-tLeer0), otras:Object.entries(otras).sort((a,b)=>b[1]-a[1]), terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:corteSug, finMes, porMes, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso, calidad:rdiCalidad(C.citas, hoyIso)}, psic, alias, llave,
+      const [psic, alias, llave, huecosSrv]=await Promise.all([S.api.rendPsicologos(), S.api.rendAlias(), S.api.rendLlave(),
+        S.api.rendImportarHuecos?S.api.rendImportarHuecos(fechas[0], sedesArch).catch(()=>null):Promise.resolve(null)]), recordada=await p56Recordada(llave);   /* 158 */
+      S.rdImp={recordada, res:{...C, huella, previa, archivo:{nombre:f.name, tam:tamTxt(f.size), tipo:/\.xlsx$/i.test(f.name)?"Excel .xlsx":/\.csv$/i.test(f.name)?"CSV":"Texto"}, tLeer:Math.round(performance.now()-tLeer0), otras:Object.entries(otras).sort((a,b)=>b[1]-a[1]), huecos:rdiHuecos(C.citas, fechas[0], fechas[fechas.length-1], hoyIso, sedesArch, huecosSrv), terapeutas:res.terapeutas, desde:fechas[0], hasta:fechas[fechas.length-1], corte:corteSug, finMes, porMes, ultPasada, sedes:sedesArch, completo:true, hoy:hoyIso, calidad:rdiCalidad(C.citas, hoyIso)}, psic, alias, llave,
         asig:Object.fromEntries(res.terapeutas.map(t=>[t.nombre, rdiEmparejar(t.nombre, psic, alias)]))}; }
     catch(err){ S.rdImp={error:err?.message||"No se pudo leer el archivo."}; }
     S.rdImpOk=null; render(); rdiIrA("#rdImpSec", "#rdLlave"); return; }

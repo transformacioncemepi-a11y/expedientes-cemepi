@@ -1158,6 +1158,7 @@ const cemepi = {
   async rendCobranzaSede(activa){ const { error } = await sb.rpc("rend_cobranza_sede", { p_activa: !!activa }); if (error) fallo(error); },
   /* P56 · Fase 2 (132): huella del archivo, tiempos, historial y reversión de la importación más reciente */
   async rendImportarDatos(imp, huella, tiempos){ const { error } = await sb.rpc("rend_importar_datos", { p_imp: imp, p_huella: huella, p_tiempos: tiempos }); if (error) fallo(error); return true; },
+  async rendImportarHuecos(desde, sedes){ const { data, error } = await sb.rpc("rend_importar_huecos", { p_desde: desde, p_sedes: sedes || null }); if (error) fallo(error); return data; },   /* 158 · aviso de huecos (solo cifras por sede) */
   async rendImportarHuella(huella){ const { data, error } = await sb.rpc("rend_importar_huella", { p_huella: huella }); if (error) fallo(error); return data; },
   async rendImportacionesLista(n){ const { data, error } = await sb.rpc("rend_importaciones_lista", { p_limite: n || 15 }); if (error) fallo(error); return data || []; },
   async rendImportarRevertir(imp, motivo){ const { data, error } = await sb.rpc("rend_importar_revertir", { p_imp: imp, p_motivo: motivo }); if (error) fallo(error); return data; },

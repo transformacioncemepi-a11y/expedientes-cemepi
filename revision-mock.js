@@ -1016,6 +1016,10 @@ cemepi.urlDoc=async()=>"about:blank";
   cemepi.rendImportarInicio=async(corte,filas)=>{ su(); M.hist.filter(h=>h.estado==="sin terminar").forEach(h=>h.estado="abandonada");
     const id="imp-"+(++M.imp); M.hist.unshift({id, creado_en:new Date().toISOString(), corte, filas, cambios:0, ausentes:0, estado:"sin terminar", por:"Superusuario (simulador)", previo:JSON.parse(JSON.stringify(M.citas))}); return id; };
   cemepi.rendImportarDatos=async(imp,huella,tiempos)=>{ su(); const h=M.hist.find(x=>x.id===imp); if (h){ h.huella=huella; h.tiempos=tiempos; } return true; };
+  /* 158 · aviso de huecos con cifras FICTICIAS: 4 confirmadas anteriores en la primera sede del archivo y un hueco de cobertura en la última */
+  cemepi.rendImportarHuecos=async(desde, sedes)=>{ su(); const d=(n)=>{ const x=new Date(desde+"T12:00:00"); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
+    const s=sedes||[]; return {ventana_desde:d(-31), previas:s.length?[{sede:s[0], n:4, desde:d(-5), hasta:d(-1)}]:[], antiguas:12,
+      cobertura:Object.fromEntries(s.map((x,i)=>[x, i===s.length-1?d(-8):d(-1)]))}; };
   cemepi.rendImportarHuella=async huella=>{ su(); const h=M.hist.find(x=>x.huella===huella&&x.estado==="aplicada"); return h?{fecha:h.terminada_en, corte:h.corte}:null; };
   cemepi.rendImportacionesLista=async()=>{ su(); return M.hist.map((h,i)=>({...h, previo:undefined, huella:h.huella?.slice(0,16), revertible:i===0&&h.estado!=="revertida"&&h.estado!=="abandonada"})); };
   cemepi.rendImportarRevertir=async(imp,motivo)=>{ su(); if (String(motivo||"").trim().length<5) throw {message:"Escribe el motivo de la reversión (al menos 5 caracteres)."};
