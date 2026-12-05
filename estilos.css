@@ -767,3 +767,17 @@ p.siguiente{display:block}
 :root[data-theme="dark"] .oc-sem-rojo{--oc-sem:#ef9a9a;--oc-sem-fondo:rgba(239,154,154,.16)}
 :root[data-theme="dark"] .oc-sem-naranja{--oc-sem:#ffb366;--oc-sem-fondo:rgba(255,179,102,.16)}
 :root[data-theme="dark"] .oc-sem-verde{--oc-sem:#81c784;--oc-sem-fondo:rgba(129,199,132,.16)}
+/* P64 · Reconocimiento Tonalli: tarjeta discreta; la animación es breve y se apaga con prefers-reduced-motion */
+.isor-card .isor-mes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}
+.isor-fiesta{text-align:center;border-color:var(--oc-sem-verde,#2e7d32);background:linear-gradient(180deg,rgba(46,125,50,.08),transparent 70%)}
+.isor-fiesta h3{margin:4px 0 2px;font-size:22px}
+.isor-fiesta .isor-mes{justify-content:center}
+.isor-lema{font-weight:700;margin:0 0 6px;letter-spacing:.02em}
+.isor-pide{font-weight:700;margin:10px 0 8px}
+.isor-regalo{font-size:44px;line-height:1;display:inline-block;animation:isorSalto 1.2s ease-out 1}
+.isor-btn{min-height:44px;font-weight:700}
+@keyframes isorSalto{0%{transform:scale(.6) rotate(-8deg);opacity:0}55%{transform:scale(1.12) rotate(4deg);opacity:1}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.isor-regalo{animation:none}}
+.isor-asig{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.isor-asig input,.isor-asig select{min-height:32px;min-width:0;flex:1 1 180px}
+.isor-tabla td{vertical-align:middle}

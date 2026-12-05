@@ -1158,6 +1158,14 @@ const cemepi = {
   async rendCobranzaSede(activa){ const { error } = await sb.rpc("rend_cobranza_sede", { p_activa: !!activa }); if (error) fallo(error); },
   /* P56 · Fase 2 (132): huella del archivo, tiempos, historial y reversión de la importación más reciente */
   async rendImportarDatos(imp, huella, tiempos){ const { error } = await sb.rpc("rend_importar_datos", { p_imp: imp, p_huella: huella, p_tiempos: tiempos }); if (error) fallo(error); return true; },
+  /* P64 · 159 · Reconocimiento Tonalli (sin valor económico): el servidor recalcula el % y no revela notas internas */
+  async isorMiEstado(){ const { data, error } = await sb.rpc("isor_mi_estado"); if (error) fallo(error); return data; },
+  async isorSolicitar(mes){ const { data, error } = await sb.rpc("isor_solicitar", { p_mes: mes }); if (error) fallo(error); return data; },
+  async isorPanel(mes){ const { data, error } = await sb.rpc("isor_panel", { p_mes: mes || null }); if (error) fallo(error); return data; },
+  async isorActivar(activo){ const { data, error } = await sb.rpc("isor_activar", { p_activo: !!activo }); if (error) fallo(error); return data; },
+  async isorAutorizar(id, tipo, nota){ const { data, error } = await sb.rpc("isor_autorizar", { p_id: id, p_tipo: tipo, p_nota: nota || null }); if (error) fallo(error); return data; },
+  async isorNoProcede(id, nota){ const { data, error } = await sb.rpc("isor_no_procede", { p_id: id, p_nota: nota || null }); if (error) fallo(error); return data; },
+  async isorEntregar(id){ const { data, error } = await sb.rpc("isor_entregar", { p_id: id }); if (error) fallo(error); return data; },
   async rendImportarHuecos(desde, sedes){ const { data, error } = await sb.rpc("rend_importar_huecos", { p_desde: desde, p_sedes: sedes || null }); if (error) fallo(error); return data; },   /* 158 · aviso de huecos (solo cifras por sede) */
   async rendImportarHuella(huella){ const { data, error } = await sb.rpc("rend_importar_huella", { p_huella: huella }); if (error) fallo(error); return data; },
   async rendImportacionesLista(n){ const { data, error } = await sb.rpc("rend_importaciones_lista", { p_limite: n || 15 }); if (error) fallo(error); return data || []; },

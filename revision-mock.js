@@ -1017,6 +1017,26 @@ cemepi.urlDoc=async()=>"about:blank";
     const id="imp-"+(++M.imp); M.hist.unshift({id, creado_en:new Date().toISOString(), corte, filas, cambios:0, ausentes:0, estado:"sin terminar", por:"Superusuario (simulador)", previo:JSON.parse(JSON.stringify(M.citas))}); return id; };
   cemepi.rendImportarDatos=async(imp,huella,tiempos)=>{ su(); const h=M.hist.find(x=>x.id===imp); if (h){ h.huella=huella; h.tiempos=tiempos; } return true; };
   /* 158 · aviso de huecos con cifras FICTICIAS: 4 confirmadas anteriores en la primera sede del archivo y un hueco de cobertura en la última */
+  /* P64 · reconocimiento Tonalli sin valor económico (datos ficticios). ?isor=elegible|solicitada|autorizada|gris para ver cada estado */
+  { const IQ=new URLSearchParams(location.search).get("isor")||"elegible", hoyI=new Date(), mesI=new Date(hoyI.getFullYear(), hoyI.getMonth()-1, 1).toLocaleDateString("en-CA");
+    const IS={activo:true, sol:[
+      {id:"i1", nombre:"Psicóloga Ficticia Uno", sede:"Reforma", modalidad:"nomina", pct:63.4, horas:116.7, meta:184, creado_en:new Date(Date.now()-864e5).toISOString(), estado:"solicitada"},
+      {id:"i2", nombre:"Psicólogo Ficticio Dos", sede:"Lindavista", modalidad:"comision", pct:71.2, horas:42.7, meta:60, creado_en:new Date(Date.now()-2*864e5).toISOString(), estado:"autorizada", tipo:"carta", nota:"Entregar en la reunión de sede"}]};
+    let miSol=IQ==="solicitada"||IQ==="autorizada"?{estado:IQ, creado_en:new Date().toISOString()}:null;
+    cemepi.isorMiEstado=async()=>({activo:true, umbral:60, elegible:IQ==="elegible"&&!miSol,
+      mes:{mes:mesI, pct:IQ==="gris"?null:63.4, color:IQ==="gris"?"gris":"verde", cerrado:IQ!=="gris"}, solicitud:miSol, historial:[]});
+    cemepi.isorSolicitar=async()=>{ if (miSol) return {estado:"duplicada"}; miSol={estado:"solicitada", creado_en:new Date().toISOString()}; return {estado:"solicitada"}; };
+    cemepi.isorPanel=async(mes)=>{ const esSu=ROL==="superusuario"; if (!esSu && !cemepi.misRoles.includes("rrhh")) throw {message:"Solo el Superusuario y RR. HH. gestionan los reconocimientos."};
+      const m=mes||mesI, L=m===mesI?IS.sol:[];
+      return {su:esSu, activo:IS.activo, umbral:60, mes:m,
+        solicitudes:L.map(x=>esSu?x:{id:x.id,nombre:x.nombre,sede:x.sede,modalidad:x.modalidad,creado_en:x.creado_en,estado:x.estado,tipo:x.tipo}),
+        elegibles:esSu&&m===mesI?[{nombre:"Psicóloga Ficticia Tres", sede:"Victoria", pct:61.8}]:(esSu?[]:null),
+        historial:[{mes:mesI, solicitadas:L.length, pendientes:L.filter(x=>x.estado==="solicitada").length, autorizadas:L.filter(x=>x.estado==="autorizada").length, entregadas:L.filter(x=>x.estado==="entregada").length, no_procede:L.filter(x=>x.estado==="no_procede").length}]}; };
+    cemepi.isorActivar=async(a)=>{ su(); IS.activo=!!a; return IS.activo; };
+    cemepi.isorAutorizar=async(id,tipo,nota)=>{ const x=IS.sol.find(y=>y.id===id); Object.assign(x,{estado:"autorizada", tipo, nota}); return "autorizada"; };
+    cemepi.isorNoProcede=async(id)=>{ IS.sol.find(y=>y.id===id).estado="no_procede"; return "no_procede"; };
+    cemepi.isorEntregar=async(id)=>{ IS.sol.find(y=>y.id===id).estado="entregada"; return "entregada"; };
+  }
   cemepi.rendImportarHuecos=async(desde, sedes)=>{ su(); const d=(n)=>{ const x=new Date(desde+"T12:00:00"); x.setDate(x.getDate()+n); return x.toISOString().slice(0,10); };
     const s=sedes||[]; return {ventana_desde:d(-31), previas:s.length?[{sede:s[0], n:4, desde:d(-5), hasta:d(-1)}]:[], antiguas:12,
       cobertura:Object.fromEntries(s.map((x,i)=>[x, i===s.length-1?d(-8):d(-1)]))}; };

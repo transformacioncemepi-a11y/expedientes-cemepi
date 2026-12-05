@@ -1001,14 +1001,14 @@ function renderList(){
   el.innerHTML=grupos.map(s=>{ const g=arr.filter(p=>(p.ficha?.sede||"")===s); if(!g.length) return "";
     return `<div class="grupo"><span>${esc(s||"Sin sede")}</span><b>${g.length}</b></div>${porTerapeuta(g)}`; }).join("");
 }
-const VISTA_TXT={inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
+const VISTA_TXT={reconocimientos:"Reconocimientos Tonalli",inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
   reglamento:"Reglamento",contratos:"Contratos",permisos:"Usuarios y permisos",documentacion:"Documentación",ayuda:"Ayuda"};
 /* Estructura de la organización: un solo botón con pestañas (2026-11-22) */
 const ESTR_VISTAS=[["sedes","Sedes"],["entidades","Entidades fiscales"],["areas","Áreas"],["puestos","Puestos y funciones"],["vacantes","Vacantes"]];
-const VISTA_BTN={inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
+const VISTA_BTN={reconocimientos:"isorBtn",inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
 const GRUPO_VISTA={canal:"Mi espacio",exp:"Atención",terapeutas:"Atención",colaboradores:"Personas",organigrama:"Personas",supervision:"Personas",incorporacion:"Desarrollo del personal",asistencia:"Personas",
   docs:"Documentos",contratos:"Documentos",documentacion:"Documentos",reglamento:"Documentos",miasis:"Mi espacio",continuidad:"Mi espacio",miinc:"Mi espacio",miinfo:"Mi espacio",misol:"Mi espacio",rendimiento:"Mi espacio",micalendario:"Mi espacio",comunidad:"Comunidad y desarrollo",raices:"Comunidad y desarrollo",misacuerdos:"Mi espacio",miintegracion:"Comunidad y desarrollo",porleer:"Mi espacio",docreq:"Mi espacio",docrv:"Mi espacio",acuerdos:"Desarrollo del personal",bandejaSol:"Personas",perfprof:"Desarrollo del personal",catalogo:"Desarrollo del personal",
-  tablero:"Administración",salud:"Administración",orgresumen:"Administración",indicadores:"Administración",uso:"Administración",
+  tablero:"Administración",salud:"Administración",reconocimientos:"Administración",orgresumen:"Administración",indicadores:"Administración",uso:"Administración",
   sedes:"Configuración",entidades:"Configuración",areas:"Configuración",puestos:"Configuración",vacantes:"Configuración",seguridad:"Configuración",usuarios:"Configuración",permisos:"Configuración",
   ayuda:"Mi cuenta",perfil:"Mi cuenta"};
 /* Ruta de navegación: Inicio / grupo / [vista padre]. El título de la página va en el h1. */
@@ -1295,7 +1295,7 @@ function renderVista(){
   if (S.nuevoExp && (S.view!=="exp" || S.sel!==S.nuevoExp.id)){ S.pacientes.delete(S.nuevoExp.id); S.nuevoExp=null; S.nuevoRef=null; setTimeout(renderList,0); }
   const d=$("#detail"); S.dirty=false; S.stale=false; S.editado=false; marcarNav(); document.body.classList.remove("menu-abierto");
   const p=S.pacientes.get(S.sel);
-  $("#app").classList.toggle("open", !!p || ["perfil","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
+  $("#app").classList.toggle("open", !!p || ["perfil","reconocimientos","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
   if (S.view==="perfil"){ d.innerHTML=perfilHtml(); activarPad(); return; }
   if (S.view==="terapeutas"){ d.innerHTML=terapeutasHtml(); return; }
   if (S.view==="usuarios"){ d.innerHTML=usuariosHtml(); return; }
@@ -1329,6 +1329,7 @@ function renderVista(){
   if (S.view==="uso"){ d.innerHTML=usoHtml(); return; }
   if (S.view==="tablero"){ d.innerHTML=tableroHtml(); return; }
   if (S.view==="salud"){ d.innerHTML=saludHtml(); return; }
+  if (S.view==="reconocimientos"){ d.innerHTML=isorPanelHtml(); return; }   /* P64 */
   if (S.view==="porleer"){ d.innerHTML=porLeerHtml(); return; }
   if (S.view==="docreq"){ d.innerHTML=docreqHtml(); return; }
   if (S.view==="docrv"){ d.innerHTML=docrvHtml(); return; }
@@ -1874,6 +1875,8 @@ async function solAccion(a,b){
     if (n.vista==="docrv"){ return docreqAccion("docrv"); }
     if (n.vista==="midesarrollo"){ S.miTab="desarrollo"; return miAccion("miinfo"); }
     if (n.vista==="continuidad"){ return contAccion("continuidad"); }
+    if (n.vista==="reconocimientos"){ return isorAccion("reconocimientos"); }   /* P64 */
+    if (n.vista==="isor"){ S.isor=null; S.sel=null; S.view="inicio"; render(); return setTimeout(()=>document.querySelector(".isor-card")?.scrollIntoView({block:"center"}), 500); }
     if (n.vista==="ocupacion"){ S.ocup=null; S.sel=null; S.view="inicio"; render(); return setTimeout(()=>document.querySelector(".oc-card")?.scrollIntoView({block:"center"}), 400); }   /* P62 · 152 */
     if (n.vista==="desequipo"&&n.ref){ return desAccion("desAbrir",{dataset:{id:n.ref}}); }
     if (n.vista==="incorporacion"){ await incAccion("incorporacion"); if (n.ref&&(S.ix?.incs||[]).some(x=>x.id===n.ref)){ S.ixSel=n.ref; S.ixTab="plan"; render(); } return; }
@@ -2066,7 +2069,7 @@ function inicioHtml(){
     ${suDirHtml()}
     <section class="note" id="pendSec"${S.pend?"":` style="min-height:${pendAltoGuardado()}px"`}><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}${S.pend&&S.pendCargando?` <span class="status" role="status">Actualizando…</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${S.pend?tuDiaHtml():""}${S.pend?siguienteHtml():""}${pend}</section>${tuSemanaHtml()}${graciasHtml()}
     ${miHoyHtml()}
-    ${ocupacionHtml()}
+    ${isorHtml()}${ocupacionHtml()}
     ${ciTableroHtml()}
     ${proxFechasHtml()}
     ${continuar}${formRepasoInvHtml()}
@@ -4219,6 +4222,127 @@ function ocupacionHtml(){
       ${D.modalidad==="comision"?`<p style="margin:8px 0 0"><button class="btn sm" type="button" data-act="ocReferencia">${ref?"Cambiar mi referencia":"Elegir una referencia propia"}</button> <span class="status">Opcional. Solo tú ves el porcentaje.</span></p>`:""}</details>
     <p class="status" style="margin:6px 0 0">Datos de EODIN${cob?` hasta el ${esc(fmtDate(cob))}`:""}${imp?` · importados el ${esc(imp)}`:""}</p><p class="status" style="margin:2px 0 0">Cada sesión realizada cuenta 1 h (pagada o con pago por verificar). ${D.modalidad==="comision"?"Tu referencia son las horas de tu disponibilidad registrada, o la que tú elijas.":`Meta semanal del personal de base: ${D.general_h||46} h.`}</p>
     <p class="status" style="margin:2px 0 0">Indicador operativo de ocupación remunerada: no mide todo tu trabajo ni tu calidad profesional, y no se usa para descuentos.</p></section>`;
+}
+/* ================= P64 · Reconocimiento Tonalli (sin valor económico, D-P64-5) =================
+   La persona ve su último mes cerrado con el semáforo (gris sin datos) y, si el programa está activo y supera el 60 %, la
+   felicitación y el botón para solicitar su reconocimiento. Los reconocimientos son carta, constancia, conversación de
+   agradecimiento o invitación a compartir su práctica: nunca dinero, vales, obsequios ni días libres (JLAB-0024).
+   El texto de la felicitación no menciona cifras: agradece la contribución, no las horas. */
+const ISOR_COLOR={rojo:"Menos de 40 %",naranja:"De 40 a 60 %",verde:"Más de 60 %",gris:"Sin información suficiente"};
+const ISOR_TIPO={carta:"Carta de reconocimiento",constancia:"Constancia de reconocimiento",conversacion:"Conversación de agradecimiento",invitacion:"Invitación a compartir su práctica"};
+const isorMesTxt=m=>m?new Date(m+"T12:00:00").toLocaleDateString("es-MX",{month:"long",year:"numeric"}):"";
+async function isorCargar(){
+  if (S.rol!=="psicologo" || !S.api?.isorMiEstado || S.isor?.cargando) return;
+  S.isor={cargando:true};
+  try{ S.isor={datos:await S.api.isorMiEstado(), en:Date.now()}; }catch{ S.isor={error:true, en:Date.now()}; }   /* sin la migración 159: no se muestra */
+  if (S.view==="inicio"&&!S.sel) render();
+}
+function isorHtml(){
+  if (S.rol!=="psicologo" || !S.api?.isorMiEstado) return "";
+  if (!S.isor || (S.isor.en && Date.now()-S.isor.en>10*60*1000 && !S.isor.cargando)){ setTimeout(isorCargar,0); return ""; }
+  const D=S.isor.datos, M=D?.mes; if (!D || !M) return "";
+  const col=M.color||"gris", pct=M.pct!=null?Number(M.pct).toFixed(1)+" %":"Sin datos suficientes", mes=isorMesTxt(M.mes), sol=D.solicitud;
+  const chip=`<span class="oc-sem oc-sem-${col}" title="${esc(ISOR_COLOR[col])}"><span class="sr-solo">${esc(ISOR_COLOR[col])}: </span>${esc(pct)}</span>`;
+  const linea=`<p class="isor-mes"><span>Tu último mes cerrado · <b>${esc(mes)}</b></span> ${chip}</p>`;
+  if (D.activo && D.elegible) return `<section class="note isor-card isor-fiesta" aria-labelledby="isorT">
+    <div class="isor-regalo" aria-hidden="true">🌱</div>
+    <h3 id="isorT">🎉 ¡FELICIDADES!</h3>
+    <p class="isor-lema">🌱 TU CONTRIBUCIÓN CUENTA…</p>
+    <p>Reconocemos tu constancia y contribución al crecimiento de nuestro proyecto.</p>
+    ${linea}
+    <p class="isor-pide">🌱 ¡PIDE TU RECONOCIMIENTO TONALLI!</p>
+    <button class="btn primary isor-btn" type="button" data-act="isorSolicitar" data-mes="${esc(M.mes)}">🌱 SOLICITAR MI RECONOCIMIENTO</button>
+    <p class="status" style="margin:8px 0 0">Es un reconocimiento de la comunidad CEMEPI (una carta, una constancia, una conversación o una invitación a compartir tu práctica). No tiene valor económico ni es una evaluación de desempeño.</p></section>`;
+  if (sol){ const E={solicitada:["🌱 ¡SOLICITUD RECIBIDA!","Gracias por tu contribución. Pronto recibirás información sobre tu reconocimiento."],
+      autorizada:["🌱 Tu reconocimiento está en preparación","Gracias por tu contribución. Te avisaremos cuando esté listo."],
+      entregada:["🌱 Reconocimiento recibido","¡Gracias por tu constancia y tu contribución!"],
+      no_procede:["Solicitud revisada","La Dirección te dará los detalles."]}[sol.estado]||["Solicitud registrada",""];
+    return `<section class="note isor-card"><div class="note-h"><h3>${esc(E[0])}</h3></div><p style="margin:0">${esc(E[1])}</p>${linea}</section>`; }
+  return `<section class="note isor-card isor-discreta">${linea}<p class="status" style="margin:4px 0 0">Periodo cerrado y validado con la importación de EODIN. Indicador operativo: no mide la calidad de tu trabajo ni se usa para descuentos.</p></section>`;
+}
+const ISOR_ACC=new Set(["reconocimientos","isorSolicitar","isorMes","isorActivar","isorAut","isorNo","isorEnt","isorCarta"]);
+async function isorPanelCargar(mes){
+  S.isorP={cargando:true, mes:mes||S.isorP?.mes||null};
+  if (S.view==="reconocimientos") render();
+  try{ const d=await S.api.isorPanel(S.isorP.mes); S.isorP={datos:d, mes:d?.mes}; }catch(e){ S.isorP={error:errMsg(e), mes:S.isorP.mes}; }
+  if (S.view==="reconocimientos") render();
+}
+/* Carta o constancia en Word (editable, Arial 11 justificado, nombre comercial). Sin cifras, horas ni porcentajes.
+   Sin nota aclaratoria: no es documento del expediente (como la carta de incorporación); se señala a la Dirección. */
+async function isorCartaDocx(x, mes){
+  const fecha=`Ciudad de México, a ${new Date().toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"})}`, m=isorMesTxt(mes);
+  const cons=x.tipo==="constancia", nom=x.nombre||"Dato pendiente de recabar";
+  const xml = P(R(fecha),{jc:"right",before:120,after:240})
+    + P(R(cons?"CONSTANCIA DE RECONOCIMIENTO":"CARTA DE RECONOCIMIENTO",{b:1}),{jc:"center",after:240})
+    + (cons
+      ? P(R(`Se hace constar que ${nom}, integrante del equipo de psicología de CEMEPI${x.sede?` en la sede ${x.sede}`:""}, recibe el presente reconocimiento por su constancia y su contribución al crecimiento de nuestro proyecto durante ${m}.`),{after:160})
+      : P(R(`Apreciable ${nom}:`),{after:160})
+        + P(R(`Con gusto te escribimos para reconocer tu constancia y tu contribución al crecimiento de nuestro proyecto durante ${m}. Tu trabajo cotidiano con las personas que acuden a CEMEPI es parte de lo que hace posible que esta comunidad siga cuidando la vida y el desarrollo humano.`),{after:160})
+        + P(R("CEMEPI somos nosotros, y tu palabra y tu presencia también son nuestra contribución común. Gracias por sostener, con profesionalismo y calidez, el trabajo que construimos juntos."),{after:160}))
+    + P(R("Este reconocimiento es una expresión de gratitud de la comunidad CEMEPI. No tiene valor económico ni constituye una evaluación de desempeño."),{after:720})
+    + P(R("_______________________________"),{jc:"center"}) + P(R("Romel Monroy Barrón",{b:1}),{jc:"center"}) + P(R("Director General"),{jc:"center"});
+  const blob=await docxBlob(`REC-${String(mes).slice(0,7)}`, xml, [], "Reconocimiento", true), dl=await window.claude?.use?.("downloads");
+  await dl.save({filename:`${cons?"Constancia":"Carta"}-reconocimiento-${slug(nom)}-${String(mes).slice(0,7)}.docx`, data:blob});
+}
+async function isorAccion(a, b){
+  const nv=id=>{ const x=document.getElementById(id); return x?x.value.trim():""; };
+  if (a==="reconocimientos"){ S.view="reconocimientos"; S.sel=null; render(); return isorPanelCargar(); }
+  if (a==="isorMes") return isorPanelCargar(b.dataset.mes);
+  if (a==="isorSolicitar"){ if (b.disabled) return; b.disabled=true;
+    try{ const r=await S.api.isorSolicitar(b.dataset.mes);
+      const modo=tonalliModo(); if (modo!=="solo") celebrar("🌱 ¡Solicitud recibida! Gracias por tu contribución.", {etapa:modo!=="sin_animacion", quieto:modo==="sin_animacion", completo:modo==="completo"});
+      if (r?.estado==="duplicada") toast("Ya habías solicitado tu reconocimiento de ese mes.");
+      S.isor=null; return render(); }
+    catch(e){ b.disabled=false; return toast(errMsg(e)); } }
+  const P0=S.isorP?.datos; if (!P0) return;
+  if (a==="isorActivar"){ const on=!P0.activo;
+    if (!await confirmar(on?"¿Activar los reconocimientos Tonalli?\nLos psicólogos que superen el 60 % en un mes cerrado verán la felicitación y podrán solicitar su reconocimiento (sin valor económico).":"¿Pausar los reconocimientos?\nNadie podrá hacer solicitudes nuevas; las ya registradas se conservan.")) return;
+    try{ await S.api.isorActivar(on); toast(on?"Reconocimientos activados. Quedó en la bitácora.":"Reconocimientos en pausa."); return isorPanelCargar(P0.mes); }catch(e){ return toast(errMsg(e)); } }
+  const id=b.dataset.id, x=(P0.solicitudes||[]).find(y=>y.id===id);
+  if (a==="isorCarta"){ if (!x) return; try{ await isorCartaDocx(x, P0.mes); toast("Documento descargado. Revísalo en Word, fírmalo y entrégalo en persona."); }catch(e){ if (e?.code!=="declined"){ console.error(e); toast("No se pudo generar el documento."); } } return; }
+  if (a==="isorAut"){ const t=nv("isorT-"+id); if (!ISOR_TIPO[t]) return toast("Elige el tipo de reconocimiento.");
+    if (!await confirmar(`¿Autorizar: ${ISOR_TIPO[t]}?\nSe avisará a la persona que su reconocimiento está en preparación.`)) return;
+    try{ await S.api.isorAutorizar(id, t, nv("isorN-"+id)); toast("Autorizado. La persona recibió un aviso."); return isorPanelCargar(P0.mes); }catch(e){ return toast(errMsg(e)); } }
+  if (a==="isorNo"){ if (!await confirmar("¿Marcar que esta solicitud no procede?\nLa persona recibirá un aviso neutro; la Dirección le dará los detalles.")) return;
+    try{ await S.api.isorNoProcede(id, nv("isorN-"+id)); toast("Registrado."); return isorPanelCargar(P0.mes); }catch(e){ return toast(errMsg(e)); } }
+  if (a==="isorEnt"){ if (!await confirmar("¿Registrar que el reconocimiento ya se entregó?\nSe avisará a la persona con un agradecimiento.")) return;
+    try{ await S.api.isorEntregar(id); toast("Entrega registrada. 🌱"); return isorPanelCargar(P0.mes); }catch(e){ return toast(errMsg(e)); } }
+}
+function isorPanelHtml(){
+  const Z=S.isorP, env=x=>`<div class="phead">${migas()}<h1>🌱 Reconocimientos Tonalli</h1><span><button class="btn sm" type="button" data-act="reconocimientos">Actualizar</button></span></div><div class="wrap" style="padding-block:24px;display:flex;flex-direction:column;gap:12px">${x}</div>`;
+  if (!Z || Z.cargando) return env(`<p class="status">Cargando los reconocimientos…</p>`);
+  if (Z.error) return env(`<div class="banner bad">${esc(Z.error)}</div>`);
+  const P=Z.datos, su=!!P.su;
+  const hoy=new Date(), meses=[]; for (let i=1;i<=6;i++){ const d=new Date(hoy.getFullYear(), hoy.getMonth()-i, 1); meses.push(d.toLocaleDateString("en-CA")); }
+  const sel=`<div class="tabs" role="tablist" aria-label="Mes" style="margin:0;flex-wrap:wrap">${meses.map(m=>`<button class="tab" role="tab" type="button" data-act="isorMes" data-mes="${m}" aria-selected="${m===P.mes}">${esc(isorMesTxt(m))}</button>`).join("")}</div>`;
+  const L=P.solicitudes||[], cnt=k=>L.filter(x=>x.estado===k).length;
+  const EST={solicitada:"Pendiente",autorizada:"Autorizada",entregada:"Entregada",no_procede:"No procede"};
+  const prog=su?`<div class="banner${P.activo?" ok-b":""}" style="display:block;margin:0"><b>${P.activo?"Reconocimientos activos":"Reconocimientos en pausa"}</b> · ${P.activo?"los psicólogos que superen el "+(P.umbral||60)+" % en un mes cerrado ven la felicitación y el botón.":"nadie ve el botón de solicitud."}
+      <button class="btn sm" type="button" data-act="isorActivar" style="margin-left:8px">${P.activo?"Pausar":"Activar"}</button></div>`
+    :`<p class="status" style="margin:0">Ves las solicitudes de las personas que gestionas en RR. HH. y registras la entrega de los reconocimientos ya autorizados. Los porcentajes y las notas internas solo los ve el Superusuario.</p>`;
+  const tarj=`<div class="rd-cards">
+      ${su?`<div class="rd-card"><small>Elegibles sin solicitud</small><b>${(P.elegibles||[]).length}</b><span class="status">Personal de base</span></div>`:""}
+      <div class="rd-card"><small>Solicitados</small><b>${L.length}</b></div><div class="rd-card"><small>Pendientes</small><b>${cnt("solicitada")}</b></div>
+      <div class="rd-card"><small>Autorizados</small><b>${cnt("autorizada")}</b></div><div class="rd-card"><small>Entregados</small><b>${cnt("entregada")}</b></div></div>`;
+  const opciones=`<option value="">Tipo de reconocimiento…</option>${Object.entries(ISOR_TIPO).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("")}`;
+  const doc=x=>(x.tipo==="carta"||x.tipo==="constancia")&&x.estado!=="no_procede"?` <button class="btn sm" type="button" data-act="isorCarta" data-id="${esc(x.id)}">Descargar ${x.tipo==="carta"?"carta":"constancia"} (Word)</button>`:"";
+  const filas=L.length?L.map(x=>`<tr><td>${esc(x.nombre||"")}</td><td>${esc(x.sede||"")}</td><td>${x.modalidad==="comision"?"Independiente":"Base"}</td>
+      ${su?`<td>${x.pct==null?"—":Number(x.pct).toFixed(1)+" %"}</td>`:""}<td>${esc(new Date(x.creado_en).toLocaleString("es-MX",{dateStyle:"short",timeStyle:"short"}))}</td><td><span class="pill">${esc(EST[x.estado]||x.estado)}</span></td>
+      <td style="text-align:left">${su&&x.estado==="solicitada"?`<div class="isor-asig"><select id="isorT-${esc(x.id)}" aria-label="Tipo de reconocimiento" data-noborrador>${opciones}</select>
+          <input id="isorN-${esc(x.id)}" maxlength="500" placeholder="Nota interna (opcional)" aria-label="Nota interna" data-noborrador>
+          <button class="btn sm primary" type="button" data-act="isorAut" data-id="${esc(x.id)}">Autorizar</button><button class="btn sm" type="button" data-act="isorNo" data-id="${esc(x.id)}">No procede</button></div>`
+        :`${x.tipo?`<span class="status">${esc(ISOR_TIPO[x.tipo]||x.tipo)}${su&&x.nota?" · "+esc(x.nota):""}</span>`:""}${x.estado==="autorizada"?` <button class="btn sm primary" type="button" data-act="isorEnt" data-id="${esc(x.id)}">Registrar entrega</button>`:""}${su?doc(x):""}`}</td></tr>`).join("")
+    :`<tr><td colspan="${su?7:6}">Sin solicitudes en ${esc(isorMesTxt(P.mes))}.</td></tr>`;
+  const tabla=`<section class="tb-card"><h4>Solicitudes de ${esc(isorMesTxt(P.mes))}</h4><div class="rd-tabla-scroll"><table class="rd-coh-tabla isor-tabla"><thead><tr><th>Psicólogo</th><th>Sede</th><th>Modalidad</th>${su?"<th>%</th>":""}<th>Fecha y hora</th><th>Estado</th><th style="text-align:left">Gestión</th></tr></thead><tbody>${filas}</tbody></table></div></section>`;
+  const eleg=su?`<section class="tb-card"><h4>Elegibles que aún no solicitan (personal de base)</h4>
+      ${(P.elegibles||[]).length?`<ul>${P.elegibles.map(e=>`<li>${esc(e.nombre)} · ${esc(e.sede||"")} · ${Number(e.pct).toFixed(1)} %</li>`).join("")}</ul>`:`<p class="status" style="margin:0">Nadie del personal de base superó el ${P.umbral||60} % en ${esc(isorMesTxt(P.mes))}, o ese mes aún no está cerrado.</p>`}
+      <p class="status" style="margin:6px 0 0">Los independientes aparecen solo cuando ellos solicitan: su porcentaje es solo suyo (D-P62-2).</p></section>`:"";
+  const hist=(P.historial||[]).length?`<section class="tb-card"><h4>Historial de reconocimientos</h4><div class="rd-tabla-scroll"><table class="rd-coh-tabla"><thead><tr><th>Mes</th><th>Solicitados</th><th>Pendientes</th><th>Autorizados</th><th>Entregados</th><th>No procede</th></tr></thead><tbody>
+      ${P.historial.map(h=>`<tr><td>${esc(isorMesTxt(h.mes))}</td><td>${h.solicitadas}</td><td>${h.pendientes}</td><td>${h.autorizadas}</td><td>${h.entregadas}</td><td>${h.no_procede}</td></tr>`).join("")}</tbody></table></div></section>`:"";
+  return env(`<section class="isor-panel" style="display:flex;flex-direction:column;gap:12px">
+    <p class="status" style="margin:0">Mes cerrado y validado con EODIN. Criterio: más del ${P.umbral||60} % de la meta (46 h semanales del personal de base; la referencia de cada independiente). Los reconocimientos no tienen valor económico: carta, constancia, conversación de agradecimiento o invitación a compartir su práctica.</p>
+    ${prog}${sel}${tarj}${tabla}${eleg}${hist}
+    <p class="status" style="margin:0">Sin dinero, vales, obsequios ni días libres. Sin sorteos, rankings ni competencias. No se premia prolongar tratamientos ni trabajar fuera de la jornada autorizada.</p></section>`);
 }
 function tuSemanaHtml(){
   const w=S.semana; if (!w) return "";
@@ -6558,6 +6682,8 @@ const GUIAS = [
   {t:"Planes de desarrollo: proponer, avanzar y enlazar formación", si:()=>!!S.rol, pasos:["Cada persona puede proponer una acción para sí: Mi información → Mi desarrollo → «Proponer una acción» (competencia, objetivo, qué hará, fecha de revisión y, si quiere, una formación).","La propuesta llega a su jefatura, que la pone «En curso» desde la ficha de la persona (Desarrollo del personal → Perfiles de puesto y competencias → Personas). Las acciones que propone la jefatura las acepta la persona.","En cada acción abierta, la persona y quienes la acompañan registran avances breves y pueden enlazar un manual o documento de formación publicado.","Inicio avisa cuando una revisión vence esta semana o ya venció, y a la jefatura cuando hay propuestas por revisar.","Cerrar una acción (completada o cancelada) lo hace quien acompaña, con el resultado. Los psicólogos independientes deciden y cierran sus propios acuerdos."]},
   {t:"Editar la carta de bienvenida del Manual de Bienvenida", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["La carta «Una carta para ti · Del Director General» es la página 2 del Manual de Bienvenida y está en su primer apartado, «Bienvenida».","Entra a Desarrollo del personal → «Acuerdos y documentos» y elige el documento «Manual de Bienvenida para Psicólogos CEMEPI». Abre la pestaña «Contenido y versiones».","En la versión publicada pulsa «Crear nueva versión (borrador)». La versión publicada no cambia hasta que publiques la nueva.","En el borrador pulsa «Editar». En «Sección 1 · Bienvenida» busca el texto que empieza con «[Manual, página 2] Una carta para ti» y corrígelo. Escribe un resumen de cambios y pulsa «Guardar borrador».","Con «Previsualizar» revisa cómo se ve. Cuando esté lista, publícala desde la misma tarjeta.","Ten en cuenta que la lectura se confirma por versión: al publicar una versión nueva, los psicólogos verán de nuevo el aviso para recorrer y reconocer el manual.","El texto original también está en el PDF y en la fuente del proyecto: pide que se actualicen para que coincidan con la versión publicada."]},
   {t:"Ocupación semanal de la sede (tablero)", si:()=>["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Entra a Mi espacio → «Estadísticas por sede» (Observatorio de rendimiento y continuidad) y abre la pestaña «Ocupación semanal».","Arriba eliges sedes con los mismos filtros del Observatorio. La Dirección puede elegir «Todas mis sedes»; solo aparecen las sedes que su acceso permite. Esta pestaña siempre muestra las últimas 12 semanas: el periodo (1, 3, 6 o 12 meses) aplica a las demás pestañas.","Sin psicólogo elegido, la pestaña muestra el total de la sede (la suma de todos sus psicólogos). Si eliges una persona en «Psicólogo(a)», muestra solo sus horas semana a semana; de un independiente se ven sus horas sin porcentaje.","Por omisión se muestra la última semana completa; con «Semana anterior» y «Semana siguiente» cambias de semana. La semana en curso se marca como parcial y no se compara.","Arriba está el «Marcador del personal de base»: suma de horas realizadas ÷ suma de metas de las personas de base de lo elegido, con las horas restantes y un simulador. Si eliges a una persona de base, ves su propio marcador contra su meta semanal (o la parte proporcional de 46 h en las sedes que ves). De las personas independientes no se muestra marcador: no tienen meta.","Las tarjetas muestran las horas de sesiones realizadas (1 h por sesión realizada, pagada o con pago por verificar; aparte se indica cuántas tienen pago confirmado), la ocupación consolidada del personal de base (suma de horas ÷ suma de referencias, nunca un promedio de porcentajes; la referencia de cada persona de base es la general de 46 h, repartida entre sus sedes según sus bloques), horas de bloque libres, citas por verificar pago, cancelaciones y confirmadas.","La tabla por psicólogo va en orden alfabético. Los independientes aparecen con sus horas, sin referencia ni porcentaje: no tienen meta. Nunca se muestran importes.","En la tabla por psicólogo, el % del personal de base lleva color: rojo menos de 40 %, naranja de 40 a 60 % y verde más de 60 %. Sirve para ubicar dónde revisar asignaciones, demanda o datos; no es una evaluación de la persona. Los independientes no llevan color.","«Para revisar esta semana» sugiere acciones con reglas fijas (horarios disponibles, cancelaciones sin reagenda, pagos por verificar, datos incompletos). No atribuye causas a nadie.","Es un indicador operativo: no se usa para descuentos."]},
+  {t:"Reconocimiento Tonalli (psicólogos)", si:()=>S.rol==="psicologo", pasos:["En Inicio, arriba de «Mi rendimiento semanal», aparece tu último mes cerrado con su color: rojo menos de 40 %, naranja de 40 a 60 %, verde más de 60 % y gris cuando todavía no hay información suficiente.","Un mes se considera cerrado cuando terminó y la importación de EODIN ya cubre todas sus semanas. El mes en curso no cuenta todavía.","Si los reconocimientos están activos y tu mes cerrado supera el 60 % de tu meta, verás «¡FELICIDADES!» y el botón «🌱 SOLICITAR MI RECONOCIMIENTO». Púlsalo una sola vez: la solicitud queda registrada con la fecha y la hora, y la Dirección y RR. HH. reciben el aviso.","Después verás «¡SOLICITUD RECIBIDA!». Te avisaremos cuando tu reconocimiento esté en preparación y cuando se entregue.","El reconocimiento no tiene valor económico: puede ser una carta, una constancia, una conversación de agradecimiento o una invitación a compartir tu práctica. No es una evaluación de desempeño, no hay sorteos ni comparaciones con otras personas, y no se premia trabajar fuera de tu horario autorizado."]},
+  {t:"Gestionar los reconocimientos Tonalli", si:()=>S.rol==="superusuario"||(S.api?.misRoles||[]).includes("rrhh"), pasos:["Entra a Administración → «Reconocimientos». Lo ven el Superusuario y quien tenga el rol de RR. HH.","Elige el mes arriba. Las tarjetas muestran elegibles sin solicitud (solo Superusuario), solicitados, pendientes, autorizados y entregados.","Superusuario: «Activar» enciende la felicitación y el botón para los psicólogos que superen el 60 % en un mes cerrado; «Pausar» la apaga sin borrar lo registrado.","Superusuario: en cada solicitud pendiente eliges el tipo (carta, constancia, conversación de agradecimiento o invitación a compartir su práctica), escribes si quieres una nota interna y pulsas «Autorizar», o «No procede». La persona recibe un aviso.","Superusuario: si el tipo es carta o constancia, «Descargar carta (Word)» genera el documento con su nombre, sin cifras ni porcentajes. Revísalo, fírmalo y entrégalo en persona.","Cuando lo entregues, pulsa «Registrar entrega». RR. HH. puede registrar entregas de las personas que gestiona, sin ver porcentajes ni notas. Nadie registra la entrega de su propio reconocimiento.","Nunca se entregan dinero, vales, obsequios ni días libres: así el reconocimiento no se vuelve parte del salario (JLAB-0024). Cada paso queda en la bitácora."]},
   {t:"Mi ocupación semanal (horas de atención)", si:()=>S.rol==="psicologo", pasos:["En Inicio aparece la tarjeta «Mi rendimiento semanal» con la semana en curso (lunes a domingo): un marcador de medio arco con tu porcentaje, y abajo tres cuadros: sesiones realizadas, tu meta semanal (personal de base) o tu referencia (independientes) y las horas restantes.","El ícono de gráfica (arriba a la derecha) abre «Detalle y semanas anteriores»: pagos por verificar, últimas 5 semanas y fecha de los datos.","Abre «Simula diferentes horas efectivas de atención» y mueve el control para ver qué porcentaje darían otras horas. Es solo una simulación: no cambia ningún dato y al cerrarla vuelve a tus horas reales.","Cuenta 1 h por cada sesión realizada según EODIN, esté pagada o con pago por verificar. Una sesión de pareja o grupo a la misma hora cuenta una sola vez.","Si eres psicólogo(a) de base, tu meta semanal es la general de CEMEPI: 46 h, igual para todo el personal de base. Si eres independiente no tienes meta: tu referencia son las horas de tu disponibilidad registrada en la app y, si prefieres, puedes elegir una referencia propia en «Últimas semanas», que la reemplaza (opcional; solo tú ves tu porcentaje).","«Por verificar» son sesiones realizadas cuyo pago todavía no aparece en EODIN: ya cuentan en tus horas y se indican aparte. «Sin cobro» son atenciones con precio 0 y quedan fuera del indicador.","No verás importes: solo horas y número de citas. Los datos llegan hasta la fecha de la última importación de EODIN que indica la tarjeta.","Después de cada importación de EODIN puede llegarte un aviso (la campana) con tus horas de la semana. Solo llega si tus horas cambiaron; si no has leído el anterior, se actualiza en lugar de sumarse. Nunca incluye importes.","Es un indicador operativo de ocupación remunerada: no mide todo tu trabajo ni tu calidad profesional y no se usa para descuentos. Si ves un dato que no coincide, avisa a tu sede."]},
   {t:"Leer las notas de un expediente", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["En el menú, entra a Atención → Expedientes.","Arriba de la lista puedes filtrar por sede y terapeuta, o buscar por iniciales, folio o fecha de nacimiento (dd/mm/aaaa). Pulsa el expediente.","Abre la pestaña Notas (el número indica cuántas hay). Las notas aparecen completas, de la más reciente a la más antigua, con la fecha de la sesión, quién la escribió y cuándo. Las estructuradas llevan la etiqueta NOM-004.","Si una nota tiene adendas, aparecen debajo de ella con su fecha y hora. La nota original no cambia.","Debajo de cada nota, «Documentos de esta nota» abre los documentos que se hicieron con ella.","Lo que lees es confidencial: no lo copies a mensajes ni a otros archivos. En notas, mensajes y supervisión usa el folio o las iniciales.","Si ves el aviso «El contenido de las notas clínicas solo lo ven…», tu cuenta no tiene acceso a las notas de ese expediente; lo que sí puedes usar es la pestaña Administrativas."]},
   {t:"Quién puede leer las notas clínicas", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Leen y escriben las notas de un expediente el terapeuta asignado, la supervisión clínica de la sede (Coordinación clínica), la cuenta de Administración de la sede, la Dirección (en sus sedes de atención) y el Superusuario. Las notas guardadas no se modifican: se corrigen con una adenda. Cada quien elimina solo las notas que escribió, el mismo día y con motivo.","Lo único que la cuenta de Administración de sede no hace es emitir documentos con la firma del psicólogo: eso le corresponde al terapeuta, la supervisión clínica o la Dirección (decisiones del Director, 02/12 y 03/12/2026).","El personal administrativo ve el expediente (folio, iniciales, terapeuta, documentos y estado), pero no el texto de las notas. En la pestaña Notas verá un aviso.","El nombre completo del consultante (ficha de identidad) lo ven solo el terapeuta asignado, la supervisión clínica, la cuenta de sede y el Superusuario; la Dirección escribe notas sin ver ese nombre.","Si alguien necesita leer las notas por un motivo clínico (por ejemplo, una supervisión), el Superusuario le asigna el rol de Coordinación clínica con vigencia desde Usuarios y permisos.","Estas reglas se aplican en el servidor y protegen la confidencialidad del consultante (decisiones de la Dirección del 30/11, el 02/12 y el 03/12/2026)."]},
@@ -10732,6 +10858,7 @@ async function despacharClic(ev){
   if (RAI_ACC.has(a)) return raiAccion(a, b);   /* Raíces y comunidad */
   if (MAN_ACC.has(a)) return manAccion(a, b);
   if (FORM_ACC.has(a)) return formAccion(a, b);
+  if (ISOR_ACC.has(a)) return isorAccion(a, b);   /* P64 · reconocimiento Tonalli */
   if (a==="salud"){ S.view="salud"; S.salud=null; render(); return saludCargar(); }
   if (a==="porleer"){ S.view="porleer"; S.porLeer=null; render(); return porLeerCargar(); }
   if (DOCREQ_ACC.has(a)) return docreqAccion(a, b);   /* 121 · P50 */
@@ -11636,6 +11763,7 @@ render();
     $("#usoBtn").hidden = !tengo("tiempo_uso");
     $("#tabBtn").hidden = !["superusuario","direccion"].includes(S.rol);
     $("#saludBtn").hidden = !["superusuario","direccion"].includes(S.rol) || !S.api?.saludIntegral;
+    $("#isorBtn").hidden = !S.api?.isorPanel || !(S.rol==="superusuario" || (S.api?.misRoles||[]).includes("rrhh"));   /* P64 · Superusuario y RR. HH. */
     $("#permBtn").hidden = true;
     $("#docpBtn").hidden = !S.rol;
     /* Las cuentas de Administración de sede no son personas (decisión 2026-11-25): no registran asistencia ni hacen solicitudes propias */
