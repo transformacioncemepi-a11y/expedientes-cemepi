@@ -781,3 +781,43 @@ p.siguiente{display:block}
 .isor-asig{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .isor-asig input,.isor-asig select{min-height:32px;min-width:0;flex:1 1 180px}
 .isor-tabla td{vertical-align:middle}
+
+/* P65 · Impulso CEMEPI: botón dentro del marcador y panel plegable. Mismo semáforo (color + texto); sin animación en bucle;
+   el único movimiento es la apertura del panel, que se apaga con prefers-reduced-motion. */
+.imp{--imp-c:#0560bd;--imp-f:#eaf2fc;margin:10px 0 4px}
+.imp-rojo{--imp-c:#c62828;--imp-f:#fdecea}.imp-naranja{--imp-c:#b85f05;--imp-f:#fff1e0}.imp-verde{--imp-c:#2e7d32;--imp-f:#e8f5e9}.imp-gris{--imp-c:#5f6b7a;--imp-f:#eef1f5}
+.imp-btn{list-style:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 16px;border-radius:12px;cursor:pointer;
+  background:var(--imp-c);color:#fff;font-weight:800;letter-spacing:.01em;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.12);transition:transform .15s ease, box-shadow .15s ease}
+.imp-btn::-webkit-details-marker{display:none}
+.imp-btn:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(0,0,0,.15)}
+.imp-btn:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.imp[open] .imp-btn{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.imp-panel{border:2px solid var(--imp-c);border-top:0;border-radius:0 0 12px 12px;padding:12px 14px;background:var(--surface);display:flex;flex-direction:column;gap:8px;animation:impAbre .2s ease-out}
+@keyframes impAbre{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.imp-nivel{margin:0;font-size:.82rem;font-weight:700;color:var(--imp-c);text-transform:uppercase;letter-spacing:.04em}
+.imp-msj{display:flex;flex-direction:column;gap:2px}.imp-msj b{font-size:.95rem}.imp-msj span{color:var(--fg)}
+.imp-principal b{font-size:1.05rem;color:var(--imp-c)}
+.imp-comp{background:var(--sunk);border-radius:8px;padding:8px 10px}
+.imp-per{border-top:1px solid var(--line);padding-top:8px}
+.imp-barra{position:relative;height:12px;border-radius:999px;background:var(--imp-f);overflow:visible;border:1px solid var(--line)}
+.imp-barra span{display:block;height:100%;border-radius:999px;background:var(--imp-c)}
+.imp-barra i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--fg);opacity:.6}
+.imp-sig,.imp-pie,.imp-simtxt{margin:0}
+.imp-rec{margin:0;padding:8px 10px;border-radius:8px;background:var(--imp-f)}
+.imp-yo .imp-msj{margin-top:6px}.imp-yo h5,.imp-obj h5{margin:0 0 4px;font-size:.9rem}.imp-yo ul{margin:0;padding-left:18px}
+.imp-obj{background:var(--sunk);border-radius:8px;padding:8px 10px}.imp-obj p{margin:0 0 6px}
+.imp-ir{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.imp-ir .btn{min-height:36px}
+.imp-punto{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--imp-c);vertical-align:middle}
+.imp-adm .imp{max-width:560px}
+.imp-ajustes,.imp-simctl,.imp-tags,.imp-ban-cab,.imp-nuevo{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:6px 0}
+.imp-simctl input[type=range]{width:min(260px,70vw)}
+.imp-ban td{vertical-align:top}.imp-ban .imp-in,.imp-nuevo .imp-in{width:100%;box-sizing:border-box;margin:2px 0}
+.imp-nuevo{flex-direction:column;align-items:stretch;border-top:1px solid var(--line);padding-top:8px}.imp-nuevo h5{margin:0}
+.imp-apagado{opacity:.5}.imp-sw{display:flex;gap:8px;align-items:center}.imp-chk{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.imp-panel{animation:none}.imp-btn{transition:none}.imp-btn:hover{transform:none}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .imp{--imp-f:rgba(255,255,255,.08)}
+  :root:not([data-theme="light"]) .imp-rojo{--imp-c:#b3322a}:root:not([data-theme="light"]) .imp-naranja{--imp-c:#a65a0c}:root:not([data-theme="light"]) .imp-verde{--imp-c:#2e7d32}
+  :root:not([data-theme="light"]) .imp-principal b,:root:not([data-theme="light"]) .imp-nivel{color:var(--fg)}}
+:root[data-theme="dark"] .imp{--imp-f:rgba(255,255,255,.08)}
+:root[data-theme="dark"] .imp-rojo{--imp-c:#b3322a}:root[data-theme="dark"] .imp-naranja{--imp-c:#a65a0c}:root[data-theme="dark"] .imp-verde{--imp-c:#2e7d32}
+:root[data-theme="dark"] .imp-principal b,:root[data-theme="dark"] .imp-nivel{color:var(--fg)}

@@ -1001,14 +1001,14 @@ function renderList(){
   el.innerHTML=grupos.map(s=>{ const g=arr.filter(p=>(p.ficha?.sede||"")===s); if(!g.length) return "";
     return `<div class="grupo"><span>${esc(s||"Sin sede")}</span><b>${g.length}</b></div>${porTerapeuta(g)}`; }).join("");
 }
-const VISTA_TXT={reconocimientos:"Reconocimientos Tonalli",inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
+const VISTA_TXT={impulso:"Impulso CEMEPI",reconocimientos:"Reconocimientos Tonalli",inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
   reglamento:"Reglamento",contratos:"Contratos",permisos:"Usuarios y permisos",documentacion:"Documentación",ayuda:"Ayuda"};
 /* Estructura de la organización: un solo botón con pestañas (2026-11-22) */
 const ESTR_VISTAS=[["sedes","Sedes"],["entidades","Entidades fiscales"],["areas","Áreas"],["puestos","Puestos y funciones"],["vacantes","Vacantes"]];
-const VISTA_BTN={reconocimientos:"isorBtn",inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
+const VISTA_BTN={impulso:"impBtn",reconocimientos:"isorBtn",inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
 const GRUPO_VISTA={canal:"Mi espacio",exp:"Atención",terapeutas:"Atención",colaboradores:"Personas",organigrama:"Personas",supervision:"Personas",incorporacion:"Desarrollo del personal",asistencia:"Personas",
   docs:"Documentos",contratos:"Documentos",documentacion:"Documentos",reglamento:"Documentos",miasis:"Mi espacio",continuidad:"Mi espacio",miinc:"Mi espacio",miinfo:"Mi espacio",misol:"Mi espacio",rendimiento:"Mi espacio",micalendario:"Mi espacio",comunidad:"Comunidad y desarrollo",raices:"Comunidad y desarrollo",misacuerdos:"Mi espacio",miintegracion:"Comunidad y desarrollo",porleer:"Mi espacio",docreq:"Mi espacio",docrv:"Mi espacio",acuerdos:"Desarrollo del personal",bandejaSol:"Personas",perfprof:"Desarrollo del personal",catalogo:"Desarrollo del personal",
-  tablero:"Administración",salud:"Administración",reconocimientos:"Administración",orgresumen:"Administración",indicadores:"Administración",uso:"Administración",
+  tablero:"Administración",salud:"Administración",reconocimientos:"Administración",impulso:"Administración",orgresumen:"Administración",indicadores:"Administración",uso:"Administración",
   sedes:"Configuración",entidades:"Configuración",areas:"Configuración",puestos:"Configuración",vacantes:"Configuración",seguridad:"Configuración",usuarios:"Configuración",permisos:"Configuración",
   ayuda:"Mi cuenta",perfil:"Mi cuenta"};
 /* Ruta de navegación: Inicio / grupo / [vista padre]. El título de la página va en el h1. */
@@ -1295,7 +1295,7 @@ function renderVista(){
   if (S.nuevoExp && (S.view!=="exp" || S.sel!==S.nuevoExp.id)){ S.pacientes.delete(S.nuevoExp.id); S.nuevoExp=null; S.nuevoRef=null; setTimeout(renderList,0); }
   const d=$("#detail"); S.dirty=false; S.stale=false; S.editado=false; marcarNav(); document.body.classList.remove("menu-abierto");
   const p=S.pacientes.get(S.sel);
-  $("#app").classList.toggle("open", !!p || ["perfil","reconocimientos","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
+  $("#app").classList.toggle("open", !!p || ["perfil","reconocimientos","impulso","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
   if (S.view==="perfil"){ d.innerHTML=perfilHtml(); activarPad(); return; }
   if (S.view==="terapeutas"){ d.innerHTML=terapeutasHtml(); return; }
   if (S.view==="usuarios"){ d.innerHTML=usuariosHtml(); return; }
@@ -1330,6 +1330,7 @@ function renderVista(){
   if (S.view==="tablero"){ d.innerHTML=tableroHtml(); return; }
   if (S.view==="salud"){ d.innerHTML=saludHtml(); return; }
   if (S.view==="reconocimientos"){ d.innerHTML=isorPanelHtml(); return; }   /* P64 */
+  if (S.view==="impulso"){ d.innerHTML=impulsoPanelHtml(); return; }   /* P65 */
   if (S.view==="porleer"){ d.innerHTML=porLeerHtml(); return; }
   if (S.view==="docreq"){ d.innerHTML=docreqHtml(); return; }
   if (S.view==="docrv"){ d.innerHTML=docrvHtml(); return; }
@@ -4163,7 +4164,7 @@ function ocMarcadorHtml(o){
   if (!(Number(o.ref)>0)) return "";
   const max=Math.max(Math.ceil(o.ref*1.25), Math.ceil(o.h)+1), dat=esc(JSON.stringify({ref:o.ref, meta:!!o.meta, lblH:o.lblH||"", lblRef:o.lblRef||"", quien:o.quien||""}));
   return `<div class="oc-marcador">${o.titulo?`<div class="oc-mc-tit"><div><h3>${esc(o.titulo)}</h3>${o.sub?`<p class="oc-mc-sub">${esc(o.sub)}</p>`:""}</div>${o.detalle?`<button class="oc-mc-ico" type="button" data-act="ocDetalle" aria-label="Ver detalle y semanas anteriores" title="Ver detalle y semanas anteriores">${OC_ICONO}</button>`:""}</div>`:""}
-    <div class="oc-mc-vista">${ocMarcadorVista(o)}</div>
+    <div class="oc-mc-vista">${ocMarcadorVista(o)}</div>${o.extra||""}
     <details class="oc-sim"><summary><span class="oc-sim-flecha" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 5v13M6 12l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Simula diferentes horas efectivas de atención</span></summary>
       <label class="oc-sim-l"><span>Horas simuladas: <b><output>${ocR1(o.h)}</output> h</b></span>
         <input type="range" min="0" max="${max}" step="1" value="${Math.round(o.h)}" data-oc-sim="${dat}" data-noborrador aria-label="Horas simuladas de atención"></label>
@@ -4172,15 +4173,19 @@ function ocMarcadorHtml(o){
 }
 document.addEventListener("input", e=>{ const t=e.target; if (!t?.dataset?.ocSim) return;
   const caja=t.closest(".oc-marcador"); let o; try{ o=JSON.parse(t.dataset.ocSim); }catch{ return; }
-  const h=Number(t.value); caja.querySelector(".oc-mc-vista").innerHTML=ocMarcadorVista({...o, h}); const out=caja.querySelector(".oc-sim output"); if (out) out.textContent=ocR1(h); });
+  const h=Number(t.value); caja.querySelector(".oc-mc-vista").innerHTML=ocMarcadorVista({...o, h}); const out=caja.querySelector(".oc-sim output"); if (out) out.textContent=ocR1(h);
+  const im=caja.querySelector(".imp-caja"); if (im && S.impCtx){ const C=Math.abs(h-S.impCtx.h)<1e-9?S.impCtx:impConHoras(S.impCtx, h); im.outerHTML=impulsoHtml(C) || `<div class="imp-caja"></div>`; } });   /* P65 */
 document.addEventListener("toggle", e=>{ const d=e.target; if (!d?.classList?.contains("oc-sim") || d.open) return;   /* al cerrar, vuelve a los datos reales */
   const i=d.querySelector("input[data-oc-sim]"); if (i){ i.value=i.defaultValue; i.dispatchEvent(new Event("input",{bubbles:true})); } }, true);
 async function ocCargar(){
   if (S.rol!=="psicologo" || !S.api?.ocupacion || S.ocup?.cargando) return;
-  S.ocup={cargando:true}; const hoy=new Date(), d=new Date(hoy); d.setDate(d.getDate()-35);
+  S.ocup={cargando:true}; const hoy=new Date(), d=new Date(hoy);
+  if (S.api.impulsoConfig && (!S.imp || Date.now()-(S.imp.en||0)>10*60*1000)){ try{ S.imp={cfg:await S.api.impulsoConfig(), en:Date.now()}; }catch{ S.imp={cfg:null, en:Date.now()}; } }   /* P65 · sin la migración 160: no se muestra */
+  d.setDate(d.getDate()-(S.imp?.cfg?.activo?182:35));   /* P65 · 26 semanas solo con Impulso activo (≈ +175 ms medidos) */
   try{ const r=await S.api.ocupacion(null, d.toLocaleDateString("en-CA"), hoy.toLocaleDateString("en-CA")); S.ocup={datos:r, en:Date.now()}; }
   catch(e){ S.ocup={error:true, en:Date.now()}; }   /* sin la migración 150 o sin permiso: la tarjeta no se muestra */
   if (S.view==="inicio"&&!S.sel) render();
+  if (S.ocup?.datos && S.imp?.cfg?.activo) setTimeout(()=>{ try{ impMicroCorrer(impContexto(S.ocup.datos, new Date())); }catch(e){ console.error(e); } }, 700);   /* P65 · una vez por carga real */
 }
 function ocupacionHtml(){
   if (S.rol!=="psicologo") return "";
@@ -4210,7 +4215,8 @@ function ocupacionHtml(){
   const extrasHtml=`${linea}${frase?`<p class="status" style="margin:4px 0 0">${esc(frase)}</p>`:""}${extras.length?`<ul class="oc-extra">${extras.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}`;
   const fuente=`<p class="status" style="margin:6px 0 0">Datos de EODIN${cob?` hasta el ${esc(fmtDate(cob))}`:""}${imp?` · importados el ${esc(imp)}`:""}</p><p class="status" style="margin:2px 0 0">Cada sesión realizada cuenta 1 h (pagada o con pago por verificar). ${D.modalidad==="comision"?"Tu referencia son las horas de tu disponibilidad registrada, o la que tú elijas.":`Meta semanal del personal de base: ${D.general_h||46} h.`}</p>`;
   /* D-P63-6 · Vista del modelo del Director: tarjeta «Mi rendimiento semanal» con marcador; el detalle se abre con el ícono */
-  if (gauge) return `<section class="note oc-card oc-card-mc">${ocMarcadorHtml({h, ref, meta:!ind, lblRef:ind?"Tu referencia":"Meta semanal",
+  const IC=gauge && impCfg()?.activo ? impContexto(D, new Date()) : null; S.impCtx=IC;   /* P65 · Impulso CEMEPI */
+  if (gauge) return `<section class="note oc-card oc-card-mc">${ocMarcadorHtml({h, ref, meta:!ind, lblRef:ind?"Tu referencia":"Meta semanal", extra:IC?impulsoHtml(IC):"",
       titulo:"Mi rendimiento semanal", sub:`TONALLI CEMEPI · Semana del ${fmtDate(w.semana)} al ${fmtDate(finTxt)}`,
       detalle:`${extrasHtml}<h4 style="margin:10px 0 6px">Últimas semanas</h4><div class="rd-tabla-scroll"><table class="rd-coh-tabla"><thead><tr><th>Semana del</th><th>Sesiones realizadas</th><th>%</th><th>Por verificar</th><th>Canceladas</th><th>Inasistencias</th></tr></thead><tbody>${filas}</tbody></table></div>
       ${D.modalidad==="comision"?`<p style="margin:8px 0 0"><button class="btn sm" type="button" data-act="ocReferencia">${ref?"Cambiar mi referencia":"Elegir una referencia propia"}</button> <span class="status">Opcional. Solo tú ves el porcentaje.</span></p>`:""}${fuente}`})}
@@ -4223,6 +4229,298 @@ function ocupacionHtml(){
     <p class="status" style="margin:6px 0 0">Datos de EODIN${cob?` hasta el ${esc(fmtDate(cob))}`:""}${imp?` · importados el ${esc(imp)}`:""}</p><p class="status" style="margin:2px 0 0">Cada sesión realizada cuenta 1 h (pagada o con pago por verificar). ${D.modalidad==="comision"?"Tu referencia son las horas de tu disponibilidad registrada, o la que tú elijas.":`Meta semanal del personal de base: ${D.general_h||46} h.`}</p>
     <p class="status" style="margin:2px 0 0">Indicador operativo de ocupación remunerada: no mide todo tu trabajo ni tu calidad profesional, y no se usa para descuentos.</p></section>`;
 }
+/* ================= P65 · Impulso CEMEPI · supera tu propio rendimiento (diseno/IMPULSO-CEMEPI-P65.md) =================
+   Botón dentro del marcador semanal con 8 niveles (sin cambiar el semáforo D-P63-8), mensajes del banco IMPULSO_BANCO
+   (contenidos.js, sin IA), comparación solo contigo mismo con semanas cerradas, siguiente objetivo en horas exactas y
+   microinteracciones una vez por avance real (D-P65-1: sin rachas, puntos ni insignias). Configuración del Superusuario en
+   impulso_config (160). No se guarda en Supabase ninguna interacción: el navegador recuerda cinco datos compactos. */
+const impR1=x=>Math.round(Number(x)*10)/10;
+function impNivel(p){ if (p==null || !isFinite(p)) return null; const r=impR1(p);
+  return r<20?1:r<40?2:r<50?3:r<=60?4:r<75?5:r<90?6:r<100?7:8; }
+/* Siguiente nivel: el 5 empieza al superar el 60 % (estricto, igual que el semáforo verde); los demás al alcanzar su umbral */
+function impSiguiente(n){ if (!n || n>=8) return null; const s=IMPULSO_NIVELES[n+1]; return {n:s.n, nombre:s.nombre, umbral:s.de, estricto:n===4}; }
+/* Horas totales de sesiones realizadas (enteras) para llegar al umbral con el valor mostrado a un decimal. 46 h → 28 h para > 60 % */
+function impHorasPara(ref, umbral, estricto){ const r=Number(ref); if (!(r>0)) return null;
+  let H=Math.max(0, Math.floor(r*umbral/100)-1); const ok=x=>{ const p=impR1(x/r*100); return estricto?p>umbral:p>=umbral; };
+  while (!ok(H)) H++; return H; }
+function impHash(s){ let h=2166136261; for (const c of String(s)){ h^=c.codePointAt(0); h=Math.imul(h,16777619); } return h>>>0; }
+/* {var} con dato → valor; {VAR} → valor en mayúsculas; sin dato → null (el mensaje no se usa) */
+function impPlantilla(txt, v){ let ok=true;
+  const s=String(txt??"").replace(/\{([a-zA-Z]+)\}/g, (_, k)=>{ const x=v?.[k.toLowerCase()]; if (x==null || x===""){ ok=false; return ""; }
+    return k!==k.toLowerCase() ? String(x).toUpperCase() : String(x); });
+  return ok?s:null; }
+function impNivelOk(spec, n){ if (!spec || spec==="*") return true; const m=String(spec).match(/^(\d)(?:-(\d))?$/); if (!m || !n) return false;
+  const a=+m[1], b=m[2]?+m[2]:a; return n>=a && n<=b; }
+/* Banco vigente = base (contenidos.js) − desactivados − categorías apagadas, con ediciones y mensajes agregados del Superusuario */
+function impBanco(aj){ aj=aj||{}; const off=new Set(aj.msg_off||[]), cats=new Set(aj.cats_off||[]), ed=aj.msg_edit||{};
+  const base=(typeof IMPULSO_BANCO!=="undefined"?IMPULSO_BANCO:[]).map(([id,cat,niv,ctx,t,m])=>({id, cat, niv, ctx:ctx||"", t:ed[id]?.t||t, m:ed[id]?.m!=null?ed[id].m:m}));
+  const extra=(Array.isArray(aj.msg_extra)?aj.msg_extra:[]).filter(x=>x&&x.t).map((x,i)=>({id:x.id||"x_"+i, cat:x.cat||"per", niv:x.niv||"*", ctx:x.ctx||"", t:x.t, m:x.m||"", extra:true}));
+  return base.concat(extra).filter(x=>!off.has(x.id) && !cats.has(x.cat)); }
+/* Elige un mensaje de forma determinista (persona, semana, nivel): no cambia con cada clic. Prefiere los del contexto activo. */
+function impElegir(banco, cats, nivel, tags, vars, semilla, usados){
+  const L=banco.filter(x=>cats.includes(x.cat) && impNivelOk(x.niv, nivel) && (!x.ctx || tags.has(x.ctx)) && !usados?.has(x.id))
+    .map(x=>({x, t:impPlantilla(x.t, vars), m:impPlantilla(x.m, vars)})).filter(y=>y.t!=null && y.m!=null);
+  if (!L.length) return null;
+  const esp=L.filter(y=>y.x.ctx), P=esp.length?esp:L, y=P[impHash(semilla+"|"+cats.join(","))%P.length];
+  usados?.add(y.x.id); return {id:y.x.id, cat:y.x.cat, t:y.t, m:y.m}; }
+const impMomento=d=>{ const k=d.getDay(); return k===1||k===2?"inicio":k===3||k===4?"mitad":"cierre"; };
+const impFinSem=s=>{ const d=new Date(s+"T12:00:00"); d.setDate(d.getDate()+6); return d.toLocaleDateString("en-CA"); };
+const impHay=w=>!!w && (Number(w.realizadas||0)+Number(w.canceladas||0)+Number(w.inasistencias||0)+Number(w.confirmadas||0)+Number(w.efectivas||0))>0;
+/* Contexto con datos reales de rend_ocupacion. Solo semanas cerradas (terminadas y cubiertas por la importación) se comparan. */
+function impContexto(D, hoy){
+  hoy=hoy||new Date(); const cob=D?.cobertura||null, hoyS=hoy.toLocaleDateString("en-CA");
+  const ws=(D?.semanas||[]).filter(w=>!cob || w.semana<=cob), w=ws[ws.length-1]||null;
+  const refDe=x=>D?.muestra_porcentaje && Number(x?.referencia)>0 ? Number(x.referencia) : null;
+  const cerr=ws.filter(x=>cob && impFinSem(x.semana)<=cob && impFinSem(x.semana)<hoyS && impHay(x) && refDe(x))
+    .map(x=>({semana:x.semana, h:Number(x.efectivas||0), p:ocPorcentaje(Number(x.efectivas||0), refDe(x))}));
+  const ref=refDe(w), hay=impHay(w), h=Number(w?.efectivas||0), pct=hay&&ref?ocPorcentaje(h, ref):null;
+  const tags=new Set(), momento=w && w.semana===lunesDe(hoy) ? impMomento(hoy) : "cierre"; tags.add(momento);
+  if (!hay) tags.add("sin");
+  if (hay && Number(w.canceladas||0)+Number(w.inasistencias||0)>0) tags.add("cancel");
+  const ult=cerr[cerr.length-1], pen=cerr[cerr.length-2], ps=cerr.map(x=>x.p), avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+  if (ult && pen){ if (impR1(ult.p)>impR1(pen.p)) tags.add("sube"); else if (impR1(ult.p)<impR1(pen.p)) tags.add("baja"); }
+  const ant=ult?ult.p:null, mejor=ps.length?Math.max(...ps):null, prom=ps.length?avg(ps.slice(-8)):null;
+  const previas=ps.slice(0,-1), marca=previas.length>=4 && impR1(ant)>impR1(Math.max(...previas));
+  if (marca) tags.add("marca");
+  if (ps.length>=8 && impR1(avg(ps.slice(-4)))>impR1(avg(ps.slice(-8,-4)))) tags.add("constancia");
+  if (ant!=null && prom!=null && Math.abs(ant-prom)<=5 && !tags.has("marca")) tags.add("estable");
+  return {semana:w?.semana||null, hay, h, ref, pct, nivel:impNivel(pct), meta:D?.modalidad!=="comision", momento, tags, ant, mejor, prom,
+    marca, marcaSemana:marca?ult.semana:null, cerradas:cerr.length}; }
+/* Simulación: mismas condiciones con otras horas (no celebra ni guarda) */
+function impConHoras(C, h){ const pct=C.ref?ocPorcentaje(h, C.ref):null, tags=new Set([...C.tags].filter(t=>t!=="sin"));
+  return {...C, h, pct, hay:true, nivel:impNivel(pct), tags, sim:true}; }
+function impVars(C, extra){
+  const n=C.nivel, s=impSiguiente(n), H=s?impHorasPara(C.ref, s.umbral, s.estricto):null, f=H!=null?impR1(H-C.h):null, p1=x=>x==null?null:impR1(x).toFixed(1);
+  return {h:impR1(C.h), pct:p1(C.pct), obj:C.meta?"tu meta semanal":"tu referencia semanal", objc:C.meta?"meta":"referencia",
+    faltan:f>0?f:null, sig:s?.nombre||null, umbral:s?String(s.umbral):null, mejor:p1(C.mejor), ant:p1(C.ant), prom:p1(C.prom),
+    nivel:n?IMPULSO_NIVELES[n].nombre:null, delta:null, dh:null, ...(extra||{})}; }
+/* Microinteracción: compara con lo último visto en este dispositivo. Solo avances reales; cada hito una vez. Devuelve el estado a guardar. */
+function impMicro(prev, C, minP){
+  const m=Array.isArray(prev?.m)?prev.m.slice(-20):[], est={w:C.semana, p:C.pct!=null?impR1(C.pct):null, n:C.nivel, h:impR1(C.h), m};
+  let ev=null;
+  if (C.marca && C.marcaSemana && !m.includes("marca:"+C.marcaSemana)){ ev={tipo:"marca"}; m.push("marca:"+C.marcaSemana); }
+  else if (prev && prev.w===est.w && est.p!=null && prev.p!=null && est.n){
+    const d=impR1(est.p-prev.p), dh=impR1(est.h-prev.h);
+    if (est.n===8 && prev.n<8 && !m.includes("meta:"+est.w)){ ev={tipo:"meta", delta:d, dh}; m.push("meta:"+est.w); }
+    else if (dh>0 && est.n>prev.n) ev={tipo:"nivel", delta:d, dh};
+    else if (dh>0 && d>=Math.max(Number(minP)||0, 0.1)) ev={tipo:"avance", delta:d, dh};
+  }
+  est.m=m.slice(-20); return {est, ev}; }
+/* Texto de la microinteracción, del banco (categoría «avance»). */
+function impMicroTexto(ev, C, banco, semilla){
+  const vars=impVars(C, {delta:ev.delta!=null?impR1(ev.delta).toFixed(1):null, dh:ev.dh!=null?impR1(ev.dh):null}), B=banco.filter(x=>x.cat==="avance");
+  const uno=id=>{ const x=B.find(y=>y.id===id); return x?impPlantilla(x.t, vars):null; };
+  if (ev.tipo==="marca") return uno("v12")||"🏆 ¡Nueva marca personal!";
+  if (ev.tipo==="meta") return (impPlantilla("🏆 ¡LO CONSEGUISTE! Alcanzaste {obj}.", vars));
+  if (ev.tipo==="nivel") return uno("v11")||`⚡ ¡Nuevo nivel: ${vars.nivel}!`;
+  const L=B.filter(x=>!["v11","v12"].includes(x.id) && (x.id!=="v01" || ev.dh===1)).map(x=>impPlantilla(x.t, vars)).filter(Boolean);
+  return L.length?L[impHash(semilla)%L.length]:null; }
+const IMP_CAT_TXT={niv:"Encabezado por nivel",rec:"Reconocimiento",org:"Orgullo y logro",aut:"Autoeficacia",sup:"Superación personal",pro:"Progreso",
+  cur:"Curiosidad",ant:"Anticipación",con:"Constancia",per:"Pertenencia",ide:"Identidad profesional",prox:"Proximidad",marca:"Marca personal",
+  meta:"Meta alcanzada",comp:"Comprensión",equi:"Equilibrio",avance:"Microinteracciones"};
+const IMP_APOYO=["rec","org","aut","pro","cur","ant","ide","prox","sup","con"];
+const impCfg=()=>S.imp?.cfg||null;
+const impAj=()=>impCfg()?.ajustes||{};
+/* Vista del botón y su panel. C: contexto; o.forzar (vista previa del Superusuario), o.abierto, o.semilla, o.aj */
+function impulsoHtml(C, o={}){
+  if (typeof IMPULSO_NIVELES==="undefined" || typeof IMPULSO_BOTON==="undefined") return "";   /* contenidos.js antiguo en caché: no rompe el Inicio */
+  const aj=o.aj||impAj(); if (!C || !(C.ref>0)) return "";
+  if (!o.forzar && !impCfg()?.activo) return "";
+  const banco=impBanco(aj), n=C.nivel, sin=!C.hay || n==null, sem=(o.semilla||S.uid||"")+"|"+(C.semana||"")+"|"+(n||0)+"|"+[...C.tags].sort().join(",");
+  const vars=impVars(C), usados=new Set(), el=(cats, tagsX)=>impElegir(banco, cats, sin?1:n, tagsX||C.tags, vars, sem, usados);
+  const color=sin?"gris":(ocSemaforo(C.pct)?.c||"gris"), nombre=sin?"":IMPULSO_NIVELES[n].nombre;
+  const etq=(sin?IMPULSO_BOTON.sin:C.tags.has("marca")?IMPULSO_BOTON.marca:(C.tags.has("baja")&&n<=4)?IMPULSO_BOTON.baja:IMPULSO_BOTON[n])||IMPULSO_BOTON.sin;
+  const etiqueta=etq.map(x=>impPlantilla(x, vars)).filter(Boolean)[impHash(sem+"|b")%etq.length] || etq.map(x=>impPlantilla(x, vars)).filter(Boolean)[0] || "✨ ¡DESCUBRE TU PROGRESO!";
+  const bloque=(x, cls)=>x?`<div class="imp-msj ${cls||""}"><b>${esc(x.t)}</b>${x.m?`<span>${esc(x.m)}</span>`:""}</div>`:"";
+  let cuerpo;
+  if (sin) cuerpo=bloque(el(["comp"], new Set(["sin"])), "imp-principal")+bloque(el(["per"]), "imp-per");
+  else {
+    const principal=C.tags.has("marca")?(el(["marca"])||el(["niv"])):n===8?(el(["meta"])||el(["niv"])):el(["niv"]);
+    const comp=(C.tags.has("baja")||C.tags.has("cancel")||n<=2)?el(["comp"]):null;
+    const yo=(C.tags.has("sube")||C.tags.has("constancia")||C.tags.has("estable"))?el(["sup","con"]):null;
+    const catA=n===8?["equi"]:[IMP_APOYO[impHash(sem+"|a")%IMP_APOYO.length]], apoyo=el(catA)||el(n===8?["equi"]:IMP_APOYO);
+    const per=el(["per"]), s=impSiguiente(n), barra=Math.max(0, Math.min(100, C.pct||0));
+    const lim=s?(s.estricto?"más de 60 %":s.umbral+" %"):"";
+    const comparar=[C.ant!=null?`Tu última semana cerrada: <b>${impR1(C.ant).toFixed(1)} %</b>`:"", C.mejor!=null?`Tu mejor semana cerrada de los últimos meses: <b>${impR1(C.mejor).toFixed(1)} %</b>`:"",
+      C.prom!=null?`Tu promedio de hasta 8 semanas cerradas: <b>${impR1(C.prom).toFixed(1)} %</b>`:""].filter(Boolean);
+    const Hm=C.mejor!=null&&C.ref?Math.ceil(C.mejor/100*C.ref-1e-9):null, fm=Hm!=null?impR1(Hm-C.h):null;
+    const objetivo=s&&vars.faltan?`<div class="imp-obj"><h5>Tu siguiente objetivo</h5>
+        <p>Te ${vars.faltan===1?"falta <b>1 h</b>":`faltan <b>${vars.faltan} h</b>`} de sesiones realizadas para llegar a <b>${esc(s.nombre)}</b> (${lim}).${fm>0&&C.mejor>(C.pct||0)?` Para igualar tu mejor semana cerrada, ${fm} h.`:""}</p>
+        <div class="imp-ir"><button class="btn sm" type="button" data-act="micalendario">Mi calendario</button><button class="btn sm" type="button" data-act="continuidad">Continuidad terapéutica</button><button class="btn sm" type="button" data-act="misol">Mis solicitudes</button></div>
+        <p class="status">Agenda solo lo clínicamente pertinente, dentro de tu horario autorizado; la autonomía del consultante va primero.</p></div>`:"";
+    const recon=n===5&&S.isor?.datos?.activo!==false?`<p class="imp-rec">🌱 Si tu mes cierra arriba del 60 %, podrás solicitar tu <b>Reconocimiento Tonalli</b>: una carta, una constancia, una conversación de agradecimiento o una invitación a compartir tu práctica. Es simbólico y <b>sin valor económico</b>.</p>`:"";
+    cuerpo=`<p class="imp-nivel">Nivel ${n} de 8 · ${esc(nombre)}</p>${bloque(principal, "imp-principal")}
+      <div class="imp-barra" role="img" aria-label="${esc(`${vars.pct} % de ${vars.obj}${s?`; siguiente nivel desde ${lim}`:""}`)}"><span style="width:${barra.toFixed(1)}%"></span>${s?`<i style="left:${s.umbral}%"></i>`:""}</div>
+      <p class="status imp-sig">${s?`Siguiente nivel: ${esc(s.nombre)} · desde ${lim}`:"Llegaste al nivel más alto de la semana. Ahora, equilibrio y descanso."}</p>
+      ${recon}${bloque(comp, "imp-comp")}
+      ${comparar.length?`<div class="imp-yo"><h5>Contigo mismo</h5><ul>${comparar.map(x=>`<li>${x}</li>`).join("")}</ul>${yo?bloque(yo):""}</div>`:""}
+      ${bloque(apoyo)}${objetivo}${bloque(per, "imp-per")}`;
+  }
+  return `<div class="imp-caja"><details class="imp imp-${color}" data-imp ${o.abierto||S.impAbierto?"open":""}>
+    <summary class="imp-btn"><span>${esc(etiqueta)}</span></summary>
+    <div class="imp-panel">${C.sim?`<p class="imp-simtxt status">Simulación: no cambia ningún dato ni celebra.</p>`:""}${cuerpo}
+      <p class="status imp-pie">Solo tú ves esto. Te comparas solo contigo. Es un indicador operativo: no mide tu calidad profesional ni tu valor, y no se usa para evaluarte.</p></div></details></div>`; }
+document.addEventListener("toggle", e=>{ const d=e.target; if (d?.matches?.("details[data-imp]") && !d.closest(".imp-adm")) S.impAbierto=d.open; }, true);
+/* Microinteracción después de cargar los datos reales (nunca en simulación ni en «ver como») */
+function impMicroCorrer(C){
+  if (!C || !S.uid || !impCfg()?.activo || C.pct==null) return;
+  const k="cemepi.impulso."+S.uid, aj=impAj(), {est, ev}=impMicro(lsGet(k, null), C, aj.min_puntos??1); lsSet(k, est);
+  if (!ev) return; const txt=impMicroTexto(ev, C, impBanco(aj), S.uid+"|"+C.semana+"|"+est.p); if (!txt) return;
+  const modo=tonalliModo(), anim=aj.anim||"discreta"; if (modo==="solo") return;
+  const quieto=anim==="ninguna"||modo==="sin_animacion";
+  celebrar(txt, {etapa:!quieto && ev.tipo!=="avance", quieto, completo:anim==="completa" && modo==="completo"}); }
+/* ===== P65 · Panel del Superusuario: Administración → Impulso CEMEPI (160). El servidor decide: solo impulso_guardar del Superusuario.
+   Ver como: datos reales solo del personal de base; simulación 0–110 % para cualquier caso (D-P65-3, D-P62-2 intacta). ===== */
+const IMP_ACC=new Set(["impulso","impGuardar","impCat","impAgregar","impQuitar","impRestaurar","impSimCel","impVcLista","impRes"]);
+const impClon=x=>JSON.parse(JSON.stringify(x||{}));
+async function impAdmCargar(){
+  S.impA={...(S.impA||{}), cargando:true, error:null}; if (S.view==="impulso") render();
+  try{ const c=await S.api.impulsoConfig(); S.impA={...S.impA, cargando:false, cfg:c, activo:!!c?.activo, aj:impClon(c?.ajustes), sucio:false};
+    S.imp={cfg:c, en:Date.now()}; }
+  catch(e){ S.impA={...S.impA, cargando:false, error:errMsg(e)}; }
+  if (S.view==="impulso") render(); }
+const impSimDef=()=>({pct:55, mod:"base", ref:46, mom:"mitad", tags:{}, ant:"52", mejor:"68", prom:"55"});
+function impSimCtx(s){ const ref=Number(s.ref)>0?Number(s.ref):46, pct=Math.max(0, Math.min(110, Number(s.pct)||0)), num=v=>v===""||v==null||!isFinite(Number(v))?null:Number(v);
+  const tags=new Set([s.mom, ...Object.keys(s.tags||{}).filter(k=>s.tags[k])]);
+  return {semana:"sim", hay:true, h:impR1(ref*pct/100), ref, pct, nivel:impNivel(pct), meta:s.mod!=="ind", momento:s.mom, tags,
+    ant:num(s.ant), mejor:num(s.mejor), prom:num(s.prom), marca:!!s.tags?.marca, sim:true}; }
+function impSimVista(){ const A=S.impA; return impulsoHtml(impSimCtx(A.sim), {forzar:true, abierto:true, aj:A.aj, semilla:"simulador"}); }
+function impNivelesTabla(aj){
+  return `<div class="rd-tabla-scroll"><table class="rd-coh-tabla"><thead><tr><th>Nivel</th><th>Rango</th><th>Color</th><th>Horas de 46 para entrar</th><th>Ejemplo de botón</th></tr></thead><tbody>${IMPULSO_NIVELES.slice(1).map(L=>{
+    const h=L.n===1?0:impHorasPara(46, L.de, L.n===5), c=ocSemaforo(L.n===1?0:L.n===5?60.1:L.de)?.c, v=impVars({nivel:L.n, h:h, ref:46, pct:L.de, meta:true, tags:new Set()});
+    const b=(IMPULSO_BOTON[L.n]||[]).map(x=>impPlantilla(x, v)).filter(Boolean)[0]||"";
+    return `<tr><td>${L.n} · ${esc(L.nombre)}</td><td>${L.n===4?"50 a 60 %":L.n===5?"más de 60 a < 75 %":L.a==null?"100 % o más":`${L.de} a < ${L.a} %`}</td><td><span class="imp-punto imp-${c}"></span> ${esc(c||"")}</td><td>${h} h</td><td>${esc(b)}</td></tr>`; }).join("")}</tbody></table></div>`; }
+function impBancoEditor(A){
+  const aj=A.aj, off=new Set(aj.msg_off||[]), ed=aj.msg_edit||{}, cat=A.cat||"niv";
+  const base=(IMPULSO_BANCO||[]).filter(x=>x[1]===cat), extra=(aj.msg_extra||[]).map((x,i)=>({...x, i})).filter(x=>(x.cat||"per")===cat);
+  const cats=Object.keys(IMP_CAT_TXT).map(k=>`<option value="${k}" ${k===cat?"selected":""}>${esc(IMP_CAT_TXT[k])} (${(IMPULSO_BANCO||[]).filter(x=>x[1]===k).length+(aj.msg_extra||[]).filter(x=>(x.cat||"per")===k).length})</option>`).join("");
+  const fila=(id, niv, ctx, t, m, o)=>`<tr${off.has(id)?' class="imp-apagado"':""}><td><label class="imp-chk"><input type="checkbox" data-imp-k="off" data-id="${esc(id)}" ${off.has(id)?"":"checked"} data-noborrador aria-label="Mensaje ${esc(id)} activo"> ${esc(id)}</label><br><span class="status">Niveles ${esc(niv)}${ctx?` · ${esc(ctx)}`:""}</span></td>
+      <td><input class="imp-in" data-imp-k="${o.extra?"xt":"t"}" data-id="${esc(id)}" ${o.extra?`data-i="${o.i}"`:""} value="${esc(t)}" maxlength="300" data-noborrador aria-label="Título ${esc(id)}">
+      <textarea class="imp-in" rows="2" data-imp-k="${o.extra?"xm":"m"}" data-id="${esc(id)}" ${o.extra?`data-i="${o.i}"`:""} maxlength="300" data-noborrador aria-label="Texto ${esc(id)}">${esc(m)}</textarea>
+      ${o.editado?`<button class="link" type="button" data-act="impRestaurar" data-id="${esc(id)}">Restaurar el original</button>`:""}${o.extra?`<button class="link" type="button" data-act="impQuitar" data-i="${o.i}">Quitar</button>`:""}</td></tr>`;
+  return `<div class="imp-ban-cab"><label>Categoría <select data-imp-k="cat" data-noborrador>${cats}</select></label>
+      <label><input type="checkbox" data-imp-k="catoff" data-cat="${cat}" ${(aj.cats_off||[]).includes(cat)?"":"checked"} data-noborrador> Categoría encendida</label></div>
+    <p class="status" style="margin:4px 0 8px">Variables: {h} horas, {pct} %, {obj} «tu meta semanal» o «tu referencia semanal», {faltan} horas para el siguiente nivel, {sig} siguiente nivel, {umbral}, {mejor}, {ant}, {prom}, {delta}, {dh}, {nivel}. En mayúsculas ({OBJ}) se escriben en mayúsculas. Si una variable no tiene dato, el mensaje no aparece. Nunca compares con otras personas ni prometas efectos químicos.</p>
+    <div class="rd-tabla-scroll"><table class="rd-coh-tabla imp-ban"><thead><tr><th>Activo</th><th>Título y texto</th></tr></thead><tbody>
+      ${base.map(([id,c,niv,ctx,t,m])=>fila(id, niv, ctx, ed[id]?.t||t, ed[id]?.m!=null?ed[id].m:m, {editado:!!ed[id]})).join("")}
+      ${extra.map(x=>fila(x.id||"x_"+x.i, x.niv||"*", x.ctx||"", x.t||"", x.m||"", {extra:true, i:x.i})).join("")}</tbody></table></div>
+    <div class="imp-nuevo"><h5>Agregar un mensaje a «${esc(IMP_CAT_TXT[cat])}»</h5>
+      <label>Niveles <input id="impNNiv" value="*" maxlength="3" size="4" data-noborrador aria-label="Niveles: * o 1-8"></label>
+      <label>Contexto <select id="impNCtx" data-noborrador><option value="">Cualquiera</option>${["inicio","mitad","cierre","sube","baja","cancel","estable","constancia","marca","sin"].map(x=>`<option>${x}</option>`).join("")}</select></label>
+      <input id="impNT" class="imp-in" placeholder="Título (obligatorio)" maxlength="300" data-noborrador aria-label="Título del mensaje nuevo">
+      <textarea id="impNM" class="imp-in" rows="2" placeholder="Texto" maxlength="300" data-noborrador aria-label="Texto del mensaje nuevo"></textarea>
+      <button class="btn sm" type="button" data-act="impAgregar">Agregar</button></div>`; }
+function impResHtml(A){
+  const R=A.res; if (!R) return `<p class="status" style="margin:0">Compara las semanas cerradas antes y después de la activación. Solo cifras agregadas del personal de base; nunca clics ni datos clínicos.</p><button class="btn sm" type="button" data-act="impRes">Calcular resultados (16 semanas)</button>`;
+  if (R.cargando) return `<p class="status">Calculando…</p>`; if (R.error) return `<div class="banner bad">${esc(R.error)}</div>`;
+  const pc=x=>x==null?"—":x.toFixed(1)+" %", act=A.cfg?.activado_en?lunesDe(new Date(A.cfg.activado_en)):null;
+  const filas=R.semanas.map(s=>`<tr><td>${esc(fmtDate(s.semana))}${act&&s.semana>act?" · después":act&&s.semana===act?" · transición":""}</td><td>${s.n}</td><td>${pc(s.f40)}</td><td>${pc(s.f60)}</td><td>${pc(s.f100)}</td><td>${pc(s.med)}</td><td>${s.marcas}</td></tr>`).join("");
+  const prom=(L,k)=>{ const v=L.map(x=>x[k]).filter(x=>x!=null); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null; };
+  const antes=act?R.semanas.filter(s=>s.semana<act).slice(-8):R.semanas.slice(-8), desp=act?R.semanas.filter(s=>s.semana>act).slice(-8):[];   /* la semana de la activación queda fuera de ambos grupos */
+  return `<div class="rd-tabla-scroll"><table class="rd-coh-tabla"><thead><tr><th>Semana cerrada</th><th>Personas de base</th><th>Fuera del rojo (≥ 40 %)</th><th>Verde (> 60 %)</th><th>Meta (≥ 100 %)</th><th>Mediana</th><th>Marcas personales</th></tr></thead><tbody>${filas}</tbody></table></div>
+    <p style="margin:8px 0 0">Promedio de hasta 8 semanas ${act?`antes de la activación: verde ${pc(prom(antes,"f60"))}, mediana ${pc(prom(antes,"med"))}. Después: ${desp.length?`verde ${pc(prom(desp,"f60"))}, mediana ${pc(prom(desp,"med"))} (${desp.length} semana${desp.length===1?"":"s"})`:"aún sin semanas cerradas"}.`:`sin activación: verde ${pc(prom(antes,"f60"))}, mediana ${pc(prom(antes,"med"))}.`}</p>
+    <p class="status" style="margin:4px 0 0">La demanda, la temporada, las vacaciones y la disponibilidad también influyen: una diferencia no prueba que el botón la causó. Revisa además la continuidad terapéutica para descartar efectos no deseados.</p>`; }
+async function impResCargar(){
+  const A=S.impA; A.res={cargando:true}; render();
+  try{ const hoy=new Date(), d=new Date(hoy); d.setDate(d.getDate()-7*17);
+    const D=await S.api.ocupacionSede(null, d.toLocaleDateString("en-CA"), hoy.toLocaleDateString("en-CA")), cob=D?.cobertura||null, hoyS=hoy.toLocaleDateString("en-CA");
+    const sems=[...new Set((D?.personas||[]).map(f=>f.semana))].filter(s=>cob && impFinSem(s)<=cob && impFinSem(s)<hoyS).sort();
+    const P=(D?.personas||[]).filter(f=>f.modalidad!=="comision" && Number(f.referencia)>0 && impHay(f));
+    const porP={}; P.forEach(f=>{ (porP[f.perfil]=porP[f.perfil]||[]).push({s:f.semana, p:ocPorcentaje(Number(f.efectivas||0), Number(f.referencia))}); });
+    const marcas={}; Object.values(porP).forEach(L=>{ L.sort((a,b)=>a.s<b.s?-1:1); L.forEach((x,i)=>{ const prev=L.slice(0,i).filter(y=>sems.includes(y.s)); if (sems.includes(x.s) && prev.length>=4 && impR1(x.p)>impR1(Math.max(...prev.map(y=>y.p)))) marcas[x.s]=(marcas[x.s]||0)+1; }); });
+    A.res={semanas:sems.map(s=>{ const v=P.filter(f=>f.semana===s).map(f=>impR1(ocPorcentaje(Number(f.efectivas||0), Number(f.referencia)))).sort((a,b)=>a-b), n=v.length, q=k=>n?v.filter(k).length/n*100:null;
+      return {semana:s, n, f40:q(p=>p>=40), f60:q(p=>p>60), f100:q(p=>p>=100), med:n?(n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2):null, marcas:marcas[s]||0}; })}; }
+  catch(e){ A.res={error:errMsg(e)}; }
+  if (S.view==="impulso") render(); }
+async function impVcLista(){
+  const A=S.impA; A.vc={cargando:true}; render();
+  try{ const hoy=new Date(), d=new Date(hoy); d.setDate(d.getDate()-14);
+    const D=await S.api.ocupacionSede(null, d.toLocaleDateString("en-CA"), hoy.toLocaleDateString("en-CA")), m=new Map();
+    (D?.personas||[]).filter(f=>f.modalidad!=="comision" && f.perfil).forEach(f=>m.set(f.perfil, f.nombre||"Sin nombre"));
+    A.vc={lista:[...m].map(([id,n])=>({id,n})).sort((a,b)=>a.n.localeCompare(b.n,"es"))}; }
+  catch(e){ A.vc={error:errMsg(e)}; }
+  if (S.view==="impulso") render(); }
+async function impVcVer(perfil){
+  const A=S.impA; A.vc={...A.vc, perfil, C:null, cargando:true, error:null}; render();
+  try{ const hoy=new Date(), d=new Date(hoy); d.setDate(d.getDate()-182);
+    const D=await S.api.ocupacion(perfil, d.toLocaleDateString("en-CA"), hoy.toLocaleDateString("en-CA"));
+    if (D?.modalidad==="comision") throw new Error("Solo personal de base con datos reales. Para independientes, usa el simulador.");
+    A.vc={...A.vc, cargando:false, C:impContexto(D, hoy)}; }
+  catch(e){ A.vc={...A.vc, cargando:false, error:errMsg(e)}; }
+  if (S.view==="impulso") render(); }
+function impulsoPanelHtml(){
+  const A=S.impA, env=x=>`<div class="phead">${migas()}<h1>✨ Impulso CEMEPI</h1><span><button class="btn sm" type="button" data-act="impulso">Actualizar</button></span></div><div class="wrap imp-adm" style="padding-block:24px;display:flex;flex-direction:column;gap:14px">${x}</div>`;
+  if (S.rol!=="superusuario") return env(`<div class="banner bad">Solo el Superusuario configura Impulso CEMEPI.</div>`);
+  if (typeof IMPULSO_BANCO==="undefined") return env(`<div class="banner bad">Falta actualizar los contenidos de la app. Recarga la página.</div>`);
+  if (!A || A.cargando && !A.cfg) return env(`<p class="status">Cargando…</p>`);
+  if (A.error && !A.cfg) return env(`<div class="banner bad">${esc(A.error)}</div>`);
+  const aj=A.aj||{}, s=A.sim||(A.sim=impSimDef()), act=A.cfg?.activado_en?new Date(A.cfg.activado_en).toLocaleDateString("es-MX",{dateStyle:"long"}):"";
+  const estado=`<section class="tb-card"><h4>Estado y ajustes</h4>
+    <label class="imp-sw"><input type="checkbox" data-imp-k="activo" ${A.activo?"checked":""} data-noborrador> <b>${A.activo?"Activo":"En pausa"}</b> · ${A.activo?"los psicólogos ven el botón dentro de «Mi rendimiento semanal».":"nadie ve el botón."}</label>
+    ${act?`<p class="status" style="margin:4px 0 0">Activado por primera vez el ${esc(act)} (fecha para comparar resultados).</p>`:""}
+    <div class="imp-ajustes"><label>Animación <select data-imp-k="anim" data-noborrador>${[["ninguna","Ninguna (solo texto)"],["discreta","Discreta (recomendada)"],["completa","Completa (si la persona eligió el modo completo)"]].map(([k,n])=>`<option value="${k}" ${(aj.anim||"discreta")===k?"selected":""}>${n}</option>`).join("")}</select></label>
+      <label>Avance mínimo para celebrar <input type="number" min="0" max="20" step="0.5" value="${aj.min_puntos??1}" data-imp-k="min" data-noborrador style="width:5em"> puntos</label></div>
+    <p class="status" style="margin:6px 0 0">Siempre se respeta el modo de reconocimientos que eligió cada persona y la reducción de movimiento. Sin sonidos, rachas, puntos ni insignias (D-P65-1).</p>
+    <div class="actions" style="justify-content:flex-start;margin-top:8px"><button class="btn primary" type="button" data-act="impGuardar">Guardar cambios</button>${A.sucio?`<span class="status imp-sucio">Hay cambios sin guardar.</span>`:""}</div></section>`;
+  const tg=(k,n)=>`<label><input type="checkbox" data-imp-k="s-tag" data-tag="${k}" ${s.tags[k]?"checked":""} data-noborrador> ${n}</label>`;
+  const sim=`<section class="tb-card"><h4>Simulador de 0 a 110 %</h4>
+    <div class="imp-simctl"><label>Porcentaje <input type="range" min="0" max="110" step="0.1" value="${s.pct}" data-imp-k="s-pct" data-noborrador aria-label="Porcentaje simulado"> <output>${impR1(s.pct).toFixed(1)} %</output></label>
+      <label>Modalidad <select data-imp-k="s-mod" data-noborrador><option value="base" ${s.mod==="base"?"selected":""}>Personal de base (meta 46 h)</option><option value="ind" ${s.mod==="ind"?"selected":""}>Independiente (referencia)</option></select></label>
+      <label>Referencia <input type="number" min="1" max="80" value="${s.ref}" data-imp-k="s-ref" data-noborrador style="width:4.5em"> h</label>
+      <label>Momento <select data-imp-k="s-mom" data-noborrador>${[["inicio","Inicio (lun–mar)"],["mitad","Mitad (mié–jue)"],["cierre","Cierre (vie–dom)"]].map(([k,n])=>`<option value="${k}" ${s.mom===k?"selected":""}>${n}</option>`).join("")}</select></label>
+      <label>Semana anterior <input type="number" min="0" max="150" step="0.1" value="${esc(s.ant)}" data-imp-k="s-ant" data-noborrador style="width:5em"> %</label>
+      <label>Mejor semana <input type="number" min="0" max="150" step="0.1" value="${esc(s.mejor)}" data-imp-k="s-mejor" data-noborrador style="width:5em"> %</label>
+      <label>Promedio <input type="number" min="0" max="150" step="0.1" value="${esc(s.prom)}" data-imp-k="s-prom" data-noborrador style="width:5em"> %</label></div>
+    <div class="imp-tags">${tg("cancel","Cancelaciones o inasistencias")}${tg("baja","La última semana cerrada bajó")}${tg("sube","La última semana cerrada subió")}${tg("marca","Nueva marca personal")}${tg("constancia","Constancia (4 vs. 4 semanas)")}${tg("estable","Ritmo estable")}</div>
+    <div id="impSimVista">${impSimVista()}</div>
+    <button class="btn sm" type="button" data-act="impSimCel">Probar la microinteracción</button>
+    <details style="margin-top:8px"><summary>Los 8 niveles</summary>${impNivelesTabla(aj)}</details></section>`;
+  const V=A.vc||{}, vc=`<section class="tb-card"><h4>Ver como</h4><p class="status" style="margin:0 0 6px">Datos reales solo del personal de base (D-P65-3). No se guarda nada ni se avisa a la persona; no se celebra.</p>
+    ${V.lista?`<label>Psicóloga o psicólogo de base <select data-imp-k="vc" data-noborrador><option value="">Elige…</option>${V.lista.map(x=>`<option value="${esc(x.id)}" ${V.perfil===x.id?"selected":""}>${esc(x.n)}</option>`).join("")}</select></label>`
+      :V.cargando?`<p class="status">Cargando…</p>`:`<button class="btn sm" type="button" data-act="impVcLista">Cargar la lista</button>`}
+    ${V.error?`<div class="banner bad">${esc(V.error)}</div>`:""}${V.perfil&&V.cargando?`<p class="status">Consultando…</p>`:""}
+    ${V.C?(V.C.ref?impulsoHtml(V.C, {forzar:true, abierto:true, aj, semilla:V.perfil}):`<p class="status">Sin meta o sin datos para mostrar.</p>`):""}</section>`;
+  return env(`<p class="status" style="margin:0">Botón motivacional dentro de «Mi rendimiento semanal» del psicólogo: 8 niveles con el mismo semáforo, mensajes sin IA, comparación solo consigo mismo y siguiente objetivo en horas exactas. Diseño: P65.</p>
+    ${estado}${sim}${vc}<section class="tb-card"><h4>Banco de mensajes</h4>${impBancoEditor(A)}</section><section class="tb-card"><h4>Resultados</h4>${impResHtml(A)}</section>`); }
+/* Cambios del panel: se guardan en el borrador y solo se re-pinta lo necesario (no se pierde el foco al escribir) */
+function impMarcarSucio(){ S.impA.sucio=true; const c=document.querySelector(".imp-adm .imp-ajustes"); if (c && !document.querySelector(".imp-sucio")) document.querySelector(".imp-adm [data-act=impGuardar]")?.insertAdjacentHTML("afterend",`<span class="status imp-sucio">Hay cambios sin guardar.</span>`); }
+function impAdmCambio(e){
+  const t=e.target, k=t?.dataset?.impK, A=S.impA; if (!k || !A || !t.closest(".imp-adm")) return;
+  const aj=A.aj=A.aj||{}, v=t.value, simV=()=>{ const x=document.getElementById("impSimVista"); if (x) x.innerHTML=impSimVista(); const o=t.parentElement?.querySelector("output"); if (o && k==="s-pct") o.textContent=impR1(v).toFixed(1)+" %"; };
+  if (k==="s-pct"){ A.sim.pct=Number(v); return simV(); }
+  if (k==="s-mod"||k==="s-mom"||k==="s-ref"||k==="s-ant"||k==="s-mejor"||k==="s-prom"){ A.sim[k.slice(2)]=k==="s-ref"?Number(v):v; return simV(); }
+  if (k==="s-tag"){ A.sim.tags[t.dataset.tag]=t.checked; return simV(); }
+  if (e.type!=="change" && !["t","m","xt","xm"].includes(k)) return;
+  if (k==="cat"){ A.cat=v; return render(); }
+  if (k==="vc"){ return v?impVcVer(v):null; }
+  if (k==="activo"){ A.activo=t.checked; impMarcarSucio(); return render(); }
+  if (k==="anim") aj.anim=v;
+  else if (k==="min") aj.min_puntos=Math.max(0, Math.min(20, Number(v)||0));
+  else if (k==="catoff"){ const s=new Set(aj.cats_off||[]); t.checked?s.delete(t.dataset.cat):s.add(t.dataset.cat); aj.cats_off=[...s]; }
+  else if (k==="off"){ const s=new Set(aj.msg_off||[]); t.checked?s.delete(t.dataset.id):s.add(t.dataset.id); aj.msg_off=[...s]; t.closest("tr")?.classList.toggle("imp-apagado", !t.checked); }
+  else if (k==="t"||k==="m"){ const id=t.dataset.id, b=(IMPULSO_BANCO||[]).find(x=>x[0]===id); if (!b) return; const ed=aj.msg_edit=aj.msg_edit||{}, cur={...(ed[id]||{})};
+    cur[k]=v.slice(0,300); const igual=(cur.t==null||cur.t===b[4]) && (cur.m==null||cur.m===b[5]); if (igual) delete ed[id]; else ed[id]=cur; }
+  else if (k==="xt"||k==="xm"){ const x=(aj.msg_extra||[])[Number(t.dataset.i)]; if (x) x[k==="xt"?"t":"m"]=v.slice(0,300); }
+  impMarcarSucio(); const x=document.getElementById("impSimVista"); if (x && e.type==="change") x.innerHTML=impSimVista(); }
+document.addEventListener("input", impAdmCambio); document.addEventListener("change", impAdmCambio);
+async function impAccion(a, b){
+  if (a==="impulso"){ S.view="impulso"; S.sel=null; S.impA=S.impA&&!S.impA.sucio?{...S.impA}:S.impA; render(); return impAdmCargar(); }
+  const A=S.impA; if (!A) return;
+  if (a==="impGuardar"){
+    if (A.activo!==!!A.cfg?.activo && !await confirmar(A.activo?"¿Activar Impulso CEMEPI?\nTodos los psicólogos verán el botón dentro de «Mi rendimiento semanal». Queda en la bitácora.":"¿Pausar Impulso CEMEPI?\nNadie verá el botón; los ajustes se conservan.")) return;
+    try{ await S.api.impulsoGuardar(A.activo, A.aj||{}); toast("Guardado. Quedó en la bitácora."); S.ocup=null; return impAdmCargar(); }catch(e){ return toast(errMsg(e)); } }
+  if (a==="impCat"){ A.cat=b.dataset.cat; return render(); }
+  if (a==="impRestaurar"){ if (A.aj?.msg_edit) delete A.aj.msg_edit[b.dataset.id]; A.sucio=true; return render(); }
+  if (a==="impQuitar"){ (A.aj.msg_extra||[]).splice(Number(b.dataset.i),1); A.sucio=true; return render(); }
+  if (a==="impAgregar"){ const t=document.getElementById("impNT")?.value.trim()||"", m=document.getElementById("impNM")?.value.trim()||"", niv=(document.getElementById("impNNiv")?.value.trim()||"*");
+    if (!t) return toast("Escribe el título del mensaje."); if (!/^(\*|[1-8](-[1-8])?)$/.test(niv)) return toast("Niveles: * o un rango como 2-5.");
+    const L=A.aj.msg_extra=A.aj.msg_extra||[]; if (L.length>=200) return toast("Hasta 200 mensajes agregados.");
+    L.push({id:"x_"+Date.now().toString(36), cat:A.cat||"niv", niv, ctx:document.getElementById("impNCtx")?.value||"", t:t.slice(0,300), m:m.slice(0,300)}); A.sucio=true; toast("Agregado al borrador. Guarda los cambios para publicarlo."); return render(); }
+  if (a==="impSimCel"){ const C=impSimCtx(A.sim), txt=impMicroTexto({tipo:"avance", delta:3.2, dh:1.5}, C, impBanco(A.aj), "sim"+Date.now()), an=A.aj?.anim||"discreta";
+    if (tonalliModo()==="solo") return toast("Tu modo de reconocimientos es «Solo confirmaciones»: no se muestran animaciones.");
+    return celebrar(txt||"✨ ¡Nuevo avance!", {quieto:an==="ninguna"||tonalliModo()==="sin_animacion", completo:an==="completa"&&tonalliModo()==="completo"}); }
+  if (a==="impVcLista") return impVcLista();
+  if (a==="impRes") return impResCargar(); }
 /* ================= P64 · Reconocimiento Tonalli (sin valor económico, D-P64-5) =================
    La persona ve su último mes cerrado con el semáforo (gris sin datos) y, si el programa está activo y supera el 60 %, la
    felicitación y el botón para solicitar su reconocimiento. Los reconocimientos son carta, constancia, conversación de
@@ -6683,6 +6981,8 @@ const GUIAS = [
   {t:"Editar la carta de bienvenida del Manual de Bienvenida", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["La carta «Una carta para ti · Del Director General» es la página 2 del Manual de Bienvenida y está en su primer apartado, «Bienvenida».","Entra a Desarrollo del personal → «Acuerdos y documentos» y elige el documento «Manual de Bienvenida para Psicólogos CEMEPI». Abre la pestaña «Contenido y versiones».","En la versión publicada pulsa «Crear nueva versión (borrador)». La versión publicada no cambia hasta que publiques la nueva.","En el borrador pulsa «Editar». En «Sección 1 · Bienvenida» busca el texto que empieza con «[Manual, página 2] Una carta para ti» y corrígelo. Escribe un resumen de cambios y pulsa «Guardar borrador».","Con «Previsualizar» revisa cómo se ve. Cuando esté lista, publícala desde la misma tarjeta.","Ten en cuenta que la lectura se confirma por versión: al publicar una versión nueva, los psicólogos verán de nuevo el aviso para recorrer y reconocer el manual.","El texto original también está en el PDF y en la fuente del proyecto: pide que se actualicen para que coincidan con la versión publicada."]},
   {t:"Ocupación semanal de la sede (tablero)", si:()=>["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Entra a Mi espacio → «Estadísticas por sede» (Observatorio de rendimiento y continuidad) y abre la pestaña «Ocupación semanal».","Arriba eliges sedes con los mismos filtros del Observatorio. La Dirección puede elegir «Todas mis sedes»; solo aparecen las sedes que su acceso permite. Esta pestaña siempre muestra las últimas 12 semanas: el periodo (1, 3, 6 o 12 meses) aplica a las demás pestañas.","Sin psicólogo elegido, la pestaña muestra el total de la sede (la suma de todos sus psicólogos). Si eliges una persona en «Psicólogo(a)», muestra solo sus horas semana a semana; de un independiente se ven sus horas sin porcentaje.","Por omisión se muestra la última semana completa; con «Semana anterior» y «Semana siguiente» cambias de semana. La semana en curso se marca como parcial y no se compara.","Arriba está el «Marcador del personal de base»: suma de horas realizadas ÷ suma de metas de las personas de base de lo elegido, con las horas restantes y un simulador. Si eliges a una persona de base, ves su propio marcador contra su meta semanal (o la parte proporcional de 46 h en las sedes que ves). De las personas independientes no se muestra marcador: no tienen meta.","Las tarjetas muestran las horas de sesiones realizadas (1 h por sesión realizada, pagada o con pago por verificar; aparte se indica cuántas tienen pago confirmado), la ocupación consolidada del personal de base (suma de horas ÷ suma de referencias, nunca un promedio de porcentajes; la referencia de cada persona de base es la general de 46 h, repartida entre sus sedes según sus bloques), horas de bloque libres, citas por verificar pago, cancelaciones y confirmadas.","La tabla por psicólogo va en orden alfabético. Los independientes aparecen con sus horas, sin referencia ni porcentaje: no tienen meta. Nunca se muestran importes.","En la tabla por psicólogo, el % del personal de base lleva color: rojo menos de 40 %, naranja de 40 a 60 % y verde más de 60 %. Sirve para ubicar dónde revisar asignaciones, demanda o datos; no es una evaluación de la persona. Los independientes no llevan color.","«Para revisar esta semana» sugiere acciones con reglas fijas (horarios disponibles, cancelaciones sin reagenda, pagos por verificar, datos incompletos). No atribuye causas a nadie.","Es un indicador operativo: no se usa para descuentos."]},
   {t:"Reconocimiento Tonalli (psicólogos)", si:()=>S.rol==="psicologo", pasos:["En Inicio, arriba de «Mi rendimiento semanal», aparece tu último mes cerrado con su color: rojo menos de 40 %, naranja de 40 a 60 %, verde más de 60 % y gris cuando todavía no hay información suficiente.","Un mes se considera cerrado cuando terminó y la importación de EODIN ya cubre todas sus semanas. El mes en curso no cuenta todavía.","Si los reconocimientos están activos y tu mes cerrado supera el 60 % de tu meta, verás «¡FELICIDADES!» y el botón «🌱 SOLICITAR MI RECONOCIMIENTO». Púlsalo una sola vez: la solicitud queda registrada con la fecha y la hora, y la Dirección y RR. HH. reciben el aviso.","Después verás «¡SOLICITUD RECIBIDA!». Te avisaremos cuando tu reconocimiento esté en preparación y cuando se entregue.","El reconocimiento no tiene valor económico: puede ser una carta, una constancia, una conversación de agradecimiento o una invitación a compartir tu práctica. No es una evaluación de desempeño, no hay sorteos ni comparaciones con otras personas, y no se premia trabajar fuera de tu horario autorizado."]},
+  {t:"Impulso CEMEPI (psicólogos)", si:()=>S.rol==="psicologo", pasos:["En Inicio, dentro de «Mi rendimiento semanal», aparece un botón de color con un mensaje. Púlsalo para abrir tu detalle; vuelve a pulsarlo para cerrarlo.","Verás tu nivel (de 1 a 8, con el mismo color del semáforo: rojo menos de 40 %, naranja de 40 a 60 %, verde más de 60 %), un mensaje, la barra hacia tu siguiente nivel y cuántas horas de sesiones realizadas te faltan.","«Contigo mismo» compara solo tus semanas cerradas: la anterior, tu mejor semana y tu promedio. Nunca te compara con otras personas.","«Tu siguiente objetivo» te lleva a Mi calendario, Continuidad terapéutica o Mis solicitudes. Agenda solo lo clínicamente pertinente; la autonomía del consultante va primero.","Cuando tus horas suben, verás una celebración breve una sola vez. Si no quieres animaciones, en Inicio → «Reconocimientos» elige «Sin animación» o «Solo confirmaciones».","Con el simulador del marcador («Simula diferentes horas») el botón también cambia, sin guardar nada ni celebrar.","Es un indicador operativo: no mide tu calidad ni tu valor y no se usa para evaluarte. Si eres independiente, es tu referencia, no una meta."]},
+  {t:"Configurar Impulso CEMEPI", si:()=>S.rol==="superusuario", pasos:["Entra a Administración → «Impulso CEMEPI».","En «Estado y ajustes» activa o pausa el botón, elige la animación (ninguna, discreta o completa) y el avance mínimo para celebrar; pulsa «Guardar cambios» (queda en la bitácora).","«Simulador de 0 a 110 %» muestra el botón y el panel en cualquier nivel, para personal de base o independiente, con el momento de la semana y el contexto (cancelaciones, baja, subida, marca personal, constancia). «Probar la microinteracción» muestra la celebración.","«Ver como» muestra lo que ve una psicóloga o psicólogo de base con sus datos reales. Para independientes usa el simulador.","«Banco de mensajes»: elige una categoría, apaga o edita mensajes, restaura el original o agrega mensajes nuevos (hasta 200). Los cambios se aplican al pulsar «Guardar cambios».","«Resultados» compara las semanas cerradas antes y después de la activación con cifras agregadas del personal de base. La demanda y la temporada también influyen: una diferencia no prueba causa."]},
   {t:"Gestionar los reconocimientos Tonalli", si:()=>S.rol==="superusuario"||(S.api?.misRoles||[]).includes("rrhh"), pasos:["Entra a Administración → «Reconocimientos». Lo ven el Superusuario y quien tenga el rol de RR. HH.","Elige el mes arriba. Las tarjetas muestran elegibles sin solicitud (solo Superusuario), solicitados, pendientes, autorizados y entregados.","Superusuario: «Activar» enciende la felicitación y el botón para los psicólogos que superen el 60 % en un mes cerrado; «Pausar» la apaga sin borrar lo registrado.","Superusuario: en cada solicitud pendiente eliges el tipo (carta, constancia, conversación de agradecimiento o invitación a compartir su práctica), escribes si quieres una nota interna y pulsas «Autorizar», o «No procede». La persona recibe un aviso.","Superusuario: si el tipo es carta o constancia, «Descargar carta (Word)» genera el documento con su nombre, sin cifras ni porcentajes. Revísalo, fírmalo y entrégalo en persona.","Cuando lo entregues, pulsa «Registrar entrega». RR. HH. puede registrar entregas de las personas que gestiona, sin ver porcentajes ni notas. Nadie registra la entrega de su propio reconocimiento.","Nunca se entregan dinero, vales, obsequios ni días libres: así el reconocimiento no se vuelve parte del salario (JLAB-0024). Cada paso queda en la bitácora."]},
   {t:"Mi ocupación semanal (horas de atención)", si:()=>S.rol==="psicologo", pasos:["En Inicio aparece la tarjeta «Mi rendimiento semanal» con la semana en curso (lunes a domingo): un marcador de medio arco con tu porcentaje, y abajo tres cuadros: sesiones realizadas, tu meta semanal (personal de base) o tu referencia (independientes) y las horas restantes.","El ícono de gráfica (arriba a la derecha) abre «Detalle y semanas anteriores»: pagos por verificar, últimas 5 semanas y fecha de los datos.","Abre «Simula diferentes horas efectivas de atención» y mueve el control para ver qué porcentaje darían otras horas. Es solo una simulación: no cambia ningún dato y al cerrarla vuelve a tus horas reales.","Cuenta 1 h por cada sesión realizada según EODIN, esté pagada o con pago por verificar. Una sesión de pareja o grupo a la misma hora cuenta una sola vez.","Si eres psicólogo(a) de base, tu meta semanal es la general de CEMEPI: 46 h, igual para todo el personal de base. Si eres independiente no tienes meta: tu referencia son las horas de tu disponibilidad registrada en la app y, si prefieres, puedes elegir una referencia propia en «Últimas semanas», que la reemplaza (opcional; solo tú ves tu porcentaje).","«Por verificar» son sesiones realizadas cuyo pago todavía no aparece en EODIN: ya cuentan en tus horas y se indican aparte. «Sin cobro» son atenciones con precio 0 y quedan fuera del indicador.","No verás importes: solo horas y número de citas. Los datos llegan hasta la fecha de la última importación de EODIN que indica la tarjeta.","Después de cada importación de EODIN puede llegarte un aviso (la campana) con tus horas de la semana. Solo llega si tus horas cambiaron; si no has leído el anterior, se actualiza en lugar de sumarse. Nunca incluye importes.","Es un indicador operativo de ocupación remunerada: no mide todo tu trabajo ni tu calidad profesional y no se usa para descuentos. Si ves un dato que no coincide, avisa a tu sede."]},
   {t:"Leer las notas de un expediente", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["En el menú, entra a Atención → Expedientes.","Arriba de la lista puedes filtrar por sede y terapeuta, o buscar por iniciales, folio o fecha de nacimiento (dd/mm/aaaa). Pulsa el expediente.","Abre la pestaña Notas (el número indica cuántas hay). Las notas aparecen completas, de la más reciente a la más antigua, con la fecha de la sesión, quién la escribió y cuándo. Las estructuradas llevan la etiqueta NOM-004.","Si una nota tiene adendas, aparecen debajo de ella con su fecha y hora. La nota original no cambia.","Debajo de cada nota, «Documentos de esta nota» abre los documentos que se hicieron con ella.","Lo que lees es confidencial: no lo copies a mensajes ni a otros archivos. En notas, mensajes y supervisión usa el folio o las iniciales.","Si ves el aviso «El contenido de las notas clínicas solo lo ven…», tu cuenta no tiene acceso a las notas de ese expediente; lo que sí puedes usar es la pestaña Administrativas."]},
@@ -10859,6 +11159,7 @@ async function despacharClic(ev){
   if (MAN_ACC.has(a)) return manAccion(a, b);
   if (FORM_ACC.has(a)) return formAccion(a, b);
   if (ISOR_ACC.has(a)) return isorAccion(a, b);   /* P64 · reconocimiento Tonalli */
+  if (IMP_ACC.has(a)) return impAccion(a, b);   /* P65 · Impulso CEMEPI */
   if (a==="salud"){ S.view="salud"; S.salud=null; render(); return saludCargar(); }
   if (a==="porleer"){ S.view="porleer"; S.porLeer=null; render(); return porLeerCargar(); }
   if (DOCREQ_ACC.has(a)) return docreqAccion(a, b);   /* 121 · P50 */
@@ -11764,6 +12065,7 @@ render();
     $("#tabBtn").hidden = !["superusuario","direccion"].includes(S.rol);
     $("#saludBtn").hidden = !["superusuario","direccion"].includes(S.rol) || !S.api?.saludIntegral;
     $("#isorBtn").hidden = !S.api?.isorPanel || !(S.rol==="superusuario" || (S.api?.misRoles||[]).includes("rrhh"));   /* P64 · Superusuario y RR. HH. */
+    if ($("#impBtn")) $("#impBtn").hidden = !S.api?.impulsoConfig || S.rol!=="superusuario";   /* P65 · solo Superusuario */
     $("#permBtn").hidden = true;
     $("#docpBtn").hidden = !S.rol;
     /* Las cuentas de Administración de sede no son personas (decisión 2026-11-25): no registran asistencia ni hacen solicitudes propias */
