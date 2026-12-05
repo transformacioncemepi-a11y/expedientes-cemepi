@@ -714,3 +714,17 @@ p.siguiente{display:block}
 .oc-cuerpo>div{min-width:0}
 .oc-extra{margin:6px 0 0;padding-left:18px;font-size:.92em}
 .oc-det{margin-top:8px}
+/* D-P63-6 · Marcador semanal (modelo del Director) */
+.oc-marcador{--oc-oro:#c99a45;border:1px solid var(--line,#e3ddd2);border-radius:14px;padding:12px 12px 10px;margin:0 0 12px;background:var(--surface,#fff)}
+.oc-marcador .oc-gauge .oc-avance{stroke:var(--oc-oro)}
+.oc-mc-tit{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 2px}.oc-mc-tit h4{margin:0}
+.oc-mc-tarjetas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.oc-mc-tarjetas>div{background:var(--bg-soft,rgba(127,127,127,.07));border-radius:10px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-width:0}
+.oc-mc-tarjetas small{font-size:12.5px;color:var(--muted,#666);line-height:1.2}
+.oc-mc-tarjetas b{font-size:26px;line-height:1.15}.oc-mc-tarjetas span{font-size:12.5px;color:var(--muted,#666)}
+.oc-mc-ok{color:#2e6b34}
+.oc-mc-msj{margin:10px 0 0;padding:9px 10px;border-radius:10px;background:var(--bg-soft,rgba(127,127,127,.07));text-align:center;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
+.oc-sim{margin-top:10px;border-top:1px solid var(--line,#e3ddd2);padding-top:6px}.oc-sim summary{cursor:pointer;min-height:24px;padding:4px 0}
+.oc-sim-l{display:flex;flex-direction:column;gap:6px;margin-top:6px}.oc-sim input[type=range]{width:100%;min-height:24px;accent-color:var(--oc-oro)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .oc-mc-ok{color:#7fd08a}}
+:root[data-theme="dark"] .oc-mc-ok{color:#7fd08a}
