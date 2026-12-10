@@ -2233,7 +2233,8 @@ const fmtDur = s => { s=Number(s)||0; const h=Math.floor(s/3600), m=Math.round((
 async function cargarAdmin(tipo){
   try{
     if (tipo==="usuarios") S.usuarios = await S.api.usuarios();
-    if (tipo==="reglamento"){ S.reg = await S.api.reglamento(); S.regAcuses = S.reg ? await S.api.acuses(S.reg.id) : [];
+    if (tipo==="reglamento"){ S.reg = await S.api.reglamento(S.regEnt); S.regAcuses = S.reg ? await S.api.acuses(S.reg.id) : [];
+      if (S.rol==="superusuario" && S.api.reglamentoEntidades) S.regEnts = await S.api.reglamentoEntidades().catch(()=>[]);
       if (["superusuario","direccion","admin_sede"].includes(S.rol)) S.usuarios = await S.api.usuarios(); }
     if (tipo==="contratos"){ const [pl, ls] = await Promise.all([S.api.plantillasContrato(), S.api.contratos()]); S.ctrPls=pl; S.ctrs=ls;
       if (["superusuario","direccion"].includes(S.rol) || tengo("contratos")) S.usuarios = await S.api.usuarios(); }
@@ -6699,6 +6700,20 @@ function regParrafo(p, re){
   return `<p>${h}</p>`; }
 const RFC_OK = /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
 const REGPAT_OK = /^[A-Z0-9]\d{2}-?\d{5}-?\d{2}-?\d$/;
+// 167: el Superusuario ve y adopta el Reglamento de otra entidad (Bosques de Santa Fe), con el mismo texto
+function regEntidadesHtml(){
+  if (S.rol!=="superusuario" || !S.reg || !Array.isArray(S.regEnts)) return "";
+  const nom = id => id ? (S.regEnts.find(e=>e.id===id)?.nombre_corto||"Otra entidad") : "Entidad principal (S.C.)";
+  const otras = S.reg.otras||[], con = new Set(otras.map(o=>o.entidad_id).filter(Boolean));
+  const ver = otras.length>1 ? `<p><b>Versiones vigentes:</b> ${otras.map(o=>`<button class="btn sm${o.id===S.reg.id?" primary":""}" type="button" data-act="regVer" data-ent="${esc(o.entidad_id||"")}">${esc(nom(o.entidad_id))}</button>`).join(" ")}</p>` : "";
+  const libres = S.regEnts.filter(e=>!e.principal && !con.has(e.id));
+  const adoptar = libres.length && !S.reg.entidad_id ? `<label for="regAdEnt"><b>Adoptar este Reglamento para otra entidad</b></label>
+      <p class="status">Se copia el mismo texto con la razón social y el RFC de sus datos fiscales. Nace pendiente de firma de la Comisión Mixta y de depósito ante el CFCRL; no surte efectos antes.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:end"><select id="regAdEnt" aria-label="Entidad">${libres.map(e=>`<option value="${esc(e.id)}">${esc(e.nombre_corto)}</option>`).join("")}</select>
+      <input id="regAdReg" type="text" maxlength="14" placeholder="Registro patronal IMSS" aria-label="Registro patronal ante el IMSS" style="text-transform:uppercase">
+      <button class="btn sm primary" type="button" data-act="regAdoptar">Crear versión</button></div>` : "";
+  return ver||adoptar ? `<details class="reg-control no-print"${S.reg.entidad_id?" open":""}><summary><b>Reglamento por entidad</b> · viendo: ${esc(nom(S.reg.entidad_id))}</summary>${ver}${adoptar}</details>` : "";
+}
 const regTxt = p => typeof p==="string" ? p.replace(/\{\{RFC_EMPLEADOR\}\}/g, S.reg?.rfc_empleador||"").replace(/\{\{RAZON_SOCIAL\}\}/g, S.reg?.razon_social||"").replace(/\{\{REGISTRO_PATRONAL\}\}/g, S.reg?.registro_patronal||"") : p;
 function regCuerpoHtml(){
   const c=(S.reg.contenido||[]).map(sec=>({...sec, parrafos:sec.parrafos.map(regTxt)})), q=(S.regQ||"").trim(), re=q.length>=3?regPatron(q):null;
@@ -6731,7 +6746,7 @@ function reglamentoHtml(){
   return `<div class="wrap reg" style="padding-block:24px;display:flex;flex-direction:column;gap:16px">${cab}
     <div class="reg-cab"><div><b>${esc(r.razon_social||"")}</b> · ${esc(r.titulo)} · Versión: ${esc(r.version)}</div>${ley}
       <span class="status">Aplica al personal subordinado en nómina de CEMEPI (artículo 1). Cualquier reforma se acuerda en la Comisión Mixta y se deposita ante el CFCRL (artículo 102).</span></div>
-    <div class="no-print">${acuse}</div>${control}
+    <div class="no-print">${acuse}</div>${control}${regEntidadesHtml()}
     <div class="no-print reg-tools"><input class="search" id="regBuscar" type="search" value="${esc(S.regQ||"")}" placeholder="Buscar en el reglamento (p. ej. vacaciones, jornada, artículo 26)" aria-label="Buscar en el reglamento">
       <nav class="reg-indice" aria-label="Índice">${(r.contenido||[]).map((sec,i)=>`<button type="button" class="btn sm" data-act="irReg" data-i="${i}">${esc(sec.titulo.replace(/^(Capítulo \d+)\. .*/,"$1").replace(/^(Anexo [IV]+|Anexo operativo)\..*/,"$1").replace(/^Constancia de elaboración.*/,"Firmas"))}</button>`).join("")}</nav></div>
     <div id="regCuerpo" class="reg-cuerpo">${regCuerpoHtml()}</div>
@@ -7147,6 +7162,7 @@ const GUIAS = [
   {t:"Compartir un reporte con el consultante", si:()=>esClinico(), pasos:["Emite primero el reporte o la evaluación (botón Emitir documento): solo se comparten documentos emitidos.","En Documentos, junto al reporte o evaluación emitidos, pulsa Compartir con el consultante.","En Portal del consultante pulsa Generar código de acceso y anótalo: no se vuelve a mostrar.","Entrega el código en persona. El consultante entra en la página de consulta con folio, fecha de nacimiento y código.","Puedes retirar el reporte o revocar el código cuando quieras. Con menores de edad, verifica antes la representación legal."]},
   {t:"Firmar mi contrato", si:()=>tieneContrato(), pasos:["Entra a Mi contrato y pulsa Comenzar mi contrato.","Captura tus datos y beneficiarios y pulsa Guardar mis datos.","La Dirección registra tu fecha de alta ante el IMSS y tu salario.","Guarda tu firma en Mi perfil y pulsa Firmar mi contrato. Al final firma el representante legal de CEMEPI.","Con las dos firmas, pulsa «Descargar PDF con constancia»: es tu ejemplar, con la fecha y la huella de cada firma. La fecha de firma puede ser distinta de tu fecha de alta.","Un contrato firmado por ambas partes ya no se modifica: los cambios se hacen con un convenio modificatorio. Si notas un error antes de que firme CEMEPI, puedes retirar tu firma para corregirlo.","También puedes descargarlo en Word."]},
   {t:"Subir mi documentación", si:()=>S.rol!=="superusuario", pasos:["Entra a Documentación.","Elige el tipo de documento (INE, CURP, comprobante de domicilio, cédula, título, curso, diplomado…). En cursos y diplomados escribe la descripción.","Selecciona el PDF (máximo 10 MB) y pulsa Subir PDF.","Las etiquetas Falta / ✓ te indican qué documentos obligatorios te faltan."]},
+  {t:"Reglamento de Bosques de Santa Fe (otra entidad)", si:()=>S.rol==="superusuario", pasos:["Entra a Reglamento y abre «Reglamento por entidad».","Elige la entidad, escribe su registro patronal ante el IMSS y pulsa «Crear versión». Se copia el mismo texto con la razón social y el RFC de sus datos fiscales.","La versión nace pendiente de firma de la Comisión Mixta y de depósito ante el CFCRL; actualiza la leyenda cuando se deposite.","El personal de esa entidad ve solo su versión; la Dirección no la ve."]},
   {t:"Confirmar que recibí el reglamento", si:()=>true, pasos:["Entra a Reglamento y léelo (tiene índice y buscador).","Pulsa Confirmo que lo recibí y lo leí. Queda registrada la fecha y hora."]},
   {t:"Autorizar una cuenta", si:()=>gestionaCuentas(), pasos:["Entra a Configuración → Usuarios y permisos → Altas y datos de cuentas. En Solicitudes pendientes aparece cada persona que pidió su cuenta.","Verifica que el nombre y la cédula correspondan a personal real.","Revisa el rol y la sede, y pulsa Autorizar (o Rechazar)."]},
   {t:"Asignar o cambiar la contraseña de alguien", si:()=>gestionaCuentas(), pasos:["Solo el Superusuario asigna contraseñas a otras cuentas (decisión del Director, 27/11/2026).","Superusuario: en Usuarios y permisos → Altas y datos de cuentas pulsa Editar cuenta junto a la persona. En Contraseña escribe una o pulsa Generar segura («Mostrar» la deja ver), y pulsa Asignar contraseña. Entrégala por un canal distinto al correo y pídele que la cambie en Mi perfil.","Dirección y cuenta de sede: abre la ficha de la persona en Usuarios y permisos y pulsa «Enviar correo para poner contraseña» o «Generar enlace»; la persona crea su propia contraseña."]},
@@ -11539,6 +11555,13 @@ async function despacharClic(ev){
   if (a==="acusarReg"){ if(!arm(b,"acuse","¿Confirmar recepción y lectura?")) return; armed=null;
     try{ await S.api.acusar(S.reg.id); toast("Constancia registrada. Gracias."); }catch(e){ toast(e?.message||"No se pudo registrar la constancia."); }
     return cargarAdmin("reglamento"); }
+  if (a==="regVer"){ S.regEnt=b.dataset.ent||null; S.reg=undefined; render(); return cargarAdmin("reglamento"); }
+  if (a==="regAdoptar"){ const ent=$("#regAdEnt")?.value, reg=($("#regAdReg")?.value||"").trim().toUpperCase();
+    if (!ent){ toast("Elige la entidad."); return; }
+    if (!REGPAT_OK.test(reg)){ toast("El registro patronal no es válido (ej. A12-34567-89-0)."); return; }
+    if(!arm(b,"regAdoptar","¿Crear la versión del Reglamento para esta entidad? Queda pendiente de firma y depósito.")) return; armed=null;
+    try{ await S.api.reglamentoAdoptar(ent, reg); toast("Versión creada. Quedó pendiente de firma de la Comisión Mixta y de depósito."); S.regEnt=ent; }catch(e){ toast(e?.message||"No se pudo crear la versión."); }
+    S.reg=undefined; render(); return cargarAdmin("reglamento"); }
   if (a==="editRegLey"){ S.regLeyEdit=true; return render(); }
   if (a==="cancelRegLey"){ S.regLeyEdit=false; return render(); }
   if (a==="saveRegLey"){ const t=$("#regLey").value.trim(), rfc=$("#regRfc").value.trim().toUpperCase(), razon=$("#regRazon").value.trim(), reg=$("#regRegistro").value.trim().toUpperCase();

@@ -1017,8 +1017,15 @@ const cemepi = {
   async editarUsuario(id, nombre, cedula, telefono){ const { error } = await sb.rpc("editar_datos_usuario", { p_id: id, p_nombre: nombre, p_cedula: cedula, p_telefono: telefono });
     if (error) fallo(error); avisar("terapeutas"); },
   async cambiarMiContrasena(pass){ const { error } = await sb.auth.updateUser({ password: pass }); if (error) fallo(error); },
-  async reglamento(){ const { data, error } = await sb.from("reglamento").select("id,titulo,version,leyenda,rfc_empleador,razon_social,registro_patronal,contenido,publicado_en").eq("vigente", true).order("publicado_en", { ascending: false }).limit(1);
-    if (error) fallo(error); return data?.[0] || null; },
+  // 167: cada persona ve el Reglamento de la entidad de su sede (RLS); el Superusuario ve todos y elige cuál mostrar
+  async reglamento(entidad){ const cols = "id,titulo,version,leyenda,rfc_empleador,razon_social,registro_patronal,contenido,publicado_en";
+    let q = await sb.from("reglamento").select(cols + ",entidad_id").eq("vigente", true).order("publicado_en", { ascending: false });
+    if (q.error) q = await sb.from("reglamento").select(cols).eq("vigente", true).order("publicado_en", { ascending: false }).limit(1);   // antes de 167
+    if (q.error) fallo(q.error); const rows = q.data || []; if (!rows.length) return null;
+    const r = (entidad && rows.find(x => x.entidad_id === entidad)) || rows.find(x => !x.entidad_id) || rows[0];
+    return { ...r, otras: rows.map(x => ({ id: x.id, entidad_id: x.entidad_id || null, razon_social: x.razon_social })) }; },
+  async reglamentoEntidades(){ const { data, error } = await sb.from("entidades_fiscales").select("id,nombre_corto,principal,estatus").order("nombre_corto"); if (error) fallo(error); return data || []; },
+  async reglamentoAdoptar(entidad, registro){ const { data, error } = await sb.rpc("reglamento_adoptar", { p_entidad: entidad, p_registro: registro }); if (error) fallo(error); return data; },
   async acuses(regId){ const { data, error } = await sb.from("reglamento_acuses").select("user_id,fecha").eq("reglamento_id", regId); if (error) fallo(error); return data || []; },
   async acusar(regId){ const { error } = await sb.from("reglamento_acuses").insert({ reglamento_id: regId }); if (error) fallo(error); },
   async guardarLeyenda(regId, cambios){ const { error } = await sb.from("reglamento").update(cambios).eq("id", regId); if (error) fallo(error); },
