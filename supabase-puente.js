@@ -507,7 +507,7 @@ const cemepi = {
       hora_propuesta: s.hora_propuesta || null, detalle: s.detalle, estado: "enviada" }).select("id").single(); if (error) fallo(error); return data?.id; },
   async cancelarSolicitudAsis(id){ const { error } = await sb.from("asistencia_solicitudes").update({ estado: "cancelada" }).eq("id", id); if (error) fallo(error); },
   async resolverSolicitudAsis(id, d, r){ const { error } = await sb.rpc("resolver_solicitud_asistencia", { p_id: id, p_decision: d, p_respuesta: r || null }); if (error) fallo(error); },
-  async resolverIncidencia(id, e, r){ const { error } = await sb.rpc("resolver_incidencia", { p_id: id, p_estado: e, p_resolucion: r }); if (error) fallo(error); },
+  async resolverIncidencia(id, e, r, af, at){ const { error } = await sb.rpc("resolver_incidencia", { p_id: id, p_estado: e, p_resolucion: r, p_audiencia_fecha: af || null, p_audiencia_texto: at || null }); if (error) fallo(error); },
   async detectarIncidencias(dia){ const { data, error } = await sb.rpc("detectar_incidencias", { p_dia: dia }); if (error) fallo(error); return data || 0; },
   async crearActividad(a){ const { error } = await sb.from("actividades").insert({ colaborador_id: a.colaborador_id, fecha: a.fecha, categoria: a.categoria, minutos: a.minutos, nota: a.nota || null, sede_id: a.sede_id || null }); if (error) fallo(error); },
   async borrarActividad(id){ const { error } = await sb.from("actividades").delete().eq("id", id); if (error) fallo(error); },
@@ -1023,8 +1023,9 @@ const cemepi = {
   async acusar(regId){ const { error } = await sb.from("reglamento_acuses").insert({ reglamento_id: regId }); if (error) fallo(error); },
   async guardarLeyenda(regId, cambios){ const { error } = await sb.from("reglamento").update(cambios).eq("id", regId); if (error) fallo(error); },
   /* Plantillas vigentes que la persona puede ver (la de su rol; la Dirección ve ambas), por tipo */
-  async plantillasContrato(){ const { data, error } = await sb.from("contrato_plantilla").select("id,nombre,version,tipo,parte,orden_nombre,cuerpo").eq("vigente", true).order("creado", { ascending: false });
-    if (error) fallo(error); const m = {}; for (const r of data || []) if (!m[r.tipo]) m[r.tipo] = r; return m; },
+  /* D-P72-15 (165): también las no vigentes, porque cada contrato firmado se muestra con la plantilla con que se firmó (m.__id) */
+  async plantillasContrato(){ const { data, error } = await sb.from("contrato_plantilla").select("id,nombre,version,tipo,parte,orden_nombre,cuerpo,vigente").order("creado", { ascending: false });
+    if (error) fallo(error); const m = { __id: {} }; for (const r of data || []){ m.__id[r.id] = r; if (r.vigente && !m[r.tipo]) m[r.tipo] = r; } return m; },
   async contratos(){ const { data, error } = await sb.from("contratos").select("*"); if (error) fallo(error); return verAnotar("contratos", data || []); },
   async crearContrato(datos){ const { data, error } = await sb.from("contratos").insert({ datos }).select().single(); if (error) fallo(error); return data; },
   async guardarContrato(id, cambios){ const rows = await actualizarV("contratos", id, cambios); if (!rows.length) fallo({ message: "Sin permiso para modificar este contrato." }); return rows[0]; },

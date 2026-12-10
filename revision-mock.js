@@ -256,12 +256,12 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
     if (W.marcas.some(m=>m.colaborador_id===YO&&m.tipo===t&&dia(new Date(m.momento))===hoy)) throw {message:`Ya hay una ${t} registrada hoy.`};
     const sede=qr?qr.split(".")[0]:sid(per(YO)[2]); W.marcas.push({id:"m"+Date.now(),colaborador_id:YO,tipo:t,momento:new Date().toISOString(),sede_id:sede,metodo:met,modalidad:mod}); window.__ultimaMarca={t,met,mod,qr}; return "ok"; };
   cemepi.qrSede=async s=>{ if(!["superusuario","admin_sede"].includes(ROL)&&cemepi.asisNivel<2) den(); return {codigo:`${s}.${Math.floor(Date.now()/30000).toString(16)}abcd`,vence_en:30-Math.floor(Date.now()/1000)%30}; };
-  cemepi.crearSolicitudAsis=async x=>{ const id="q"+Date.now(); W.solicitudes.unshift({id,...x,estado:"enviada",respuesta:null}); return id; };
+  cemepi.crearSolicitudAsis=async x=>{ const id="q"+Date.now(); const aviso=x.tipo==="retiro_salud"; W.solicitudes.unshift({id,...x,estado:aviso?"aprobada":"enviada",respuesta:aviso?"Aviso recibido. Si avisas que te retiras por salud, nunca cuenta como falta injustificada.":null}); return id; };
   cemepi.cancelarSolicitudAsis=async id=>{ W.solicitudes.find(s=>s.id===id).estado="cancelada"; };
   cemepi.resolverSolicitudAsis=async(id,d,r)=>{ const s=W.solicitudes.find(x=>x.id===id); if (s.colaborador_id===YO) throw {message:"No puedes resolver tus propias solicitudes."}; s.estado=d; s.respuesta=r||null;
     if (d==="aprobada"&&/^correccion/.test(s.tipo)) W.ajustes.push({id:"aj"+Date.now(),colaborador_id:s.colaborador_id,marca_id:null,tipo:s.tipo.endsWith("entrada")?"entrada":"salida",momento:iso(s.fecha,s.hora_propuesta.slice(0,5)),sede_id:sid(per(s.colaborador_id)[2]),motivo:s.detalle});
     if (d==="aprobada"&&["permiso_con_goce","permiso_sin_goce","vacaciones","incapacidad"].includes(s.tipo)) W.incidencias.push({id:"i"+Date.now(),colaborador_id:s.colaborador_id,fecha:s.fecha,fecha_fin:s.fecha_fin,tipo:s.tipo.startsWith("permiso")?"permiso":s.tipo,estado:"confirmada",descripcion:ASIS_SOL[s.tipo]}); };
-  cemepi.resolverIncidencia=async(id,e,r)=>{ const i=W.incidencias.find(x=>x.id===id); if (i.colaborador_id===YO) den(); i.estado=e; i.resolucion=r; };
+  cemepi.resolverIncidencia=async(id,e,r,af,at)=>{ const i=W.incidencias.find(x=>x.id===id); if (i.colaborador_id===YO) den(); if (e==="confirmada"&&(!af||(at||"").length<5)) throw {message:"Para confirmar, registra la fecha en que escuchaste a la persona y lo que dijo."}; i.estado=e; i.resolucion=r; if (e==="confirmada"){ i.audiencia_fecha=af; i.audiencia_texto=at; } };
   cemepi.detectarIncidencias=async f=>0;
   cemepi.crearActividad=async a=>{ W.actividades.unshift({id:"a"+Date.now(),...a,estado:"reportada"}); };
   cemepi.borrarActividad=async id=>{ W.actividades=W.actividades.filter(a=>a.id!==id); };
