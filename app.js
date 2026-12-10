@@ -6855,6 +6855,43 @@ function ctrLeerForm(){
   const bs=[]; document.querySelectorAll("[data-bk]").forEach(el=>{ const [i,f]=el.dataset.bk.split("."); (bs[i]=bs[i]||{})[f]=el.value.trim(); });
   d.beneficiarios=bs.filter(b=>b&&b.nombre); return d;
 }
+// 168 (D-P72-23): lo registrado ante el IMSS, aparte del contrato; se compara y nunca modifica un contrato firmado
+function imssDifs(c, r){ if (!r) return [];
+  const d=[]; if ((c.fecha_alta||"")!==r.fecha_alta) d.push("fecha de alta");
+  if (c.salario==null || Math.abs(Number(c.salario)-Number(r.salario_diario))>0.004) d.push("salario diario");
+  if ((c.registro_patronal||"").replace(/-/g,"")!==r.registro_patronal.replace(/-/g,"")) d.push("registro patronal");
+  if ((c.rfc_empleador||"")!==r.rfc_empleador) d.push("RFC del patrón");
+  if ((c.razon_social||"").trim().toLowerCase()!==r.razon_social.trim().toLowerCase()) d.push("razón social"); return d; }
+function imssHtml(c){
+  const h=S.imss?.[c.user_id];
+  if (h===undefined && !S.api?.imssRegistro) return "";
+  if (h===undefined){ if (!S.imssPidiendo){ S.imssPidiendo=true; setTimeout(()=>imssCargar().finally(()=>{ S.imssPidiendo=false; }),0); }
+    return `<section class="note"><div class="note-h"><h3>Datos ante el IMSS</h3></div><p class="status" style="margin:0">Cargando…</p></section>`; }
+  if (h===null) return "";
+  const r=h[0], difs=imssDifs(c,r), ed=S.imssEdit===c.user_id, v=r||{fecha_alta:c.fecha_alta||"", salario_diario:c.salario??"", registro_patronal:c.registro_patronal||"", rfc_empleador:c.rfc_empleador||"", razon_social:c.razon_social||""};
+  const form = ed ? `<form class="datos" data-sin-envio>
+      <div class="fld"><label for="imAlta">Fecha de alta ante el IMSS</label><input id="imAlta" type="date" value="${esc(v.fecha_alta||"")}"></div>
+      <div class="fld"><label for="imSal">Salario diario registrado (pesos)</label><input id="imSal" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(v.salario_diario??"")}"></div>
+      <div class="fld"><label for="imReg">Registro patronal</label><input id="imReg" type="text" maxlength="14" value="${esc(v.registro_patronal||"")}" style="text-transform:uppercase"></div>
+      <div class="fld"><label for="imRfc">RFC del patrón</label><input id="imRfc" type="text" maxlength="13" value="${esc(v.rfc_empleador||"")}" style="text-transform:uppercase"></div>
+      <div class="fld" style="grid-column:1/-1"><label for="imRazon">Razón social o nombre del patrón</label><input id="imRazon" type="text" maxlength="160" value="${esc(v.razon_social||"")}"></div>
+      <div class="fld" style="grid-column:1/-1"><label for="imNota">Nota (opcional, sin datos personales)</label><input id="imNota" type="text" maxlength="300" placeholder="p. ej. según el aviso de alta del IDSE"></div></form>
+      <div style="display:flex;gap:6px"><button class="btn sm primary" type="button" data-act="imssGuardar">Guardar registro IMSS</button><button class="btn sm" type="button" data-act="imssCancelar">Cancelar</button></div>`
+    : `<div><button class="btn sm" type="button" data-act="imssEditar">${r?"Actualizar datos del IMSS":"Registrar datos del IMSS"}</button></div>`;
+  const estado = !r ? `<p class="status" style="margin:0">Aún no hay datos registrados ante el IMSS para esta persona.</p>`
+    : `<p style="margin:0">Alta: <b>${esc(fechaAltaLarga(r.fecha_alta))}</b> · Salario diario: <b>$${esc(fmtSalario(r.salario_diario))}</b> · Registro patronal <b>${esc(r.registro_patronal)}</b> · ${esc(r.razon_social)} (RFC ${esc(r.rfc_empleador)})</p>
+       ${difs.length ? `<p style="margin:0"><span class="pill estado-pendiente">No coincide con el contrato</span> ${esc(difs.join(", "))}.</p>
+         ${!c.firma_trabajador ? `<div><button class="btn sm primary" type="button" data-act="imssCopiar">Copiar al contrato</button> <span class="status">El contrato aún no tiene firmas.</span></div>`
+           : `<p class="status" style="margin:0">El contrato ya tiene firma: no se modifica. La diferencia se corrige con un convenio modificatorio firmado por ambas partes${c.firma_cemepi?"":" o, mientras CEMEPI no firme, si la persona retira su firma"}.</p>`}`
+       : `<p style="margin:0"><span class="pill estado-activo">Coincide con el contrato</span></p>`}`;
+  const hist = h.length>1 ? `<details><summary>Historial (${h.length})</summary><ul>${h.map(x=>`<li>${esc(fmtFechaHora(x.creado))}: alta ${esc(x.fecha_alta)}, $${esc(fmtSalario(x.salario_diario))}, ${esc(x.registro_patronal)}${x.nota?` · ${esc(x.nota)}`:""}</li>`).join("")}</ul></details>` : "";
+  return `<section class="note"><div class="note-h"><h3>Datos ante el IMSS</h3></div>${estado}${form}${hist}
+    <span class="status">Lo registrado ante el IMSS se guarda aparte, con historial; nunca cambia un contrato firmado.</span></section>`;
+}
+async function imssCargar(forzar){ const c=S.ctrs?.find(x=>x.id===S.ctrSel); if (!c || c.user_id===S.uid || !S.api.imssRegistro) return;
+  if (!["superusuario","direccion"].includes(S.rol) && !tengo("contratos")) return;
+  S.imss=S.imss||{}; if (S.imss[c.user_id]!==undefined && !forzar) return render();
+  S.imss[c.user_id]=await S.api.imssRegistro(c.user_id).catch(()=>null); render(); }
 function contratoHtml(c, propio){
   const dir=["superusuario","direccion"].includes(S.rol) || (tengo("contratos") && c.user_id!==S.uid), su=S.rol==="superusuario", est=ctrEstado(c), firmado=!!(c.firma_trabajador&&c.firma_cemepi);
   const falt=ctrFaltantes(c), nom=ctrNombre(c.datos||{})||"Sin nombre capturado";
@@ -6891,7 +6928,7 @@ function contratoHtml(c, propio){
     <div class="phead">${migas(propio?null:["Contratos del personal","listaCtr"])}<h1>${propio?"Mi contrato":esc(nom)}</h1><span style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn" type="button" data-act="pdfCtr">Descargar PDF con constancia</button><button class="btn" type="button" data-act="wordCtr">Descargar Word</button></span></div>
     <div><span class="pill ${est.cl}">${esc(est.t)}</span>${falt.length?` <span class="status">Falta: ${esc(falt.join(" · "))}</span>`:""}</div>
-    ${datos}${alta}${firmas}
+    ${datos}${alta}${!propio && dir ? imssHtml(c) : ""}${firmas}
     <details class="note"><summary><b>Ver el contrato completo</b></summary><div class="ctr-doc">${ctrVistaHtml(c)}</div></details>
   </div>`;
 }
@@ -7162,6 +7199,8 @@ const GUIAS = [
   {t:"Compartir un reporte con el consultante", si:()=>esClinico(), pasos:["Emite primero el reporte o la evaluación (botón Emitir documento): solo se comparten documentos emitidos.","En Documentos, junto al reporte o evaluación emitidos, pulsa Compartir con el consultante.","En Portal del consultante pulsa Generar código de acceso y anótalo: no se vuelve a mostrar.","Entrega el código en persona. El consultante entra en la página de consulta con folio, fecha de nacimiento y código.","Puedes retirar el reporte o revocar el código cuando quieras. Con menores de edad, verifica antes la representación legal."]},
   {t:"Firmar mi contrato", si:()=>tieneContrato(), pasos:["Entra a Mi contrato y pulsa Comenzar mi contrato.","Captura tus datos y beneficiarios y pulsa Guardar mis datos.","La Dirección registra tu fecha de alta ante el IMSS y tu salario.","Guarda tu firma en Mi perfil y pulsa Firmar mi contrato. Al final firma el representante legal de CEMEPI.","Con las dos firmas, pulsa «Descargar PDF con constancia»: es tu ejemplar, con la fecha y la huella de cada firma. La fecha de firma puede ser distinta de tu fecha de alta.","Un contrato firmado por ambas partes ya no se modifica: los cambios se hacen con un convenio modificatorio. Si notas un error antes de que firme CEMEPI, puedes retirar tu firma para corregirlo.","También puedes descargarlo en Word."]},
   {t:"Subir mi documentación", si:()=>S.rol!=="superusuario", pasos:["Entra a Documentación.","Elige el tipo de documento (INE, CURP, comprobante de domicilio, cédula, título, curso, diplomado…). En cursos y diplomados escribe la descripción.","Selecciona el PDF (máximo 10 MB) y pulsa Subir PDF.","Las etiquetas Falta / ✓ te indican qué documentos obligatorios te faltan."]},
+  {t:"Registrar los datos de la patrona o patrón de una entidad (Bosques de Santa Fe)", si:()=>S.rol==="superusuario", pasos:["Entra a Organización → pestaña «Entidades fiscales» y abre «CEMEPI Bosques de Santa Fe (persona física)» → Editar.","Captura razón social o nombre fiscal, RFC, régimen y domicilio fiscal, y el representante legal si está confirmado. Son datos protegidos: solo los ve quien tiene permiso de información sensible.","El registro patronal ante el IMSS no va ahí: se escribe al crear su Reglamento (Reglamento → «Reglamento por entidad») y en cada contrato, en los datos del empleador."]},
+  {t:"Registrar los datos ante el IMSS y compararlos con el contrato", si:()=>["superusuario","direccion"].includes(S.rol)||tengo("contratos"), pasos:["Entra a Contratos y abre el contrato de la persona.","En «Datos ante el IMSS» pulsa «Registrar datos del IMSS» y captura lo que dice el aviso de alta: fecha de alta, salario diario, registro patronal, RFC y razón social del patrón.","La app compara con el contrato. Si no coincide y el contrato aún no tiene firmas, pulsa «Copiar al contrato».","Si el contrato ya tiene firma, no se modifica: la diferencia se corrige con un convenio modificatorio firmado por ambas partes.","Nadie registra sus propios datos. La Dirección no ve Bosques de Santa Fe; el Superusuario ve las 8 sedes."]},
   {t:"Reglamento de Bosques de Santa Fe (otra entidad)", si:()=>S.rol==="superusuario", pasos:["Entra a Reglamento y abre «Reglamento por entidad».","Elige la entidad, escribe su registro patronal ante el IMSS y pulsa «Crear versión». Se copia el mismo texto con la razón social y el RFC de sus datos fiscales.","La versión nace pendiente de firma de la Comisión Mixta y de depósito ante el CFCRL; actualiza la leyenda cuando se deposite.","El personal de esa entidad ve solo su versión; la Dirección no la ve."]},
   {t:"Confirmar que recibí el reglamento", si:()=>true, pasos:["Entra a Reglamento y léelo (tiene índice y buscador).","Pulsa Confirmo que lo recibí y lo leí. Queda registrada la fecha y hora."]},
   {t:"Autorizar una cuenta", si:()=>gestionaCuentas(), pasos:["Entra a Configuración → Usuarios y permisos → Altas y datos de cuentas. En Solicitudes pendientes aparece cada persona que pidió su cuenta.","Verifica que el nombre y la cédula correspondan a personal real.","Revisa el rol y la sede, y pulsa Autorizar (o Rechazar)."]},
@@ -11572,7 +11611,23 @@ async function despacharClic(ev){
     try{ await S.api.guardarLeyenda(S.reg.id,cm); Object.assign(S.reg,cm); S.regLeyEdit=false; toast("Leyenda y datos del empleador actualizados"); }catch(e){ toast(e?.message||"No se pudo guardar."); } return render(); }
   if (a==="contratos"){ S.view="contratos"; S.ctrSel=null; S.ctrPls=null; S.ctrs=undefined; render(); return cargarAdmin("contratos"); }
   if (a==="listaCtr"){ S.ctrSel=null; return render(); }
-  if (a==="verCtr"){ S.ctrSel=b.dataset.id; render(); $("#detail").scrollTop=0; return; }
+  if (a==="verCtr"){ S.ctrSel=b.dataset.id; render(); $("#detail").scrollTop=0; imssCargar(); return; }
+  if (a==="imssEditar"){ const c=S.ctrs.find(x=>x.id===S.ctrSel); S.imssEdit=c?.user_id; return render(); }
+  if (a==="imssCancelar"){ S.imssEdit=null; return render(); }
+  if (a==="imssGuardar"){ const c=S.ctrs.find(x=>x.id===S.ctrSel); if (!c) return;
+    const r={fecha_alta:$("#imAlta").value||null, salario_diario:Math.round(Number($("#imSal").value)*100)/100, registro_patronal:$("#imReg").value.trim().toUpperCase(), rfc_empleador:$("#imRfc").value.trim().toUpperCase(), razon_social:$("#imRazon").value.trim(), nota:$("#imNota").value.trim()};
+    if (!r.fecha_alta){ toast("Escribe la fecha de alta ante el IMSS."); return; }
+    if (!(r.salario_diario>0)){ toast("Escribe un salario diario mayor que cero."); return; }
+    if (!REGPAT_OK.test(r.registro_patronal)){ toast("El registro patronal no es válido (ej. A12-34567-89-0)."); return; }
+    if (!RFC_OK.test(r.rfc_empleador)){ toast("El RFC del patrón no es válido."); return; }
+    if (r.razon_social.length<5){ toast("Escribe la razón social completa."); return; }
+    try{ await S.api.imssGuardar(c.user_id, r); S.imssEdit=null; toast("Datos del IMSS guardados."); }catch(e){ toast(e?.message||"No se pudieron guardar."); return; }
+    return imssCargar(true); }
+  if (a==="imssCopiar"){ const c=S.ctrs.find(x=>x.id===S.ctrSel), r=S.imss?.[c?.user_id]?.[0]; if (!c||!r) return;
+    if (c.firma_trabajador){ toast("El contrato ya tiene firma: se corrige con un convenio modificatorio."); return; }
+    if(!arm(b,"imssCopiar","¿Copiar al contrato la fecha, el salario y los datos del patrón?")) return; armed=null;
+    try{ const n=await S.api.guardarContrato(c.id,{fecha_alta:r.fecha_alta, salario:Number(r.salario_diario), rfc_empleador:r.rfc_empleador, razon_social:r.razon_social, registro_patronal:r.registro_patronal}); S.ctrs=S.ctrs.map(x=>x.id===n.id?n:x); toast("Contrato actualizado con los datos del IMSS."); }catch(e){ toast(e?.message||"No se pudo copiar."); }
+    return render(); }
   if (a==="nuevoCtr"){ try{ const c=await S.api.crearContrato({nacionalidad:"Mexicana", ...(S.perfil?.nombre?{}:{})}); S.ctrs=[...(S.ctrs||[]), c]; }catch(e){ toast(e?.message||"No se pudo iniciar el contrato."); } return render(); }
   if (a==="saveCtr"){ const c=S.ctrs.find(x=>x.user_id===S.uid); const d=ctrLeerForm();
     if (c.firma_trabajador && !arm(b,"ctrsave","Guardar y anular mi firma")) return; armed=null;

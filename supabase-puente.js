@@ -586,6 +586,11 @@ const cemepi = {
   async misFirmasPendientes(){ const { data, error } = await sb.rpc("mis_firmas_pendientes"); if (error) fallo(error); return data || []; },
   async firmarContrato(id, parte, contrasena){ const { data, error } = await sb.rpc("firmar_contrato", { p_id: id, p_parte: parte, p_acepto: true, p_contrasena: contrasena, p_agente: navigator.userAgent.slice(0, 200) }); if (error) fallo(error); return data; },
   async contratoHuella(id){ const { data, error } = await sb.rpc("contrato_huella", { p_id: id }); if (error) fallo(error); return data; },
+  // 168: registro ante el IMSS (historial; el vigente es el primero). Antes de 168 devuelve null (la tabla no existe).
+  async imssRegistro(user){ const { data, error } = await sb.from("imss_registro").select("id,fecha_alta,salario_diario,registro_patronal,rfc_empleador,razon_social,nota,creado").eq("user_id", user).order("creado", { ascending: false });
+    if (error) return null; return data || []; },
+  async imssGuardar(user, r){ const { data, error } = await sb.rpc("imss_guardar", { p_user: user, p_fecha: r.fecha_alta, p_salario: r.salario_diario, p_registro: r.registro_patronal, p_rfc: r.rfc_empleador, p_razon: r.razon_social, p_nota: r.nota || null });
+    if (error) fallo(error); return data; },
   async contratoFirmas(id){ const { data, error } = await sb.from("contrato_firmas").select("parte,tipo,fecha,sha256,metodo").eq("contrato_id", id).eq("tipo", "FIRMADA").order("fecha"); if (error) fallo(error); return data || []; },
   /* ---------- Incorporación v2 (en proceso de contratación) ---------- */
   async incDatos(){

@@ -372,6 +372,10 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
   cemepi.contratoHuella=async()=>"9f".repeat(32);
   cemepi.firmarContrato=async(id,parte,pass)=>{ if (pass!=="clave") return "identidad"; const c=__ctrs.find(x=>x.id===id); if (parte==="trabajador") Object.assign(c,{firma_trabajador:FIRMA,firma_trabajador_en:new Date().toISOString()}); else Object.assign(c,{firma_cemepi:FIRMA,firma_cemepi_en:new Date().toISOString()}); W.cf.push({parte,tipo:"FIRMADA",fecha:new Date().toISOString(),sha256:"9f".repeat(32),metodo:"contrasena"}); window.__ctrFirma={id,parte}; return "ok"; };
   cemepi.contratoFirmas=async()=>W.cf;
+  // 168: registro ante el IMSS (ficticio, en memoria)
+  W.imss=W.imss||{};
+  cemepi.imssRegistro=async(u)=>(W.imss[u]||[]).slice();
+  cemepi.imssGuardar=async(u,r)=>{ (W.imss[u]=W.imss[u]||[]).unshift({id:"im"+Date.now(),...r,creado:new Date().toISOString()}); return "ok"; };
 })();
 
 /* ---- Incorporación v2 (simulación) ---- */
