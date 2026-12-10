@@ -715,6 +715,11 @@ const cemepi = {
   async registrarDenegado(recurso){ await sb.rpc("registrar_denegado", { p_recurso: String(recurso || "").slice(0, 200) }).catch(() => {}); },
   async adminUsuarios(cuerpo){ const { data, error } = await sb.functions.invoke("admin-usuarios", { body: cuerpo });
     if (error){ let m = ""; try{ m = (await error.context?.json?.())?.error || ""; }catch{} fallo({ message: m || error.message }); } if (data?.error) fallo({ message: data.error }); return data; },
+  /* 169 · Tonalli Lex (P74, D-P74-1/2): todo lo valida el servidor (Superusuario con sesión aal2) */
+  async lexResumen(){ const { data, error } = await sb.rpc("lex_resumen"); if (error) fallo(error); return data || {}; },
+  async lexDatos(){ const [a, b] = await Promise.all([sb.from("lex_items").select("*").order("id"), sb.from("lex_preguntas").select("*").order("id")]);
+    if (a.error) fallo(a.error); if (b.error) fallo(b.error); return { items: a.data || [], preguntas: b.data || [] }; },
+  async lexResponder(id, accion, texto){ const { data, error } = await sb.rpc("lex_responder", { p_id: id, p_accion: accion, p_texto: texto || null }); if (error) fallo(error); return data; },
   async mfaFactores(){ const { data } = await sb.auth.mfa.listFactors(); return (data?.totp || []); },
   async mfaNivel(){ const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); return data || {}; },
   async mfaAlta(nombre){ const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: nombre }); if (error) fallo(error); return { id: data.id, qr: data.totp.qr_code, clave: data.totp.secret }; },

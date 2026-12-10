@@ -213,10 +213,23 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
   cemepi.guardarRolAccesos=async(k,f)=>{ W.rolAccesos=W.rolAccesos.filter(x=>x.rol!==k).concat(f.map(x=>({rol:k,...x}))); };
   cemepi.registrarDenegado=async r=>{ ev("ACCESO DENEGADO","me",r,"denegado"); };
   cemepi.adminUsuarios=async b=>{ soloSU(); if (Q.get("sinfuncion")) throw {message:"Failed to send a request to the Edge Function"}; if (b?.enviar_correo){ if (Q.get("sincorreo")) throw {message:"correo_no_enviado"}; return {ok:true,enviado:true}; } return {ok:true,enlace:"https://ejemplo.test/invitacion?token=DEMO"}; };
-  cemepi.mfaFactores=async()=>W.mfa; cemepi.mfaNivel=async()=>({currentLevel:"aal1"});
+  cemepi.mfaFactores=async()=>W.mfa; cemepi.mfaNivel=async()=>({currentLevel:W.mfaOk?"aal2":"aal1"});
   cemepi.mfaAlta=async n=>{ const f={id:"f"+Date.now(),friendly_name:n,status:"unverified",created_at:new Date().toISOString()}; W.mfa.push(f); return {id:f.id,qr:"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='10' height='10'/></svg>",clave:"ABCD EFGH IJKL"}; };
-  cemepi.mfaConfirmar=async(id,c)=>{ if (c!=="123456") throw {message:"bad"}; W.mfa.find(f=>f.id===id).status="verified"; };
+  cemepi.mfaConfirmar=async(id,c)=>{ if (c!=="123456") throw {message:"bad"}; W.mfa.find(f=>f.id===id).status="verified"; W.mfaOk=true; };
   cemepi.mfaQuitar=async id=>{ W.mfa=W.mfa.filter(f=>f.id!==id); };
+  /* P74 · Tonalli Lex con datos FICTICIOS: solo Superusuario con código (en el simulador, el código es 123456) */
+  const lexSU=()=>{ if (ROL!=="superusuario"||!W.mfaOk) throw {message:"Tonalli Lex es exclusivo del Superusuario con código de verificación."}; };
+  W.lexP=[{id:"ZZ-1",fecha:"10/12/2026",pregunta:"¿Pregunta ficticia de prueba?",clase:"NB · ejemplo",recomendacion:"Opción ficticia A",estado:"pendiente_decision",respuesta:null}];
+  cemepi.lexResumen=async()=>{ lexSU(); return {contratos:{total:3,sin_firma:2,una_firma:1,ambas:0},imss:1,reglamentos:2,generado:"2026-12-10"}; };
+  cemepi.lexDatos=async()=>{ lexSU(); return {preguntas:W.lexP, items:[
+    {id:"ZZ-OBS-1",tipo:"observacion",titulo:"Observación ficticia crítica",donde:"Módulo de ejemplo",fundamento:"Ley ficticia 1",semaforo:"rojo",avance:"abierta",estado:"Pendiente",fecha:"2026-12-31"},
+    {id:"ZZ-OBS-2",tipo:"observacion",titulo:"Observación ficticia",donde:"Otro módulo",fundamento:"Norma ficticia",semaforo:"naranja",avance:"implementada",estado:"En producción",fecha:null},
+    {id:"ZZ-NOR-1",tipo:"norma",titulo:"NOM ficticia",detalle:"Numerales de ejemplo",avance:"verificada",semaforo:"gris"},
+    {id:"ZZ-OBL-1",tipo:"obligacion",titulo:"Obligación ficticia",fundamento:"Numeral 1",donde:"Sede A",estado:"Pendiente",semaforo:"gris"},
+    {id:"ZZ-OBL-2",tipo:"obligacion",titulo:"Obligación ficticia",fundamento:"Numeral 1",donde:"Sede B",estado:"Sí (consta)",semaforo:"verde"},
+    {id:"ZZ-CAL-1",tipo:"calendario",titulo:"Fecha ficticia",fecha:"2026-12-20",estado:"próxima",semaforo:"gris"},
+    {id:"ZZ-DOC-1",tipo:"documento",titulo:"Documento_Ficticio_BORRADOR.md",estado:"borrador",semaforo:"gris"}]}; };
+  cemepi.lexResponder=async(id,a,txt)=>{ lexSU(); const q=W.lexP.find(x=>x.id===id); const e={aceptar:"aprobada",otra:"aprobada",alternativa:"aprobada",investigar:"requiere_investigacion",posponer:"pospuesta",rechazar:"rechazada"}[a]; q.estado=e; return e; };
 })();
 
 /* ---- Módulo 03 (simulación de asistencia) ---- */

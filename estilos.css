@@ -843,3 +843,7 @@ p.siguiente{display:block}
 .edi-barra i{display:block;height:10px;border-radius:5px;background:var(--acc,#3d7a5c)}
 .edi-graf{width:100%;max-width:560px;height:auto;color:var(--acc,#3d7a5c)}
 .edi-hoy .tb-card .btn.primary{min-height:44px}
+/* P74 · Tonalli Lex: semáforo (texto y borde; sin porcentajes) */
+.tlx .pill.tlx-rojo,.tlx td.tlx-rojo{color:#b42318}.tlx .pill.tlx-naranja,.tlx td.tlx-naranja{color:#b5470b}.tlx .pill.tlx-amarillo,.tlx td.tlx-amarillo{color:#8a6d00}
+.tlx .pill.tlx-verde,.tlx td.tlx-verde{color:#1f7a3d}.tlx .pill.tlx-gris,.tlx td.tlx-gris,.tlx td.tlx-neutro{color:#5d636b}
+@media (prefers-color-scheme:dark){.tlx .pill.tlx-rojo,.tlx td.tlx-rojo{color:#f07167}.tlx .pill.tlx-naranja,.tlx td.tlx-naranja{color:#f4a261}.tlx .pill.tlx-amarillo,.tlx td.tlx-amarillo{color:#e9c46a}.tlx .pill.tlx-verde,.tlx td.tlx-verde{color:#6fcf97}.tlx .pill.tlx-gris,.tlx td.tlx-gris,.tlx td.tlx-neutro{color:#a3a7ad}}
