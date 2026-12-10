@@ -435,6 +435,36 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
   cemepi.decidirInc=async(inc,d,m,f,res)=>{ const i=W.incs.find(x=>x.id===inc); if (i.colaborador_id===YO) den("Nadie decide sobre sí mismo."); Object.assign(i,{estado:d,decision_motivo:m,fecha_revision:f||i.fecha_revision,resultado:res||i.resultado}); W.hist.push({inc_id:inc,estado:d,fecha:new Date().toISOString(),motivo:m}); if (d==="confirmada"){ i.doc_confirmacion="x4"; return "x4"; } return null; };
   cemepi.cancelarInc=async(inc,m)=>{ Object.assign(W.incs.find(i=>i.id===inc),{estado:"cancelada",decision_motivo:m}); };
 })();
+/* P75 · Tonalli Docs con datos FICTICIOS: solo Superusuario con código (123456) */
+(function(){
+  const W=window.__docs, O=window.__org, ent=s=>O.sedeEnt.find(x=>x.sede_id===s)?.entidad_id||null;
+  const su=()=>{ if (ROL!=="superusuario"||!window.__seg.mfaOk) throw {message:"Tonalli Docs es exclusivo del Superusuario con código de verificación."}; };
+  W.docSedes=W.docSedes||[]; W.lotes=W.lotes||[];
+  cemepi.docsIndice=async()=>{ su();
+    const tipo=k=>W.tipos.find(t=>t.clave===k)||{categoria:"L",nombre:k};
+    const cat={politica:"C",circular:"C",oficio:"C",arrendamiento:"A",convenio_proveedor:"A",documento_sede:"E",constancia_fiscal:"G",titulo:"D",cedula:"D",certificacion:"H",capacitacion:"H"};
+    const bib=W.docs.map(d=>{ const v=W.versiones.filter(x=>x.doc_id===d.id).sort((a,b)=>b.version-a.version)[0];
+      return {origen:"biblioteca",id:d.id,folio:d.folio,nombre:d.nombre,categoria:cat[d.tipo]||tipo(d.tipo).categoria,tipo:tipo(d.tipo).nombre,entidad:d.entidad_id,
+        sedes:[...new Set([d.sede_id,...W.docSedes.filter(x=>x.doc_id===d.id).map(x=>x.sede_id)].filter(Boolean))],colaborador:d.colaborador_id,estado:d.estado,version:d.version,
+        fecha:d.emitido_en||(d.creado_en||"").slice(0,10),vence:d.vence,confidencialidad:d.confidencialidad,archivo:d.version>0,requerido:d.id==="x1",sha256:v?.sha256||null,mime:v?.mime||null}; });
+    const otros=[
+      {origen:"personal",id:"zp1",nombre:"Cédula profesional · ficticia",categoria:"D",tipo:"Documentación del personal",entidad:"e1",sedes:["s-VIC"],colaborador:"c1",estado:"verificado",version:1,fecha:"2026-11-20",archivo:true,mime:"application/pdf",confidencialidad:"confidencial"},
+      {origen:"contrato",id:"zc1",nombre:"Contrato individual de trabajo (ficticio)",categoria:"B",tipo:"Contrato de trabajo (generado)",entidad:"e1",sedes:["s-REF"],colaborador:"c3",estado:"parcialmente_firmado",version:1,fecha:"2026-11-01",archivo:false,confidencialidad:"confidencial"},
+      {origen:"reglamento",id:"zr1",nombre:"Reglamento Interior de Trabajo · ficticio",categoria:"C",tipo:"Reglamento Interior de Trabajo (generado)",entidad:"e1",sedes:[],estado:"vigente",version:1,fecha:"2026-11-20",archivo:false,confidencialidad:"interna"},
+      {origen:"plantilla",id:"zt1",folio:"plantilla_ficticia",nombre:"Plantilla ficticia de lineamiento",categoria:"C",tipo:"Plantilla institucional",entidad:null,sedes:[],estado:"publicada",version:2,fecha:"2026-11-26",archivo:false,confidencialidad:"interna"},
+      {origen:"clinico",id:"zk1",folio:"ZZ-0001",nombre:"Reporte",categoria:"F",tipo:"Documento clínico",entidad:null,sedes:["s-LIN"],expediente:"zx1",estado:"emitido",version:1,fecha:"2026-12-01",archivo:false,confidencialidad:"sensible"},
+      {origen:"consentimiento",id:"zk2",folio:"ZZ-CI-1",nombre:"Consentimiento informado",categoria:"F",tipo:"Documento clínico",entidad:null,sedes:["s-LIN"],expediente:"zx1",estado:"firmado",version:1,fecha:"2026-12-02",archivo:false,confidencialidad:"sensible"}];
+    return JSON.parse(JSON.stringify({documentos:[...bib,...otros],sedes:O.sedes.map(s=>({id:s.id,nombre:s.nombre,activa:true,entidad:ent(s.id)})),
+      entidades:O.entidades.map(e=>({id:e.id,nombre:e.nombre_corto,principal:e.principal})),colaboradores:O.colaboradores.map(c=>({id:c.id,nombre:c.nombre})),
+      categorias:[["A","Jurídica"],["B","Laboral"],["C","Reglamentos y lineamientos"],["D","Sanitaria"],["E","Administrativa"],["F","Clínica (solo enlaces)"],["G","Financiera y fiscal"],["H","Capacitación y desarrollo"],["I","Seguridad y salud en el trabajo"],["J","Estadísticas y reportes"],["K","Cultura organizacional"],["L","Otros"]].map(([clave,nombre])=>({clave,nombre})),
+      almacenamiento:{"documentos-institucionales":{archivos:W.versiones.length,bytes:W.versiones.reduce((s,v)=>s+(v.tamano||0),0)}},generado:new Date().toISOString(),
+      tipos:W.tipos.concat([{clave:"lineamiento",nombre:"Lineamiento administrativo o clínico",categoria:"C"},{clave:"aviso_funcionamiento",nombre:"Aviso de funcionamiento o licencia sanitaria",categoria:"D"},{clave:"otro",nombre:"Otro documento",categoria:"L"}])})); };
+  cemepi.docsVincularSedes=async(doc,sedes)=>{ su(); const d=W.docs.find(x=>x.id===doc); if (sedes.some(s=>ent(s)!==d.entidad_id)) throw {message:"Esa sede pertenece a otra entidad jurídica: el documento no puede vincularse a ella."};
+    W.docSedes=W.docSedes.filter(x=>x.doc_id!==doc).concat(sedes.map(s=>({doc_id:doc,sede_id:s}))); return sedes.length; };
+  cemepi.docsRegistrarLote=async o=>{ su(); if (o.clinico&&(o.finalidad||"").trim().length<10) throw {message:"Una descarga con documentos clínicos requiere escribir su finalidad."};
+    W.lotes.push({...o,estado:o.incluidos<o.esperados?"incompleto":"completo"}); return W.lotes.length; };
+  cemepi.archivoPersonalPorId=async()=>{ su(); return new Blob(["%PDF-1.4\n% documento ficticio\n"],{type:"application/pdf"}); };
+})();
 window.__cemepi.resolve({ use: async n => ({db,user,cemepi,sample,downloads:{save:async({filename,data})=>{ const r=new FileReader(); r.onload=()=>{ document.body.dataset.f=filename; document.body.dataset.b64=r.result; if (!navigator.webdriver && !window.__sinDescarga){ try{ const a=document.createElement("a"); a.href=r.result; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} } }; r.readAsDataURL(data instanceof Blob ? data : new Blob([data],{type:"application/pdf"})); return {status:"saved"}; }}})[n] ?? null });
 /* Módulo 06 · Mi espacio (simulado) */
 window.__rec={};

@@ -556,8 +556,9 @@ const cemepi = {
   async actualizarDoc(id, o){ const { error } = await sb.rpc("actualizar_doc", { p_doc: id, p_nombre: o.nombre, p_vence: o.vence || null, p_etiquetas: o.etiquetas || [], p_area: null }); if (error) fallo(error); },
   /* Sube una versión: calcula la huella SHA-256 en el dispositivo, guarda el archivo en el depósito privado y la registra */
   async subirVersionDoc(id, file, motivo){
-    const tipos = ["application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","image/png","image/jpeg"];
-    if (!tipos.includes(file.type)) fallo({ message: "Solo PDF, Word (.docx), PNG o JPG." });
+    const tipos = ["application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","image/png","image/jpeg",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","application/vnd.openxmlformats-officedocument.presentationml.presentation","text/plain","text/csv"];   /* P75 · 170 */
+    if (!tipos.includes(file.type)) fallo({ message: "Solo PDF, Word, Excel, PowerPoint (formatos .docx, .xlsx, .pptx), PNG, JPG, texto o CSV." });
     if (file.size > 20 * 1024 * 1024) fallo({ message: "El archivo pesa más de 20 MB." });
     const buf = await file.arrayBuffer(), h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map(b => b.toString(16).padStart(2, "0")).join("");
     const limpio = file.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-80);
@@ -720,6 +721,13 @@ const cemepi = {
   async lexDatos(){ const [a, b] = await Promise.all([sb.from("lex_items").select("*").order("id"), sb.from("lex_preguntas").select("*").order("id")]);
     if (a.error) fallo(a.error); if (b.error) fallo(b.error); return { items: a.data || [], preguntas: b.data || [] }; },
   async lexResponder(id, accion, texto){ const { data, error } = await sb.rpc("lex_responder", { p_id: id, p_accion: accion, p_texto: texto || null }); if (error) fallo(error); return data; },
+  /* P75 · Tonalli Docs: índice único del Superusuario con aal2 (el servidor lo exige) */
+  async docsIndice(){ const [r, t] = await Promise.all([sb.rpc("docs_indice"), sb.from("doc_tipos").select("clave,nombre,categoria,confidencialidad,vence,activo").eq("activo", true).order("orden")]);
+    if (r.error) fallo(r.error); if (t.error) fallo(t.error); return { ...(r.data || {}), tipos: t.data || [] }; },
+  async docsVincularSedes(doc, sedes){ const { data, error } = await sb.rpc("docs_vincular_sedes", { p_doc: doc, p_sedes: sedes }); if (error) fallo(error); return data; },
+  async docsRegistrarLote(o){ const { data, error } = await sb.rpc("docs_registrar_lote", { p_filtro: o.filtro || {}, p_esperados: o.esperados, p_incluidos: o.incluidos, p_sha256: o.sha256 || null, p_clinico: !!o.clinico, p_finalidad: o.finalidad || null }); if (error) fallo(error); return data; },
+  async archivoPersonalPorId(id){ const { data, error } = await sb.from("documentos_personal").select("archivo").eq("id", id).maybeSingle(); if (error) fallo(error); if (!data) fallo({ message: "Documento no encontrado." });
+    const d = await sb.storage.from("documentos-personal").download(data.archivo); if (d.error) fallo(d.error); return d.data; },
   async mfaFactores(){ const { data } = await sb.auth.mfa.listFactors(); return (data?.totp || []); },
   async mfaNivel(){ const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); return data || {}; },
   async mfaAlta(nombre){ const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: nombre }); if (error) fallo(error); return { id: data.id, qr: data.totp.qr_code, clave: data.totp.secret }; },

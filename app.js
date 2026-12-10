@@ -1001,11 +1001,11 @@ function renderList(){
   el.innerHTML=grupos.map(s=>{ const g=arr.filter(p=>(p.ficha?.sede||"")===s); if(!g.length) return "";
     return `<div class="grupo"><span>${esc(s||"Sin sede")}</span><b>${g.length}</b></div>${porTerapeuta(g)}`; }).join("");
 }
-const VISTA_TXT={tlex:"Tonalli Lex",editorial:"Inteligencia editorial",edihoy:"Contenidos CEMEPI de hoy",impulso:"Impulso CEMEPI",reconocimientos:"Reconocimientos Tonalli",inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
+const VISTA_TXT={tdocs:"Tonalli Docs",tlex:"Tonalli Lex",editorial:"Inteligencia editorial",edihoy:"Contenidos CEMEPI de hoy",impulso:"Impulso CEMEPI",reconocimientos:"Reconocimientos Tonalli",inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
   reglamento:"Reglamento",contratos:"Contratos",permisos:"Usuarios y permisos",documentacion:"Documentación",ayuda:"Ayuda"};
 /* Estructura de la organización: un solo botón con pestañas (2026-11-22) */
 const ESTR_VISTAS=[["sedes","Sedes"],["entidades","Entidades fiscales"],["areas","Áreas"],["puestos","Puestos y funciones"],["vacantes","Vacantes"]];
-const VISTA_BTN={tlex:"tlxBtn",editorial:"ediBtn",edihoy:"ediHoyBtn",impulso:"impBtn",reconocimientos:"isorBtn",inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
+const VISTA_BTN={tdocs:"tdcBtn",tlex:"tlxBtn",editorial:"ediBtn",edihoy:"ediHoyBtn",impulso:"impBtn",reconocimientos:"isorBtn",inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
 const GRUPO_VISTA={canal:"Mi espacio",exp:"Atención",terapeutas:"Atención",colaboradores:"Personas",organigrama:"Personas",supervision:"Personas",incorporacion:"Desarrollo del personal",asistencia:"Personas",
   docs:"Documentos",contratos:"Documentos",documentacion:"Documentos",reglamento:"Documentos",miasis:"Mi espacio",continuidad:"Mi espacio",miinc:"Mi espacio",miinfo:"Mi espacio",misol:"Mi espacio",rendimiento:"Mi espacio",micalendario:"Mi espacio",comunidad:"Comunidad y desarrollo",raices:"Comunidad y desarrollo",misacuerdos:"Mi espacio",miintegracion:"Comunidad y desarrollo",porleer:"Mi espacio",docreq:"Mi espacio",docrv:"Mi espacio",acuerdos:"Desarrollo del personal",bandejaSol:"Personas",perfprof:"Desarrollo del personal",catalogo:"Desarrollo del personal",
   tablero:"Administración",salud:"Administración",reconocimientos:"Administración",impulso:"Administración",editorial:"Administración",edihoy:"Comunidad y desarrollo",orgresumen:"Administración",indicadores:"Administración",uso:"Administración",
@@ -1295,7 +1295,7 @@ function renderVista(){
   if (S.nuevoExp && (S.view!=="exp" || S.sel!==S.nuevoExp.id)){ S.pacientes.delete(S.nuevoExp.id); S.nuevoExp=null; S.nuevoRef=null; setTimeout(renderList,0); }
   const d=$("#detail"); S.dirty=false; S.stale=false; S.editado=false; marcarNav(); document.body.classList.remove("menu-abierto");
   const p=S.pacientes.get(S.sel);
-  $("#app").classList.toggle("open", !!p || ["perfil","reconocimientos","impulso","tlex","editorial","edihoy","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
+  $("#app").classList.toggle("open", !!p || ["perfil","reconocimientos","impulso","tlex","tdocs","editorial","edihoy","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
   if (S.view==="perfil"){ d.innerHTML=perfilHtml(); activarPad(); return; }
   if (S.view==="terapeutas"){ d.innerHTML=terapeutasHtml(); return; }
   if (S.view==="usuarios"){ d.innerHTML=usuariosHtml(); return; }
@@ -1333,6 +1333,7 @@ function renderVista(){
   if (S.view==="impulso"){ d.innerHTML=impulsoPanelHtml(); return; }   /* P65 */
   if (S.view==="editorial"){ d.innerHTML=ediPanelHtml(); return; }   /* P66 */
   if (S.view==="tlex"){ d.innerHTML=tlxHtml(); return; }   /* P74 */
+  if (S.view==="tdocs"){ d.innerHTML=tdcHtml(); return; }   /* P75 */
   if (S.view==="edihoy"){ d.innerHTML=ediHoyHtml(); return; }   /* P66 */
   if (S.view==="porleer"){ d.innerHTML=porLeerHtml(); return; }
   if (S.view==="docreq"){ d.innerHTML=docreqHtml(); return; }
@@ -4529,6 +4530,283 @@ async function impAccion(a, b){
 /* ================= P74 · Tonalli Lex (solo Superusuario con código de verificación) =================
    La copia la genera auditoria/herramientas/lex.py desde el repositorio (D-P74-1). Aquí solo se lee y se responden preguntas.
    Nada de su contenido vive en este archivo público: lo entrega el servidor (169) si la sesión es aal2 (D-P74-2). */
+/* ================= P75 · Tonalli Docs · biblioteca maestra del Superusuario =================
+   Solo el Superusuario con sesión aal2 (D-P75-1): el servidor lo exige en docs_indice, docs_vincular_sedes y docs_registrar_lote.
+   No copia archivos: lee el índice de los ocho orígenes; sube a la biblioteca de Documentos y firmas (033); lo clínico solo por metadatos (D-P75-3). */
+const TDC_ACC=new Set(["tdc","tdcVerif","tdcSede","tdcInd","tdcLimpiar","tdcSel","tdcSelTodo","tdcBajar","tdcZip","tdcSubir","tdcCerrarCarga","tdcGuardarCarga","tdcQuitarFila","tdcVincular","tdcGuardarSedes"]);
+const TDC_ORIGEN={biblioteca:"Documentos y firmas",personal:"Documentación del personal",contrato:"Contratos",acuerdo:"Acuerdos y cartas",plantilla:"Plantillas",reglamento:"Reglamento Interior",clinico:"Expediente clínico",consentimiento:"Expediente clínico"};
+const TDC_EST={borrador:"Borrador",en_revision:"Pendiente de revisión",pendiente_firma:"Pendiente de firma",parcialmente_firmado:"Firma parcial",firmado:"Firmado",vigente:"Vigente",archivado:"Histórico",historico:"Histórico",emitido:"Emitido",anulado:"Anulado",por_verificar:"Por verificar",verificado:"Verificado",publicada:"Publicada",aprobada:"Aprobada"};
+const TDC_MIME={pdf:"application/pdf",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",txt:"text/plain",csv:"text/csv"};
+/* Reglas deterministas (§5.6): palabra en el nombre → tipo. Sin IA; lo que no coincide queda «por clasificar». */
+const TDC_REGLAS=[[/arrend/i,"arrendamiento"],[/proveedor/i,"convenio_proveedor"],[/\bacta\b|minuta/i,"acta"],[/c[eé]dula/i,"cedula"],[/t[ií]tulo/i,"titulo"],
+  [/aviso.*funcionamiento|licencia.*sanitaria|cofepris|coprisem/i,"aviso_funcionamiento"],[/verificaci[oó]n.*sanitaria/i,"verificacion_sanitaria"],[/protecci[oó]n.?civil|emergencia/i,"proteccion_civil"],
+  [/nom.?0(35|19|30)|seguridad.*higiene/i,"sst"],[/lineamiento/i,"lineamiento"],[/manual/i,"manual"],[/protocolo/i,"protocolo"],[/memor[aá]ndum/i,"memorandum"],[/circular|comunicado/i,"circular"],
+  [/pol[ií]tica|reglamento/i,"politica"],[/oficio/i,"oficio"],[/constancia.*fiscal|\bcsf\b|situaci[oó]n.?fiscal/i,"constancia_fiscal"],[/factura|recibo|comprobante/i,"comprobante"],
+  [/inventario|mantenimiento/i,"inventario"],[/formato/i,"formato_admin"],[/reporte|estad[ií]stic|eodin/i,"reporte"],[/curso|diplom|capacitaci/i,"material_formacion"],[/cultura|reconocimiento|tonalli/i,"cultura"]];
+const tdcNorm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const tdcK=x=>x.origen+":"+x.id;
+
+async function tdcCargar(){
+  if (S.rol!=="superusuario") return;
+  S.tdc={f:{sede:"todas"}, sel:new Set(), ...(S.tdc||{}), cargando:true, error:null}; render();
+  try{
+    const nivel=await S.api.mfaNivel();
+    if (nivel?.currentLevel!=="aal2"){ const fs=await S.api.mfaFactores(); const f=fs.find(x=>x.status==="verified");
+      S.tdc={...S.tdc, cargando:false, puerta:f?"codigo":"registrar", factor:f?.id}; return render(); }
+    const d=await S.api.docsIndice(); S.tdc={...S.tdc, cargando:false, puerta:null, d};
+  }catch(e){ S.tdc={...S.tdc, cargando:false, error:e?.message||"No se pudo abrir Tonalli Docs."}; }
+  render(); }
+
+function tdcNombreSede(D,id){ return D.sedes.find(s=>s.id===id)?.nombre||"—"; }
+function tdcNombreEnt(D,id){ return D.entidades.find(e=>e.id===id)?.nombre||"—"; }
+function tdcSedesDe(x){ return Array.isArray(x.sedes)?x.sedes:[]; }
+/* Indicadores reales calculados del índice (sin cifras inventadas) */
+function tdcIndicadores(D){
+  const docs=D.documentos, hoy=today(), en30=new Date(Date.now()+30*864e5).toISOString().slice(0,10), sha={};
+  docs.forEach(x=>{ if (x.sha256&&x.origen==="biblioteca") (sha[x.sha256]=sha[x.sha256]||[]).push(tdcK(x)); });
+  const dup=new Set(Object.values(sha).filter(a=>a.length>1).flat());
+  return {
+    todos:{t:"Documentos",f:()=>true},
+    sinArchivo:{t:"Requeridos sin archivo",f:x=>x.requerido&&!x.archivo},
+    firma:{t:"Pendientes de firma",f:x=>["pendiente_firma","parcialmente_firmado"].includes(x.estado)},
+    revision:{t:"En borrador o revisión",f:x=>["borrador","en_revision","por_verificar"].includes(x.estado)&&!x.requerido},
+    vencer:{t:"Vencen en 30 días",f:x=>x.vence&&x.vence>=hoy&&x.vence<=en30},
+    vencidos:{t:"Vencidos",f:x=>x.vence&&x.vence<hoy},
+    duplicados:{t:"Posibles duplicados",f:x=>dup.has(tdcK(x))},
+    historicos:{t:"Históricos",f:x=>["archivado","historico","anulado"].includes(x.estado)},
+    sinSede:{t:"Sin sede (generales)",f:x=>!tdcSedesDe(x).length&&!["clinico","consentimiento"].includes(x.origen)}};
+}
+function tdcFiltrados(T){
+  const D=T.d, f=T.f||{}, ind=tdcIndicadores(D), q=tdcNorm(f.q);
+  return D.documentos.filter(x=>{
+    if (f.ind && !ind[f.ind].f(x)) return false;
+    if (f.sede==="general" && tdcSedesDe(x).length) return false;
+    if (f.sede && !["todas","general"].includes(f.sede) && !tdcSedesDe(x).includes(f.sede)) return false;
+    if (f.ent && x.entidad!==f.ent) return false;
+    if (f.col && x.colaborador!==f.col) return false;
+    if (f.cat && x.categoria!==f.cat) return false;
+    if (f.origen && x.origen!==f.origen) return false;
+    if (q){ const h=tdcNorm([x.nombre,x.folio,x.tipo,TDC_ORIGEN[x.origen],TDC_EST[x.estado]||x.estado,...tdcSedesDe(x).map(s=>tdcNombreSede(D,s)),tdcNombreEnt(D,x.entidad),
+        D.colaboradores.find(c=>c.id===x.colaborador)?.nombre,D.categorias.find(c=>c.clave===x.categoria)?.nombre].join(" "));
+      if (!q.split(/\s+/).every(w=>h.includes(w))) return false; }
+    return true; });
+}
+function tdcHtml(){
+  const T=S.tdc||{}, env=x=>`<div class="phead">${migas()}<h1>🗂️ Tonalli Docs</h1><span style="display:flex;gap:6px;flex-wrap:wrap">${T.d?`<button class="btn sm primary" type="button" data-act="tdcSubir">Subir documentos</button>`:""}<button class="btn sm" type="button" data-act="tdc">Actualizar</button></span></div><div class="wrap tdc" style="padding-block:24px;display:flex;flex-direction:column;gap:14px">${x}</div>`;
+  if (S.rol!=="superusuario") return env(`<div class="banner bad">Tonalli Docs es exclusivo del Superusuario.</div>`);
+  if (T.cargando && !T.d) return env(`<p class="status">Cargando…</p>`);
+  if (T.puerta==="registrar") return env(`<div class="banner">Para entrar a Tonalli Docs necesitas tu código de verificación. Regístralo en Mi perfil → Código de verificación y vuelve a entrar aquí.</div>`);
+  if (T.puerta==="codigo") return env(`<section class="note"><div class="note-h"><h3>Código de verificación</h3></div><p style="margin:0">Escribe el código de 6 dígitos de tu app autenticadora. Se pide una vez por sesión (el mismo de Tonalli Lex).</p>
+    <form class="datos" data-sin-envio><div class="fld"><label for="tdcCod">Código</label><input id="tdcCod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></div></form>
+    <div><button class="btn sm primary" type="button" data-act="tdcVerif">Entrar</button></div></section>`);
+  if (T.error && !T.d) return env(`<div class="banner bad">${esc(T.error)}</div>`);
+  if (!T.d) return env(`<p class="status">Cargando…</p>`);
+  if (T.carga) return env(tdcCargaHtml(T));
+  const D=T.d, f=T.f, ind=tdcIndicadores(D), lista=tdcFiltrados(T);
+  const tiles=Object.entries(ind).map(([k,v])=>{ const n=D.documentos.filter(v.f).length; return `<button type="button" class="tdc-tile${f.ind===k?" on":""}" data-act="tdcInd" data-k="${k}" aria-pressed="${f.ind===k}"><b>${n}</b><span>${esc(v.t)}</span></button>`; }).join("");
+  const alm=Object.entries(D.almacenamiento||{}).map(([b,v])=>`${esc(b)}: ${v.archivos} archivos · ${(v.bytes/1048576).toFixed(1)} MB`).join(" · ")||"sin archivos";
+  const sedes=[["todas","Todas las sedes"],["general","Documentación general"],...D.sedes.filter(s=>s.activa!==false).map(s=>[s.id,s.nombre])];
+  const nav=`<nav class="tdc-sedes" aria-label="Sedes">${sedes.map(([id,n])=>`<button type="button" class="btn sm${f.sede===id?" primary":""}" aria-pressed="${f.sede===id}" data-act="tdcSede" data-id="${esc(id)}">${esc(n)}</button>`).join("")}</nav>`;
+  const opt=(arr,v)=>arr.map(([k,n])=>`<option value="${esc(k)}"${v===k?" selected":""}>${esc(n)}</option>`).join("");
+  const filtros=`<form class="datos tdc-filtros" data-sin-envio>
+    <div class="fld"><label for="tdcQ">Buscar</label><input id="tdcQ" type="search" value="${esc(f.q||"")}" placeholder="Ej.: contratos Reforma, cédula, pendiente de firma"></div>
+    <div class="fld"><label for="tdcCat">Categoría</label><select id="tdcCat"><option value="">Todas</option>${opt(D.categorias.map(c=>[c.clave,c.clave+" · "+c.nombre]),f.cat)}</select></div>
+    <div class="fld"><label for="tdcEnt">Entidad jurídica</label><select id="tdcEnt"><option value="">Todas</option>${opt(D.entidades.map(e=>[e.id,e.nombre]),f.ent)}</select></div>
+    <div class="fld"><label for="tdcCol">Colaborador</label><select id="tdcCol"><option value="">Todos</option>${opt(D.colaboradores.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>[c.id,c.nombre]),f.col)}</select></div>
+    <div class="fld"><label for="tdcOri">Módulo</label><select id="tdcOri"><option value="">Todos</option>${opt(Object.entries(TDC_ORIGEN).filter(([k])=>k!=="consentimiento"),f.origen)}</select></div>
+    <div><button class="btn sm" type="button" data-act="tdcLimpiar">Limpiar filtros</button></div></form>`;
+  const nSel=[...T.sel].filter(k=>D.documentos.some(x=>tdcK(x)===k)).length;
+  const acciones=`<div class="tdc-acc"><span class="status" style="margin:0">${lista.length} de ${D.documentos.length} documentos${nSel?` · ${nSel} seleccionados`:""}</span>
+    <button class="btn sm" type="button" data-act="tdcZip" data-modo="sel"${nSel?"":" disabled"}>Descargar seleccionados (ZIP)</button>
+    <button class="btn sm" type="button" data-act="tdcZip" data-modo="filtro"${lista.length?"":" disabled"}>Descargar lo que se muestra (ZIP)</button></div>`;
+  const zip=T.zip?`<div class="banner${T.zip.estado==="error"||T.zip.estado==="incompleta"?" bad":""}" role="status">${esc(T.zip.texto)}</div>`:"";
+  const fila=x=>{ const k=tdcK(x), cli=["clinico","consentimiento"].includes(x.origen), col=D.colaboradores.find(c=>c.id===x.colaborador)?.nombre;
+    const accion=x.archivo?`<button class="btn sm" type="button" data-act="tdcBajar" data-k="${esc(k)}">Descargar</button>`:`<span class="status" style="margin:0">${cli?"Se abre en el expediente":"Se genera en "+esc(TDC_ORIGEN[x.origen])}</span>`;
+    const vinc=x.origen==="biblioteca"?` <button class="btn sm" type="button" data-act="tdcVincular" data-k="${esc(k)}">Sedes</button>`:"";
+    return `<tr><td><input type="checkbox" data-act="tdcSel" data-k="${esc(k)}" aria-label="Seleccionar ${esc(x.nombre)}"${T.sel.has(k)?" checked":""}></td>
+      <td><b>${esc(x.nombre)}</b>${x.folio?`<br><small>${esc(x.folio)}</small>`:""}${x.confidencialidad==="privado"?` <span class="pill">Privado</span>`:""}${x.requerido&&!x.archivo?` <span class="pill tlx-naranja">Requerido sin archivo</span>`:""}</td>
+      <td>${esc(x.categoria)} · ${esc(D.categorias.find(c=>c.clave===x.categoria)?.nombre||"")}</td><td>${esc(TDC_ORIGEN[x.origen]||x.origen)}</td>
+      <td>${tdcSedesDe(x).length?tdcSedesDe(x).map(s=>esc(tdcNombreSede(D,s))).join(", "):(cli?"—":"General")}</td><td>${esc(x.entidad?tdcNombreEnt(D,x.entidad):"—")}</td>
+      <td>${esc(col||"—")}</td><td>${esc(TDC_EST[x.estado]||x.estado||"—")}</td><td>${esc(x.version??"—")}</td><td>${esc(x.fecha||"—")}</td><td>${esc(x.vence||"—")}</td>
+      <td style="white-space:nowrap">${accion}${vinc}</td></tr>`; };
+  const tabla=lista.length?`<div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" data-act="tdcSelTodo" aria-label="Seleccionar todo lo que se muestra"${lista.length&&lista.every(x=>T.sel.has(tdcK(x)))?" checked":""}></th><th>Documento</th><th>Categoría</th><th>Módulo</th><th>Sedes</th><th>Entidad</th><th>Persona</th><th>Estado</th><th>Versión</th><th>Fecha</th><th>Vence</th><th></th></tr></thead><tbody>${lista.map(fila).join("")}</tbody></table></div>`
+    :`<p class="status">No hay documentos con estos filtros.</p>`;
+  const vinc=T.vinc?tdcVincHtml(T):"";
+  return env(`<p class="status" style="margin:0">Uso exclusivo del Superusuario. Los documentos siguen en su módulo: aquí solo se reúnen, sin copias. De lo clínico se muestran folio, tipo, estado y fecha. Almacenamiento: ${alm}.</p>
+    <div class="tdc-tiles">${tiles}</div>${nav}${filtros}${vinc}${zip}${acciones}${tabla}`);
+}
+function tdcVincHtml(T){
+  const D=T.d, x=D.documentos.find(d=>tdcK(d)===T.vinc); if (!x) return "";
+  const propias=D.sedes.filter(s=>s.entidad===x.entidad), act=new Set(tdcSedesDe(x));
+  return `<section class="note"><div class="note-h"><h3>Sedes de «${esc(x.nombre)}»</h3></div>
+    <p style="margin:0">Un solo documento, vinculado a varias sedes sin copias. Solo aparecen las sedes de ${esc(tdcNombreEnt(D,x.entidad))}: el servidor rechaza mezclar entidades.</p>
+    <div class="tdc-checks">${propias.map(s=>`<label><input type="checkbox" class="tdcVS" value="${esc(s.id)}"${act.has(s.id)?" checked":""}> ${esc(s.nombre)}</label>`).join("")||"<span class='status'>Esta entidad no tiene sedes registradas.</span>"}</div>
+    <div style="display:flex;gap:6px"><button class="btn sm primary" type="button" data-act="tdcGuardarSedes">Guardar sedes</button><button class="btn sm" type="button" data-act="tdcVincular" data-k="">Cerrar</button></div></section>`;
+}
+
+/* ---------- Carga individual y masiva con vista previa (§5.1–5.2) ---------- */
+function tdcCargaHtml(T){
+  const D=T.d, C=T.carga, opt=(arr,v)=>arr.map(([k,n])=>`<option value="${esc(k)}"${v===k?" selected":""}>${esc(n)}</option>`).join("");
+  const tipos=D.tipos.filter(t=>t.categoria!=="F").map(t=>[t.clave,t.categoria+" · "+t.nombre]);
+  const sedes=[["","General (toda la entidad)"],...D.sedes.filter(s=>s.activa!==false).map(s=>[s.id,s.nombre])];
+  const listas=C.filas.filter(r=>!r.error), okN=listas.filter(r=>r.tipo&&(r.sede||r.entidad)).length;
+  const fila=(r,i)=>r.error?`<tr><td>${esc(r.archivo)}</td><td colspan="6"><span class="pill tlx-rojo">${esc(r.error)}</span></td><td><button class="btn sm" type="button" data-act="tdcQuitarFila" data-i="${i}">Quitar</button></td></tr>`
+    :`<tr><td><small>${esc(r.archivo)}</small><br><small>${(r.file.size/1024).toFixed(0)} KB</small></td>
+      <td><input class="tdcCN" data-i="${i}" value="${esc(r.nombre)}" aria-label="Nombre del documento" style="min-width:180px"></td>
+      <td><select class="tdcCT" data-i="${i}" aria-label="Tipo"><option value="">Por clasificar</option>${opt(tipos,r.tipo)}</select></td>
+      <td><select class="tdcCS" data-i="${i}" aria-label="Sede">${opt(sedes,r.sede)}</select>${!r.sede?`<select class="tdcCE" data-i="${i}" aria-label="Entidad"><option value="">Entidad…</option>${opt(D.entidades.map(e=>[e.id,e.nombre]),r.entidad)}</select>`:""}</td>
+      <td><select class="tdcCC" data-i="${i}" aria-label="Confidencialidad">${opt([["","Según el tipo"],["interna","Interna"],["restringida","Restringida"],["confidencial","Confidencial"],["sensible","Sensible"],["privado","Privado del Superusuario"]],r.conf)}</select></td>
+      <td>${r.avisos.map(a=>`<span class="pill">${esc(a)}</span>`).join(" ")||"—"}</td>
+      <td>${!r.tipo||!(r.sede||r.entidad)?`<span class="pill tlx-naranja">Por clasificar</span>`:r.hecho?`<span class="pill tlx-verde">${esc(r.hecho)}</span>`:`<span class="pill">Listo</span>`}</td>
+      <td><button class="btn sm" type="button" data-act="tdcQuitarFila" data-i="${i}">Quitar</button></td></tr>`;
+  return `<section class="note"><div class="note-h"><h3>Subir documentos</h3></div>
+    <p style="margin:0">Arrastra archivos o una carpeta aquí, o elígelos. Se aceptan PDF, Word, Excel, PowerPoint (.docx, .xlsx, .pptx), PNG, JPG, texto y CSV de hasta 20 MB, y archivos ZIP (se abren en tu equipo antes de subir). Se revisa el contenido real de cada archivo, no solo su extensión. La sugerencia de tipo y sede sale del nombre del archivo y de la carpeta; lo que no es claro queda «por clasificar» y no se sube hasta que lo completes. Nunca se asigna a una persona por adivinanza.</p>
+    <div class="tdc-drop" id="tdcDrop" tabindex="0">Suelta aquí los archivos o la carpeta</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn sm">Elegir archivos<input type="file" id="tdcArch" multiple hidden></label><label class="btn sm">Elegir carpeta<input type="file" id="tdcCarp" webkitdirectory multiple hidden></label></div>
+    ${C.filas.length?`<div class="tbl-wrap"><table><thead><tr><th>Archivo</th><th>Nombre</th><th>Tipo</th><th>Sede o entidad</th><th>Confidencialidad</th><th>Advertencias</th><th>Estado</th><th></th></tr></thead><tbody>${C.filas.map(fila).join("")}</tbody></table></div>`:""}
+    ${C.msg?`<div class="banner" role="status">${esc(C.msg)}</div>`:""}
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm primary" type="button" data-act="tdcGuardarCarga"${okN&&!C.ocupado?"":" disabled"}>${C.ocupado?"Subiendo…":`Guardar ${okN} documento${okN===1?"":"s"}`}</button><button class="btn sm" type="button" data-act="tdcCerrarCarga"${C.ocupado?" disabled":""}>Volver a la biblioteca</button></div></section>`;
+}
+/* Revisa el contenido real del archivo (firma de bytes) además de la extensión */
+async function tdcRevisarArchivo(file, nombre){
+  const ext=(nombre.split(".").pop()||"").toLowerCase(), mime=TDC_MIME[ext];
+  if (!mime) return {error:"Formato no permitido (."+ext+")"};
+  if (file.size>20*1024*1024) return {error:"Pesa más de 20 MB"};
+  if (!file.size) return {error:"Archivo vacío"};
+  const b=new Uint8Array(await file.slice(0,8).arrayBuffer()), ini=s=>[...s].every((c,i)=>b[i]===c.charCodeAt(0));
+  const ok= ext==="pdf"?ini("%PDF"): ["docx","xlsx","pptx"].includes(ext)?(b[0]===0x50&&b[1]===0x4b): ext==="png"?(b[0]===0x89&&ini("\x89PNG")): ["jpg","jpeg"].includes(ext)?(b[0]===0xff&&b[1]===0xd8)
+    : !(new Uint8Array(await file.slice(0,4096).arrayBuffer())).includes(0);
+  return ok?{mime}:{error:"El contenido no corresponde a un ."+ext};
+}
+async function tdcAgregar(entradas){
+  const T=S.tdc, D=T.d, C=T.carga, shas=new Map(D.documentos.filter(x=>x.sha256).map(x=>[x.sha256,x.nombre]));
+  const lista=[];
+  for (const {file, ruta} of entradas){
+    if (/\.zip$/i.test(file.name)){
+      if (!(await libLista("zip"))){ toast("No se pudo abrir el ZIP. Recarga la página."); continue; }
+      try{ const z=await JSZip.loadAsync(file); for (const [p, e] of Object.entries(z.files)){
+          if (e.dir || p.includes("..") || p.startsWith("/") || /(^|\/)(__MACOSX|\.)/.test(p)) continue;
+          const blob=await e.async("blob"), n=p.split("/").pop(); lista.push({file:new File([blob], n), ruta:(ruta?ruta+"/":"")+p}); } }
+      catch{ C.filas.push({archivo:file.name, error:"No se pudo abrir el ZIP"}); }
+    } else lista.push({file, ruta:ruta||file.name});
+  }
+  for (const {file, ruta} of lista){
+    const nombreArch=file.name, chk=await tdcRevisarArchivo(file, nombreArch);
+    if (chk.error){ C.filas.push({archivo:ruta, error:chk.error}); continue; }
+    const f=new File([file], nombreArch, {type:chk.mime});
+    const sha=[...new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer()))].map(x=>x.toString(16).padStart(2,"0")).join("");
+    const avisos=[], partes=tdcNorm(ruta).split("/");
+    if (shas.has(sha)) avisos.push("Duplicado de «"+shas.get(sha)+"»");
+    if (C.filas.some(r=>r.sha===sha)) avisos.push("Repetido en esta carga");
+    const sedes=D.sedes.filter(s=>s.activa!==false && partes.slice(0,-1).some(p=>p.includes(tdcNorm(s.nombre))));
+    if (sedes.length>1) avisos.push("La ruta menciona varias sedes");
+    const fecha=nombreArch.match(/(20\d\d)[-_.](\d\d)[-_.](\d\d)|(\d\d)[-_.](\d\d)[-_.](20\d\d)/); if (fecha) avisos.push("Fecha en el nombre: "+fecha[0]+" (no se usa sola)");
+    const tipo=(TDC_REGLAS.find(([re])=>re.test(tdcNorm(ruta)))||[])[1]||"";
+    C.filas.push({archivo:ruta, file:f, sha, nombre:nombreArch.replace(/\.[^.]+$/,"").replace(/[_]+/g," ").trim().slice(0,200)||nombreArch, tipo:D.tipos.some(t=>t.clave===tipo)?tipo:"",
+      sede:sedes.length===1?sedes[0].id:"", entidad:"", conf:"", avisos});
+  }
+  render();
+}
+document.addEventListener("change", e=>{
+  const T=S.tdc; if (!T || S.view!=="tdocs") return; const el=e.target;
+  if (el.id==="tdcArch"||el.id==="tdcCarp"){ const fs=[...el.files].map(f=>({file:f, ruta:f.webkitRelativePath||f.name})); el.value=""; return tdcAgregar(fs); }
+  const i=+el.dataset?.i, r=T.carga?.filas?.[i];
+  if (r){ if (el.classList.contains("tdcCT")) r.tipo=el.value; else if (el.classList.contains("tdcCS")){ r.sede=el.value; r.entidad=""; } else if (el.classList.contains("tdcCE")) r.entidad=el.value;
+    else if (el.classList.contains("tdcCC")) r.conf=el.value; else if (el.classList.contains("tdcCN")) r.nombre=el.value; return render(); }
+  const m={tdcCat:"cat",tdcEnt:"ent",tdcCol:"col",tdcOri:"origen"}[el.id]; if (m){ T.f[m]=el.value; render(); }
+});
+document.addEventListener("input", e=>{ if (e.target?.id==="tdcQ" && S.tdc){ S.tdc.f.q=e.target.value; clearTimeout(S.tdc._q); S.tdc._q=setTimeout(()=>{ render(); const q=$("#tdcQ"); if (q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } },250); } });
+document.addEventListener("dragover", e=>{ if (e.target?.closest?.("#tdcDrop")){ e.preventDefault(); e.target.closest("#tdcDrop").classList.add("on"); } });
+document.addEventListener("dragleave", e=>{ e.target?.closest?.("#tdcDrop")?.classList.remove("on"); });
+document.addEventListener("drop", async e=>{
+  const z=e.target?.closest?.("#tdcDrop"); if (!z || !S.tdc?.carga) return; e.preventDefault(); z.classList.remove("on");
+  const sal=[], leer=(en,base)=>new Promise(res=>{
+    if (en.isFile) en.file(f=>{ sal.push({file:f, ruta:base+f.name}); res(); }, ()=>res());
+    else if (en.isDirectory){ const rd=en.createReader(), todos=[]; const lote=()=>rd.readEntries(async xs=>{ if (!xs.length){ for (const x of todos) await leer(x, base+en.name+"/"); res(); } else { todos.push(...xs); lote(); } }, ()=>res()); lote(); }
+    else res(); });
+  const ents=[...(e.dataTransfer.items||[])].map(it=>it.webkitGetAsEntry?.()).filter(Boolean);
+  if (ents.length){ for (const en of ents) await leer(en, ""); } else [...e.dataTransfer.files].forEach(f=>sal.push({file:f, ruta:f.name}));
+  tdcAgregar(sal);
+});
+
+/* ---------- Descargas (§5.3–5.4): ZIP en el navegador con carpetas, INDICE.csv y MANIFIESTO.txt ---------- */
+async function tdcBlob(x){
+  if (x.origen==="biblioteca") return (await S.api.archivoDoc(x.id, x.version)).blob;
+  if (x.origen==="personal") return S.api.archivoPersonalPorId(x.id);
+  return null; }
+const tdcSeguro=s=>slug(String(s||"")).slice(0,60)||"sin-nombre";
+async function tdcZip(lista, filtro){
+  const T=S.tdc, D=T.d, dl=await window.claude?.use?.("downloads");
+  if (!dl){ toast("La descarga no está disponible en esta vista."); return; }
+  const cli=lista.some(x=>["clinico","consentimiento"].includes(x.origen)); let finalidad=null;
+  if (cli){ finalidad=(prompt("La selección incluye registros clínicos (solo folio, tipo, estado y fecha; nunca contenido). Escribe la finalidad de esta descarga (mínimo 10 caracteres):")||"").trim();
+    if (finalidad.length<10){ toast("Sin finalidad no se descargan registros clínicos."); return; } }
+  if (!(await libLista("zip"))){ toast("No se pudo preparar el ZIP. Recarga la página."); return; }
+  const conArchivo=lista.filter(x=>x.archivo), zip=new JSZip(), raiz="CEMEPI_DOCUMENTACION/", usados=new Set(), man=[], filas=[["Nombre","Categoría","Módulo","Sede","Entidad jurídica","Fecha","Versión","Estado","Identificador interno","Ruta dentro de la descarga"]];
+  const cat=c=>tdcSeguro(c+"_"+(D.categorias.find(k=>k.clave===c)?.nombre||""));
+  let i=0, fallidos=[];
+  for (const x of lista){
+    const ss=tdcSedesDe(x), carpeta=ss.length===1?tdcSeguro(tdcNombreSede(D,ss[0])):ss.length>1?"Varias_sedes":"Documentacion_General";
+    let ruta="(se genera o consulta en su módulo)";
+    if (x.archivo){
+      T.zip={estado:"prep", texto:`Preparando documentos… ${++i} de ${conArchivo.length}`}; render();
+      try{ const blob=await tdcBlob(x); const ext=({"application/pdf":"pdf"})[x.mime]||Object.entries(TDC_MIME).find(([,m])=>m===x.mime)?.[0]||"pdf";
+        const base=`${carpeta}/${cat(x.categoria)}/${tdcSeguro(x.folio||x.nombre)}_v${x.version||1}`; let r=base, k=2; while (usados.has(r)) r=`${base}_${k++}`; usados.add(r); r+="."+ext;
+        zip.file(raiz+r, blob); const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()))].map(b=>b.toString(16).padStart(2,"0")).join("");
+        man.push(`${h}  ${r}`+(x.sha256&&x.sha256!==h?"  (¡la huella no coincide con la registrada!)":"")); ruta=r;
+      }catch(e){ fallidos.push(x.nombre); ruta="(no se pudo descargar)"; }
+    }
+    filas.push([x.nombre, x.categoria, TDC_ORIGEN[x.origen]||x.origen, ss.map(s=>tdcNombreSede(D,s)).join(" / ")||"General", x.entidad?tdcNombreEnt(D,x.entidad):"", x.fecha||"", x.version??"", TDC_EST[x.estado]||x.estado||"", tdcK(x), ruta]);
+  }
+  T.zip={estado:"prep", texto:"Organizando archivos y generando descarga…"}; render();
+  const incl=conArchivo.length-fallidos.length;
+  const manTxt=`Manifiesto de la descarga · Tonalli Docs · CEMEPI\r\nGenerada: ${new Date().toLocaleString("es-MX")}\r\nDocumentos en la selección: ${lista.length}\r\nCon archivo esperado: ${conArchivo.length}\r\nArchivos incluidos: ${incl}\r\n`+
+    `Generados o clínicos (no se incluyen; ver INDICE.csv): ${lista.length-conArchivo.length}\r\n${fallidos.length?"FALTAN: "+fallidos.join("; ")+"\r\n":""}\r\nSHA-256  ruta\r\n${man.join("\r\n")}\r\n`;
+  const csv="﻿"+filas.map(f=>f.map(c=>{ let s=String(c); if (/^[=+\-@\t\r]/.test(s)) s="'"+s; return `"${s.replace(/"/g,'""')}"`; }).join(",")).join("\r\n");
+  zip.file(raiz+"INDICE.csv", csv); zip.file(raiz+"MANIFIESTO.txt", manTxt);
+  const hm=[...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(manTxt)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+  try{ await S.api.docsRegistrarLote({filtro, esperados:conArchivo.length, incluidos:incl, sha256:hm, clinico:cli, finalidad}); }
+  catch(e){ T.zip={estado:"error", texto:"Error de generación: "+(e?.message||"no se pudo registrar la descarga")+". No se descargó nada."}; return render(); }
+  const blob=await zip.generateAsync({type:"blob", compression:"DEFLATE"});
+  try{ await dl.save({filename:`CEMEPI_DOCUMENTACION_${today()}.zip`, data:blob}); }catch(e){ if (e?.code!=="declined"){ T.zip={estado:"error", texto:"Error de generación: no se pudo guardar el ZIP."}; return render(); } }
+  T.zip=fallidos.length?{estado:"incompleta", texto:`Descarga incompleta: ${incl} de ${conArchivo.length} archivos. Faltan: ${fallidos.join("; ")}. Quedó registrada como incompleta.`}
+    :{estado:"lista", texto:`Listo: ${incl} archivo${incl===1?"":"s"} con INDICE.csv y MANIFIESTO.txt${lista.length>conArchivo.length?` · ${lista.length-conArchivo.length} documentos generados o clínicos van solo en el índice`:""}.`};
+  render();
+}
+
+async function tdcAccion(a, b){
+  if (a==="tdc"){ S.view="tdocs"; S.sel=null; if (S.tdc) S.tdc.carga=null; return tdcCargar(); }
+  const T=S.tdc; if (!T) return;
+  if (a==="tdcVerif"){ const c=($("#tdcCod")?.value||"").trim(); if (!/^\d{6}$/.test(c)){ toast("Escribe los 6 dígitos del código."); return; }
+    b.disabled=true; try{ await S.api.mfaConfirmar(T.factor, c); }catch{ b.disabled=false; toast("El código no es válido. Intenta de nuevo."); return; } return tdcCargar(); }
+  const D=T.d; if (!D) return;
+  if (a==="tdcSede"){ T.f.sede=b.dataset.id; return render(); }
+  if (a==="tdcInd"){ T.f.ind=T.f.ind===b.dataset.k?null:b.dataset.k; return render(); }
+  if (a==="tdcLimpiar"){ T.f={sede:"todas"}; return render(); }
+  if (a==="tdcSel"){ const k=b.dataset.k; T.sel.has(k)?T.sel.delete(k):T.sel.add(k); return render(); }
+  if (a==="tdcSelTodo"){ const l=tdcFiltrados(T), todos=l.every(x=>T.sel.has(tdcK(x))); l.forEach(x=>todos?T.sel.delete(tdcK(x)):T.sel.add(tdcK(x))); return render(); }
+  if (a==="tdcBajar"){ const x=D.documentos.find(d=>tdcK(d)===b.dataset.k), dl=await window.claude?.use?.("downloads"); if (!x||!dl) return;
+    b.disabled=true; try{ const blob=await tdcBlob(x); const ext=Object.entries(TDC_MIME).find(([,m])=>m===x.mime)?.[0]||"pdf"; await dl.save({filename:`${tdcSeguro(x.folio||x.nombre)}_v${x.version||1}.${ext}`, data:blob}); }
+    catch(e){ if (e?.code!=="declined") toast(e?.message||"No se pudo descargar."); } b.disabled=false; return; }
+  if (a==="tdcZip"){ const l=b.dataset.modo==="sel"?D.documentos.filter(x=>T.sel.has(tdcK(x))):tdcFiltrados(T); if (!l.length) return;
+    b.disabled=true; try{ await tdcZip(l, b.dataset.modo==="sel"?{seleccion:l.length}:{...T.f, q:T.f.q||undefined}); }catch(e){ T.zip={estado:"error", texto:"Error de generación: "+(e?.message||"desconocido")}; } b.disabled=false; render(); return; }
+  if (a==="tdcVincular"){ T.vinc=b.dataset.k||null; return render(); }
+  if (a==="tdcGuardarSedes"){ const x=D.documentos.find(d=>tdcK(d)===T.vinc); if (!x) return; const ids=[...document.querySelectorAll(".tdcVS:checked")].map(i=>i.value);
+    b.disabled=true; try{ await S.api.docsVincularSedes(x.id, ids); T.vinc=null; toast("Sedes guardadas: el documento sigue siendo uno solo."); await tdcCargar(); }catch(e){ b.disabled=false; toast(e?.message||"No se pudieron guardar las sedes."); } return; }
+  if (a==="tdcSubir"){ T.carga={filas:[]}; return render(); }
+  if (a==="tdcCerrarCarga"){ const hubo=T.carga?.filas?.some(r=>r.hecho); T.carga=null; return hubo?tdcCargar():render(); }
+  if (a==="tdcQuitarFila"){ T.carga.filas.splice(+b.dataset.i,1); return render(); }
+  if (a==="tdcGuardarCarga"){ const C=T.carga, pend=C.filas.filter(r=>!r.error&&!r.hecho&&r.tipo&&(r.sede||r.entidad)); if (!pend.length) return;
+    C.ocupado=true; C.msg=null; render(); let ok=0, mal=0;
+    for (const r of pend){
+      try{ const id=await S.api.crearDoc({tipo:r.tipo, nombre:r.nombre, sede:r.sede||null, entidad:r.sede?null:r.entidad, confidencialidad:r.conf||null});
+        await S.api.subirVersionDoc(id, r.file, "Carga desde Tonalli Docs"); r.hecho="Guardado"; ok++; }
+      catch(e){ r.avisos=[...r.avisos, "No se guardó: "+(e?.message||"error")]; mal++; }
+      render(); }
+    C.ocupado=false; C.msg=`${ok} guardado${ok===1?"":"s"}${mal?` · ${mal} con error (siguen en la lista)`:""}. Los documentos quedan en Documentos y firmas como borrador, con su huella.`; render(); return; }
+}
+
 const TLX_PEST=[["pizarron","Pizarrón"],["riesgos","Riesgos"],["cumplimiento","Cumplimiento"],["normas","Normas"],["documentos","Documentos"],["decisiones","Decisiones y calendario"]];
 const TLX_COL={rojo:"Riesgo crítico",naranja:"Requiere corrección o revisión",amarillo:"Mejora preventiva",verde:"Verificado con evidencia",gris:"Información insuficiente",neutro:"No aplica"};
 const TLX_EST={pendiente_decision:"Pendiente de decisión",requiere_investigacion:"Requiere investigación",aprobada:"Aprobada",requiere_revision_profesional:"Requiere revisión profesional",pospuesta:"Pospuesta",rechazada:"Rechazada",sustituida:"Sustituida"};
@@ -7478,6 +7756,7 @@ const GUIAS = [
   {t:"Reconocimiento Tonalli (psicólogos)", si:()=>S.rol==="psicologo", pasos:["En Inicio, arriba de «Mi rendimiento semanal», aparece tu último mes cerrado con su color: rojo menos de 40 %, naranja de 40 a 60 %, verde más de 60 % y gris cuando todavía no hay información suficiente.","Un mes se considera cerrado cuando terminó y la importación de EODIN ya cubre todas sus semanas. El mes en curso no cuenta todavía.","Si los reconocimientos están activos y tu mes cerrado supera el 60 % de tu meta, verás «¡FELICIDADES!» y el botón «🌱 SOLICITAR MI RECONOCIMIENTO». Púlsalo una sola vez: la solicitud queda registrada con la fecha y la hora, y la Dirección y RR. HH. reciben el aviso.","Después verás «¡SOLICITUD RECIBIDA!». Te avisaremos cuando tu reconocimiento esté en preparación y cuando se entregue.","El reconocimiento no tiene valor económico: puede ser una carta, una constancia, una conversación de agradecimiento o una invitación a compartir tu práctica. No es una evaluación de desempeño, no hay sorteos ni comparaciones con otras personas, y no se premia trabajar fuera de tu horario autorizado."]},
   {t:"Impulso CEMEPI (psicólogos)", si:()=>S.rol==="psicologo", pasos:["En Inicio, dentro de «Mi rendimiento semanal», aparece un botón de color con un mensaje. Púlsalo para abrir tu detalle; vuelve a pulsarlo para cerrarlo.","Verás tu nivel (de 1 a 8, con el mismo color del semáforo: rojo menos de 40 %, naranja de 40 a 60 %, verde más de 60 %), un mensaje, la barra hacia tu siguiente nivel y cuántas horas de sesiones realizadas te faltan.","«Contigo mismo» compara solo tus semanas cerradas: la anterior, tu mejor semana y tu promedio. Nunca te compara con otras personas.","«Tu siguiente objetivo» te lleva a Mi calendario, Continuidad terapéutica o Mis solicitudes. Agenda solo lo clínicamente pertinente; la autonomía del consultante va primero.","Cuando tus horas suben, verás una celebración breve una sola vez. Si no quieres animaciones, en Inicio → «Reconocimientos» elige «Sin animación» o «Solo confirmaciones».","Con el simulador del marcador («Simula diferentes horas») el botón también cambia, sin guardar nada ni celebrar.","Es un indicador operativo: no mide tu calidad ni tu valor y no se usa para evaluarte. Si eres independiente, es tu referencia, no una meta."]},
   {t:"Copiar los contenidos CEMEPI de hoy (canal de WhatsApp)", si:()=>S.rol==="admin_sede"||S.rol==="superusuario", pasos:["En el menú, en «Comunidad y desarrollo», abre «Contenidos de hoy». Solo aparece en la cuenta de sede que autorizó el Superusuario.","Si no aparece: confirma que entraste con la cuenta de la sede autorizada (hoy, CEMEPI Sede Victoria), cierra sesión y vuelve a entrar, y recarga la página. La cuenta de sede nunca ve «Inteligencia editorial»: esa es solo del Superusuario.","Verás la fecha y las dos publicaciones del día: la de las 9:00 a. m. y la de las 6:00 p. m.","Pulsa «COPIAR TEXTO» y pégalo tal cual en el canal de WhatsApp de CEMEPI a la hora indicada. No cambies ni agregues nada: el texto ya termina con la invitación a compartir y la dirección de la página.","Si un horario dice «Todavía no hay texto», avisa al Superusuario.","A medianoche los textos desaparecen solos; al día siguiente aparecen los nuevos."]},
+  {t:"Tonalli Docs: encontrar, subir y descargar documentos", si:()=>S.rol==="superusuario", pasos:["Menú → «Tonalli Docs». Solo el Superusuario lo ve; el servidor pide tu código de verificación una vez por sesión (el mismo de Tonalli Lex).","Arriba ves los indicadores (requeridos sin archivo, pendientes de firma, por vencer, posibles duplicados…). Toca uno para ver esos documentos.","Elige una sede, «Documentación general» o «Todas las sedes», y afina con Buscar, Categoría (A–L), Entidad, Colaborador o Módulo.","«Subir documentos»: arrastra archivos o una carpeta, o elige archivos o un ZIP. Revisa la vista previa: lo que dice «Por clasificar» no se sube hasta que elijas tipo y sede o entidad.","Descarga un documento con «Descargar», o varios con «Descargar seleccionados» o «Descargar lo que se muestra»: recibes un ZIP con carpetas por sede y categoría, INDICE.csv y MANIFIESTO.txt con la huella de cada archivo.","Contratos, Reglamento, acuerdos y lo clínico se generan o abren en su módulo; en el ZIP van solo en el índice. Si incluyes registros clínicos te pide escribir la finalidad.","«Sedes» en un documento de la biblioteca lo vincula a varias sedes sin copiarlo; solo ofrece sedes de la misma entidad."]},
   {t:"Entrar a Tonalli Lex (inteligencia jurídica)", si:()=>S.rol==="superusuario", pasos:["Menú → «Tonalli Lex». Solo el Superusuario lo ve, y el servidor pide además tu código de verificación una vez por sesión.","Si aún no tienes código, regístralo en Mi perfil → Código de verificación.","Pestañas: Pizarrón, Riesgos, Cumplimiento (por patrón y por sede), Normas, Documentos, Decisiones y calendario.","En «Decisiones y calendario» respondes cada pregunta con sus botones. Claude lee tu respuesta y prepara los cambios; nada se publica sin tu autorización.","Verde solo significa verificado con evidencia; gris, dato pendiente de recabar. No hay porcentajes de cumplimiento."]},
   {t:"Administrar la Inteligencia editorial", si:()=>S.rol==="superusuario", pasos:["Menú → Administración → «Inteligencia editorial».","«Hoy y programación»: ves los dos textos del día. Para programar, carga el archivo JSON del lote (por ejemplo catalogos/editorial/experimento-15-dias.json), elige el primer día, revisa los textos y pulsa «Programar». Se aceptan de hoy a 31 días; cada texto se borra solo al pasar su fecha.","Para elegir el archivo del lote: al pulsar «Archivo» se abre la ventana de tu Mac; presiona Cmd + Mayúsculas + G, pega ~/expedientes-cemepi/catalogos/editorial/ y pulsa Ir; elige experimento-15-dias.json y pulsa Abrir. También puedes arrastrar el archivo desde el Finder al botón «Archivo».","Todo texto debe cerrar con una línea de invitación a compartir y, en la última línea, exactamente la dirección configurada. La app y el servidor lo revisan; usa «Validar un texto» para probar uno.","«Comparación»: pega propuestas de Claude, ChatGPT u otra fuente, califícalas de 1 a 5 en los 11 criterios y guarda. Solo se guardan los puntajes y el origen, nunca el texto.","«Métricas»: cada semana copia de WhatsApp (información del canal) seguidores, nuevos, bajas, visualizaciones, reacciones y reenvíos. Deja vacío lo que no tengas.","«Pizarrón»: distingue datos reales (capturados), conteos internos, hipótesis y objetivos. No muestra cifras que no hayas capturado.","Para obtener el enlace del canal: en el teléfono donde administras el canal abre WhatsApp → pestaña «Novedades» → entra a tu canal → toca su nombre arriba → «Compartir» → «Copiar enlace». Empieza con https://whatsapp.com/channel/. Pégalo en «Configuración» → «Enlace oficial del canal» y guarda.","«Configuración»: enlace del canal, última línea obligatoria y cuentas de sede que pueden ver y copiar los textos de hoy. Autorizar una cuenta no le da ningún otro acceso.","Lotes nuevos: los días 1 y 15 de cada mes a las 10:00 (con la Mac encendida y la app de Claude abierta), Claude escribe 30 publicaciones nuevas con el enfoque CEMEPI y las deja en ~/expedientes-cemepi/catalogos/editorial/lotes/. Lee el .md, verifica las citas y sube el .json con «Programar un lote». Nada se publica solo. Tus indicaciones para el siguiente lote van en catalogos/editorial/NOTAS_DEL_DIRECTOR.md o díctaselas a Claude.","Calendario de 30 días: el archivo catalogos/editorial/calendario-30-dias.json trae 60 publicaciones (los 15 días del experimento y 15 días nuevos) repartidas entre las corrientes de CEMEPI. Léelo antes en calendario-30-dias.md (ahí verás la distribución, las citas por verificar y los avisos de la auditoría). Para subirlo, el primer día debe ser hoy, mañana o pasado mañana, porque el servidor acepta fechas hasta 31 días adelante. En «Pizarrón» → «Temas publicados» verás cuántos textos hay de cada corriente.","Cartel para recepciones: en «Configuración», con el enlace del canal ya guardado, pulsa «Descargar cartel (PDF)» e imprímelo en tamaño carta. Lleva el QR del canal y aclara que seguirlo es voluntario y no condiciona la atención.","Retroalimentar los lotes (cuatro vías): 1) tus indicaciones en catalogos/editorial/NOTAS_DEL_DIRECTOR.md o dictadas a Claude, con fecha, en sus secciones: «Funcionó», «Quiero más», «Quiero menos», «No repetir», «Fechas especiales» y «Otras indicaciones» (si hablas de un texto, di el lote, el día y el turno; sin datos de consultantes); 2) «Métricas» cada semana; 3) «Comparación» para calificar propuestas; 4) la memoria automática, que registra corriente, autor y parecido de cada texto (sin guardar el texto) para no repetir. La tarea quincenal lee las notas y la memoria antes de escribir cada lote.","Laboratorio de creatividad (P69): no es una pantalla, es el motor interno que usa Claude para escribir los lotes. Puedes pedirle a Claude en la conversación: «Sorpréndeme», «crea paradojas sobre…», «transforma esta idea en pregunta, reto o humor» o «relaciona a estos dos autores». Los experimentos y la guía de voz están en ~/expedientes-cemepi/catalogos/editorial/laboratorio/; un experimento con archivo .json (por ejemplo experimento-2-canal.json) se sube igual que un lote, con «Programar un lote». Califica cada selección con sí, no o cambiar: tus calificaciones calibran la matriz de 100 puntos y la voz. La puntuación nunca aprueba un texto con riesgo o sin fuente.","Radar CEMEPI (P70): tampoco es una pantalla. Cada lunes a las 9:30 (con la Mac encendida y la app de Claude abierta) corre solo; también puedes pedirle a Claude «corre el radar». Buscará publicaciones académicas recientes en fuentes abiertas, sin costo, y te dejará una selección en ~/expedientes-cemepi/catalogos/editorial/radar/ (archivos SELECCION_…md). Cada hallazgo trae revista, DOI, diseño y limitaciones; nada se publica solo y todo se verifica antes de usarlo. Califica cada hallazgo con sí, no o cambiar (dile a Claude «califiquemos el radar»); los aprobados pasan a catalogos/editorial/radar/HALLAZGOS_APROBADOS.md y los lotes quincenales pueden usar hasta 2 por lote. El mapa de prospectiva está en ~/expedientes-cemepi/diseno/prospectiva-p70.html. Para pausarlo, Claude crea el archivo RADAR_PAUSADO en catalogos/editorial/.","Cada programación, retiro y cambio de configuración queda en Usuarios y permisos → Auditoría (EDITORIAL_PROGRAMAR, EDITORIAL_RETIRAR, EDITORIAL_CONFIG)."]},
   {t:"Configurar Impulso CEMEPI", si:()=>S.rol==="superusuario", pasos:["Entra a Administración → «Impulso CEMEPI».","En «Estado y ajustes» activa o pausa el botón, elige la animación (ninguna, discreta o completa) y el avance mínimo para celebrar; pulsa «Guardar cambios» (queda en la bitácora).","«Simulador de 0 a 110 %» muestra el botón y el panel en cualquier nivel, para personal de base o independiente, con el momento de la semana y el contexto (cancelaciones, baja, subida, marca personal, constancia). «Probar la microinteracción» muestra la celebración.","«Ver como» muestra lo que ve una psicóloga o psicólogo de base con sus datos reales. Para independientes usa el simulador.","«Banco de mensajes»: elige una categoría, apaga o edita mensajes, restaura el original o agrega mensajes nuevos (hasta 200). Los cambios se aplican al pulsar «Guardar cambios».","«Resultados» compara las semanas cerradas antes y después de la activación con cifras agregadas del personal de base. La demanda y la temporada también influyen: una diferencia no prueba causa.","Para supervisar: «Simulador de 0 a 110 %» y «Ver como» muestran lo que ve cada persona sin cambiar nada; cada guardado queda en Usuarios y permisos → Auditoría (busca «IMPULSO_CONFIG»: quién, cuándo y si quedó activo)."]},
@@ -11660,6 +11939,7 @@ async function despacharClic(ev){
   if (IMP_ACC.has(a)) return impAccion(a, b);   /* P65 · Impulso CEMEPI */
   if (EDI_ACC.has(a)) return ediAccion(a, b);   /* P66 · Inteligencia editorial */
   if (TLX_ACC.has(a)) return tlxAccion(a, b);   /* P74 · Tonalli Lex */
+  if (TDC_ACC.has(a)) return tdcAccion(a, b);   /* P75 · Tonalli Docs */
   if (a==="salud"){ S.view="salud"; S.salud=null; render(); return saludCargar(); }
   if (a==="porleer"){ S.view="porleer"; S.porLeer=null; render(); return porLeerCargar(); }
   if (DOCREQ_ACC.has(a)) return docreqAccion(a, b);   /* 121 · P50 */
@@ -12597,6 +12877,7 @@ render();
     if ($("#impBtn")) $("#impBtn").hidden = !S.api?.impulsoConfig || S.rol!=="superusuario";   /* P65 · solo Superusuario */
     if ($("#ediBtn")) $("#ediBtn").hidden = !S.api?.ediPanel || S.rol!=="superusuario";   /* P66 · solo Superusuario */
     if ($("#tlxBtn")) $("#tlxBtn").hidden = !S.api?.lexResumen || S.rol!=="superusuario";   /* P74 · solo Superusuario; el servidor además exige aal2 */
+    if ($("#tdcBtn")) $("#tdcBtn").hidden = !S.api?.docsIndice || S.rol!=="superusuario";   /* P75 · solo Superusuario; el servidor además exige aal2 */
     if ($("#ediHoyBtn")){ let lee=false; if (S.api?.ediPuedeLeer && S.rol==="admin_sede"){ try{ lee=!!await S.api.ediPuedeLeer(); }catch{} } $("#ediHoyBtn").hidden=!lee; }   /* P66 · el servidor decide quién lee (lectores de edi_config) */
     $("#permBtn").hidden = true;
     $("#docpBtn").hidden = !S.rol;
