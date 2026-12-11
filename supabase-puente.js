@@ -567,6 +567,10 @@ const cemepi = {
     const { data, error } = await sb.rpc("agregar_version_doc", { p_doc: id, p_archivo: ruta, p_nombre_archivo: file.name, p_mime: file.type, p_tamano: file.size, p_sha256: h, p_motivo: motivo });
     if (error) fallo(error); return { version: data, sha256: h }; },
   /* D-P75-7: registra la descarga propia del contrato o del Reglamento y avisa a la Dirección (172) */
+  async respaldoPuedo(){ const { data, error } = await sb.rpc("respaldo_puedo"); if (error) fallo(error); return !!data; },
+  async respaldoRegistrar(n){ const { data, error } = await sb.rpc("respaldo_registrar", { p_archivos: n }); if (error) fallo(error); return data; },
+  async respaldoDireccion(){ const { data, error } = await sb.from("config_seguridad").select("valor").eq("clave", "respaldo_direccion").maybeSingle(); if (error) fallo(error); return data?.valor === true; },
+  async respaldoDireccionFijar(v){ const { data, error } = await sb.rpc("respaldo_direccion_fijar", { p_permitir: !!v }); if (error) fallo(error); return data; },
   async acuEntregarCopia(id, fecha){ const { data, error } = await sb.rpc("acuerdo_entregar_copia", { p_acuerdo: id, p_solicitud: fecha || null }); if (error) fallo(error); return data; },
   async descargaRegistrar(tipo, id){ const { data, error } = await sb.rpc("descarga_registrar", { p_tipo: tipo, p_id: id }); if (error) fallo(error); return data; },
   async urlDoc(id, version){ const { data: ruta, error } = await sb.rpc("registrar_descarga_doc", { p_doc: id, p_version: version }); if (error) fallo(error);

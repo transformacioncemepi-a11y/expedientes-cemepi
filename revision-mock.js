@@ -443,6 +443,10 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
   if (!window.__ctrs.some(c=>c.id==="zc1")) window.__ctrs.push({id:"zc1",user_id:"otro",tipo:"psicologo",datos:{nombre_completo:"Persona Ficticia"},fecha_alta:"2026-11-01",salario:null,rfc_empleador:"CMP210820HW3",razon_social:"Centro Mexicano de Plenitud Humana, S.C.",firma_trabajador:"2026-11-02",firma_cemepi:null});   /* P75 · contrato ficticio para Tonalli Docs */
   /* 172 · descarga propia del contrato o del Reglamento, con aviso (ficticio) */
   window.__descargas=window.__descargas||[];
+  cemepi.respaldoPuedo=async()=>ROL==="superusuario"||(ROL==="direccion"&&!!window.__respDir);
+  cemepi.respaldoRegistrar=async n=>{ if (!(await cemepi.respaldoPuedo())) throw new Error("Solo el Superusuario hace respaldos de archivos (o la Dirección, si el Superusuario lo habilitó)."); (window.__respaldos=window.__respaldos||[]).push({rol:ROL,n}); return {ok:true}; };
+  cemepi.respaldoDireccion=async()=>!!window.__respDir;
+  cemepi.respaldoDireccionFijar=async v=>{ if (ROL!=="superusuario") throw new Error("Solo el Superusuario con código de verificación."); window.__respDir=!!v; return {ok:true}; };
   cemepi.acuEntregarCopia=async(id,f)=>{ if (!["superusuario","direccion"].includes(ROL)) throw new Error("Solo el Superusuario o la Dirección entregan copias."); (window.__copias=window.__copias||[]).push({id,f}); return {ok:true}; };
   cemepi.descargaRegistrar=async(tipo,id)=>{ if (!["contrato","reglamento"].includes(tipo)) throw new Error("Solo se registran descargas del contrato y del Reglamento.");
     if (tipo==="contrato" && !window.__ctrs.some(c=>c.id===id&&c.user_id==="me")) throw new Error("Solo puedes descargar tu propio contrato.");
