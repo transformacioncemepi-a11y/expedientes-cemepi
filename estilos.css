@@ -864,3 +864,11 @@ p.siguiente{display:block}
 /* P75 · Tonalli Docs: la descarga va bajo el nombre del documento, siempre visible */
 .tdc-fila-acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .tdc-fila-acc .status{font-size:.85em}
+
+/* D-P75-8 · lector dentro de la app (sin descarga) */
+.doc-lector{width:min(920px,96vw);max-height:92vh;padding:14px;border-radius:12px;border:1px solid var(--line,#ccd)}
+.doc-lector::backdrop{background:rgba(0,0,0,.55)}
+.doc-lector-h{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.doc-lector-c{overflow:auto;max-height:70vh;display:flex;flex-direction:column;gap:8px;user-select:none}
+.doc-lector-c canvas{box-shadow:0 1px 4px rgba(0,0,0,.2);background:#fff}
+@media print{.doc-lector{display:none!important}}

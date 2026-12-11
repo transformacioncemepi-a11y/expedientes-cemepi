@@ -566,6 +566,8 @@ const cemepi = {
     const up = await sb.storage.from("documentos-institucionales").upload(ruta, file, { contentType: file.type, upsert: false }); if (up.error) fallo(up.error);
     const { data, error } = await sb.rpc("agregar_version_doc", { p_doc: id, p_archivo: ruta, p_nombre_archivo: file.name, p_mime: file.type, p_tamano: file.size, p_sha256: h, p_motivo: motivo });
     if (error) fallo(error); return { version: data, sha256: h }; },
+  /* D-P75-7: registra la descarga propia del contrato o del Reglamento y avisa a la Dirección (172) */
+  async descargaRegistrar(tipo, id){ const { data, error } = await sb.rpc("descarga_registrar", { p_tipo: tipo, p_id: id }); if (error) fallo(error); return data; },
   async urlDoc(id, version){ const { data: ruta, error } = await sb.rpc("registrar_descarga_doc", { p_doc: id, p_version: version }); if (error) fallo(error);
     const u = await sb.storage.from("documentos-institucionales").createSignedUrl(ruta, 120); if (u.error) fallo(u.error); return u.data.signedUrl; },
   async huellaDoc(ruta){ const { data, error } = await sb.storage.from("documentos-institucionales").download(ruta); if (error) fallo(error);

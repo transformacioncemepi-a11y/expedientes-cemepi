@@ -338,7 +338,7 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
   cemepi.crearDoc=async o=>{ if (cemepi.docNivel<2) den(); const e=o.sede?ent(o.sede):o.entidad; if (ROL!=="superusuario"&&e!=="e1") den(); const d={id:"x"+Date.now(),folio:null,nombre:o.nombre,tipo:o.tipo,entidad_id:e,sede_id:o.sede||null,colaborador_id:o.colaborador||null,estado:"borrador",confidencialidad:o.confidencialidad,emitido_en:null,vence:o.vence||null,version:0,etiquetas:o.etiquetas,verificado_en:null,creado_en:new Date().toISOString()}; W.docs.unshift(d); return d.id; };
   cemepi.actualizarDoc=async(id,o)=>{ Object.assign(W.docs.find(d=>d.id===id),{nombre:o.nombre,vence:o.vence||null,etiquetas:o.etiquetas}); };
   cemepi.subirVersionDoc=async(id,f,m)=>{ const d=W.docs.find(x=>x.id===id); const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",await f.arrayBuffer()))].map(b=>b.toString(16).padStart(2,"0")).join(""); d.version++; W.versiones.unshift({id:"v"+Date.now(),doc_id:id,version:d.version,archivo:id+"/"+f.name,nombre_archivo:f.name,mime:f.type,tamano:f.size,sha256:h,motivo:m,creado_en:new Date().toISOString(),_blob:h}); d.verificado_en=null; return {version:d.version,sha256:h}; };
-  cemepi.urlDoc=async()=>"about:blank";
+  cemepi.urlDoc=async()=>"doc-ficticio.pdf";   /* PDF ficticio del simulador (lector dentro de la app, D-P75-8) */
   cemepi.huellaDoc=async ruta=>{ const v=W.versiones.find(x=>x.archivo===ruta); return v._blob||v.sha256; };
   cemepi.emitirDoc=async id=>{ const d=W.docs.find(x=>x.id===id); if (d.version<1) throw {message:"Sube el archivo antes de publicar el documento."}; d.folio="CEMEPI-INS-2026-000"+(10+W.docs.length); d.estado="vigente"; d.emitido_en=new Date().toISOString().slice(0,10); return d.folio; };
   cemepi.verificarDoc=async id=>{ W.docs.find(x=>x.id===id).verificado_en=new Date().toISOString(); };
@@ -441,6 +441,11 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
   const su=()=>{ if (ROL!=="superusuario"||!window.__seg.mfaOk) throw {message:"Tonalli Docs es exclusivo del Superusuario con código de verificación."}; };
   W.docSedes=W.docSedes||[]; W.lotes=W.lotes||[];
   if (!window.__ctrs.some(c=>c.id==="zc1")) window.__ctrs.push({id:"zc1",user_id:"otro",tipo:"psicologo",datos:{nombre_completo:"Persona Ficticia"},fecha_alta:"2026-11-01",salario:null,rfc_empleador:"CMP210820HW3",razon_social:"Centro Mexicano de Plenitud Humana, S.C.",firma_trabajador:"2026-11-02",firma_cemepi:null});   /* P75 · contrato ficticio para Tonalli Docs */
+  /* 172 · descarga propia del contrato o del Reglamento, con aviso (ficticio) */
+  window.__descargas=window.__descargas||[];
+  cemepi.descargaRegistrar=async(tipo,id)=>{ if (!["contrato","reglamento"].includes(tipo)) throw new Error("Solo se registran descargas del contrato y del Reglamento.");
+    if (tipo==="contrato" && !window.__ctrs.some(c=>c.id===id&&c.user_id==="me")) throw new Error("Solo puedes descargar tu propio contrato.");
+    window.__descargas.push({tipo,id,en:new Date().toISOString()}); return {ok:true,avisados:2}; };
   cemepi.docsIndice=async()=>{ su();
     const tipo=k=>W.tipos.find(t=>t.clave===k)||{categoria:"L",nombre:k};
     const cat={politica:"C",circular:"C",oficio:"C",arrendamiento:"A",convenio_proveedor:"A",documento_sede:"E",constancia_fiscal:"G",titulo:"D",cedula:"D",certificacion:"H",capacitacion:"H"};
@@ -566,7 +571,7 @@ cemepi.publicarComunicado=async(c)=>{ __M.todos.unshift({id:"cm"+Date.now(),doc_
 cemepi.retirarComunicado=async(id,m)=>{ Object.assign(__M.todos.find(x=>x.id===id),{retirado_en:new Date().toISOString(),retiro_motivo:m}); };
 cemepi.acusarComunicado=async(id)=>{ __M.acuses[id]=new Date().toISOString(); };
 cemepi.comunicadoSeguimiento=async(id)=>[{perfil_id:"u2",nombre:"Psicóloga Prueba",sede:"Lindavista",leido_en:__M.acuses[id]||null},{perfil_id:"u9",nombre:"Ana Ejemplo",sede:"Lindavista",leido_en:new Date().toISOString()}];
-cemepi.urlDoc=async()=>"about:blank";
+cemepi.urlDoc=async()=>"doc-ficticio.pdf";
 /* Módulo 07 · O1 (simulado) */
 (()=>{ const W=window.__inc2, d0=new Date(), iso=x=>new Date(x.getTime()-x.getTimezoneOffset()*6e4).toISOString().slice(0,10), hoy=iso(d0), mas=(f,n)=>{ const d=new Date(f+"T12:00"); d.setDate(d.getDate()+n); return iso(d); };
   const M=window.__mod=window.__mod||{modelos:[{id:"m1",clave:"adm_nuevo_ingreso",version:1,nombre:"Administrativo de nuevo ingreso",base:"administrativo",duracion:90,estado:"publicada",validada:false,puestos:[],sedes:[]},
