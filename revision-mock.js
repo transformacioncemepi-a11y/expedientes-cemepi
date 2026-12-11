@@ -111,6 +111,10 @@ const cemepi = { rol:ROL, sede:SEDEP, async docsPersonal(uid){ const a=__docp.fi
   async asignarContrasena(id,p){ __log.push(["asignar",id,p.length]); },
   async editarUsuario(id,n,c,t){ const u=usuarios.find(x=>x.id===id); Object.assign(u,{nombre:n,cedula:c,telefono:t}); __log.push(["editar",id,n,c,t]); },
   async reglamento(){ const c=await (await fetch("reglamento.json")).json(); return {id:"r1",titulo:"Reglamento Interior de Trabajo",version:"Noviembre de 2026",rfc_empleador:"CMP210820HW3",razon_social:"Centro Mexicano de Plenitud Humana, S.C.",registro_patronal:"Y56-71204-10-4",leyenda:"Versión de noviembre de 2026, pendiente de firma de la Comisión Mixta y de depósito ante el CFCRL. Conforme a su artículo 103, surtirá efectos a partir de la fecha de depósito.",contenido:c}; },
+  async lecturaApoyos(tipo){ if (tipo!=="reglamento") return []; const base=(await (await fetch("lectura_reglamento.json")).json()).apoyos, est=JSON.parse(localStorage.lectX||"{}");
+    const ges=["superusuario","direccion"].includes(ROL);
+    return base.map((x,i)=>({id:"la"+i,...x,estado:est["la"+i]||"propuesta",requiere_abogado:true,abogado_revisado:est["la"+i]==="aprobada"})).filter(x=>x.estado!=="retirada"&&(ges||x.estado==="aprobada")); },
+  async lecturaApoyoEstado(id, estado, abogado){ if (estado==="aprobada" && !abogado) throw new Error("Los apoyos del Reglamento y del contrato requieren confirmar que el abogado los revisó."); const est=JSON.parse(localStorage.lectX||"{}"); est[id]=estado; localStorage.lectX=JSON.stringify(est); },
   async acuses(){ return window.__acuses||[{user_id:"u3",fecha:"2026-11-20T10:15:00Z"}]; },
   async acusar(id){ window.__acuses=[...(await this.acuses()),{user_id:"me",fecha:new Date().toISOString()}]; },
   async guardarLeyenda(id,cm){ __log.push(["leyenda",cm]); },

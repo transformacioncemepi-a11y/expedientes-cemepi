@@ -2238,6 +2238,7 @@ async function cargarAdmin(tipo){
   try{
     if (tipo==="usuarios") S.usuarios = await S.api.usuarios();
     if (tipo==="reglamento"){ S.reg = await S.api.reglamento(S.regEnt); S.regAcuses = S.reg ? await S.api.acuses(S.reg.id) : [];
+      S.regApoyos = S.reg && S.api.lecturaApoyos ? await S.api.lecturaApoyos("reglamento", S.reg.id).catch(()=>[]) : [];   /* P76 */
       if (S.rol==="superusuario" && S.api.reglamentoEntidades) S.regEnts = await S.api.reglamentoEntidades().catch(()=>[]);
       if (["superusuario","direccion","admin_sede"].includes(S.rol)) S.usuarios = await S.api.usuarios(); }
     if (tipo==="contratos"){ const [pl, ls] = await Promise.all([S.api.plantillasContrato(), S.api.contratos()]); S.ctrPls=pl; S.ctrs=ls;
@@ -7194,9 +7195,39 @@ function regEntidadesHtml(){
   return ver||adoptar ? `<details class="reg-control no-print"${S.reg.entidad_id?" open":""}><summary><b>Reglamento por entidad</b> · viendo: ${esc(nom(S.reg.entidad_id))}</summary>${ver}${adoptar}</details>` : "";
 }
 const regTxt = p => typeof p==="string" ? p.replace(/\{\{RFC_EMPLEADOR\}\}/g, S.reg?.rfc_empleador||"").replace(/\{\{RAZON_SOCIAL\}\}/g, S.reg?.razon_social||"").replace(/\{\{REGISTRO_PATRONAL\}\}/g, S.reg?.registro_patronal||"") : p;
+/* ---------- P76 · Apoyos de lectura psicopedagógicos (D-P76-2 y 3) ----------
+   Van junto al texto oficial y nunca lo sustituyen. El personal ve solo los aprobados (lo decide el servidor, 175);
+   Superusuario y Dirección ven también las propuestas para aprobarlas. Las respuestas de autocomprobación no se guardan. */
+const LECT_ROT="Apoyo de lectura · el texto oficial es el que obliga";
+const lectGes=()=>["superusuario","direccion"].includes(S.rol);
+const lectIds=aps=>aps.filter(x=>x.estado==="propuesta").map(x=>x.id).join(",");
+function lectAccHtml(aps, que){ const ids=lectIds(aps); if (!ids || !lectGes()) return "";
+  return `<div class="lect-acc no-print"><button class="btn sm primary" type="button" data-act="lectAprobar" data-ids="${esc(ids)}">Aprobar ${esc(que)}</button>
+    <button class="btn sm" type="button" data-act="lectRetirar" data-ids="${esc(ids)}">Retirar</button></div>`; }
+function lectApoyoSecHtml(aps){ if (!aps.length) return ""; const by=k=>aps.find(x=>x.tipo===k), res=by("resumen"), eje=by("ejemplo"), ref=by("reflexion"), prop=aps.some(x=>x.estado==="propuesta");
+  return `<aside class="lect-apoyo no-print${prop?" lect-prop":""}" aria-label="Apoyo de lectura">
+    <div class="lect-rot">${LECT_ROT}${prop?` · <b>Propuesta sin aprobar: el personal aún no la ve</b>`:""}</div>
+    ${res?`<p><b>En pocas palabras.</b> ${esc(res.contenido.texto)}</p>`:""}
+    ${eje||ref?`<details><summary>¿Qué significa en tu día a día?</summary>${eje?`<p>${esc(eje.contenido.texto)}</p>`:""}${ref?`<p class="lect-ref"><b>Para pensar:</b> ${esc(ref.contenido.texto)}</p>`:""}</details>`:""}
+    ${lectAccHtml(aps,"los apoyos de este capítulo")}</aside>`; }
+function lectResumenGes(aps){ if (!lectGes() || !(aps||[]).length) return ""; const p=aps.filter(x=>x.estado==="propuesta").length, ok=aps.length-p;
+  return `<p class="note no-print lect-resumen"><b>Apoyos de lectura:</b> ${p} por aprobar · ${ok} aprobados. El personal solo ve los aprobados. Los del Reglamento se aprueban cuando el abogado ya los revisó; el texto oficial no cambia.</p>`; }
+S.lectResp=S.lectResp||{};
+function lectPregHtml(x, i){ const c=x.contenido, r=S.lectResp[x.id];
+  return `<div class="lect-preg" id="lectQ-${i}"><p><b>${i+1}.</b> ${esc(c.pregunta)}</p><div class="lect-ops">${c.opciones.map((o,j)=>`<button class="btn sm${r==null?"":j===c.correcta?" lect-bien":j===r?" lect-mal":""}" type="button" data-act="lectResp" data-q="${i}" data-o="${j}"${r==null?"":" disabled"}>${esc(o)}</button>`).join("")}</div>
+    ${r==null?"":`<p class="lect-exp" role="status">${r===c.correcta?"<b>Así es.</b> ":"<b>Revisemos.</b> "}${esc(c.explicacion)}</p>`}</div>`; }
+function lectFinalHtml(aps){ aps=aps||[]; const glo=aps.filter(x=>x.tipo==="glosario"), pre=aps.filter(x=>x.tipo==="pregunta"); S.lectPre=pre; if (!glo.length && !pre.length) return "";
+  const prop=l=>l.some(x=>x.estado==="propuesta");
+  return `<section class="reg-sec lect-final no-print"><h3>Para comprender mejor</h3>
+    ${glo.length?`<aside class="lect-apoyo${prop(glo)?" lect-prop":""}"><div class="lect-rot">${LECT_ROT}${prop(glo)?" · <b>Propuesta sin aprobar</b>":""}</div>
+      <details><summary>Glosario: palabras clave (${glo.length})</summary><dl class="lect-glos">${glo.map(x=>`<dt>${esc(x.contenido.termino)}</dt><dd>${esc(x.contenido.definicion)}</dd>`).join("")}</dl></details>${lectAccHtml(glo,"el glosario")}</aside>`:""}
+    ${pre.length?`<aside class="lect-apoyo${prop(pre)?" lect-prop":""}"><div class="lect-rot">${LECT_ROT}${prop(pre)?" · <b>Propuesta sin aprobar</b>":""}</div>
+      <p><b>Comprueba lo que comprendiste.</b> Es voluntario: tus respuestas no se guardan y nadie las ve.</p>${pre.map(lectPregHtml).join("")}${lectAccHtml(pre,"las preguntas")}</aside>`:""}</section>`; }
 function regCuerpoHtml(){
   const c=(S.reg.contenido||[]).map(sec=>({...sec, parrafos:sec.parrafos.map(regTxt)})), q=(S.regQ||"").trim(), re=q.length>=3?regPatron(q):null;
-  if (!re) return c.map((sec,i)=>`<section class="reg-sec" id="reg-${i}"><h3>${esc(sec.titulo)}</h3>${sec.parrafos.map(p=>regParrafo(p)).join("")}</section>`).join("");
+  if (!re) return lectResumenGes(S.regApoyos) + c.map((sec,i)=>{ const k=(sec.titulo.match(/^(Capítulo \d+)\./)||[])[1];
+      return `<section class="reg-sec" id="reg-${i}"><h3>${esc(sec.titulo)}</h3>${k?lectApoyoSecHtml((S.regApoyos||[]).filter(x=>x.seccion===k)):""}${sec.parrafos.map(p=>regParrafo(p)).join("")}</section>`; }).join("")
+    + lectFinalHtml(S.regApoyos);
   let n=0; const out=c.map(sec=>{ const ps=sec.parrafos.filter(p=>typeof p==="string" && (re.lastIndex=0, re.test(p))); re.lastIndex=0;
     n+=ps.length; return ps.length?`<section class="reg-sec"><h3>${esc(sec.titulo)}</h3>${ps.map(p=>regParrafo(p,re)).join("")}</section>`:""; }).join("");
   return `<p class="status">${n} ${n===1?"párrafo contiene":"párrafos contienen"} “${esc(q)}”.</p>${out}`; }
@@ -7250,7 +7281,7 @@ function reglamentoHtml(){
     <div class="no-print">${acuse}</div>${control}${regEntidadesHtml()}
     <div class="no-print reg-tools"><input class="search" id="regBuscar" type="search" value="${esc(S.regQ||"")}" placeholder="Buscar en el reglamento (p. ej. vacaciones, jornada, artículo 26)" aria-label="Buscar en el reglamento">
       <nav class="reg-indice" aria-label="Índice">${(r.contenido||[]).map((sec,i)=>`<button type="button" class="btn sm" data-act="irReg" data-i="${i}">${esc(sec.titulo.replace(/^(Capítulo \d+)\. .*/,"$1").replace(/^(Anexo [IV]+|Anexo operativo)\..*/,"$1").replace(/^Constancia de elaboración.*/,"Firmas"))}</button>`).join("")}</nav></div>
-    <div id="regCuerpo" class="reg-cuerpo">${regCuerpoHtml()}</div>
+    <div class="reg-lect">${lecturaCtl()}</div><div id="regCuerpo" class="reg-cuerpo lectura">${regCuerpoHtml()}</div>
   </div>`; }
 /* ---------- Contratos individuales de psicólogos(as) ----------
    La persona titular captura sus datos y firma; la Dirección registra la fecha de alta ante el IMSS;
@@ -7431,7 +7462,7 @@ function contratoHtml(c, propio){
     ${propio?`<p class="status" style="margin:0">Tu contrato se descarga en PDF. Cada descarga queda registrada y se avisa a la Dirección (quién, fecha y hora).</p>`:""}
     <div><span class="pill ${est.cl}">${esc(est.t)}</span>${falt.length?` <span class="status">Falta: ${esc(falt.join(" · "))}</span>`:""}</div>
     ${datos}${alta}${!propio && dir ? imssHtml(c) : ""}${firmas}
-    <details class="note"><summary><b>Ver el contrato completo</b></summary><div class="ctr-doc">${ctrVistaHtml(c)}</div></details>
+    <details class="note"><summary><b>Ver el contrato completo</b></summary><div class="ctr-doc lectura">${lecturaCtl()}${ctrVistaHtml(c)}</div></details>
   </div>`;
 }
 function tabla0(c){ const d=c.datos||{}, v=ctrValores(c), bs=(d.beneficiarios||[]).filter(b=>b.nombre);
@@ -7900,6 +7931,8 @@ const GUIAS = [
   {t:"Impulso CEMEPI (psicólogos)", si:()=>S.rol==="psicologo", pasos:["En Inicio, dentro de «Mi rendimiento semanal», aparece un botón de color con un mensaje. Púlsalo para abrir tu detalle; vuelve a pulsarlo para cerrarlo.","Verás tu nivel (de 1 a 8, con el mismo color del semáforo: rojo menos de 40 %, naranja de 40 a 60 %, verde más de 60 %), un mensaje, la barra hacia tu siguiente nivel y cuántas horas de sesiones realizadas te faltan.","«Contigo mismo» compara solo tus semanas cerradas: la anterior, tu mejor semana y tu promedio. Nunca te compara con otras personas.","«Tu siguiente objetivo» te lleva a Mi calendario, Continuidad terapéutica o Mis solicitudes. Agenda solo lo clínicamente pertinente; la autonomía del consultante va primero.","Cuando tus horas suben, verás una celebración breve una sola vez. Si no quieres animaciones, en Inicio → «Reconocimientos» elige «Sin animación» o «Solo confirmaciones».","Con el simulador del marcador («Simula diferentes horas») el botón también cambia, sin guardar nada ni celebrar.","Es un indicador operativo: no mide tu calidad ni tu valor y no se usa para evaluarte. Si eres independiente, es tu referencia, no una meta."]},
   {t:"Copiar los contenidos CEMEPI de hoy (canal de WhatsApp)", si:()=>S.rol==="admin_sede"||S.rol==="superusuario", pasos:["En el menú, en «Comunidad y desarrollo», abre «Contenidos de hoy». Solo aparece en la cuenta de sede que autorizó el Superusuario.","Si no aparece: confirma que entraste con la cuenta de la sede autorizada (hoy, CEMEPI Sede Victoria), cierra sesión y vuelve a entrar, y recarga la página. La cuenta de sede nunca ve «Inteligencia editorial»: esa es solo del Superusuario.","Verás la fecha y las dos publicaciones del día: la de las 9:00 a. m. y la de las 6:00 p. m.","Pulsa «COPIAR TEXTO» y pégalo tal cual en el canal de WhatsApp de CEMEPI a la hora indicada. No cambies ni agregues nada: el texto ya termina con la invitación a compartir y la dirección de la página.","Si un horario dice «Todavía no hay texto», avisa al Superusuario.","A medianoche los textos desaparecen solos; al día siguiente aparecen los nuevos."]},
   {t:"Respaldo completo de archivos (mensual)", si:()=>S.rol==="superusuario", pasos:["Gestión → Tonalli Docs → «Respaldo completo de archivos» (arriba de los indicadores). Cada mes aparece un aviso cuando toca.","El respaldo de archivos es solo tuyo. Debajo está «Permitir a Dirección» / «Quitar a Dirección»: decide si la Dirección puede descargar el respaldo de la documentación del personal (solo lo que su cuenta ya ve, sin Bosques de Santa Fe ni persona reservada). Cada respaldo de Dirección te avisa quién y cuándo.","Descarga un ZIP con la biblioteca de Documentos y firmas (todas las versiones) y la documentación del personal (incluida la papelera), más INDICE.csv y MANIFIESTO.txt con la huella SHA-256 de cada archivo.","Si un archivo no se pudo descargar, el respaldo dice INCOMPLETO y cuántos faltan: vuelve a intentarlo.","No incluye justificantes de salud, expedientes clínicos ni los documentos que genera la app (esos están en el respaldo diario de la base).","Guárdalo cifrado y fuera de la computadora de uso diario."]},
+  {t:"Leer el Reglamento con apoyos de lectura", si:()=>true, pasos:["Abre el Reglamento (menú → Reglamento). Con «A−» y «A+» ajustas el tamaño de la letra; se recuerda en tu equipo.","Al inicio de cada capítulo, el recuadro «Apoyo de lectura» te da la idea central «En pocas palabras». En «¿Qué significa en tu día a día?» encuentras un ejemplo y una pregunta para pensar.","Al final, «Para comprender mejor» tiene un glosario y unas preguntas voluntarias para comprobar lo que comprendiste. Tus respuestas no se guardan y nadie las ve.","El apoyo ayuda a entender, pero no sustituye ni cambia nada: el texto oficial del Reglamento es el que obliga."]},
+  {t:"Aprobar los apoyos de lectura del Reglamento", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["En el Reglamento, las propuestas aparecen en recuadros amarillos con la leyenda «Propuesta sin aprobar»; el personal todavía no las ve.","Lee cada propuesta junto al texto oficial. Si es fiel, pulsa «Aprobar los apoyos de este capítulo»; si no, «Retirar».","Para el Reglamento y el contrato, apruébalos solo cuando el abogado ya los revisó; la app te pide confirmarlo.","Cada aprobación queda en la bitácora. El texto oficial del Reglamento no cambia."]},
   {t:"Respaldo de la documentación del personal (Dirección)", si:()=>S.rol==="direccion", pasos:["Solo está disponible si el Superusuario te lo habilitó; si no, el botón no aparece.","Documentación del personal → «Descargar respaldo (ZIP)». Incluye solo lo que tu cuenta ya puede ver.","Cada respaldo queda registrado y se avisa al Superusuario (quién y cuándo).","Guárdalo cifrado y fuera de la computadora de uso diario."]},
   {t:"Entregar copia de un acuerdo firmado", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["Cuando una persona pida por escrito copia de un acuerdo o carta que firmó: Desarrollo del personal → Acuerdos y documentos → abre su acuerdo.","Escribe la fecha de su solicitud y pulsa «Entregar copia firmada (PDF)». Se registra a quién, qué documento y cuándo, y a la persona le llega un aviso.","Entrégala por un medio seguro (en persona o por el canal autorizado), nunca por redes sociales.","La Dirección no entrega copias de Bosques de Santa Fe ni de la persona reservada: las entrega el Superusuario."]},
   {t:"Descargar mi contrato o el Reglamento interior", si:()=>!!S.rol, pasos:["Tu contrato: Documentos → Contratos («Mi contrato») → «Descargar PDF». El Reglamento: Documentos → Reglamento → «Descargar PDF».","Se descargan solo en PDF. Cada descarga queda registrada y se avisa a la Dirección (quién, qué documento, fecha y hora).","Tus acuerdos, cartas y los documentos de CEMEPI en Documentos y firmas se consultan dentro de la app con «Leer el documento completo» o «Ver en la app». Son confidenciales: no se descargan ni se comparten.","Si necesitas copia de un documento que firmaste, pídela por escrito a la Dirección."]},
@@ -8056,8 +8089,8 @@ function culDocHtml(){
         ${vs.length>1?fld("culVerSel","Versiones",v.id,{opts:vs.map(x=>[x.id,`v${x.version}${x.estado==="aprobada"?" (vigente)":""}`])})+`<button class="btn sm" type="button" data-act="culVer">Ver versión</button>`:""}</div></section>
     <div style="display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px" class="cul-grid">
       <nav class="card" aria-label="Apartados" style="align-self:start;position:sticky;top:12px;max-height:80vh;overflow:auto"><b>Apartados</b>${idx}</nav>
-      <article class="card" style="line-height:1.6">${secs.map((x,i)=>i===0?`<p style="margin:0;text-align:justify">${esc(x.texto).replace(/\n\n+/g,"</p><p style=\"margin:10px 0 0;text-align:justify\">")}</p>`
-        :`<h${x.nivel>2?4:3} id="cul_${i}" style="margin:${x.nivel>2?14:22}px 0 6px;color:var(--accent,#0560BD)">${esc(x.titulo)}</h${x.nivel>2?4:3}>`+(x.texto||"").split(/\n\n+/).filter(Boolean).map(pp=>/^[A-ZÁÉÍÓÚÑ ,;.]{20,}$/.test(pp.trim())?`<p style="margin:8px 0 0;font-weight:700;text-align:center">${esc(pp)}</p>`:`<p style="margin:8px 0 0;text-align:justify">${esc(pp)}</p>`).join("")).join("")}</article></div>
+      <article class="card lectura">${lecturaCtl()}${secs.map((x,i)=>i===0?`<p>${esc(x.texto).replace(/\n\n+/g,"</p><p>")}</p>`
+        :`<h${x.nivel>2?4:3} id="cul_${i}" >${esc(x.titulo)}</h${x.nivel>2?4:3}>`+(x.texto||"").split(/\n\n+/).filter(Boolean).map(pp=>/^[A-ZÁÉÍÓÚÑ ,;.]{20,}$/.test(pp.trim())?`<p style="margin:8px 0 0;font-weight:700;text-align:center">${esc(pp)}</p>`:`<p >${esc(pp)}</p>`).join("")).join("")}</article></div>
     ${actual?`<section class="note"><p style="margin:0">${leida?"✓ Confirmaste la lectura de esta versión.":"Cuando termines, confirma tu lectura. <b>Confirmar la lectura no es aceptar un contrato</b>: solo indica que conoces el documento."}</p>
       ${leida?"":`<div class="actions" style="justify-content:flex-start"><button class="btn primary" type="button" data-act="culLeido" data-id="${v.id}">Confirmo que leí este documento</button></div>`}</section>`:""}`;
 }
@@ -8560,13 +8593,18 @@ async function acuCargar(){
   if (["misacuerdos","acuerdos","raices","contratos"].includes(S.view)) render();
 }
 /* Texto del acuerdo (el mismo que se firmó y cuya huella se guardó) */
+/* P76 · D-P76-4: estilo de lectura común (izquierda en pantalla, espacio entre párrafos, columna cómoda).
+   Word y PDF conservan el justificado. El tamaño lo elige la persona y se guarda en este equipo. */
+const LECT_TAM=[15,17,19,21];
+function lecturaTamAplicar(){ const i=Math.min(LECT_TAM.length-1,Math.max(0,+(localStorage.getItem("lectTam")??1))); document.documentElement.style.setProperty("--lect-fs",LECT_TAM[i]+"px"); return i; }
+function lecturaCtl(){ const i=lecturaTamAplicar(); return `<span class="lect-ctl no-print" role="group" aria-label="Tamaño de letra"><button class="btn sm" type="button" data-act="lectTam" data-d="-1" aria-label="Letra más pequeña"${i===0?" disabled":""}>A−</button><button class="btn sm" type="button" data-act="lectTam" data-d="1" aria-label="Letra más grande"${i===LECT_TAM.length-1?" disabled":""}>A+</button></span>`; }
 function acuTextoHtml(t){
   const cuerpo=(r,h)=>{ const out=[]; let tb=null; for (const l of r.split("\n")){ if (acuEsFilaTabla(l)){ if (acuEsSepTabla(l)) continue; (tb=tb||[]).push(acuCeldas(l)); continue; }
       if (tb){ out.push(`<div class="tbl-wrap"><table class="tbl"><thead><tr>${tb[0].map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${tb.slice(1).map(f=>`<tr>${f.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`); tb=null; }
-      out.push(`<p style="margin:${h?0:8}px 0 0;text-align:justify">${esc(l)}</p>`); }
+      if (!l.trim()) continue; out.push(`<p>${esc(l)}</p>`); }
     if (tb) out.push(`<div class="tbl-wrap"><table class="tbl"><thead><tr>${tb[0].map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${tb.slice(1).map(f=>`<tr>${f.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
     return out.join(""); };
-  return acuBloques(t).map(({h,r})=>(h?`<h3 style="margin:14px 0 4px">${esc(h)}</h3>`:"")+(r?cuerpo(r,h):"")).join("");
+  return `<div class="lectura">${acuBloques(t).map(({h,r})=>(h?`<h3>${esc(h)}</h3>`:"")+(r?cuerpo(r,h):"")).join("")}</div>`;
 }
 function acuVersionTexto(v){ return (v?.contenido?.secciones||[]).map(x=>(x.titulo?x.titulo+"\n":"")+(x.texto||"")).join("\n\n"); }
 /* ---------- Mi espacio: Mis acuerdos y compromisos ---------- */
@@ -8610,7 +8648,7 @@ function acuMiDocHtml(x){
   const a=ACU(), v=acuVer(x.plantilla_version_id), ev=a.eventos.filter(e=>e.acuerdo_id===x.id), leer=S.acuLeer===x.id;
   return `<section class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>${esc(x.folio||"")}</b> · versión ${v?.version||"?"} ${catPill(ACU_EST,x.estado)}</div>
       <p class="status" style="margin:0">${TXT_CONFIDENCIAL}</p><div style="display:flex;gap:6px;flex-wrap:wrap">${!leer?`<button class="btn sm primary" type="button" data-act="acuLeer" data-id="${x.id}">Leer el documento completo</button>`:""}</div></div>
-    ${leer?`<div id="acuDoc" tabindex="0" style="max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-top:10px" aria-label="Documento completo">${acuTextoHtml(x.texto)}<p class="status" style="margin:14px 0 0">Huella SHA-256 del texto: <code>${esc(x.sha256)}</code></p></div>
+    ${leer?`<div id="acuDoc" tabindex="0" style="max-height:72vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-top:10px" aria-label="Documento completo">${acuTextoHtml(x.texto)}<p class="status" style="margin:14px 0 0">Huella SHA-256 del texto: <code>${esc(x.sha256)}</code></p></div>
       <p class="status" style="margin:6px 0 0">Al llegar al final se habilita el registro de lectura completa.</p>
       <div class="actions" style="justify-content:flex-start"><button class="btn sm" type="button" data-act="acuLeido" data-id="${x.id}" id="acuLeidoBtn" ${x.lectura_completa_en?"":"disabled"}>${x.lectura_completa_en?"Lectura registrada":"Registré la lectura completa"}</button></div>`:""}
     ${["disponible_lectura","pendiente_aclaraciones"].includes(x.estado)?`<div class="actions" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">
@@ -12092,6 +12130,7 @@ async function despacharClic(ev){
   if (IMP_ACC.has(a)) return impAccion(a, b);   /* P65 · Impulso CEMEPI */
   if (EDI_ACC.has(a)) return ediAccion(a, b);   /* P66 · Inteligencia editorial */
   if (TLX_ACC.has(a)) return tlxAccion(a, b);   /* P74 · Tonalli Lex */
+  if (a==="lectTam"){ localStorage.setItem("lectTam", String(Math.min(LECT_TAM.length-1,Math.max(0,lecturaTamAplicar()+(+b.dataset.d||0))))); lecturaTamAplicar(); return render(); }   /* P76 */
   if (TDC_ACC.has(a)) return tdcAccion(a, b);   /* P75 · Tonalli Docs */
   if (a==="salud"){ S.view="salud"; S.salud=null; render(); return saludCargar(); }
   if (a==="porleer"){ S.view="porleer"; S.porLeer=null; render(); return porLeerCargar(); }
@@ -12108,6 +12147,12 @@ async function despacharClic(ev){
   if (SEG_ACC.has(a)) return segAccion(a, b);   /* Módulo 02 · Usuarios y permisos */
   if (MFA_ACC.has(a)) return mfaAccion(a, b);
   if (a==="reglamento"){ S.view="reglamento"; S.reg=undefined; S.regQ=""; S.regLeyEdit=false; render(); return cargarAdmin("reglamento"); }
+  if (a==="lectResp"){ const i=+b.dataset.q, x=(S.lectPre||[])[i]; if (!x) return; S.lectResp[x.id]=+b.dataset.o; const el=$(`#lectQ-${i}`); if (el) el.outerHTML=lectPregHtml(x,i); return; }   /* P76: solo en memoria */
+  if (a==="lectAprobar"||a==="lectRetirar"){ const ids=(b.dataset.ids||"").split(",").filter(Boolean); if (!ids.length) return; const ok=a==="lectAprobar";
+    if (!(await confirmar(ok?"¿El abogado ya revisó estos apoyos?\nLos apoyos del Reglamento y del contrato solo se muestran al personal cuando la Dirección los aprueba con la revisión del abogado. Confirma solo si ya la tienes. El texto oficial no cambia.":"¿Retirar estos apoyos?\nDejarán de mostrarse; podrás pedir una redacción nueva."))) return;
+    try{ for (const id of ids) await S.api.lecturaApoyoEstado(id, ok?"aprobada":"retirada", ok, null);
+      S.regApoyos = await S.api.lecturaApoyos("reglamento", S.reg.id); toast(ok?"Apoyos aprobados: el personal ya los ve.":"Apoyos retirados."); render(); }
+    catch(e){ toast(e.message||"No se pudo guardar."); } return; }
   if (a==="irReg"){ if (S.regQ){ S.regQ=""; $("#regBuscar").value=""; $("#regCuerpo").innerHTML=regCuerpoHtml(); } $(`#reg-${b.dataset.i}`)?.scrollIntoView({behavior:"smooth",block:"start"}); return; }
   if (a==="acusarReg"){ if(!arm(b,"acuse","¿Confirmar recepción y lectura?")) return; armed=null;
     try{ await S.api.acusar(S.reg.id); toast("Constancia registrada. Gracias."); }catch(e){ toast(e?.message||"No se pudo registrar la constancia."); }

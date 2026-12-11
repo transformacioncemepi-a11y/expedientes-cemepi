@@ -1052,6 +1052,10 @@ const cemepi = {
     return { ...r, otras: rows.map(x => ({ id: x.id, entidad_id: x.entidad_id || null, razon_social: x.razon_social })) }; },
   async reglamentoEntidades(){ const { data, error } = await sb.from("entidades_fiscales").select("id,nombre_corto,principal,estatus").order("nombre_corto"); if (error) fallo(error); return data || []; },
   async reglamentoAdoptar(entidad, registro){ const { data, error } = await sb.rpc("reglamento_adoptar", { p_entidad: entidad, p_registro: registro }); if (error) fallo(error); return data; },
+  /* P76 · apoyos de lectura (175): el personal recibe solo los aprobados (RLS); Superusuario y Dirección, todos */
+  async lecturaApoyos(tipo, ref){ const { data, error } = await sb.from("lectura_apoyos").select("id,seccion,tipo,contenido,orden,estado,requiere_abogado,abogado_revisado").eq("doc_tipo", tipo).eq("doc_ref", String(ref)).neq("estado", "retirada").order("orden");
+    if (error){ if (/lectura_apoyos/.test(error.message||"")) return []; fallo(error); } return data || []; },
+  async lecturaApoyoEstado(id, estado, abogado, nota){ const { error } = await sb.rpc("lectura_apoyo_estado", { p_id: id, p_estado: estado, p_abogado: !!abogado, p_nota: nota||null }); if (error) fallo(error); },
   async acuses(regId){ const { data, error } = await sb.from("reglamento_acuses").select("user_id,fecha").eq("reglamento_id", regId); if (error) fallo(error); return data || []; },
   async acusar(regId){ const { error } = await sb.from("reglamento_acuses").insert({ reglamento_id: regId }); if (error) fallo(error); },
   async guardarLeyenda(regId, cambios){ const { error } = await sb.from("reglamento").update(cambios).eq("id", regId); if (error) fallo(error); },
