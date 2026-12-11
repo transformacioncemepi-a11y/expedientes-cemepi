@@ -907,3 +907,10 @@ p.siguiente{display:block}
 .lect-exp{margin-top:.5em}
 @media print{.lect-apoyo,.lect-final{display:none}}
 @media (prefers-reduced-motion:reduce){.lect-apoyo details>summary{transition:none}}
+/* P76 F3 · término del glosario dentro del texto y repaso */
+.lect-term{all:unset;cursor:pointer;border-bottom:2px dotted var(--accent);color:inherit;font:inherit;min-height:24px;display:inline}
+.lect-term:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.lect-term[aria-expanded="true"]{background:var(--accent-soft)}
+.lect-term-prop{border-bottom-color:var(--warn)}
+.lect-def{display:block;margin:.35em 0 .5em;padding:.5em .75em;background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:6px;font-size:.92em}
+@media print{.lect-term{border:0}.lect-def,.lect-repaso{display:none}}
