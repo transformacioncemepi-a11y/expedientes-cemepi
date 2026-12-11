@@ -440,6 +440,7 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
   const W=window.__docs, O=window.__org, ent=s=>O.sedeEnt.find(x=>x.sede_id===s)?.entidad_id||null;
   const su=()=>{ if (ROL!=="superusuario"||!window.__seg.mfaOk) throw {message:"Tonalli Docs es exclusivo del Superusuario con código de verificación."}; };
   W.docSedes=W.docSedes||[]; W.lotes=W.lotes||[];
+  if (!window.__ctrs.some(c=>c.id==="zc1")) window.__ctrs.push({id:"zc1",user_id:"otro",tipo:"psicologo",datos:{nombre_completo:"Persona Ficticia"},fecha_alta:"2026-11-01",salario:null,rfc_empleador:"CMP210820HW3",razon_social:"Centro Mexicano de Plenitud Humana, S.C.",firma_trabajador:"2026-11-02",firma_cemepi:null});   /* P75 · contrato ficticio para Tonalli Docs */
   cemepi.docsIndice=async()=>{ su();
     const tipo=k=>W.tipos.find(t=>t.clave===k)||{categoria:"L",nombre:k};
     const cat={politica:"C",circular:"C",oficio:"C",arrendamiento:"A",convenio_proveedor:"A",documento_sede:"E",constancia_fiscal:"G",titulo:"D",cedula:"D",certificacion:"H",capacitacion:"H"};
@@ -451,7 +452,7 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
       {origen:"personal",id:"zp1",nombre:"Cédula profesional · ficticia",categoria:"D",tipo:"Documentación del personal",entidad:"e1",sedes:["s-VIC"],colaborador:"c1",estado:"verificado",version:1,fecha:"2026-11-20",archivo:true,mime:"application/pdf",confidencialidad:"confidencial"},
       {origen:"contrato",id:"zc1",nombre:"Contrato individual de trabajo (ficticio)",categoria:"B",tipo:"Contrato de trabajo (generado)",entidad:"e1",sedes:["s-REF"],colaborador:"c3",estado:"parcialmente_firmado",version:1,fecha:"2026-11-01",archivo:false,confidencialidad:"confidencial"},
       {origen:"reglamento",id:"zr1",nombre:"Reglamento Interior de Trabajo · ficticio",categoria:"C",tipo:"Reglamento Interior de Trabajo (generado)",entidad:"e1",sedes:[],estado:"vigente",version:1,fecha:"2026-11-20",archivo:false,confidencialidad:"interna"},
-      {origen:"plantilla",id:"zt1",folio:"plantilla_ficticia",nombre:"Plantilla ficticia de lineamiento",categoria:"C",tipo:"Plantilla institucional",entidad:null,sedes:[],estado:"publicada",version:2,fecha:"2026-11-26",archivo:false,confidencialidad:"interna"},
+      {origen:"plantilla",id:"pl1",folio:"plantilla_ficticia",nombre:"Plantilla ficticia de lineamiento",categoria:"C",tipo:"Plantilla institucional",entidad:null,sedes:[],estado:"publicada",version:2,fecha:"2026-11-26",archivo:false,confidencialidad:"interna"},
       {origen:"clinico",id:"zk1",folio:"ZZ-0001",nombre:"Reporte",categoria:"F",tipo:"Documento clínico",entidad:null,sedes:["s-LIN"],expediente:"zx1",estado:"emitido",version:1,fecha:"2026-12-01",archivo:false,confidencialidad:"sensible"},
       {origen:"consentimiento",id:"zk2",folio:"ZZ-CI-1",nombre:"Consentimiento informado",categoria:"F",tipo:"Documento clínico",entidad:null,sedes:["s-LIN"],expediente:"zx1",estado:"firmado",version:1,fecha:"2026-12-02",archivo:false,confidencialidad:"sensible"}];
     return JSON.parse(JSON.stringify({documentos:[...bib,...otros],sedes:O.sedes.map(s=>({id:s.id,nombre:s.nombre,activa:true,entidad:ent(s.id)})),
