@@ -4710,6 +4710,7 @@ async function tdcAgregar(entradas){
 }
 document.addEventListener("change", e=>{
   const T=S.tdc; if (!T || S.view!=="tdocs") return; const el=e.target;
+  if (el.dataset?.act==="tdcSel"||el.dataset?.act==="tdcSelTodo") return tdcAccion(el.dataset.act, el);   /* las casillas no son botones: el despachador de clics no las atiende */
   if (el.id==="tdcArch"||el.id==="tdcCarp"){ const fs=[...el.files].map(f=>({file:f, ruta:f.webkitRelativePath||f.name})); el.value=""; return tdcAgregar(fs); }
   const i=+el.dataset?.i, r=T.carga?.filas?.[i];
   if (r){ if (el.classList.contains("tdcCT")) r.tipo=el.value; else if (el.classList.contains("tdcCS")){ r.sede=el.value; r.entidad=""; } else if (el.classList.contains("tdcCE")) r.entidad=el.value;
