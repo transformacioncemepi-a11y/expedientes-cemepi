@@ -567,6 +567,7 @@ const cemepi = {
     const { data, error } = await sb.rpc("agregar_version_doc", { p_doc: id, p_archivo: ruta, p_nombre_archivo: file.name, p_mime: file.type, p_tamano: file.size, p_sha256: h, p_motivo: motivo });
     if (error) fallo(error); return { version: data, sha256: h }; },
   /* D-P75-7: registra la descarga propia del contrato o del Reglamento y avisa a la Dirección (172) */
+  async acuEntregarCopia(id, fecha){ const { data, error } = await sb.rpc("acuerdo_entregar_copia", { p_acuerdo: id, p_solicitud: fecha || null }); if (error) fallo(error); return data; },
   async descargaRegistrar(tipo, id){ const { data, error } = await sb.rpc("descarga_registrar", { p_tipo: tipo, p_id: id }); if (error) fallo(error); return data; },
   async urlDoc(id, version){ const { data: ruta, error } = await sb.rpc("registrar_descarga_doc", { p_doc: id, p_version: version }); if (error) fallo(error);
     const u = await sb.storage.from("documentos-institucionales").createSignedUrl(ruta, 120); if (u.error) fallo(u.error); return u.data.signedUrl; },
@@ -727,6 +728,7 @@ const cemepi = {
   async docsIndice(){ const [r, t] = await Promise.all([sb.rpc("docs_indice"), sb.from("doc_tipos").select("clave,nombre,categoria,confidencialidad,vence,activo").eq("activo", true).order("orden")]);
     if (r.error) fallo(r.error); if (t.error) fallo(t.error); return { ...(r.data || {}), tipos: t.data || [] }; },
   async docsVincularSedes(doc, sedes){ const { data, error } = await sb.rpc("docs_vincular_sedes", { p_doc: doc, p_sedes: sedes }); if (error) fallo(error); return data; },
+  async docsUltimoRespaldo(){ const { data, error } = await sb.from("docs_lotes").select("creado,estado").eq("filtro->>respaldo", "true").order("creado", { ascending: false }).limit(1); if (error) fallo(error); return (data || [])[0] || null; },
   async docsRegistrarLote(o){ const { data, error } = await sb.rpc("docs_registrar_lote", { p_filtro: o.filtro || {}, p_esperados: o.esperados, p_incluidos: o.incluidos, p_sha256: o.sha256 || null, p_clinico: !!o.clinico, p_finalidad: o.finalidad || null }); if (error) fallo(error); return data; },
   async archivoPersonalPorId(id){ const { data, error } = await sb.from("documentos_personal").select("archivo").eq("id", id).maybeSingle(); if (error) fallo(error); if (!data) fallo({ message: "Documento no encontrado." });
     const d = await sb.storage.from("documentos-personal").download(data.archivo); if (d.error) fallo(d.error); return d.data; },

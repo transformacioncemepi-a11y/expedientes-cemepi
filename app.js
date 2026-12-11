@@ -4555,7 +4555,7 @@ async function impAccion(a, b){
 /* ================= P75 · Tonalli Docs · biblioteca maestra del Superusuario =================
    Solo el Superusuario con sesión aal2 (D-P75-1): el servidor lo exige en docs_indice, docs_vincular_sedes y docs_registrar_lote.
    No copia archivos: lee el índice de los ocho orígenes; sube a la biblioteca de Documentos y firmas (033); lo clínico solo por metadatos (D-P75-3). */
-const TDC_ACC=new Set(["tdc","tdcVerif","tdcSede","tdcInd","tdcLimpiar","tdcSel","tdcSelTodo","tdcBajar","tdcGen","tdcZip","tdcSubir","tdcCerrarCarga","tdcGuardarCarga","tdcQuitarFila","tdcVincular","tdcGuardarSedes"]);
+const TDC_ACC=new Set(["tdc","tdcVerif","tdcSede","tdcInd","tdcLimpiar","tdcSel","tdcSelTodo","tdcBajar","tdcGen","tdcZip","tdcRespaldo","tdcSubir","tdcCerrarCarga","tdcGuardarCarga","tdcQuitarFila","tdcVincular","tdcGuardarSedes"]);
 const TDC_ORIGEN={biblioteca:"Documentos y firmas",personal:"Documentación del personal",contrato:"Contratos",acuerdo:"Acuerdos y cartas",plantilla:"Plantillas",reglamento:"Reglamento Interior",clinico:"Expediente clínico",consentimiento:"Expediente clínico"};
 const TDC_EST={borrador:"Borrador",en_revision:"Pendiente de revisión",pendiente_firma:"Pendiente de firma",parcialmente_firmado:"Firma parcial",firmado:"Firmado",vigente:"Vigente",archivado:"Histórico",historico:"Histórico",emitido:"Emitido",anulado:"Anulado",por_verificar:"Por verificar",verificado:"Verificado",publicada:"Publicada",aprobada:"Aprobada"};
 const TDC_MIME={pdf:"application/pdf",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -4576,7 +4576,7 @@ async function tdcCargar(){
     const nivel=await S.api.mfaNivel();
     if (nivel?.currentLevel!=="aal2"){ const fs=await S.api.mfaFactores(); const f=fs.find(x=>x.status==="verified");
       S.tdc={...S.tdc, cargando:false, puerta:f?"codigo":"registrar", factor:f?.id}; return render(); }
-    const d=await S.api.docsIndice(); S.tdc={...S.tdc, cargando:false, puerta:null, d};
+    const [d, ur]=await Promise.all([S.api.docsIndice(), S.api.docsUltimoRespaldo?.().catch(()=>undefined)]); S.tdc={...S.tdc, cargando:false, puerta:null, d, ultResp:ur};
   }catch(e){ S.tdc={...S.tdc, cargando:false, error:e?.message||"No se pudo abrir Tonalli Docs."}; }
   render(); }
 
@@ -4660,7 +4660,7 @@ function tdcHtml(){
     :`<p class="status">No hay documentos con estos filtros.</p>`;
   const vinc=T.vinc?tdcVincHtml(T):"";
   return env(`<p class="status" style="margin:0">Uso exclusivo del Superusuario. Los documentos siguen en su módulo: aquí solo se reúnen, sin copias. De lo clínico se muestran folio, tipo, estado y fecha. Almacenamiento: ${alm}.</p>
-    <div class="tdc-tiles">${tiles}</div>${nav}${filtros}${vinc}${zip}${acciones}${tabla}`);
+    ${tdcRespaldoAviso(T)}<div class="tdc-tiles">${tiles}</div>${nav}${filtros}${vinc}${zip}${acciones}${tabla}`);
 }
 /* D-P75-4 (10/12/2026): lo generado sin firmas se baja en Word (editable); con al menos una firma, en PDF con su constancia.
    Nunca se entrega una copia editable de un documento firmado. El Reglamento y lo clínico se abren en su módulo. */
@@ -4790,6 +4790,54 @@ async function tdcBlob(x){
   if (x.origen==="personal") return S.api.archivoPersonalPorId(x.id);
   return null; }
 const tdcSeguro=s=>slug(String(s||"")).slice(0,60)||"sin-nombre";
+/* D-P75-9: respaldo completo de archivos (biblioteca con todas sus versiones y documentación del personal, incluida la papelera)
+   con manifiesto SHA-256 y aviso mensual. Sin claves de servicio ni servicios externos. Los justificantes de salud
+   (evidencias-asistencia) no se incluyen: los custodia RR. HH. */
+function tdcRespaldoAviso(T){
+  const u=T.ultResp; if (u===undefined) return "";
+  const dias=u?Math.floor((Date.now()-new Date(u.creado).getTime())/864e5):null, toca=!u||dias>=30;
+  const r=T.resp?`<div class="banner${T.resp.estado==="completo"?"":" bad"}" role="status">${esc(T.resp.texto)}</div>`:"";
+  return `<div class="${toca?"banner":"status"}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0">${toca?"<b>Respaldo mensual de archivos.</b> ":""}${u?`Último respaldo completo: ${esc(fmtFechaHora(u.creado))} (hace ${dias} día${dias===1?"":"s"})${u.estado!=="completo"?" · quedó incompleto":""}.`:"Aún no hay un respaldo completo de archivos."}${toca?" Los respaldos diarios de la base no incluyen los PDF: descárgalo y guárdalo fuera de la computadora.":""}
+    <button class="btn sm${toca?" primary":""}" type="button" data-act="tdcRespaldo">Respaldo completo de archivos</button></div>${r}`;
+}
+async function tdcRespaldo(b){
+  const T=S.tdc, dl=await window.claude?.use?.("downloads"); if (!dl){ toast("La descarga no está disponible en esta vista."); return; }
+  if (!(await libLista("zip"))){ toast("No se pudo preparar el ZIP. Recarga la página."); return; }
+  const txt=b.textContent; b.disabled=true; T.resp=null;
+  const hoy=today(), raiz=`CEMEPI_RESPALDO_ARCHIVOS_${hoy}`, zip=new JSZip(), usados=new Set(), man=[], filas=[["Depósito","Documento","Versión","Archivo original","Ruta en el ZIP","SHA-256","Huella registrada","Estado"]];
+  const hex=async blob=>[...new Uint8Array(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()))].map(x=>x.toString(16).padStart(2,"0")).join("");
+  const unico=r=>{ let s=r, k=2; const i=r.lastIndexOf("."), base=i>0?r.slice(0,i):r, ext=i>0?r.slice(i):""; while (usados.has(s)) s=`${base}_${k++}${ext}`; usados.add(s); return s; };
+  let fallidos=0, n=0;
+  try{
+    const [dx, activos, papelera]=await Promise.all([S.api.docsDatos(), S.api.docsPersonal(null), S.api.papeleraDocs()]);
+    const docs=new Map((dx.docs||[]).map(d=>[d.id,d])), vers=(dx.versiones||[]).filter(v=>v.archivo);
+    const pers=[...activos.map(d=>({d,pap:false})), ...papelera.map(d=>({d,pap:true}))].filter(x=>x.d.archivo);
+    const total=vers.length+pers.length; if (!total){ toast("Todavía no hay archivos que respaldar."); return; }
+    for (const v of vers){ b.textContent=`Respaldando ${++n} de ${total}…`; const d=docs.get(v.doc_id)||{};
+      const ext=(v.nombre_archivo||"").split(".").pop()||"pdf", ruta=unico(`${raiz}/biblioteca/${tdcSeguro(d.folio||d.nombre||v.doc_id)}/v${v.version}_${tdcSeguro((v.nombre_archivo||"archivo").replace(/\.[^.]+$/,""))}.${tdcSeguro(ext)}`);
+      try{ const {blob}=await S.api.archivoDoc(v.doc_id, v.version); const h=await hex(blob); zip.file(ruta, blob); man.push(`${h}  ${ruta.slice(raiz.length+1)}`);
+        filas.push(["documentos-institucionales", d.nombre||"", v.version, v.nombre_archivo||"", ruta.slice(raiz.length+1), h, v.sha256||"", !v.sha256?"sin huella registrada":v.sha256===h?"coincide":"NO COINCIDE"]); }
+      catch{ fallidos++; filas.push(["documentos-institucionales", d.nombre||"", v.version, v.nombre_archivo||"", "(no se pudo descargar)", "", v.sha256||"", "FALTA"]); } }
+    for (const {d,pap} of pers){ b.textContent=`Respaldando ${++n} de ${total}…`;
+      const ruta=unico(`${raiz}/personal/${pap?"_papelera/":""}${tdcSeguro(d.user_id?.slice(0,8)||"cuenta")}/${tdcSeguro(DOCP_TIPOS[d.tipo]||d.tipo)}_${(d.subido_en||"").slice(0,10)}.pdf`);
+      try{ const blob=await S.api.archivoDocPersonal(d.archivo); const h=await hex(blob); zip.file(ruta, blob); man.push(`${h}  ${ruta.slice(raiz.length+1)}`);
+        filas.push(["documentos-personal", DOCP_TIPOS[d.tipo]||d.tipo, "", d.nombre_archivo||"", ruta.slice(raiz.length+1), h, "", pap?"en papelera":"ok"]); }
+      catch{ fallidos++; filas.push(["documentos-personal", DOCP_TIPOS[d.tipo]||d.tipo, "", d.nombre_archivo||"", "(no se pudo descargar)", "", "", "FALTA"]); } }
+    const incl=total-fallidos, estado=fallidos?"incompleto":"completo";
+    const csv="\ufeff"+filas.map(f=>f.map(c=>{ let s=String(c??""); if (/^[=+\-@]/.test(s)) s="'"+s; return `"${s.replace(/"/g,'""')}"`; }).join(",")).join("\r\n");
+    zip.file(`${raiz}/INDICE.csv`, csv);
+    zip.file(`${raiz}/MANIFIESTO.txt`, [`Respaldo completo de archivos de CEMEPIAPP · ${fmtFechaHora(new Date().toISOString())}`, `Estado: ${estado.toUpperCase()} · ${incl} de ${total} archivos${fallidos?` · ${fallidos} NO se pudieron descargar (ver INDICE.csv)`:""}`,
+      "Incluye: biblioteca de Documentos y firmas (todas las versiones) y documentación del personal (incluida la papelera).",
+      "No incluye: justificantes de salud (los custodia RR. HH.), documentos generados por la app (contratos, acuerdos, Reglamento: están en la base de datos y en su respaldo diario) ni expedientes clínicos.",
+      "Las carpetas del personal usan un identificador de cuenta, no el nombre. Guarda este ZIP cifrado y fuera de la computadora de uso diario.", "", "SHA-256 de cada archivo:", ...man].join("\n"));
+    const blob=await zip.generateAsync({type:"blob"}), hz=await hex(blob);
+    await S.api.docsRegistrarLote({filtro:{respaldo:true, depositos:["documentos-institucionales","documentos-personal"]}, esperados:total, incluidos:incl, sha256:hz, clinico:false, finalidad:"Respaldo completo mensual de archivos (D-P75-9)"});
+    await dl.save({filename:`${raiz}.zip`, data:blob});
+    T.ultResp={creado:new Date().toISOString(), estado};
+    T.resp={estado, texto:fallidos?`Respaldo INCOMPLETO: ${incl} de ${total} archivos. ${fallidos} no se pudieron descargar; revisa INDICE.csv y vuelve a intentarlo.`:`Respaldo completo: ${total} archivos con INDICE.csv y MANIFIESTO.txt (SHA-256). Guárdalo cifrado y fuera de esta computadora.`};
+  }catch(e){ if (e?.code!=="declined"){ T.resp={estado:"error", texto:e?.message||"No se pudo hacer el respaldo."}; } }
+  finally{ b.disabled=false; b.textContent=txt; render(); }
+}
 async function tdcZip(lista, filtro){
   const T=S.tdc, D=T.d, dl=await window.claude?.use?.("downloads");
   if (!dl){ toast("La descarga no está disponible en esta vista."); return; }
@@ -4840,6 +4888,7 @@ async function tdcAccion(a, b){
   if (a==="tdcLimpiar"){ T.f={sede:"todas"}; return render(); }
   if (a==="tdcSel"){ const k=b.dataset.k; T.sel.has(k)?T.sel.delete(k):T.sel.add(k); return render(); }
   if (a==="tdcSelTodo"){ const l=tdcFiltrados(T), todos=l.every(x=>T.sel.has(tdcK(x))); l.forEach(x=>todos?T.sel.delete(tdcK(x)):T.sel.add(tdcK(x))); return render(); }
+  if (a==="tdcRespaldo") return tdcRespaldo(b);
   if (a==="tdcGen"){ const x=D.documentos.find(d=>tdcK(d)===b.dataset.k); if (!x) return; b.disabled=true;
     try{ await tdcGenerar(x, b.dataset.f); }catch(e){ if (e?.code!=="declined") toast(e?.message||"No se pudo generar el documento."); } b.disabled=false; return; }
   if (a==="tdcBajar"){ const x=D.documentos.find(d=>tdcK(d)===b.dataset.k), dl=await window.claude?.use?.("downloads"); if (!x||!dl) return;
@@ -7839,6 +7888,8 @@ const GUIAS = [
   {t:"Reconocimiento Tonalli (psicólogos)", si:()=>S.rol==="psicologo", pasos:["En Inicio, arriba de «Mi rendimiento semanal», aparece tu último mes cerrado con su color: rojo menos de 40 %, naranja de 40 a 60 %, verde más de 60 % y gris cuando todavía no hay información suficiente.","Un mes se considera cerrado cuando terminó y la importación de EODIN ya cubre todas sus semanas. El mes en curso no cuenta todavía.","Si los reconocimientos están activos y tu mes cerrado supera el 60 % de tu meta, verás «¡FELICIDADES!» y el botón «🌱 SOLICITAR MI RECONOCIMIENTO». Púlsalo una sola vez: la solicitud queda registrada con la fecha y la hora, y la Dirección y RR. HH. reciben el aviso.","Después verás «¡SOLICITUD RECIBIDA!». Te avisaremos cuando tu reconocimiento esté en preparación y cuando se entregue.","El reconocimiento no tiene valor económico: puede ser una carta, una constancia, una conversación de agradecimiento o una invitación a compartir tu práctica. No es una evaluación de desempeño, no hay sorteos ni comparaciones con otras personas, y no se premia trabajar fuera de tu horario autorizado."]},
   {t:"Impulso CEMEPI (psicólogos)", si:()=>S.rol==="psicologo", pasos:["En Inicio, dentro de «Mi rendimiento semanal», aparece un botón de color con un mensaje. Púlsalo para abrir tu detalle; vuelve a pulsarlo para cerrarlo.","Verás tu nivel (de 1 a 8, con el mismo color del semáforo: rojo menos de 40 %, naranja de 40 a 60 %, verde más de 60 %), un mensaje, la barra hacia tu siguiente nivel y cuántas horas de sesiones realizadas te faltan.","«Contigo mismo» compara solo tus semanas cerradas: la anterior, tu mejor semana y tu promedio. Nunca te compara con otras personas.","«Tu siguiente objetivo» te lleva a Mi calendario, Continuidad terapéutica o Mis solicitudes. Agenda solo lo clínicamente pertinente; la autonomía del consultante va primero.","Cuando tus horas suben, verás una celebración breve una sola vez. Si no quieres animaciones, en Inicio → «Reconocimientos» elige «Sin animación» o «Solo confirmaciones».","Con el simulador del marcador («Simula diferentes horas») el botón también cambia, sin guardar nada ni celebrar.","Es un indicador operativo: no mide tu calidad ni tu valor y no se usa para evaluarte. Si eres independiente, es tu referencia, no una meta."]},
   {t:"Copiar los contenidos CEMEPI de hoy (canal de WhatsApp)", si:()=>S.rol==="admin_sede"||S.rol==="superusuario", pasos:["En el menú, en «Comunidad y desarrollo», abre «Contenidos de hoy». Solo aparece en la cuenta de sede que autorizó el Superusuario.","Si no aparece: confirma que entraste con la cuenta de la sede autorizada (hoy, CEMEPI Sede Victoria), cierra sesión y vuelve a entrar, y recarga la página. La cuenta de sede nunca ve «Inteligencia editorial»: esa es solo del Superusuario.","Verás la fecha y las dos publicaciones del día: la de las 9:00 a. m. y la de las 6:00 p. m.","Pulsa «COPIAR TEXTO» y pégalo tal cual en el canal de WhatsApp de CEMEPI a la hora indicada. No cambies ni agregues nada: el texto ya termina con la invitación a compartir y la dirección de la página.","Si un horario dice «Todavía no hay texto», avisa al Superusuario.","A medianoche los textos desaparecen solos; al día siguiente aparecen los nuevos."]},
+  {t:"Respaldo completo de archivos (mensual)", si:()=>S.rol==="superusuario", pasos:["Gestión → Tonalli Docs → «Respaldo completo de archivos» (arriba de los indicadores). Cada mes aparece un aviso cuando toca.","Descarga un ZIP con la biblioteca de Documentos y firmas (todas las versiones) y la documentación del personal (incluida la papelera), más INDICE.csv y MANIFIESTO.txt con la huella SHA-256 de cada archivo.","Si un archivo no se pudo descargar, el respaldo dice INCOMPLETO y cuántos faltan: vuelve a intentarlo.","No incluye justificantes de salud, expedientes clínicos ni los documentos que genera la app (esos están en el respaldo diario de la base).","Guárdalo cifrado y fuera de la computadora de uso diario."]},
+  {t:"Entregar copia de un acuerdo firmado", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["Cuando una persona pida por escrito copia de un acuerdo o carta que firmó: Desarrollo del personal → Acuerdos y documentos → abre su acuerdo.","Escribe la fecha de su solicitud y pulsa «Entregar copia firmada (PDF)». Se registra a quién, qué documento y cuándo, y a la persona le llega un aviso.","Entrégala por un medio seguro (en persona o por el canal autorizado), nunca por redes sociales.","La Dirección no entrega copias de Bosques de Santa Fe ni de la persona reservada: las entrega el Superusuario."]},
   {t:"Descargar mi contrato o el Reglamento interior", si:()=>!!S.rol, pasos:["Tu contrato: Documentos → Contratos («Mi contrato») → «Descargar PDF». El Reglamento: Documentos → Reglamento → «Descargar PDF».","Se descargan solo en PDF. Cada descarga queda registrada y se avisa a la Dirección (quién, qué documento, fecha y hora).","Tus acuerdos, cartas y los documentos de CEMEPI en Documentos y firmas se consultan dentro de la app con «Leer el documento completo» o «Ver en la app». Son confidenciales: no se descargan ni se comparten.","Si necesitas copia de un documento que firmaste, pídela por escrito a la Dirección."]},
   {t:"Tonalli Docs: encontrar, subir y descargar documentos", si:()=>S.rol==="superusuario", pasos:["Menú → «Tonalli Docs». Solo el Superusuario lo ve; el servidor pide tu código de verificación una vez por sesión (el mismo de Tonalli Lex).","Arriba ves los indicadores (requeridos sin archivo, pendientes de firma, por vencer, posibles duplicados…). Toca uno para ver esos documentos.","Elige una sede, «Documentación general» o «Todas las sedes», y afina con Buscar, Categoría (A–L), Entidad, Colaborador o Módulo.","«Subir documentos»: arrastra archivos o una carpeta, o elige archivos o un ZIP. Revisa la vista previa: lo que dice «Por clasificar» no se sube hasta que elijas tipo y sede o entidad.","Descarga un documento con su botón de la fila, o marca uno solo y pulsa «Descargar el seleccionado»: se baja suelto, sin ZIP. Con varios, «Descargar seleccionados» o «Descargar lo que se muestra» te dan un ZIP con carpetas por sede y categoría, INDICE.csv y MANIFIESTO.txt con la huella de cada archivo.","Los archivos subidos se bajan tal como se subieron (un PDF sigue siendo PDF). Contratos y acuerdos sin firmas se bajan en Word (editable) o en PDF (borrador para imprimir); con al menos una firma, solo en PDF con su constancia. Las plantillas se bajan en Word como ejemplo con datos ficticios.","El Reglamento y lo clínico se abren en su módulo; en el ZIP, contratos, acuerdos, plantillas, Reglamento y lo clínico van solo en el índice. Si incluyes registros clínicos te pide escribir la finalidad.","«Sedes» en un documento de la biblioteca lo vincula a varias sedes sin copiarlo; solo ofrece sedes de la misma entidad."]},
   {t:"Entrar a Tonalli Lex (inteligencia jurídica)", si:()=>S.rol==="superusuario", pasos:["Menú → «Tonalli Lex». Solo el Superusuario lo ve, y el servidor pide además tu código de verificación una vez por sesión.","Si aún no tienes código, regístralo en Mi perfil → Código de verificación.","Pestañas: Pizarrón, Riesgos, Cumplimiento (por patrón y por sede), Normas, Documentos, Decisiones y calendario.","En «Decisiones y calendario» respondes cada pregunta con sus botones. Claude lee tu respuesta y prepara los cambios; nada se publica sin tu autorización.","Verde solo significa verificado con evidencia; gris, dato pendiente de recabar. No hay porcentajes de cumplimiento."]},
@@ -8463,7 +8514,7 @@ document.addEventListener("change", e=>{ if (e.target?.dataset?.form&&e.target.i
 const MAN_ACC=new Set(["miintegracion","manTab","manAbrir","manRevisada","manGuardar","manCompartir","manBorrar","manBuscar","manReconocer","manAcomp","manAvisar"]);
 document.addEventListener("change", e=>{ if (e.target?.dataset?.man&&e.target.id==="manUnidadSel"){ S.manU=e.target.value; render(); } });
 
-const ACU_ACC=new Set(["misacuerdos","acuerdos","acuTab","acuEtapa","acuMarcar","acuReflex","acuLeer","acuLeido","acuDuda","acuAceptar","acuWord","acuIA",
+const ACU_ACC=new Set(["acuCopia","misacuerdos","acuerdos","acuTab","acuEtapa","acuMarcar","acuReflex","acuLeer","acuLeido","acuDuda","acuAceptar","acuWord","acuIA",
   "acuSinc","acuVer","acuVerCerrar","acuGenerar","acuGenerarOk","acuTrans","acuRecordar","acuVincular","acuVEstado","acuVEditar","acuVGuardar","acuAnexoNuevo",
   "acuAnexoGuardar","acuAnexoAprobar","acuContGuardar","acuRetro","acuCampana","acuBuscar","acuCancelar","acuPdf","acuDemo","acuDemoCerrar","acuDemoDoc","acuVNueva","acuPlCambiar","acuSubir","acuSubirOk","acuSubirNo","acuVApartado",
   "acuNuevoPl","acuNuevoPlOk","acuSolLectura","acuAlcance","culCambiar","culVer","culPdf","culLeido","culIr",
@@ -8632,6 +8683,9 @@ function acuPersonasHtml(){
         ${["sustituido","concluido","cancelado"].includes(x.estado)?b("archivado","Archivar"):""}
         <button class="btn sm" type="button" data-act="acuWord" data-id="${x.id}">Descargar (Word)</button><button class="btn sm" type="button" data-act="acuPdf" data-id="${x.id}">Descargar (PDF)</button>
         ${["pendiente_firma_psicologo","pendiente_firma_cemepi"].includes(x.estado)?`<button class="btn sm" type="button" data-act="acuSinc" data-id="${x.id}">Sincronizar firmas</button>`:""}</div>
+      ${["superusuario","direccion"].includes(S.rol)&&["firmado","vigente","sustituido","concluido","archivado"].includes(x.estado)?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px"><label style="margin:0">Fecha de la solicitud escrita<input type="date" id="acuCopiaFecha" max="${today()}"></label>
+        <button class="btn sm primary" type="button" data-act="acuCopia" data-id="${x.id}">Entregar copia firmada (PDF)</button>
+        <span class="status" style="margin:0">Para cuando la persona pide por escrito copia de lo que firmó. Queda registrado a quién, qué y cuándo, y se le avisa.</span></div>`:""}
       ${x.estado==="pendiente_firma_psicologo"&&!x.doc_id?`<p style="margin:8px 0 0"><b>Preparar la firma:</b> descarga el documento, conviértelo a PDF y súbelo en Documentos y firmas como «Convenio de servicios profesionales» de esta persona; envíalo a firma secuencial (psicólogo independiente y representante autorizado). Después vincúlalo aquí:</p>
         <div class="filtros" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">${fld("acuDoc","Documento del Módulo 05","",{opts:[["","Elige"],...docs.map(d=>[d.id,(d.folio||"sin folio")+" · "+d.nombre+" · "+d.estado])]})}<button class="btn sm primary" type="button" data-act="acuVincular" data-id="${x.id}">Vincular</button></div>`:""}
       <p class="status" style="margin:8px 0 0">Huella SHA-256: <code>${esc(x.sha256)}</code> · Entidad: ${esc(a.entidades.find(e=>e.id===x.entidad_id)?.nombre_corto||"")} · Lectura: ${x.lectura_completa_en?fechaTxt(x.lectura_completa_en):"—"} · Aceptación: ${x.aceptacion_en?fechaTxt(x.aceptacion_en):"—"}</p>
@@ -9136,6 +9190,9 @@ async function acuAccion(a,b){
     if (a==="acuSinc"){ const e=await rpc("acu_sincronizar",{p_id:id}); toast("Estado: "+(ACU_EST[e]?.[0]||e)); return acuCargar(); }
     if (a==="acuWord") return acuDescargar(id,"docx");
     if (a==="acuPdf") return acuDescargar(id,"pdf");
+    if (a==="acuCopia"){ const f=$("#acuCopiaFecha")?.value||null;   /* D-P75-11: sin registro no se entrega */
+      try{ await S.api.acuEntregarCopia(id, f); }catch(e){ toast(e?.message||"No se pudo registrar la entrega."); return; }
+      await acuDescargar(id,"pdf"); toast("Copia registrada. Entrégala a la persona por un medio seguro."); return; }
     if (a==="acuDemo"){ S.acuDemo=id; render(); $("#acuDemoBox")?.scrollIntoView({block:"start"}); return; }
     if (a==="acuDemoCerrar"){ S.acuDemo=null; return render(); }
     if (a==="acuDemoDoc") return acuArchivo(b.dataset.f, acuDemoTexto(id), "EJEMPLO-FICTICIO", "", "EJEMPLO CON DATOS FICTICIOS — SIN VALIDEZ. NO SE GUARDA EN EL SISTEMA.");

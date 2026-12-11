@@ -443,9 +443,11 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
   if (!window.__ctrs.some(c=>c.id==="zc1")) window.__ctrs.push({id:"zc1",user_id:"otro",tipo:"psicologo",datos:{nombre_completo:"Persona Ficticia"},fecha_alta:"2026-11-01",salario:null,rfc_empleador:"CMP210820HW3",razon_social:"Centro Mexicano de Plenitud Humana, S.C.",firma_trabajador:"2026-11-02",firma_cemepi:null});   /* P75 · contrato ficticio para Tonalli Docs */
   /* 172 · descarga propia del contrato o del Reglamento, con aviso (ficticio) */
   window.__descargas=window.__descargas||[];
+  cemepi.acuEntregarCopia=async(id,f)=>{ if (!["superusuario","direccion"].includes(ROL)) throw new Error("Solo el Superusuario o la Dirección entregan copias."); (window.__copias=window.__copias||[]).push({id,f}); return {ok:true}; };
   cemepi.descargaRegistrar=async(tipo,id)=>{ if (!["contrato","reglamento"].includes(tipo)) throw new Error("Solo se registran descargas del contrato y del Reglamento.");
     if (tipo==="contrato" && !window.__ctrs.some(c=>c.id===id&&c.user_id==="me")) throw new Error("Solo puedes descargar tu propio contrato.");
     window.__descargas.push({tipo,id,en:new Date().toISOString()}); return {ok:true,avisados:2}; };
+  cemepi.docsUltimoRespaldo=async()=>{ su(); const l=(window.__docs.lotes||[]).filter(x=>x.filtro?.respaldo).pop(); return l?{creado:l.creado||new Date().toISOString(),estado:l.estado}:null; };
   cemepi.docsIndice=async()=>{ su();
     const tipo=k=>W.tipos.find(t=>t.clave===k)||{categoria:"L",nombre:k};
     const cat={politica:"C",circular:"C",oficio:"C",arrendamiento:"A",convenio_proveedor:"A",documento_sede:"E",constancia_fiscal:"G",titulo:"D",cedula:"D",certificacion:"H",capacitacion:"H"};
