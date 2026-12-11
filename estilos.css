@@ -860,3 +860,7 @@ p.siguiente{display:block}
 .tdc-drop{border:2px dashed var(--line,#bbb);border-radius:12px;padding:28px 12px;text-align:center;opacity:.85}
 .tdc-drop.on{border-color:var(--accent,#7a4b2a);opacity:1}
 .tdc select,.tdc input:not([type=checkbox]){max-width:100%}
+
+/* P75 · Tonalli Docs: la descarga va bajo el nombre del documento, siempre visible */
+.tdc-fila-acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tdc-fila-acc .status{font-size:.85em}

@@ -4624,16 +4624,16 @@ function tdcHtml(){
   const fila=x=>{ const k=tdcK(x), cli=["clinico","consentimiento"].includes(x.origen), col=D.colaboradores.find(c=>c.id===x.colaborador)?.nombre;
     const gf=x.archivo?null:tdcGenFmt(x);
     const accion=x.archivo?`<button class="btn sm" type="button" data-act="tdcBajar" data-k="${esc(k)}">Descargar</button>`
-      :gf?`<button class="btn sm" type="button" data-act="tdcGen" data-k="${esc(k)}" title="${gf==="docx"?"Sin firmas: se descarga editable":"Firmado: se descarga en PDF con su constancia"}">${gf==="docx"?"Word":"PDF"}</button>`
+      :gf?`<button class="btn sm" type="button" data-act="tdcGen" data-k="${esc(k)}" title="${gf==="docx"?"Sin firmas: se descarga editable":"Firmado: se descarga en PDF con su constancia"}">${gf==="docx"?"Descargar Word":"Descargar PDF con firma"}</button>`
       :`<span class="status" style="margin:0">${cli?"Se abre en el expediente":"Se abre en "+esc(TDC_ORIGEN[x.origen])}</span>`;
     const vinc=x.origen==="biblioteca"?` <button class="btn sm" type="button" data-act="tdcVincular" data-k="${esc(k)}">Sedes</button>`:"";
     return `<tr><td><input type="checkbox" data-act="tdcSel" data-k="${esc(k)}" aria-label="Seleccionar ${esc(x.nombre)}"${T.sel.has(k)?" checked":""}></td>
-      <td><b>${esc(x.nombre)}</b>${x.folio?`<br><small>${esc(x.folio)}</small>`:""}${x.confidencialidad==="privado"?` <span class="pill">Privado</span>`:""}${x.requerido&&!x.archivo?` <span class="pill tlx-naranja">Requerido sin archivo</span>`:""}</td>
+      <td><b>${esc(x.nombre)}</b>${x.folio?`<br><small>${esc(x.folio)}</small>`:""}${x.confidencialidad==="privado"?` <span class="pill">Privado</span>`:""}${x.requerido&&!x.archivo?` <span class="pill tlx-naranja">Requerido sin archivo</span>`:""}
+        <div class="tdc-fila-acc">${accion}${vinc}</div></td>
       <td>${esc(x.categoria)} · ${esc(D.categorias.find(c=>c.clave===x.categoria)?.nombre||"")}</td><td>${esc(TDC_ORIGEN[x.origen]||x.origen)}</td>
       <td>${tdcSedesDe(x).length?tdcSedesDe(x).map(s=>esc(tdcNombreSede(D,s))).join(", "):(cli?"—":"General")}</td><td>${esc(x.entidad?tdcNombreEnt(D,x.entidad):"—")}</td>
-      <td>${esc(col||"—")}</td><td>${esc(TDC_EST[x.estado]||x.estado||"—")}</td><td>${esc(x.version??"—")}</td><td>${esc(x.fecha||"—")}</td><td>${esc(x.vence||"—")}</td>
-      <td style="white-space:nowrap">${accion}${vinc}</td></tr>`; };
-  const tabla=lista.length?`<div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" data-act="tdcSelTodo" aria-label="Seleccionar todo lo que se muestra"${lista.length&&lista.every(x=>T.sel.has(tdcK(x)))?" checked":""}></th><th>Documento</th><th>Categoría</th><th>Módulo</th><th>Sedes</th><th>Entidad</th><th>Persona</th><th>Estado</th><th>Versión</th><th>Fecha</th><th>Vence</th><th></th></tr></thead><tbody>${lista.map(fila).join("")}</tbody></table></div>`
+      <td>${esc(col||"—")}</td><td>${esc(TDC_EST[x.estado]||x.estado||"—")}</td><td>${esc(x.version??"—")}</td><td>${esc(x.fecha||"—")}</td><td>${esc(x.vence||"—")}</td></tr>`; };
+  const tabla=lista.length?`<div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" data-act="tdcSelTodo" aria-label="Seleccionar todo lo que se muestra"${lista.length&&lista.every(x=>T.sel.has(tdcK(x)))?" checked":""}></th><th>Documento</th><th>Categoría</th><th>Módulo</th><th>Sedes</th><th>Entidad</th><th>Persona</th><th>Estado</th><th>Versión</th><th>Fecha</th><th>Vence</th></tr></thead><tbody>${lista.map(fila).join("")}</tbody></table></div>`
     :`<p class="status">No hay documentos con estos filtros.</p>`;
   const vinc=T.vinc?tdcVincHtml(T):"";
   return env(`<p class="status" style="margin:0">Uso exclusivo del Superusuario. Los documentos siguen en su módulo: aquí solo se reúnen, sin copias. De lo clínico se muestran folio, tipo, estado y fecha. Almacenamiento: ${alm}.</p>
