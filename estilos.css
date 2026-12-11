@@ -914,3 +914,10 @@ p.siguiente{display:block}
 .lect-term-prop{border-bottom-color:var(--warn)}
 .lect-def{display:block;margin:.35em 0 .5em;padding:.5em .75em;background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:6px;font-size:.92em}
 @media print{.lect-term{border:0}.lect-def,.lect-repaso{display:none}}
+/* P76 F4 · mapa del Reglamento */
+.reg-mapa{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:.7em 1em;margin-bottom:1em}
+.reg-mapa>summary{cursor:pointer;min-height:24px}
+.reg-fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:.6em}
+.reg-ficha{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:.6em .75em;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--sunk);font-size:.9em;line-height:1.35}
+.reg-ficha:hover{border-color:var(--accent)}.reg-ficha:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.reg-ficha-n{font-size:.8em;color:var(--muted)}
