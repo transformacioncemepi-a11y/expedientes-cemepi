@@ -55,6 +55,9 @@ const cemepi = { rol:ROL, sede:SEDEP, async docsPersonal(uid){ const a=__docp.fi
   async ciEventos(ci){ return window.CI_SIM.eventos(ci); },
   async ciPlantillas(){ return window.CI_SIM.plantillas(); },
   async ciConfig(){ return window.CI_SIM.cfg(); },
+  async ciPlantillasAdmin(){ return window.CI_SIM.plantillasAdmin(); },
+  async ciPlantillaAprobar(c,v,r,re,ca){ if (ROL!=="superusuario") throw new Error("Solo el Superusuario aprueba plantillas."); return window.CI_SIM.aprobar(c,v,r,re,ca); },
+  async ciConfigPoner(k,v){ if (ROL!=="superusuario") throw new Error("Solo el Superusuario cambia esta configuración."); return window.CI_SIM.cfgPoner(k,v); },
   async ciPreparar(id,o){ const r=docEn("pacientes/"+id)[1], f=r.ficha||{}, t=(SEM.terapeutas||[]).find(([i])=>i===f.terapeutaId)?.[1];
     return window.CI_SIM.preparar({ id, folio:r.folio, iniciales:f.nombre, fecha_nac:f.fechaNac||null, sede:f.sede, profesional:t?.nombre||"Psic. Prueba Ficticia", cedula:t?.cedula||"0000000",
       nombre:window.__ident?.[id]?.nombre||null }, o); },

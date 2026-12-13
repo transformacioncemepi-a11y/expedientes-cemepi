@@ -7924,6 +7924,7 @@ const GUIAS = [
   {t:"Capturar o corregir la identidad del consultante (nombre completo y sexo)", si:()=>esClinico(), pasos:["Abre el expediente. En la tarjeta «Identidad del consultante · confidencial» pulsa Mostrar identidad. Cada vez que se muestra queda registrado quién la consultó.","Si aún no está capturada, escribe el nombre completo tal como aparece en la Hoja administrativa y elige el sexo (Mujer, Hombre u Otro o prefiere no indicarlo). No inventes ni completes apellidos.","La app compara el nombre con las iniciales del expediente (con o sin «de», «la», «y»). Si no coinciden, revisa el nombre o corrige las iniciales.","Para corregirla pulsa Corregir y escribe el motivo. La bitácora guarda quién y por qué, nunca el nombre.","La ven solo el terapeuta asignado, la supervisión clínica de la sede, la cuenta de la sede y el Superusuario. Pulsa Ocultar al terminar.","En los documentos, el texto muestra el marcador [NOMBRE COMPLETO DEL CONSULTANTE]. Al descargar el Word o el PDF se sustituye por el nombre de la ficha y la tabla de identificación lleva nombre, fecha de nacimiento, edad y sexo. Si la ficha no está capturada, salen las iniciales y la Revisión Tonalli lo marca como requisito, sin bloquear la emisión.","Al emitir, el documento conserva la identidad con la que se emitió: corregir la ficha después no lo cambia. Para corregirlo usa Crear nueva versión. Quien no ve la ficha descarga una copia con iniciales y la leyenda «Identificación completa disponible para el equipo clínico».","El portal del consultante sigue mostrando solo folio e iniciales."]},
   {t:"Registrar una nota administrativa", si:()=>esClinico(), pasos:["Abre el expediente y entra a la pestaña Administrativas.","Elige el tipo (asistencia, pago, cita, aviso u otro), la fecha y escribe la nota en pocas palabras. Ej. «Asistió puntual» o «Reagendó para el jueves».","No escribas teléfonos, correos, domicilios ni contenido clínico: la app rechaza teléfonos, correos y CURP.","Las ven el terapeuta asignado, la administración de la sede y la Dirección. No se editan: si te equivocas, pulsa Anular y escribe el motivo."]},
   {t:"Preparar un documento para que lo emita el terapeuta", si:()=>ES_SEDE(), pasos:["Abre el expediente, entra a Documentos y elige el formato.","Llena o corrige el texto y pulsa Guardar en el expediente.","El terapeuta asignado lo verá como «Preparado por otra cuenta · por validar», lo revisa y lo emite. Emitir equivale a su firma, por eso tu cuenta no tiene ese botón."]},
+  {t:"Aprobar plantillas de consentimiento y activar la firma", si:()=>S.rol==="superusuario", pasos:["Solo el Superusuario. En Gestión → Inicio, abre «Control de consentimientos informados» y pulsa ⚙️ Plantillas y activación.","En Plantillas verás cada formato con su versión y su estado (Borrador, Aprobada o Retirada). Pulsa «Ver texto completo» para leerlo con sus firmantes y su fundamento.","Para autorizar: marca las plantillas (o la casilla de arriba para todas), escribe quién hizo la revisión clínica y jurídica (si está pendiente, dilo así) y pulsa Aprobar las seleccionadas; pulsa otra vez para confirmar. Desde ese momento el equipo puede usarlas.","Una plantilla aprobada ya no se modifica. Si hay correcciones, se carga una versión nueva y se aprueba aquí; la anterior queda retirada y los consentimientos ya firmados conservan la versión con que se firmaron. Si la corrección es de fondo, marca que los firmados con la versión anterior deben actualizarse.","En Activación: «Firma electrónica en uso real» enciende el enlace con código, el QR y la firma en la tablet para todo el equipo (apagada, solo el Superusuario genera enlaces de prueba). «El personal administrativo de la sede gestiona consentimientos» es opcional. También puedes fijar la vigencia sugerida del enlace.","Cada aprobación y cada cambio de interruptor queda en la auditoría con quién y cuándo."]},
   {t:"Preparar y firmar el consentimiento informado", si:()=>esClinico(), pasos:["Abre el expediente. En la barra «Consentimiento informado» pulsa Preparar consentimiento: el sistema sugiere la plantilla según la edad y el servicio (adulto, madre-padre-tutor del menor, pareja o familiar, grupal, evaluación; en línea se agrega sola si la modalidad lo es). Puedes elegir otra en «Plantilla» si está justificado. Solo aparecen plantillas aprobadas por la Dirección. Ninguna plantilla pide testigos.","Si faltan datos indispensables (por ejemplo la fecha de nacimiento), el sistema lo indica: complétalos antes de seguir.","En persona: pulsa Firmar en este dispositivo. Tu sesión se cierra en ese equipo y se abre solo el documento. Entrega el dispositivo: la persona lee, marca que leyó y firma. Si hay otro firmante (madre, padre o tutor, asentimiento del menor u otro participante), se lo pasa. Al terminar pulsa Devolver el dispositivo al colaborador y vuelve a iniciar sesión.","A distancia: pulsa Generar enlace para firma. Envía el enlace y, por otro medio (en persona, llamada o mensaje con solo folio e iniciales), el código de 6 dígitos. La persona abre el enlace, escribe su fecha de nacimiento y el código, lee y firma. El enlace vence en 72 horas y sirve una sola vez.","El terapeuta asignado firma al final con Firmar como profesional (pide su contraseña). El consentimiento queda Firmado solo cuando firmaron todos los obligatorios.","Con Consultar estado e historial ves quién falta, los enlaces activos y las dudas registradas. Lo firmado no se modifica: si la persona retira su consentimiento usa Registrar revocación; si nadie ha firmado puedes Cancelar.","En papel: pulsa «Descargar para firma en papel». El formato trae el nombre del consultante y, si es menor, el de su madre, padre o tutor tomado de la ficha; cada persona firma a mano en la sede y el original se resguarda en el expediente físico. En el sistema sigue «pendiente» hasta que exista el registro de la firma en papel.","Usa Descargar documento o Entregar copia al consultante. El tablero «Control de consentimientos informados» de Inicio muestra lo pendiente con solo folio, iniciales y estado."]},
   {t:"Corregir o anular un documento emitido", si:()=>esClinico(), pasos:["Abre el documento emitido. Ya no se puede editar ni borrar.","Para corregirlo pulsa Crear nueva versión: se crea un borrador con el mismo texto. Corrígelo y emítelo; la versión anterior queda marcada como reemplazada.","Si el documento ya no es válido, pulsa Anular y escribe el motivo. Se conserva en el expediente y, si estaba en el portal del consultante, se retira."]},
   {t:"Compartir un reporte con el consultante", si:()=>esClinico(), pasos:["Emite primero el reporte o la evaluación (botón Emitir documento): solo se comparten documentos emitidos.","En Documentos, junto al reporte o evaluación emitidos, pulsa Compartir con el consultante.","En Portal del consultante pulsa Generar código de acceso y anótalo: no se vuelve a mostrar.","Entrega el código en persona. El consultante entra en la página de consulta con folio, fecha de nacimiento y código.","Puedes retirar el reporte o revocar el código cuando quieras. Con menores de edad, verifica antes la representación legal."]},
@@ -13284,6 +13285,7 @@ function ciTableroHtml(){
   const vis=xs.filter(x=>filtro==="todos"||filtro==="pendientes"&&pend(x.estado)||filtro===x.estado).slice(0,30);
   return `<details class="note plegable"${S.ciTAbierto?" open":""} data-ci2tab><summary><h3 style="display:inline">Control de consentimientos informados</h3>
       ${Array.isArray(S.ciT)?` <span class="pill estado-pendiente">${n(pend)} pendientes</span> <span class="pill estado-activo">${n(e=>e==="firmado")} firmados</span>`:""}</summary>
+    ${S.rol==="superusuario"&&S.api?.ciPlantillasAdmin?`<div class="usr-fila" style="margin:8px 0"><button class="btn sm${S.ciAdm?" primary":""}" type="button" data-act="ciAdmAbrir" aria-expanded="${!!S.ciAdm}">⚙️ Plantillas y activación</button></div>${ciAdminHtml()}`:""}
     ${S.ciT===null?`<p class="est-carga"><span class="spin"></span>Cargando…</p>`:S.ciT.error?`<p class="status">${esc(S.ciT.error)}</p>`:`
     <div class="ci-kpi">${[["Registrados",xs.filter(x=>x.ci).length],["Firmados",n(e=>e==="firmado")],["Pendientes",n(pend)],["Enlaces activos",n(e=>e==="enlace_generado"||e==="en_revision")],["Enlaces vencidos",n(e=>e==="enlace_vencido")],["Incompletos",n(e=>e==="firmas_pendientes")]].map(([t,v])=>`<div><b>${v}</b><span>${t}</span></div>`).join("")}</div>
     <div class="usr-fila" style="margin:8px 0">${[["pendientes","Pendientes"],["firmado","Firmados"],["firmas_pendientes","Incompletos"],["enlace_vencido","Vencidos"],["todos","Todos"]].map(([k,t])=>`<button class="btn sm${filtro===k?" primary":""}" type="button" data-act="ci2TabF" data-f="${k}">${t}</button>`).join("")}</div>
@@ -13292,6 +13294,78 @@ function ciTableroHtml(){
         <td><button class="btn sm" type="button" data-act="ci2TabAbrirExp" data-id="${esc(x.expediente)}">Abrir consentimiento</button></td></tr>`).join("")||`<tr><td colspan="5" class="status">Sin consultantes en este filtro.</td></tr>`}</tbody></table></div>
     <p class="status">Solo folio, iniciales y estado documental: sin contenido clínico. ${S.rol==="psicologo"?"Ves tus consultantes asignados.":"Ves los consultantes de tus sedes autorizadas."}</p>`}</details>`;
 }
+
+/* ---------- Plantillas y activación (Superusuario · D-P80-15) ----------
+   Aprobar una plantilla la deja fija: una corrección posterior es una versión nueva, y los consentimientos ya firmados
+   conservan la versión con que se firmaron (nunca se reescriben). El servidor exige es_superusuario() (148). */
+const ciAdmEdad=p=>p.edad_min==null&&p.edad_max==null?"Todas las edades":p.edad_max==null?`${p.edad_min} años o más`:`${p.edad_min||0} a ${p.edad_max} años`;
+const ciAdmTxt=s=>esc(String(s||"")).replace(/\{\{(\w+)\}\}/g,'<span class="pill">$1</span>').replace(/\n/g,"<br>");
+function ciAdminHtml(){
+  if (!S.ciAdm) return "";
+  if (S.ciAdmPl===undefined){ S.ciAdmPl=null; S.api.ciPlantillasAdmin().then(x=>{ S.ciAdmPl=x; },e=>{ S.ciAdmPl={error:e?.message||"No se pudieron cargar las plantillas."}; }).finally(()=>{ if (S.view==="inicio"&&!S.sel) render(); }); }
+  if (S.ciAdmPl===null) return `<p class="est-carga"><span class="spin"></span>Cargando plantillas…</p>`;
+  if (S.ciAdmPl.error) return `<div class="banner bad">${esc(S.ciAdmPl.error)}</div>`;
+  if (S.ciCfg===undefined){ S.ciCfg=null; S.api.ciConfig?.().then(c=>{ S.ciCfg=c||{}; },()=>{ S.ciCfg={}; }).finally(()=>{ if (S.view==="inicio"&&!S.sel) render(); }); }
+  const cfg=S.ciCfg||{}, on=k=>cfg[k]==="true";
+  const grupos=[...new Set(S.ciAdmPl.map(p=>p.clave))].map(k=>{ const vs=S.ciAdmPl.filter(p=>p.clave===k); return {k, ult:vs[0], vig:vs.find(p=>p.estado==="aprobada"), n:vs.length}; });
+  const porAprobar=grupos.filter(g=>g.ult.estado==="borrador");
+  const sw=(k,tit,desc)=>`<div class="note" style="margin:0"><div class="note-h"><h4 style="margin:0">${tit}</h4><span class="pill ${on(k)?"estado-activo":""}">${on(k)?"Encendido":"Apagado"}</span></div>
+      <p class="status" style="margin:4px 0 8px">${desc}</p><button class="btn sm${on(k)?"":" primary"}" type="button" data-act="ciAdmSw" data-k="${k}" data-v="${on(k)?"false":"true"}">${on(k)?"Apagar":"Encender"}</button></div>`;
+  return `<section class="note" style="margin:8px 0" aria-label="Plantillas y activación del consentimiento">
+    <h4 style="margin:0 0 6px">Activación</h4>
+    <div style="display:grid;gap:8px">
+      ${sw("activo_real","Firma electrónica en uso real","Encendida: el terapeuta y la cuenta de sede pueden generar el enlace con código, el QR y la firma en la tablet. Apagada: solo el Superusuario genera enlaces, para pruebas. El formato en papel no depende de este interruptor.")}
+      ${sw("administrativos_gestionan","El personal administrativo de la sede gestiona consentimientos","Encendido: el personal administrativo con contrato prepara consentimientos y recaba firmas de su sede, sin ver notas clínicas. La cuenta de sede ya puede hacerlo.")}
+      <div class="fld"><label for="ciadm-h">Vigencia sugerida del enlace</label><select id="ciadm-h">${[["24","24 horas"],["72","72 horas"],["168","7 días"]].map(([v,l])=>`<option value="${v}"${(cfg.horas_enlace||"72")===v?" selected":""}>${l}</option>`).join("")}</select>
+        <button class="btn sm" type="button" data-act="ciAdmHoras" style="margin-top:4px">Guardar vigencia</button></div>
+    </div>
+    <h4 style="margin:16px 0 6px">Plantillas</h4>
+    <p class="status" style="margin:0 0 8px">Solo las plantillas aprobadas sirven para preparar un consentimiento. Al aprobarla, una versión queda fija: si después hay correcciones, se carga una versión nueva y se aprueba; los consentimientos ya firmados conservan la versión con que se firmaron.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>${porAprobar.length?`<input type="checkbox" id="ciadm-todas" aria-label="Seleccionar todas las plantillas por aprobar">`:""}</th><th>Plantilla</th><th>Servicio y edades</th><th>Estado</th></tr></thead><tbody>
+      ${grupos.map(g=>{ const p=g.ult, aprobable=p.estado==="borrador";
+        return `<tr><td>${aprobable?`<input type="checkbox" class="ciadm-sel" value="${esc(p.clave+"|"+p.version)}" aria-label="Seleccionar ${esc(p.titulo)}">`:""}</td>
+          <td><b>${esc(p.titulo)}</b><br><span class="status mono">${esc(p.clave)} · versión ${esc(p.version)}${g.n>1?` · ${g.n-1} versión(es) anterior(es)`:""}</span>
+            <details style="margin-top:4px"><summary>Ver texto completo</summary>
+              <p class="status" style="margin:6px 0">Firmantes: ${(p.firmantes||[]).map(f=>esc((CI_ROL[f.rol]||f.rol)+(f.obligatorio?"":" (si corresponde)"))).join(" · ")}</p>
+              ${(p.secciones||[]).map(s=>`<p style="margin:8px 0 2px"><b>${esc(s.titulo)}</b></p><p style="margin:0;text-align:justify">${ciAdmTxt(s.texto)}</p>`).join("")}
+              ${(p.fundamento||[]).length?`<p style="margin:10px 0 2px"><b>Fundamento</b></p><ul class="status" style="margin:0">${p.fundamento.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+              ${p.sha256?`<p class="status mono" style="margin:6px 0 0;word-break:break-all">Huella: ${esc(p.sha256)}</p>`:""}</details></td>
+          <td>${esc((CI_SERV.find(s=>s[0]===p.servicio)||[,p.servicio])[1])}${p.complemento?" (complemento)":""}<br><span class="status">${esc(ciAdmEdad(p))}</span></td>
+          <td>${p.estado==="aprobada"?`<span class="pill estado-activo">Aprobada</span><br><span class="status">${esc(fmtFH(p.aprobada_en))}<br>${esc(p.revisores||"")}</span>`
+             :p.estado==="retirada"?`<span class="pill">Retirada</span>`
+             :`<span class="pill estado-pendiente">Borrador</span>${g.vig?`<br><span class="status">Vigente: ${esc(g.vig.version)}</span>`:""}`}</td></tr>`; }).join("")}
+    </tbody></table></div>
+    ${porAprobar.length?`<div class="datos" style="margin-top:10px">
+      <div class="fld" style="grid-column:1/-1"><label for="ciadm-rev">¿Quién hizo la revisión clínica y jurídica?</label>
+        <input id="ciadm-rev" maxlength="300" placeholder="Ej.: Revisión clínica y jurídica pendiente; aprobación provisional de la Dirección General"></div>
+      <div class="fld" style="grid-column:1/-1"><label for="ciadm-cambios">Cambios respecto de la versión anterior (opcional)</label><input id="ciadm-cambios" maxlength="500"></div>
+      <label style="grid-column:1/-1;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ciadm-recons"> <span>Los consentimientos firmados con una versión anterior de estas plantillas deben actualizarse (volver a firmarse).</span></label></div>
+      <div class="usr-fila" style="margin-top:8px"><button class="btn primary" type="button" data-act="ciAdmAprobar">Aprobar las seleccionadas</button></div>
+      <p class="status" style="margin:6px 0 0">Queda registrado en la auditoría quién aprobó, cuándo y la revisión que se anotó.</p>`
+      :`<p class="status" style="margin-top:8px">No hay plantillas en borrador por aprobar.</p>`}
+  </section>`;
+}
+document.addEventListener("change", e=>{ if (e.target.id==="ciadm-todas") document.querySelectorAll(".ciadm-sel").forEach(x=>{ x.checked=e.target.checked; }); });
+document.addEventListener("click", async ev=>{
+  const b=ev.target.closest?.('[data-act^="ciAdm"]'); if (!b || b.tagName==="SELECT") return; const a=b.dataset.act;
+  if (S.rol!=="superusuario") return;
+  if (a==="ciAdmAbrir"){ S.ciAdm=!S.ciAdm; if (S.ciAdm){ S.ciAdmPl=undefined; S.ciCfg=undefined; } return render(); }
+  if (a==="ciAdmSw"){ const k=b.dataset.k, v=b.dataset.v;
+    const msg=k==="activo_real"?(v==="true"?"¿Encender la firma electrónica para todo el equipo?":"¿Apagar la firma electrónica? Solo el Superusuario podrá generar enlaces."):(v==="true"?"¿Permitir al personal administrativo gestionar consentimientos?":"¿Quitar al personal administrativo la gestión de consentimientos?");
+    if (!arm(b,"ciadmsw"+k+v,msg)) return; armed=null; b.disabled=true;
+    try{ await S.api.ciConfigPoner(k,v); S.ciCfg=undefined; toast(v==="true"?"Encendido. Quedó en la auditoría.":"Apagado. Quedó en la auditoría."); render(); }
+    catch(e){ b.disabled=false; toast(e?.message||"No se pudo guardar."); } return; }
+  if (a==="ciAdmHoras"){ const v=$("#ciadm-h")?.value; if (!v) return; b.disabled=true;
+    try{ await S.api.ciConfigPoner("horas_enlace",v); S.ciCfg=undefined; toast("Vigencia guardada."); render(); }catch(e){ b.disabled=false; toast(e?.message||"No se pudo guardar."); } return; }
+  if (a==="ciAdmAprobar"){ const sel=[...document.querySelectorAll(".ciadm-sel:checked")].map(x=>x.value.split("|")), rev=($("#ciadm-rev")?.value||"").trim();
+    if (!sel.length){ toast("Selecciona al menos una plantilla."); return; }
+    if (rev.length<5){ toast("Indica quién hizo la revisión clínica y jurídica (o que está pendiente)."); $("#ciadm-rev")?.focus(); return; }
+    if (!arm(b,"ciadmapr"+sel.length,`¿Aprobar ${sel.length} plantilla(s)? Quedarán fijas; una corrección será una versión nueva.`)) return; armed=null; b.disabled=true;
+    const recons=$("#ciadm-recons")?.checked, cambios=($("#ciadm-cambios")?.value||"").trim()||null; let ok=0, fallas=[];
+    for (const [c,v] of sel){ try{ await S.api.ciPlantillaAprobar(c,v,rev,recons,cambios); ok++; }catch(e){ fallas.push(`${c}: ${e?.message||"error"}`); } }
+    S.ciAdmPl=undefined; S.ci.plantillas=null; S.ciT=undefined;
+    toast(fallas.length?`Aprobadas ${ok}; no se pudieron ${fallas.length}: ${fallas.join("; ")}`:`Aprobadas ${ok} plantilla(s). Ya se pueden usar.`); render(); return; }
+});
 
 /* ---------- Acciones ---------- */
 document.addEventListener("change", e=>{ const k=e.target.closest?.("[data-ci2]")?.dataset.ci2; if (!k) return; S.ciCond=$("#ci2-cond")?.value||S.ciCond; S.ci[k]=e.target.value; render(); });

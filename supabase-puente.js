@@ -1103,6 +1103,10 @@ const cemepi = {
   async ciEnlaces(ci){ const { data, error } = await sb.rpc("ci_enlaces", { p_ci: ci }); if (error) fallo(error); return data || []; },
   async ciEventos(ci){ const { data, error } = await sb.from("consentimiento_eventos").select("evento, rol, en").eq("consentimiento_id", ci).order("en"); if (error) fallo(error); return data || []; },
   async ciPlantillas(){ const { data, error } = await sb.from("consentimiento_plantillas").select("clave, version, titulo, servicio, edad_min, edad_max, estado").eq("estado", "aprobada").order("clave"); if (error) fallo(error); return data || []; },
+  /* Plantillas y activación (Superusuario, D-P80-15): el servidor exige es_superusuario() en ci_plantilla_aprobar y ci_config_poner (148) */
+  async ciPlantillasAdmin(){ const { data, error } = await sb.from("consentimiento_plantillas").select("clave, version, titulo, servicio, edad_min, edad_max, complemento, estado, secciones, firmantes, fundamento, sha256, creada_en, aprobada_en, revisores, cambios").order("clave").order("creada_en", { ascending: false }); if (error) fallo(error); return data || []; },
+  async ciPlantillaAprobar(clave, version, revisores, reconsentir, cambios){ const { error } = await sb.rpc("ci_plantilla_aprobar", { p_clave: clave, p_version: version, p_revisores: revisores, p_reconsentir: !!reconsentir, p_cambios: cambios || null }); if (error) fallo(error); },
+  async ciConfigPoner(clave, valor){ const { error } = await sb.rpc("ci_config_poner", { p_clave: clave, p_valor: String(valor) }); if (error) fallo(error); },
   async ciConfig(){ const { data, error } = await sb.from("ci_config").select("clave, valor"); if (error) fallo(error); return Object.fromEntries((data || []).map(x => [x.clave, x.valor])); },
   async ciPreparar(expId, o){ const { data, error } = await sb.rpc("ci_preparar", { p_expediente: expId, p_servicio: o.servicio, p_modalidad: o.modalidad, p_plantilla: o.plantilla || null,
     p_condiciones: o.condiciones || null, p_participantes: o.participantes || 1, p_proposito: o.proposito || null }); if (error) fallo(error); return data; },
