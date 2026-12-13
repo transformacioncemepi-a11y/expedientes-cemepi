@@ -1,0 +1,97 @@
+<!-- GENERADO por pruebas/simulador/armar_revision.py desde web/consulta.html: datos ficticios, sin conexión con Supabase (CSP). No editar aquí. -->
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Revisión del portal · Tonalli CEMEPI</title>
+<link rel="icon" type="image/png" sizes="192x192" href="iconos/icono-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="iconos/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="CEMEPIAPP">
+<script src="revision-portal-mock.js"></script><script src="revision-vista.js"></script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
+<style>
+:root{
+  --brand:#0560bd; --on-brand:#ffffff; --bg:#eef3fa; --surface:#ffffff; --line:#cfdbeb; --fg:#0f2340; --muted:#55688a;
+  --accent:#0560bd; --accent-fg:#ffffff; --accent-soft:#dbe8f8; --bad:#b3322a; --bad-soft:#f8dcd9; --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --brand:#0a4f9a; --bg:#0b1424; --surface:#111d31; --line:#24375a; --fg:#e4ecf8; --muted:#97a9c6; --accent:#6aa8ef; --accent-fg:#06182f; --accent-soft:#16304f; --bad:#f08a80; --bad-soft:#3a1a18;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 "Nunito Sans",system-ui,-apple-system,sans-serif}
+[hidden]{display:none!important}
+header{background:var(--brand);color:var(--on-brand);display:flex;align-items:center;gap:12px;padding:12px 16px}
+header img{width:44px;height:auto;border-radius:8px}
+header h1{font-size:18px;margin:0;line-height:1.2}
+header small{display:block;opacity:.85;font-size:12px}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--muted);border-radius:8px;background:var(--bg);color:var(--fg)}
+input#codigo,input#folio{text-transform:uppercase;letter-spacing:.04em}
+button{font:inherit;font-weight:700;border-radius:8px;padding:10px 16px;min-height:44px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+.ayuda{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.aviso{background:var(--accent-soft);border-radius:8px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+button.sec{background:transparent;color:var(--accent)}
+a.boton{display:inline-flex;align-items:center;font-weight:700;border-radius:8px;padding:10px 16px;min-height:44px;border:1px solid var(--accent);color:var(--accent);text-decoration:none}
+button:disabled{opacity:.6;cursor:wait}
+.status{color:var(--muted);font-size:14px}
+.error{background:var(--bad-soft);color:var(--bad);border-radius:8px;padding:10px 12px;font-weight:600}
+.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+article.rep h2{font-size:20px;text-align:center;color:var(--accent);margin:4px 0 4px;text-transform:uppercase}
+article.rep .lugar{text-align:right;margin:0 0 12px}
+article.rep h3{font-size:16px;color:var(--accent);margin:16px 0 4px}
+article.rep p{margin:0 0 10px;text-align:justify;white-space:pre-line}
+.ident{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px;margin:0 0 8px}
+.firma{text-align:center;margin-top:28px}
+.firma img{max-height:70px;max-width:220px;display:block;margin:0 auto}
+.firma .linea{width:260px;max-width:80%;border-top:1px solid var(--fg);margin:4px auto}
+.ci h3{color:var(--accent)}.ci .texto{max-height:55vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:10px 14px;text-align:justify}
+.ci .texto p{margin:0 0 8px}.ci label.ck{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px}
+.ci label.ck input{width:22px;height:22px;flex:none;margin-top:2px}
+.ci select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.ci canvas{width:100%;aspect-ratio:3/1;border:2px dashed var(--line);border-radius:8px;background:#fff;touch-action:none;display:block}
+.ok{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-weight:600}
+.nota{font-size:11px;color:var(--muted);text-align:justify;border-top:1px solid var(--line);margin-top:20px;padding-top:8px}
+@media print{
+  header,.no-print{display:none!important}
+  body,main,.card{background:#fff!important;color:#000!important;border:0!important;padding:0!important}
+  body.imprime-uno article.rep:not(.imprimir){display:none!important}
+}
+</style>
+</head>
+<body>
+<header><img src="iconos/logo.png" width="160" height="137" alt="CEMEPI"><div><h1>Tu espacio de atención CEMEPI</h1><small>CEMEPI · Centro Mexicano de Psicología Integrativa</small></div></header>
+<main>
+  <section class="card" id="acceso">
+    <h2 style="margin:0 0 4px;font-size:20px">Consulta tus reportes</h2>
+    <p style="margin:0 0 6px">Encuentra la información que necesitas, de manera sencilla y segura.</p>
+    <p class="status" style="margin:0">Escribe el folio de tu expediente, tu fecha de nacimiento y el código de acceso que te entregó tu psicólogo(a). Solo verás los reportes que te haya compartido y, si corresponde, el consentimiento informado para firmarlo.</p>
+    <form id="frm" autocomplete="off" data-sin-envio>
+      <label for="folio">Folio del expediente</label><input id="folio" required placeholder="CEMEPI-PSI-XXX-2026-0001" autocapitalize="characters" spellcheck="false" aria-describedby="folioAy">
+      <span class="ayuda" id="folioAy">Está en la hoja que te entregó tu psicólogo(a). Puedes escribirlo en mayúsculas o minúsculas.</span>
+      <label for="fnac">Fecha de nacimiento</label><input id="fnac" type="date" required aria-describedby="fnacAy">
+      <span class="ayuda" id="fnacAy">La de la persona que recibe la atención (si es menor de edad, la suya, no la del tutor).</span>
+      <label for="codigo">Código de acceso</label><input id="codigo" required placeholder="XXXXX-XXXXX" autocapitalize="characters" spellcheck="false" maxlength="13" aria-describedby="codigoAy">
+      <span class="ayuda" id="codigoAy">10 letras y números. Con o sin guion. Por tu seguridad, después de 5 intentos fallidos el acceso se pausa 15 minutos.</span>
+      <div id="err" class="error" role="alert" hidden style="margin-top:12px"></div>
+      <div style="margin-top:16px"><button id="entrar" type="submit">Ver mis reportes</button></div>
+    </form>
+    <p class="status" style="margin:14px 0 0">Tu información es confidencial. No compartas tu código. Si lo perdiste o no puedes entrar, pídele a tu psicólogo(a) uno nuevo. Aviso de privacidad en <a href="https://www.cemepi.com.mx" target="_blank" rel="noopener">www.cemepi.com.mx</a>.</p>
+  </section>
+  <section id="vista" hidden>
+    <div class="card fila no-print"><div><b id="titExp" tabindex="-1"></b><br><span class="status">Por seguridad, la sesión se cierra sola después de 15 minutos sin actividad.</span></div><button class="sec" type="button" id="salir">Salir</button></div>
+    <div class="aviso no-print" id="avisoTiempo" role="alert" hidden style="margin-top:12px"><span>Por seguridad, la sesión se cerrará en 1 minuto.</span><button type="button" id="seguir">Seguir consultando</button></div>
+    <div id="reportes" style="display:flex;flex-direction:column;gap:16px;margin-top:16px"></div>
+  </section>
+</main>
+<script type="module" src="consulta.js"></script>
+</body>
+</html>

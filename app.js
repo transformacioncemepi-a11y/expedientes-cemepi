@@ -1915,7 +1915,8 @@ function suDirCat(c){
 const VC_PERFILES=[["psicologo","Ver como psicólogo"],["administrativo","Ver como administrativo"],["sede","Ver como administrativo de sede"],["consultante","Ver como consultante"],["direccion","Ver como Dirección"],["superusuario","Ver como Superusuario"]];
 const VC_MOD_NV={org:"organizacion",asis:"asistencia",doc:"documentos",rh:"recursos_humanos"};
 const VC_MOD_TXT={organizacion:"Organización",recursos_humanos:"Recursos humanos",atencion:"Atención",finanzas:"Finanzas",reportes:"Reportes",operacion:"Operación",fiscal:"Fiscal",asistencia:"Asistencia",documentos:"Documentos"};
-const vcSim=()=>window.__VC_SIM||lsGet("cemepi.vcSim","http://localhost:8767");
+const vcSim=()=>(window.__VC_SIM ?? lsGet("cemepi.vcSim",""))||"";   /* vacío = dentro de Tonalli (revision.html: datos ficticios, la CSP impide conectarse a Supabase) */
+const vcDestino=pag=>{ const b=vcSim().replace(/\/+$/,""); return b?`${b}/${pag}`:(pag==="consulta.html"?"revision-consulta.html":"revision.html"); };
 function vcEtiqueta(c){
   if (!c) return "";
   if (c.rol==="psicologo") return c.modalidad==="comision"?"Psicólogo independiente":"Psicólogo de base";
@@ -1928,10 +1929,10 @@ function vcHtml(){
   const V=S.vc||{}, NIV=["Sin acceso","Lectura","Operación","Administración","Superusuario"];
   const btns=VC_PERFILES.map(([k,t])=>`<button class="btn sm${V.tipo===k?" primary":""}" type="button" data-act="vcPerfil" data-k="${k}" aria-pressed="${V.tipo===k}">${t}</button>`).join("");
   let cuerpo="";
-  if (V.tipo==="superusuario") cuerpo=`<p class="status" style="margin:6px 0">Tu cuenta real es la que estás usando ahora. Aquí ensayas tu propio perfil de Superusuario en el simulador, con datos ficticios: puedes probar flujos completos sin que nada llegue a Tonalli.</p>
+  if (V.tipo==="superusuario") cuerpo=`<p class="status" style="margin:6px 0">Tu cuenta real es la que estás usando ahora. Aquí ensayas tu propio perfil de Superusuario en la página de revisión, con datos ficticios: puedes probar flujos completos sin que nada llegue a Tonalli.</p>
     <p style="margin:0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm primary" type="button" data-act="vcAbrir" data-modo="lectura">Abrir en solo lectura</button>
       <button class="btn sm" type="button" data-act="vcAbrir" data-modo="simulacion">Interactuar en simulación</button></p>`;
-  else if (V.tipo==="consultante") cuerpo=`<p class="status" style="margin:6px 0">El portal del consultante funciona con código y fecha de nacimiento, no con cuentas. Se abre en el simulador con un consultante ficticio (código ABCDE-12345 · 15/03/1990).</p>
+  else if (V.tipo==="consultante") cuerpo=`<p class="status" style="margin:6px 0">El portal del consultante funciona con código y fecha de nacimiento, no con cuentas. Se abre la revisión del portal, dentro de Tonalli, con un consultante ficticio (folio CEMEPI-PSI-LIN-2026-0001 · código ABCDE-12345 · 15/03/1990).</p>
     <button class="btn sm primary" type="button" data-act="vcAbrir" data-modo="simulacion">Interactuar en simulación</button>`;
   else if (V.tipo){
     if (V.error) cuerpo=`<p class="status bad" role="alert">${esc(V.error)}</p>`;
@@ -1954,7 +1955,7 @@ function vcHtml(){
           ${vis.length>1?`<div class="fld" style="max-width:320px;margin-top:6px"><label for="vcSede">Asignación a revisar</label><select id="vcSede">${vis.map(s=>`<option${(V.sede||C.sede)===s.sede?" selected":""}>${esc(s.sede)}</option>`).join("")}</select></div>`:""}
           <p style="margin:8px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm primary" type="button" data-act="vcAbrir" data-modo="lectura">Abrir en solo lectura</button>
             <button class="btn sm" type="button" data-act="vcAbrir" data-modo="simulacion">Interactuar en simulación</button></p>
-          <p class="status" style="margin:6px 0 0">Ambos modos abren el simulador con esta configuración y datos ficticios. No se usan sus expedientes, su nombre ni su contraseña, y nada se guarda en Tonalli.</p></div>`;
+          <p class="status" style="margin:6px 0 0">Ambos modos abren, en otra pestaña de Tonalli, la página de revisión con esta configuración y datos ficticios. Esa página no puede conectarse a la base de datos: no se usan sus expedientes, su nombre ni su contraseña, y nada se guarda.</p></div>`;
       }
     }
   }
@@ -1962,15 +1963,17 @@ function vcHtml(){
   return `<section class="note" id="vcSec"><div class="note-h"><h3>Vista por cuenta y perfil</h3></div>
     <p class="status" style="margin:0 0 6px">Revisa Tonalli como lo ve cada perfil sin salir de tu sesión. Cada entrada y salida queda en la bitácora de seguridad.</p>
     ${ab}<div style="display:flex;gap:6px;flex-wrap:wrap">${btns}</div>${cuerpo}
-    <details style="margin-top:8px"><summary class="status" style="cursor:pointer">Dirección del simulador</summary><div class="fld" style="max-width:420px"><label for="vcSimUrl">Simulador con datos ficticios</label><input id="vcSimUrl" type="url" value="${esc(vcSim())}"></div></details></section>`;
+    <details style="margin-top:8px"><summary class="status" style="cursor:pointer">Opciones de desarrollo</summary><div class="fld" style="max-width:420px"><label for="vcSimUrl">Simulador externo (vacío = dentro de Tonalli)</label><input id="vcSimUrl" type="url" placeholder="Vacío: se abre dentro de Tonalli" value="${esc(window.__VC_SIM?"":lsGet("cemepi.vcSim",""))}"></div></details></section>`;
 }
 async function vcTerminar(){ const A=S.vc?.abierta; if (!A) return; S.vc.abierta=null; if (A.uid) try{ await S.api.suVistaSalida(A.uid, A.modo); }catch{} render(); }
 window.addEventListener("message", e=>{ const A=S.vc?.abierta; if (!A || !e.data || !/^vc-/.test(e.data.tipo||"")) return;
-  try{ if (new URL(vcSim()).origin!==e.origin) return; }catch{ return; }
+  try{ const o=vcSim()?new URL(vcSim()).origin:location.origin; if (e.origin!==o && e.origin!==location.origin) return; }catch{ return; }
   vcTerminar().then(()=>{ if (e.data.tipo==="vc-cambiar"){ $("#vcSec")?.scrollIntoView({block:"start"}); } }); });
 document.addEventListener("change", async e=>{
   if (S.rol!=="superusuario") return;
-  if (e.target.id==="vcSimUrl"){ const v=e.target.value.trim(); if (/^https?:\/\/[^\s]+$/.test(v)){ lsSet("cemepi.vcSim", v.replace(/\/+$/,"")); toast("Dirección del simulador guardada en este equipo."); } return; }
+  if (e.target.id==="vcSimUrl"){ const v=e.target.value.trim();
+    if (!v){ try{ localStorage.removeItem("cemepi.vcSim"); }catch{} toast("La vista se abrirá dentro de Tonalli."); }
+    else if (/^https?:\/\/[^\s]+$/.test(v)){ lsSet("cemepi.vcSim", v.replace(/\/+$/,"")); toast("Simulador externo guardado en este equipo (solo para desarrollo)."); } return; }
   if (e.target.id==="vcSede"){ S.vc.sede=e.target.value; return; }
   if (e.target.id!=="vcCuenta") return;
   await vcTerminar(); S.vc.sel=e.target.value||null; S.vc.cfg=null; S.vc.sede=null; render();
@@ -1987,7 +1990,7 @@ document.addEventListener("click", async e=>{
   if (a==="vcSub"){ S.vc.sub=b.dataset.k||""; render(); return; }
   if (a==="vcTerminar"){ await vcTerminar(); return; }
   if (a==="vcAbrir"){
-    const modo=b.dataset.modo==="simulacion"?"simulacion":"lectura", base=vcSim().replace(/\/+$/,"");
+    const modo=b.dataset.modo==="simulacion"?"simulacion":"lectura";
     const q=new URLSearchParams({vc:"1", modo, vuelta:location.origin});
     let etq="Consultante", pag="consulta.html";
     if (S.vc.tipo==="superusuario"){ pag="index.html"; etq="Superusuario (tu perfil)"; q.set("rol","superusuario"); S.vc.abierta={uid:null, modo, etq}; }
@@ -2001,8 +2004,8 @@ document.addEventListener("click", async e=>{
       S.vc.abierta={uid:C.id, modo, etq:etq+(sede?" · "+sede:"")};
     } else S.vc.abierta={uid:null, modo, etq};
     q.set("perfil", etq);
-    const w=window.open(`${base}/${pag}?${q.toString()}`, "tonalliVista");
-    if (!w) toast("El navegador bloqueó la ventana del simulador. Permite ventanas emergentes para Tonalli o ábrelo desde el simulador local.");
+    const w=window.open(`${vcDestino(pag)}?${q.toString()}`, "tonalliVista");
+    if (!w) toast("El navegador bloqueó la ventana de la vista. Permite ventanas emergentes para cemepi.app y vuelve a intentarlo.");
     render(); return; }
 });
 function suDirHtml(){
@@ -8247,9 +8250,9 @@ const GUIAS = [
     "En Inicio, debajo de «Acceso directo a colaboradores», está «Vista por cuenta y perfil».",
     "Elige un botón: psicólogo, administrativo, administrativo de sede, consultante, Dirección o Superusuario (tu propio perfil, para ensayarlo con datos ficticios). En psicólogos puedes filtrar de base o independientes; en sede, la cuenta gestora o el administrativo individual.",
     "Selecciona la cuenta: verás su rol, sede, entidad, roles con vigencia, permisos y el nivel por módulo y sede, calculados por el servidor con las reglas vigentes. Tu sesión sigue siendo la tuya: no se usa su contraseña ni se abre una sesión a su nombre.",
-    "«Abrir en solo lectura» muestra los menús y pantallas de ese perfil en el simulador; los botones que guardan solo avisan. «Interactuar en simulación» permite guardar, firmar, imprimir y cambiar de sede con datos ficticios que no llegan a Tonalli.",
+    "«Abrir en solo lectura» muestra los menús y pantallas de ese perfil con datos ficticios; los botones que guardan solo avisan. «Interactuar en simulación» permite guardar, firmar, imprimir y cambiar de sede con datos ficticios que no llegan a Tonalli.",
     "Arriba verás la franja «Viendo como…» con el modo, «Cambiar cuenta o perfil» y «Volver a Superusuario». Si dejas un borrador sin guardar, te avisa antes de descartarlo.",
-    "Cada entrada y salida queda en la bitácora de seguridad (sin contenido). El simulador corre en tu equipo con ./pruebas/simulador/preparar.sh; su dirección se cambia en «Dirección del simulador»."]},
+    "Cada entrada y salida queda en la bitácora de seguridad (sin contenido). La vista se abre en otra pestaña de Tonalli (página de revisión con datos ficticios, sin conexión con la base de datos); si el navegador la bloquea, permite ventanas emergentes para cemepi.app. Al salir, lo que la simulación cambió en este navegador se restaura."]},
   {t:"Encontrar y abrir a cualquier colaborador", si:()=>S.rol==="superusuario", pasos:["En Inicio, debajo del saludo, está «Acceso directo a colaboradores».","Escribe parte del nombre, apellido, sede o puesto; o elige una categoría (Directivos, Supervisoras, Administración, Psicólogos, Otros) y una sede.","«Perfil» abre su ficha organizacional (puesto, sedes, a quién reporta). «Accesos» muestra lo que su cuenta puede hacer, por módulo y sede, calculado por el servidor.","«Ver como» abre en otra pestaña una vista previa de su app (menú y pantallas de su rol, sede y modalidad) con datos FICTICIOS, solo lectura y con el aviso «Modo de revisión del Superusuario». No entra a su sesión, no ve sus datos reales y nada se guarda. Los permisos adicionales de la persona se revisan con «Accesos».","Con ☆ la fijas en «Frecuentes»; las últimas que abriste aparecen en «Consultados recientemente». Ambas listas se guardan solo en este dispositivo.","Para ver también a las personas dadas de baja, marca «Incluir inactivos»."]},
   {t:"Hacer un reporte en el canal confidencial", si:()=>!!S.rol&&S.rol!=="admin_sede", pasos:["Si hay un riesgo inmediato para la vida o la integridad de alguien, llama primero al 911.","Entra a Mi espacio → «Canal confidencial» → «Hacer un reporte». Elige el tipo de situación y cuenta qué pasó, cuándo y dónde. Escribe solo lo necesario y nunca datos de consultantes (si hace falta, iniciales y folio).","Si quieres, elige a la(s) persona(s) señalada(s) y testigos, y pide medidas de protección.","Al enviar recibes un folio CEMEPI-CAN-…: en «Mis reportes» ves el estado y conversas con el comité.","Solo tú y el comité ven tu reporte. Si alguien del comité está involucrado, queda fuera del caso; si señalas a la Dirección o al comité, el reporte va a la asesoría externa y nadie dentro de CEMEPI lo ve.","Nadie puede tomar represalias por reportar de buena fe. Puedes acudir en cualquier momento a las autoridades."]},
   {t:"Atender el canal confidencial (comité)", si:()=>!!S.can?.comite, pasos:["Entra a Mi espacio → «Canal confidencial» → «Bandeja del comité». Solo ves los casos en los que no estás involucrado(a).","Abre el caso: lee el relato, las personas y las medidas pedidas. No vuelvas a pedir el relato; pregunta solo lo indispensable.","Responde a la persona desde el caso y cambia el estado (en análisis, medidas de protección, en investigación). Para «Resuelta» o «No procede» escribe el resultado o el motivo.","Todo queda en la bitácora del caso. Las decisiones (medidas, sanciones) las toma la Dirección con base en el protocolo; la app no decide.","No comentes los casos fuera del comité."]},
