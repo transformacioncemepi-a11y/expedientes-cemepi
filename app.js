@@ -7924,7 +7924,7 @@ const GUIAS = [
   {t:"Capturar o corregir la identidad del consultante (nombre completo y sexo)", si:()=>esClinico(), pasos:["Abre el expediente. En la tarjeta «Identidad del consultante · confidencial» pulsa Mostrar identidad. Cada vez que se muestra queda registrado quién la consultó.","Si aún no está capturada, escribe el nombre completo tal como aparece en la Hoja administrativa y elige el sexo (Mujer, Hombre u Otro o prefiere no indicarlo). No inventes ni completes apellidos.","La app compara el nombre con las iniciales del expediente (con o sin «de», «la», «y»). Si no coinciden, revisa el nombre o corrige las iniciales.","Para corregirla pulsa Corregir y escribe el motivo. La bitácora guarda quién y por qué, nunca el nombre.","La ven solo el terapeuta asignado, la supervisión clínica de la sede, la cuenta de la sede y el Superusuario. Pulsa Ocultar al terminar.","En los documentos, el texto muestra el marcador [NOMBRE COMPLETO DEL CONSULTANTE]. Al descargar el Word o el PDF se sustituye por el nombre de la ficha y la tabla de identificación lleva nombre, fecha de nacimiento, edad y sexo. Si la ficha no está capturada, salen las iniciales y la Revisión Tonalli lo marca como requisito, sin bloquear la emisión.","Al emitir, el documento conserva la identidad con la que se emitió: corregir la ficha después no lo cambia. Para corregirlo usa Crear nueva versión. Quien no ve la ficha descarga una copia con iniciales y la leyenda «Identificación completa disponible para el equipo clínico».","El portal del consultante sigue mostrando solo folio e iniciales."]},
   {t:"Registrar una nota administrativa", si:()=>esClinico(), pasos:["Abre el expediente y entra a la pestaña Administrativas.","Elige el tipo (asistencia, pago, cita, aviso u otro), la fecha y escribe la nota en pocas palabras. Ej. «Asistió puntual» o «Reagendó para el jueves».","No escribas teléfonos, correos, domicilios ni contenido clínico: la app rechaza teléfonos, correos y CURP.","Las ven el terapeuta asignado, la administración de la sede y la Dirección. No se editan: si te equivocas, pulsa Anular y escribe el motivo."]},
   {t:"Preparar un documento para que lo emita el terapeuta", si:()=>ES_SEDE(), pasos:["Abre el expediente, entra a Documentos y elige el formato.","Llena o corrige el texto y pulsa Guardar en el expediente.","El terapeuta asignado lo verá como «Preparado por otra cuenta · por validar», lo revisa y lo emite. Emitir equivale a su firma, por eso tu cuenta no tiene ese botón."]},
-  {t:"Preparar y firmar el consentimiento informado", si:()=>esClinico(), pasos:["Abre el expediente. En la barra «Consentimiento informado» pulsa Preparar consentimiento: el sistema sugiere la plantilla según la edad y el servicio (adulto, infantil, adolescente, pareja, familiar, grupal, evaluación; en línea se agrega sola si la modalidad lo es). Solo aparecen plantillas aprobadas por la Dirección.","Si faltan datos indispensables (por ejemplo la fecha de nacimiento), el sistema lo indica: complétalos antes de seguir.","En persona: pulsa Firmar en este dispositivo. Tu sesión se cierra en ese equipo y se abre solo el documento. Entrega el dispositivo: la persona lee, marca que leyó y firma. Si hay otro firmante (representante, asentimiento del adolescente, testigos), se lo pasa. Al terminar pulsa Devolver el dispositivo al colaborador y vuelve a iniciar sesión.","A distancia: pulsa Generar enlace para firma. Envía el enlace y, por otro medio (en persona, llamada o mensaje con solo folio e iniciales), el código de 6 dígitos. La persona abre el enlace, escribe su fecha de nacimiento y el código, lee y firma. El enlace vence en 72 horas y sirve una sola vez.","El terapeuta asignado firma al final con Firmar como profesional (pide su contraseña). El consentimiento queda Firmado solo cuando firmaron todos los obligatorios.","Con Consultar estado e historial ves quién falta, los enlaces activos y las dudas registradas. Lo firmado no se modifica: si la persona retira su consentimiento usa Registrar revocación; si nadie ha firmado puedes Cancelar.","Usa Descargar documento o Entregar copia al consultante. El tablero «Control de consentimientos informados» de Inicio muestra lo pendiente con solo folio, iniciales y estado."]},
+  {t:"Preparar y firmar el consentimiento informado", si:()=>esClinico(), pasos:["Abre el expediente. En la barra «Consentimiento informado» pulsa Preparar consentimiento: el sistema sugiere la plantilla según la edad y el servicio (adulto, madre-padre-tutor del menor, pareja o familiar, grupal, evaluación; en línea se agrega sola si la modalidad lo es). Puedes elegir otra en «Plantilla» si está justificado. Solo aparecen plantillas aprobadas por la Dirección. Ninguna plantilla pide testigos.","Si faltan datos indispensables (por ejemplo la fecha de nacimiento), el sistema lo indica: complétalos antes de seguir.","En persona: pulsa Firmar en este dispositivo. Tu sesión se cierra en ese equipo y se abre solo el documento. Entrega el dispositivo: la persona lee, marca que leyó y firma. Si hay otro firmante (madre, padre o tutor, asentimiento del menor u otro participante), se lo pasa. Al terminar pulsa Devolver el dispositivo al colaborador y vuelve a iniciar sesión.","A distancia: pulsa Generar enlace para firma. Envía el enlace y, por otro medio (en persona, llamada o mensaje con solo folio e iniciales), el código de 6 dígitos. La persona abre el enlace, escribe su fecha de nacimiento y el código, lee y firma. El enlace vence en 72 horas y sirve una sola vez.","El terapeuta asignado firma al final con Firmar como profesional (pide su contraseña). El consentimiento queda Firmado solo cuando firmaron todos los obligatorios.","Con Consultar estado e historial ves quién falta, los enlaces activos y las dudas registradas. Lo firmado no se modifica: si la persona retira su consentimiento usa Registrar revocación; si nadie ha firmado puedes Cancelar.","En papel: pulsa «Descargar para firma en papel». El formato trae el nombre del consultante y, si es menor, el de su madre, padre o tutor tomado de la ficha; cada persona firma a mano en la sede y el original se resguarda en el expediente físico. En el sistema sigue «pendiente» hasta que exista el registro de la firma en papel.","Usa Descargar documento o Entregar copia al consultante. El tablero «Control de consentimientos informados» de Inicio muestra lo pendiente con solo folio, iniciales y estado."]},
   {t:"Corregir o anular un documento emitido", si:()=>esClinico(), pasos:["Abre el documento emitido. Ya no se puede editar ni borrar.","Para corregirlo pulsa Crear nueva versión: se crea un borrador con el mismo texto. Corrígelo y emítelo; la versión anterior queda marcada como reemplazada.","Si el documento ya no es válido, pulsa Anular y escribe el motivo. Se conserva en el expediente y, si estaba en el portal del consultante, se retira."]},
   {t:"Compartir un reporte con el consultante", si:()=>esClinico(), pasos:["Emite primero el reporte o la evaluación (botón Emitir documento): solo se comparten documentos emitidos.","En Documentos, junto al reporte o evaluación emitidos, pulsa Compartir con el consultante.","En Portal del consultante pulsa Generar código de acceso y anótalo: no se vuelve a mostrar.","Entrega el código en persona. El consultante entra en la página de consulta con folio, fecha de nacimiento y código.","Puedes retirar el reporte o revocar el código cuando quieras. Con menores de edad, verifica antes la representación legal."]},
   {t:"Firmar mi contrato", si:()=>tieneContrato(), pasos:["Entra a Mi contrato y pulsa Comenzar mi contrato.","Captura tus datos y beneficiarios y pulsa Guardar mis datos.","La Dirección registra tu fecha de alta ante el IMSS y tu salario.","Guarda tu firma en Mi perfil y pulsa Firmar mi contrato. Al final firma el representante legal de CEMEPI.","Con las dos firmas, pulsa «Descargar PDF con constancia»: es tu ejemplar, con la fecha y la huella de cada firma. La fecha de firma puede ser distinta de tu fecha de alta.","Un contrato firmado por ambas partes ya no se modifica: los cambios se hacen con un convenio modificatorio. Si notas un error antes de que firme CEMEPI, puedes retirar tu firma para corregirlo.","También puedes descargarlo en Word."]},
@@ -13128,6 +13128,7 @@ function ciCuerpo(p, c, est){
         <button class="btn" type="button" data-act="ci2Vista" data-v="enlace">🔗 Generar enlace para firma</button>`:""}
       ${abierto?`
         <button class="btn" type="button" data-act="ci2Pdf" data-id="${esc(c.id)}">Descargar documento</button>
+        <button class="btn" type="button" data-act="ci2Papel" data-id="${esc(c.id)}">🖨️ Descargar para firma en papel</button>
         ${ciSoyTerapeuta(p)&&!hecho({rol:"profesional",orden:1})?`<button class="btn" type="button" data-act="ci2Vista" data-v="profesional">Firmar como profesional</button>`:""}`:""}
       <button class="btn" type="button" data-act="ci2Vista" data-v="historial">Consultar estado e historial</button>
       ${c.estado==="pendiente"&&!firmas.length?`<button class="btn danger" type="button" data-act="ci2Cancelar">Cancelar</button>`:""}
@@ -13140,9 +13141,10 @@ function ciCuerpo(p, c, est){
 }
 function ciPrepararHtml(p, c, est){
   const f=p.ficha||{}, e=age(f.fechaNac), serv=S.ci.serv||"individual", mod=S.ci.mod||"presencial";
-  const sug = ["pareja","familiar","grupal","evaluacion"].includes(serv) ? serv : e===""||e==null ? null : e<12 ? "infantil" : e<18 ? "adolescente" : mod==="en_linea" ? "en_linea" : "adulto_individual";
-  const pls=S.ci.plantillas||[]; if (!S.ci.plantillas && !S.ci.plCargando){ S.ci.plCargando=true; S.api.ciPlantillas().then(x=>{ S.ci.plantillas=x; },()=>{ S.ci.plantillas=[]; }).finally(()=>{ S.ci.plCargando=false; render(); }); }
-  const nombreSug=pls.find(x=>x.clave===sug)?.titulo;
+  const pls=S.ci.plantillas||[], hay=k=>pls.some(x=>x.clave===k);
+  /* D-P80-7 (182): «Madre, padre o tutor» y «Pareja o familiar» se sugieren cuando estén aprobadas; el psicólogo puede elegir otra */
+  const sug = ["pareja","familiar"].includes(serv) ? (hay("pareja_familia")?"pareja_familia":serv) : ["grupal","evaluacion"].includes(serv) ? serv : e===""||e==null ? null : e<18 && hay("tutor_menor") ? "tutor_menor" : e<12 ? "infantil" : e<18 ? "adolescente" : mod==="en_linea" ? "en_linea" : "adulto_individual"; if (!S.ci.plantillas && !S.ci.plCargando){ S.ci.plCargando=true; S.api.ciPlantillas().then(x=>{ S.ci.plantillas=x; },()=>{ S.ci.plantillas=[]; }).finally(()=>{ S.ci.plCargando=false; render(); }); }
+  const nombreSug=pls.find(x=>x.clave===sug)?.titulo; S.ci.sug=sug;
   return `${c&&est!=="sin_consentimiento"?`<p style="margin:0 0 8px">Estado actual: ${ciPill(est)} ${c.estado==="firmado"?"· Prepara uno nuevo solo si hay una razón (cambio de servicio, mayoría de edad, plantilla que requiere actualización).":""}</p>`:""}
     <p class="status" style="margin:0 0 8px">Se llena solo con los datos del expediente, la sede y el terapeuta asignado. La persona no vuelve a capturar nada. Elige el servicio; la plantilla se selecciona automáticamente.</p>
     <div class="datos">
@@ -13206,7 +13208,7 @@ function ciHistorialHtml(p, c){
 }
 
 /* ---------- PDF (texto aceptado + firmas + evidencia) ---------- */
-async function ciPdf(p, x){
+async function ciPdf(p, x, o={}){
   await libCargar("pdf"); await sedesDirCargar();
   const {PDFDocument, StandardFonts, rgb}=PDFLib, t=await ciTextoParaMostrar(p, x), idf=S.ci.ident?.firmantes||{};
   const pdf=await PDFDocument.create(); pdf.setTitle(x.texto?.titulo||"Consentimiento informado"); pdf.setAuthor(CEMEPI_NOMBRE); pdf.setLanguage("es-MX");
@@ -13230,13 +13232,29 @@ async function ciPdf(p, x){
   page.drawText(fol,{x:W-M-bold.widthOfTextAtSize(fol,10), y:y+2, size:10, font:bold, color:tinta});
   y-=26; pdfContacto(page, font, y, W, M, gris, contactoDe(p.ficha?.sede));
   y-=8; page.drawLine({start:{x:M,y}, end:{x:W-M,y}, thickness:1.5, color:azul});
-  const marca = x.estado==="firmado" ? null : x.estado==="revocado" ? `CONSENTIMIENTO REVOCADO el ${fechaHora(Date.parse(x.revocado_en))}` : x.estado==="rechazado" ? "CONSENTIMIENTO NO ACEPTADO" : "PENDIENTE DE FIRMA · NO VÁLIDO COMO CONSENTIMIENTO";
+  const marca = o.papel ? "FORMATO PARA FIRMA AUTÓGRAFA EN PAPEL" : x.estado==="firmado" ? null : x.estado==="revocado" ? `CONSENTIMIENTO REVOCADO el ${fechaHora(Date.parse(x.revocado_en))}` : x.estado==="rechazado" ? "CONSENTIMIENTO NO ACEPTADO" : "PENDIENTE DE FIRMA · NO VÁLIDO COMO CONSENTIMIENTO";
   if (x.demo){ y-=14; centro("DEMOSTRACIÓN CON DATOS FICTICIOS · SIN VALIDEZ", 9, bold, rojo); }
-  if (marca){ y-=16; centro(marca, 10, bold, rojo); }
+  if (marca){ y-=16; centro(marca, 10, bold, o.papel?azul:rojo); }
   y-=28; centro((t.titulo||"").toUpperCase(), 11.5, bold, azul); y-=8;
   for (const sc of t.secciones){ if (sc.titulo){ espacio(LH*3); y-=LH+2; page.drawText(limpiarPdf(sc.titulo),{x:M, y, size:FS, font:bold, color:azul}); } parrafo(sc.texto||""); }
   /* Firmas: cada firmante con su calidad; nunca se mezclan */
   const firmas=x.consentimiento_firmas||[];
+  if (o.papel){ const tut=S.ident?.exp===p.id ? S.ident.datos : null;
+    espacio(40); y-=22; parrafo("Firmas. Cada persona firma por sí misma, con su propia identificación, en presencia del profesional. Si una firma no corresponde, se deja en blanco.", {size:9, lh:11.5, color:gris});
+    for (const r of (x.requeridos||[])){
+      const nomF = r.rol==="profesional" ? x.profesional : r.rol==="consultante" ? (S.ci.ident?.nombre||null) : (r.rol==="representante" && r.orden===1 && tut?.tutor_nombre) ? tut.tutor_nombre : null;
+      const par = r.rol==="representante" && r.orden===1 && tut?.tutor_parentesco ? ` (${tut.tutor_parentesco})` : "";
+      espacio(120); y-=52; page.drawLine({start:{x:W/2-130,y}, end:{x:W/2+130,y}, thickness:0.8, color:tinta});
+      y-=13; centro(`${ciQuien(r)}${par}${r.obligatorio?"":" (si corresponde)"}`, 9.5, bold, tinta);
+      y-=12; centro(nomF ? `Nombre: ${nomF}` : "Nombre completo: ________________________________________", 9, font, tinta);
+      if (r.rol==="profesional"){ y-=11; centro(`Cédula profesional: ${x.cedula||PEND}`, 8.5, font, tinta); }
+      y-=12; centro("Fecha: ______ / ______ / __________", 9, font, tinta); }
+    espacio(60); y-=22; page.drawText("Datos de integridad",{x:M, y, size:9, font:bold, color:azul});
+    parrafo(`Folio ${x.folio_ci} · Plantilla ${x.plantilla_clave}, versión ${x.plantilla_version} · Preparado el ${fechaHora(Date.parse(x.creado_en))}. Huella SHA-256 del texto: ${x.sha256}. Formato para firma autógrafa: el original firmado se resguarda en el expediente físico de la sede.`, {size:8, lh:10, color:gris});
+    const tot=pdf.getPageCount();
+    pdf.getPages().forEach((pg,i)=>{ nota.forEach((l,j)=>pg.drawText(l,{x:M, y:26+(nota.length-1-j)*8.6, size:7, font, color:gris}));
+      const s=limpiarPdf(`Folio ${x.folio_ci} · Página ${i+1} de ${tot}`); pg.drawText(s,{x:W-M-font.widthOfTextAtSize(s,7), y:26+pieH+4, size:7, font, color:gris}); });
+    return await pdf.save(); }
   for (const r of (x.requeridos||[])){ const f=firmas.find(z=>z.rol===r.rol&&z.orden===r.orden); if (!f && !r.obligatorio) continue;
     espacio(150); y-=20; let img=null;
     if (f?.firma) try{ img=await pdf.embedPng(Uint8Array.from(atob(String(f.firma).split(",")[1]), ch=>ch.charCodeAt(0))); }catch(e){ console.warn(e); }
@@ -13287,7 +13305,7 @@ document.addEventListener("click", async ev=>{
   if (a==="ci2Abrir"){ S.ci.abierto=!S.ci.abierto; S.ci.vista=null; return render(); }
   if (a==="ci2Vista"){ S.ci.vista=b.dataset.v||null; S.ci.revocar=false; if (S.ci.vista!=="enlace") S.ci.enlace=null; render(); if (S.ci.vista==="profesional") setTimeout(()=>activarPad("padCI2"),30); $("#ci-sec")?.scrollIntoView({block:"start"}); return; }
   if (a==="ci2Preparar"){ S.ciCond=$("#ci2-cond")?.value||"";
-    const o={ servicio:$("#ci2-serv").value, modalidad:$("#ci2-mod").value, plantilla:$("#ci2-pl").value||null, condiciones:S.ciCond, participantes:+($("#ci2-n")?.value||1), proposito:$("#ci2-prop")?.value||null };
+    const o={ servicio:$("#ci2-serv").value, modalidad:$("#ci2-mod").value, plantilla:$("#ci2-pl").value||S.ci.sug||null, condiciones:S.ciCond, participantes:+($("#ci2-n")?.value||1), proposito:$("#ci2-prop")?.value||null };
     if (o.servicio==="evaluacion" && !(o.proposito||"").trim()){ toast("Escribe el propósito de la evaluación."); return; }
     b.disabled=true; b.textContent="Preparando…";
     try{ const r=await S.api.ciPreparar(p.id, o); S.ci.vista=null; toast(r?.existente?"Ya había un consentimiento en curso: se abrió el mismo (sin duplicar).":"Consentimiento preparado con los datos del expediente."); await recargar(); }
@@ -13317,6 +13335,14 @@ document.addEventListener("click", async ev=>{
   if (a==="ci2RevocarOk"){ const m=($("#ci2-motivo")?.value||"").trim(); if (m.length<10){ toast("Escribe el motivo (al menos 10 caracteres)."); return; }
     if (!arm(b,"ci2revok","¿Revocar? No se puede deshacer")) return; armed=null;
     try{ await S.api.revocarConsentimiento(c.id, m); S.ci.revocar=false; toast("Revocación registrada. El documento se conserva con su motivo."); await recargar(); }catch(e){ toast(e?.message||"No se pudo revocar."); } return; }
+  if (a==="ci2Papel"){ const x=(S.ci.data||[]).find(y=>y.id===b.dataset.id); if (!x) return;
+    if (!(await libLista("pdf"))){ toast("No se pudo preparar el PDF. Recarga la página."); return; }
+    const dl=await window.claude?.use?.("downloads"); if (!dl){ toast("La descarga no está disponible en esta vista."); return; }
+    /* D-P80-10: el nombre del tutor sale de la ficha protegida (misma lectura registrada que al abrir el expediente) */
+    if (S.ident?.exp!==p.id && S.identidadPermiso && S.api?.identidadVer){ try{ S.ident={exp:p.id, datos:await S.api.identidadVer(p.id, "formato del consentimiento para firma en papel")}; }catch(e){ console.warn(e); } }
+    try{ await dl.save({filename:`Consentimiento-${x.folio_ci||p.folio}-para-firma.pdf`, data:await ciPdf(p, x, {papel:true})});
+      toast("Formato para firma en papel descargado. Imprímelo, que cada persona firme en la sede y resguarda el original en el expediente físico. En el sistema seguirá «pendiente» hasta que exista el registro de la firma en papel."); }
+    catch(e){ if (e?.code!=="declined"){ console.warn(e); toast("No se pudo generar el PDF."); } } return; }
   if (a==="ci2Pdf"||a==="ci2Copia"){ const x=(S.ci.data||[]).find(y=>y.id===b.dataset.id); if (!x) return;
     if (!(await libLista("pdf"))){ toast("No se pudo preparar el PDF. Recarga la página."); return; }
     const dl=await window.claude?.use?.("downloads"); if (!dl){ toast("La descarga no está disponible en esta vista."); return; }
