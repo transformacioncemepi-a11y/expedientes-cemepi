@@ -111,10 +111,10 @@ const cemepi = { rol:ROL, sede:SEDEP, async docsPersonal(uid){ const a=__docp.fi
   async asignarContrasena(id,p){ __log.push(["asignar",id,p.length]); },
   async editarUsuario(id,n,c,t){ const u=usuarios.find(x=>x.id===id); Object.assign(u,{nombre:n,cedula:c,telefono:t}); __log.push(["editar",id,n,c,t]); },
   async reglamento(){ const c=await (await fetch("reglamento.json")).json(); return {id:"r1",titulo:"Reglamento Interior de Trabajo",version:"Noviembre de 2026",rfc_empleador:"CMP210820HW3",razon_social:"Centro Mexicano de Plenitud Humana, S.C.",registro_patronal:"Y56-71204-10-4",leyenda:"Versión de noviembre de 2026, pendiente de firma de la Comisión Mixta y de depósito ante el CFCRL. Conforme a su artículo 103, surtirá efectos a partir de la fecha de depósito.",contenido:c}; },
-  async lecturaApoyos(tipo){ if (!["reglamento","cultura"].includes(tipo)) return []; const pre=tipo==="cultura"?"lc":"la", base=(await (await fetch(`lectura_${tipo}.json`)).json()).apoyos, est=JSON.parse(localStorage.lectX||"{}");
+  async lecturaApoyos(tipo){ if (!["reglamento","cultura","acuerdo"].includes(tipo)) return []; const pre={cultura:"lc",acuerdo:"lk"}[tipo]||"la", base=(await (await fetch(`lectura_${tipo}.json`)).json()).apoyos, est=JSON.parse(localStorage.lectX||"{}");
     const ges=["superusuario","direccion"].includes(ROL);
-    return base.map((x,i)=>({id:pre+i,...x,estado:est[pre+i]||"propuesta",requiere_abogado:tipo==="reglamento",abogado_revisado:tipo==="reglamento"&&est[pre+i]==="aprobada"})).filter(x=>x.estado!=="retirada"&&(ges||x.estado==="aprobada")); },
-  async lecturaApoyoEstado(id, estado, abogado){ if (estado==="aprobada" && !abogado && id.startsWith("la")) throw new Error("Los apoyos del Reglamento y del contrato requieren confirmar que el abogado los revisó."); const est=JSON.parse(localStorage.lectX||"{}"); est[id]=estado; localStorage.lectX=JSON.stringify(est); },
+    return base.map((x,i)=>({id:pre+i,...x,estado:est[pre+i]||"propuesta",requiere_abogado:tipo!=="cultura",abogado_revisado:tipo!=="cultura"&&est[pre+i]==="aprobada"})).filter(x=>x.estado!=="retirada"&&(ges||x.estado==="aprobada")); },
+  async lecturaApoyoEstado(id, estado, abogado){ if (estado==="aprobada" && !abogado && /^l[ak]/.test(id)) throw new Error("Los apoyos del Reglamento y del contrato requieren confirmar que el abogado los revisó."); const est=JSON.parse(localStorage.lectX||"{}"); est[id]=estado; localStorage.lectX=JSON.stringify(est); },
   async acuses(){ return window.__acuses||[{user_id:"u3",fecha:"2026-11-20T10:15:00Z"}]; },
   async acusar(id){ window.__acuses=[...(await this.acuses()),{user_id:"me",fecha:new Date().toISOString()}]; },
   async guardarLeyenda(id,cm){ __log.push(["leyenda",cm]); },
@@ -746,7 +746,7 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
 /* Carta Compromiso · acuerdos profesionales (simulado; datos ficticios) */
 (()=>{ const gest=["superusuario","direccion"].includes(ROL), yo=ROL==="psicologo"?"c2":"c1"; let X=null; const now=()=>new Date().toISOString(), uid=()=>"x"+Math.random().toString(36).slice(2,9);
   if (ROL==="psicologo") cemepi.modalidad=__P("mod")==="nomina"?"nomina":"comision";   /* &mod=nomina: psicólogo de base (pruebas P28) */
-  async function base(){ await base0(); if (!X.versiones.some(v=>v.id==="v26")){ const j=await (await fetch("carta2026.json")).json(); X.versiones.push({id:"v26",plantilla_id:"pl1",version:2,estado:"borrador",contenido:j.version.contenido,fuente:j.version.fuente,resumen_cambios:j.version.resumen,parametros:j.version.parametros}); }
+  async function base(){ await base0(); if (!X.versiones.some(v=>v.id==="v26")){ const j=await (await fetch("carta2026.json")).json(); if (!X.versiones.some(v=>v.id==="v26")) X.versiones.push({id:"v26",plantilla_id:"pl1",version:2,estado:__P("carta")==="aprobada"?"aprobada":"borrador",contenido:j.version.contenido,fuente:j.version.fuente,resumen_cambios:j.version.resumen,parametros:j.version.parametros}); }
     if (!X.D){ const bl=[]; for (let d=1;d<=5;d++){ bl.push({id:"b"+d+"m",sede_id:null,dia:d,turno:"matutino",inicio:"09:00:00",fin:"15:00:00",activo:true},{id:"b"+d+"v",sede_id:null,dia:d,turno:"vespertino",inicio:"15:00:00",fin:"21:00:00",activo:true}); }
       bl.push({id:"b6m",sede_id:null,dia:6,turno:"matutino",inicio:"08:00:00",fin:"14:00:00",activo:true},{id:"b6v",sede_id:null,dia:6,turno:"vespertino",inicio:"14:00:00",fin:"20:00:00",activo:true},{id:"b7m",sede_id:null,dia:7,turno:"matutino",inicio:"08:00:00",fin:"15:00:00",activo:true});
       X.D={config:[{clave:"flex_max_min",valor:60},{clave:"flex_intervalo_min",valor:15},{clave:"traslado_min",valor:60},{clave:"recordatorios_dias",valor:[30,15,7,0]}],bloques:bl,
@@ -1414,3 +1414,51 @@ cemepi.filtrarParaIa=async(e,texto)=>{ const i=window.__ident[e], acc=!(ROL==="d
 cemepi.identidadEstado=async e=>({acceso:!(ROL==="direccion"||ROL==="administrativo"), capturada:!!window.__ident[e]});
 cemepi.identidadGuardar=async(e,n,s,m)=>{ const prev=window.__ident[e]; if (prev && String(m||"").trim().length<10) throw {message:"Para corregir la identidad escribe el motivo (al menos 10 caracteres)."};
   window.__ident[e]={nombre:n, sexo:s, capturado_en:prev?.capturado_en||new Date().toISOString(), actualizado_en:prev?new Date().toISOString():null}; };
+/* P79 · 179 · Módulo 10 · Espacios y mantenimiento con datos FICTICIOS (en memoria). Bosques de Santa Fe solo la ve el Superusuario. */
+{ const RC={n:40, on:{"s-VIC":true,"s-REF":true,"s-BSF":false},
+    sedes:[{id:"s-VIC",nombre:"Victoria"},{id:"s-REF",nombre:"Reforma"},{id:"s-BSF",nombre:"Bosques de Santa Fe"}],
+    lista:["Puertas y cerraduras funcionan; los consultorios cierran con privacidad","Iluminación funcionando en recepción, pasillos y consultorios","Sanitarios limpios y con insumos (papel, jabón)","Sin riesgos visibles: cables sueltos, fugas, olor a gas o pisos mojados","Extintor visible, sin obstrucciones y con el manómetro en verde","Salidas y rutas de evacuación libres; señalización visible","Archiveros con documentos cerrados con llave"],
+    esp:[{id:"re1",sede:"s-VIC",nombre:"Consultorio 1",tipo:"consultorio",condicion:"funcional",ultima_verificacion:new Date().toISOString(),activo:true},
+         {id:"re2",sede:"s-VIC",nombre:"Consultorio 2",tipo:"consultorio",condicion:"con_observaciones",ultima_verificacion:new Date().toISOString(),activo:true},
+         {id:"re3",sede:"s-VIC",nombre:"Consultorio infantil",tipo:"consultorio_infantil",condicion:"funcional",ultima_verificacion:new Date(Date.now()-9*864e5).toISOString(),activo:true},
+         {id:"re4",sede:"s-VIC",nombre:"Sanitario",tipo:"sanitario",condicion:"funcional",ultima_verificacion:new Date().toISOString(),activo:true},
+         {id:"re5",sede:"s-REF",nombre:"Recepción",tipo:"recepcion",condicion:"sin_verificar",ultima_verificacion:null,activo:true}],
+    ord:[{id:"ro1",folio:38,sede:"s-VIC",espacio_id:"re2",descripcion:"Luminaria fundida (ficticio)",prioridad:"media",estado:"programado",responsable:"Mantenimiento de la sede",programada_para:new Date(Date.now()+864e5).toLocaleDateString("en-CA"),creado_en:new Date(Date.now()-2*864e5).toISOString(),origen:"reporte",mio:ROL==="psicologo"},
+         {id:"ro2",folio:39,sede:"s-VIC",lugar:"Toda la sede",descripcion:"Revisión mensual de extintores (NOM-002-STPS-2010, 7.2–7.3)",prioridad:"media",estado:"reportado",creado_en:new Date().toISOString(),origen:"preventivo",preventivo:true}],
+    planes:[{id:"rp1",tipo:"extintor_revision",descripcion:"Revisión mensual de extintores (presión, sello, acceso y señalización) con registro de resultados",norma:"NOM-002-STPS-2010, 7.2–7.3",frecuencia_meses:1,proxima:new Date().toLocaleDateString("en-CA")},
+            {id:"rp2",tipo:"extintor_mantenimiento",descripcion:"Mantenimiento anual de extintores por un proveedor",norma:"NOM-002-STPS-2010, 7.18",frecuencia_meses:12,proxima:"2027-03-01"},
+            {id:"rp3",tipo:"verificacion_ocular",descripcion:"Verificación ocular anual de instalaciones por áreas",norma:"NOM-001-STPS-2008, 5.2",frecuencia_meses:12,proxima:"2027-01-15"},
+            {id:"rp4",tipo:"verificacion_sismo",descripcion:"Verificación ocular después de un sismo u otro evento",norma:"NOM-001-STPS-2008, 5.3",frecuencia_meses:null,proxima:null}],
+    ver:[], llaves:[{id:"rl1",sede:"s-VIC",puerta:"Archivo de expedientes (ficticia)",descripcion:"Llave dorada",copias:2,activo:true,entregas:[{id:"rle1",colaborador_id:"c1",nombre:"Persona Ficticia Uno",entregada_en:new Date(Date.now()-30*864e5).toISOString()}]}],
+    personas:[{id:"c1",nombre:"Persona Ficticia Uno"},{id:"c2",nombre:"Persona Ficticia Dos"}]};
+  const su=ROL==="superusuario", visibles=()=>RC.sedes.filter(s=>su||(s.id!=="s-BSF"&&(ROL==="direccion"||s.id==="s-VIC")));
+  const puedo=id=>({gestionar:su||ROL==="admin_sede", verificar:su||ROL==="administrativo", llaves:su||ROL==="admin_sede", operacion:ROL!=="psicologo"});
+  const nuevo=(o)=>{ const x={id:"ro"+(++RC.n), folio:RC.n, creado_en:new Date().toISOString(), estado:"reportado", ...o}; RC.ord.unshift(x); return x; };
+  cemepi.recMiEstado=async()=>({superusuario:su, sedes:visibles().map(s=>({...s, activo:RC.on[s.id], ...puedo(s.id)}))});
+  cemepi.recTablero=async sede=>{ if (!visibles().some(s=>s.id===sede)||!RC.on[sede]&&!su) throw {message:"No encontrado o sin permiso."}; const p=puedo(sede);
+    return {sede:{id:sede}, puedo:p, lista:RC.lista, dias_sin_verificar:7,
+      espacios:RC.esp.filter(e=>e.sede===sede).map(e=>({...e, condicion_registrada:e.condicion, condicion:e.condicion!=="fuera_de_uso"&&(!e.ultima_verificacion||Date.parse(e.ultima_verificacion)<Date.now()-7*864e5)?"sin_verificar":e.condicion, abiertas:RC.ord.filter(o=>o.espacio_id===e.id&&!["resuelto","verificado","cerrado","cancelada"].includes(o.estado)).length})),
+      ordenes:RC.ord.filter(o=>o.sede===sede&&(p.operacion||o.mio)).map(o=>({...o, es_mio:!!o.mio, espacio:RC.esp.find(e=>e.id===o.espacio_id)?.nombre})),
+      planes:p.operacion?RC.planes:[], verificaciones_hoy:p.operacion?RC.ver.filter(v=>v.sede===sede):[], llaves:p.llaves?RC.llaves.filter(l=>l.sede===sede):[]}; };
+  cemepi.recResumen=async()=>visibles().filter(s=>RC.on[s.id]).map(s=>({sede_id:s.id, sede:s.nombre, abiertas:RC.ord.filter(o=>o.sede===s.id&&!["resuelto","verificado","cerrado","cancelada"].includes(o.estado)).length, criticas:RC.ord.filter(o=>o.sede===s.id&&o.prioridad==="critica"&&!["resuelto","verificado","cerrado","cancelada"].includes(o.estado)).length, verificada_hoy:RC.ver.some(v=>v.sede===s.id), espacios_fuera_de_uso:RC.esp.filter(e=>e.sede===s.id&&e.condicion==="fuera_de_uso").length}));
+  cemepi.recAlDia=async()=>({generadas:0, avisos:0});
+  cemepi.recActivar=async(sede,on)=>{ if (!su) throw {message:"Solo el Superusuario enciende o apaga el módulo en una sede."}; RC.on[sede]=!!on; return {activo:!!on, espacios_copiados:0, planes_creados:on?4:0}; };
+  cemepi.recReportar=async(sede,esp,lugar,desc,pr,desde)=>{ const x=nuevo({sede, espacio_id:esp, lugar, descripcion:desc, prioridad:pr, desde_cuando:desde, origen:"reporte", mio:true}); const e=RC.esp.find(z=>z.id===esp);
+    if (e&&pr==="critica") e.condicion="fuera_de_uso"; else if (e&&["alta","media"].includes(pr)&&["funcional","sin_verificar"].includes(e.condicion)) e.condicion="con_observaciones"; return {id:x.id, folio:x.folio, prioridad:pr, avisados:pr==="critica"?2:0}; };
+  cemepi.recOrdenAvanzar=async(id,o)=>{ const x=RC.ord.find(z=>z.id===id); if (!x) throw {message:"No encontrado o sin permiso."};
+    if (o.estado==="cerrado"&&x.estado!=="verificado") throw {message:"Una orden se cierra solo después de verificar la solución."};
+    x.estado=o.estado==="reabrir"?"reportado":o.estado; if (o.causa){ x.causa=o.causa; if (o.causa==="uso_por_acreditar") x.derivada=true; } if (o.responsable) x.responsable=o.responsable; if (o.programada) x.programada_para=o.programada; if (o.prioridad) x.prioridad=o.prioridad;
+    if (x.estado==="verificado"){ const e=RC.esp.find(z=>z.id===x.espacio_id); if (e){ e.condicion="funcional"; e.ultima_verificacion=new Date().toISOString(); } }
+    return {estado:x.estado, derivada:!!x.derivada}; };
+  cemepi.recVerificar=async(sede,turno,res,obs)=>{ if (RC.ver.some(v=>v.sede===sede&&v.turno===turno)) throw {message:`La verificación de ${turno} de hoy ya está registrada.`};
+    const todo=res.every(r=>r.ok); RC.ver.push({sede, turno, todo_bien:todo, registrado_en:new Date().toISOString()});
+    res.forEach((r,i)=>{ if (!r.ok) nuevo({sede, lugar:"Verificación de "+turno, descripcion:RC.lista[i]+(r.nota?": "+r.nota:""), prioridad:"media", origen:"verificacion"}); });
+    return {todo_bien:todo, ordenes_creadas:res.filter(r=>!r.ok).length}; };
+  cemepi.recEvento=async(sede,d)=>{ const x=nuevo({sede, lugar:"Toda la sede", descripcion:"Verificación ocular después de: "+(d||"sismo")+" (NOM-001-STPS-2008, 5.3)", prioridad:"alta", origen:"evento", preventivo:true}); return {id:x.id}; };
+  cemepi.recEspacioGuardar=async(id,sede,nombre,tipo,zona)=>{ const x={id:"re"+(++RC.n), sede, nombre, tipo, zona, condicion:"sin_verificar", ultima_verificacion:null, activo:true}; RC.esp.push(x); return x.id; };
+  cemepi.recEspacioCondicion=async(id,c)=>{ const e=RC.esp.find(z=>z.id===id); e.condicion=c; e.ultima_verificacion=new Date().toISOString(); return true; };
+  cemepi.recLlaveGuardar=async(id,sede,puerta,desc,copias)=>{ if (/\d{4,}/.test(puerta+" "+desc)) throw {message:"No escribas códigos."}; const x={id:"rl"+(++RC.n), sede, puerta, descripcion:desc, copias, activo:true, entregas:[]}; RC.llaves.push(x); return x.id; };
+  cemepi.recLlaveEntregar=async(llave,col)=>{ const l=RC.llaves.find(z=>z.id===llave); if (l.entregas.length>=l.copias) throw {message:"Todas las copias de esta llave están entregadas."}; l.entregas.push({id:"rle"+(++RC.n), colaborador_id:col, nombre:RC.personas.find(p=>p.id===col)?.nombre, entregada_en:new Date().toISOString()}); return true; };
+  cemepi.recLlaveDevolver=async(ent)=>{ RC.llaves.forEach(l=>{ l.entregas=l.entregas.filter(e=>e.id!==ent); }); return true; };
+  cemepi.recPersonas=async()=>RC.personas.slice();
+}

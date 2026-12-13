@@ -1001,12 +1001,12 @@ function renderList(){
   el.innerHTML=grupos.map(s=>{ const g=arr.filter(p=>(p.ficha?.sede||"")===s); if(!g.length) return "";
     return `<div class="grupo"><span>${esc(s||"Sin sede")}</span><b>${g.length}</b></div>${porTerapeuta(g)}`; }).join("");
 }
-const VISTA_TXT={tdocs:"Tonalli Docs",tlex:"Tonalli Lex",editorial:"Inteligencia editorial",edihoy:"Contenidos CEMEPI de hoy",impulso:"Impulso CEMEPI",reconocimientos:"Reconocimientos Tonalli",inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
+const VISTA_TXT={recursos:"Espacios y mantenimiento",tdocs:"Tonalli Docs",tlex:"Tonalli Lex",editorial:"Inteligencia editorial",edihoy:"Contenidos CEMEPI de hoy",impulso:"Impulso CEMEPI",reconocimientos:"Reconocimientos Tonalli",inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
   reglamento:"Reglamento",contratos:"Contratos",permisos:"Usuarios y permisos",documentacion:"Documentación",ayuda:"Ayuda"};
 /* Estructura de la organización: un solo botón con pestañas (2026-11-22) */
 const ESTR_VISTAS=[["sedes","Sedes"],["entidades","Entidades fiscales"],["areas","Áreas"],["puestos","Puestos y funciones"],["vacantes","Vacantes"]];
-const VISTA_BTN={tdocs:"tdcBtn",tlex:"tlxBtn",editorial:"ediBtn",edihoy:"ediHoyBtn",impulso:"impBtn",reconocimientos:"isorBtn",inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
-const GRUPO_VISTA={canal:"Mi espacio",exp:"Atención",terapeutas:"Atención",colaboradores:"Personas",organigrama:"Personas",supervision:"Personas",incorporacion:"Desarrollo del personal",asistencia:"Personas",
+const VISTA_BTN={recursos:"recBtn",tdocs:"tdcBtn",tlex:"tlxBtn",editorial:"ediBtn",edihoy:"ediHoyBtn",impulso:"impBtn",reconocimientos:"isorBtn",inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
+const GRUPO_VISTA={recursos:"Mi espacio",canal:"Mi espacio",exp:"Atención",terapeutas:"Atención",colaboradores:"Personas",organigrama:"Personas",supervision:"Personas",incorporacion:"Desarrollo del personal",asistencia:"Personas",
   docs:"Documentos",contratos:"Documentos",documentacion:"Documentos",reglamento:"Documentos",miasis:"Mi espacio",continuidad:"Mi espacio",miinc:"Mi espacio",miinfo:"Mi espacio",misol:"Mi espacio",rendimiento:"Mi espacio",micalendario:"Mi espacio",comunidad:"Comunidad y desarrollo",raices:"Comunidad y desarrollo",misacuerdos:"Mi espacio",miintegracion:"Comunidad y desarrollo",porleer:"Mi espacio",docreq:"Mi espacio",docrv:"Mi espacio",acuerdos:"Desarrollo del personal",bandejaSol:"Personas",perfprof:"Desarrollo del personal",catalogo:"Desarrollo del personal",
   tablero:"Administración",salud:"Administración",reconocimientos:"Administración",impulso:"Administración",editorial:"Administración",edihoy:"Comunidad y desarrollo",orgresumen:"Administración",indicadores:"Administración",uso:"Administración",
   sedes:"Configuración",entidades:"Configuración",areas:"Configuración",puestos:"Configuración",vacantes:"Configuración",seguridad:"Configuración",usuarios:"Configuración",permisos:"Configuración",
@@ -1257,6 +1257,7 @@ document.addEventListener("click", e=>{
 });
 /* Una línea por pantalla: para qué sirve y su guía en Ayuda */
 const VISTA_AYUDA={
+  recursos:()=>["Reporta desperfectos, consulta el estado de los espacios de tu sede y da seguimiento a su reparación. No se buscan culpables ni se generan cobros.","Reportar un desperfecto en mi sede"],
   terapeutas:()=>["Directorio de terapeutas por sede. Con él se asignan los expedientes y se firman los documentos.","Abrir un expediente"],
   colaboradores:()=>[null,"Consultar la organización"], organigrama:()=>[null,"Consultar la organización"], supervision:()=>[null,"Consultar la organización"],
   orgresumen:()=>[null,"Consultar la organización"], indicadores:()=>[null,"Consultar la organización"], sedes:()=>[null,S.rol==="superusuario"||S.rol==="direccion"?"Mostrar o cambiar la información de una sede en el portal del consultante":"Consultar la organización"],
@@ -1295,7 +1296,7 @@ function renderVista(){
   if (S.nuevoExp && (S.view!=="exp" || S.sel!==S.nuevoExp.id)){ S.pacientes.delete(S.nuevoExp.id); S.nuevoExp=null; S.nuevoRef=null; setTimeout(renderList,0); }
   const d=$("#detail"); S.dirty=false; S.stale=false; S.editado=false; marcarNav(); document.body.classList.remove("menu-abierto");
   const p=S.pacientes.get(S.sel);
-  $("#app").classList.toggle("open", !!p || ["perfil","reconocimientos","impulso","tlex","tdocs","editorial","edihoy","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
+  $("#app").classList.toggle("open", !!p || ["perfil","recursos","reconocimientos","impulso","tlex","tdocs","editorial","edihoy","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
   if (S.view==="perfil"){ d.innerHTML=perfilHtml(); activarPad(); return; }
   if (S.view==="terapeutas"){ d.innerHTML=terapeutasHtml(); return; }
   if (S.view==="usuarios"){ d.innerHTML=usuariosHtml(); return; }
@@ -1329,6 +1330,7 @@ function renderVista(){
   if (S.view==="uso"){ d.innerHTML=usoHtml(); return; }
   if (S.view==="tablero"){ d.innerHTML=tableroHtml(); return; }
   if (S.view==="salud"){ d.innerHTML=saludHtml(); return; }
+  if (S.view==="recursos"){ d.innerHTML=recursosHtml(); return; }   /* P79 · Módulo 10 */
   if (S.view==="reconocimientos"){ d.innerHTML=isorPanelHtml(); return; }   /* P64 */
   if (S.view==="impulso"){ d.innerHTML=impulsoPanelHtml(); return; }   /* P65 */
   if (S.view==="editorial"){ d.innerHTML=ediPanelHtml(); return; }   /* P66 */
@@ -1882,6 +1884,7 @@ async function solAccion(a,b){
     if (n.vista==="docrv"){ return docreqAccion("docrv"); }
     if (n.vista==="midesarrollo"){ S.miTab="desarrollo"; return miAccion("miinfo"); }
     if (n.vista==="continuidad"){ return contAccion("continuidad"); }
+    if (n.vista==="recursos"){ return recAccion("recursos"); }   /* P79 */
     if (n.vista==="reconocimientos"){ return isorAccion("reconocimientos"); }   /* P64 */
     if (n.vista==="isor"){ S.isor=null; S.sel=null; S.view="inicio"; render(); return setTimeout(()=>document.querySelector(".isor-card")?.scrollIntoView({block:"center"}), 500); }
     if (n.vista==="ocupacion"){ S.ocup=null; S.sel=null; S.view="inicio"; render(); return setTimeout(()=>document.querySelector(".oc-card")?.scrollIntoView({block:"center"}), 400); }   /* P62 · 152 */
@@ -5005,6 +5008,156 @@ async function tlxAccion(a, b){
     return render(); }
 }
 
+/* ================= P79 · Módulo 10 · Cuidado de recursos, espacios y mantenimiento (fase 1, migración 179) =================
+   Decisiones D-P79-1 a 15. Interruptor por sede (apagado): la pantalla solo aparece donde el Superusuario lo encendió.
+   El servidor decide todo (rec_*): Bosques de Santa Fe solo con autorización individual; persona reservada fuera de los
+   selectores; psicólogos sin verificaciones ni llaves. Nunca: adeudos, descuentos, «quién lo causó» ni indicadores por persona. */
+const REC_ACC=new Set(["recursos","recSede","recTab","recReportar","recCond","recOrden","recConfirmar","recReabrir","recVerif","recEvento","recEspGuardar","recLlaveGuardar","recLlaveEntregar","recLlaveDevolver","recActivar"]);
+const REC_PRIO=[["critica","Hay peligro o afecta la privacidad"],["alta","Impide usar el espacio o el servicio"],["media","Se puede usar, pero hay que arreglarlo"],["baja","Mejora, sin prisa"]];
+const REC_PRIO_TXT={critica:"Crítica",alta:"Alta",media:"Media",baja:"Baja"};
+const REC_COND={sin_verificar:["Sin verificar","gris","?"],funcional:["Funcional","verde","✓"],con_observaciones:["Con observaciones","amarillo","▲"],en_mantenimiento:["En mantenimiento","naranja","▲"],fuera_de_uso:["Fuera de uso","rojo","●"]};
+const REC_EST={reportado:"Reportada",clasificado:"Clasificada",asignado:"Asignada",programado:"Programada",en_proceso:"En proceso",pendiente_recursos:"Pendiente de recursos",resuelto:"Resuelta (por confirmar)",verificado:"Verificada",cerrado:"Cerrada",cancelada:"Cancelada"};
+const REC_CAUSA=[["","Sin clasificar"],["desgaste","Desgaste normal"],["defecto","Defecto del bien"],["fortuito","Caso fortuito"],["instrucciones","Instrucciones insuficientes"],["uso_por_acreditar","Uso inadecuado por acreditar"],["desconocida","Desconocida"]];
+const REC_TIPO=[["consultorio","Consultorio"],["consultorio_infantil","Consultorio infantil"],["recepcion","Recepción"],["sala_espera","Sala de espera"],["sanitario","Sanitario"],["archivo","Archivo"],["almacen","Almacén"],["area_comun","Área común"],["otro","Otro"]];
+const recFecha=x=>x?new Date(x).toLocaleString("es-MX",{dateStyle:"medium",timeStyle:"short"}):"—";
+const recDia=x=>x?new Date(String(x).slice(0,10)+"T12:00:00").toLocaleDateString("es-MX",{dateStyle:"medium"}):"—";
+const recCond=c=>{ const [t,col,ic]=REC_COND[c]||REC_COND.sin_verificar; return `<span class="pill tlx-${col}">${ic} ${esc(t)}</span>`; };
+const recPrio=p=>`<span class="pill tlx-${p==="critica"?"rojo":p==="alta"?"naranja":p==="media"?"amarillo":"gris"}">${esc(REC_PRIO_TXT[p]||p)}</span>`;
+async function recVisible(){   /* el botón aparece solo si el servidor devuelve alguna sede encendida (o para el Superusuario) */
+  if (!S.api?.recMiEstado || !S.rol) return false;
+  try{ const e=await S.api.recMiEstado(); return !!(e?.superusuario || (e?.sedes||[]).some(s=>s.activo)); }catch{ return false; }   /* sin la migración 179: no se muestra */
+}
+async function recCargar(){
+  S.rec={...(S.rec||{}), cargando:true, error:null}; render();
+  try{
+    const est=await S.api.recMiEstado(), sedes=(est?.sedes||[]).filter(s=>s.activo||est.superusuario);
+    let sede=sedes.find(s=>s.id===S.rec.sede)?.id || sedes.find(s=>s.activo&&s.nombre===S.miSede)?.id || sedes.find(s=>s.activo)?.id || null;
+    const ss=sedes.find(s=>s.id===sede);
+    if (ss?.gestionar && ss.activo){ try{ await S.api.recAlDia(sede); }catch{} }   /* preventivo y avisos: se evalúan al abrir */
+    const [t, res]=await Promise.all([sede&&ss?.activo?S.api.recTablero(sede):null, (S.rol==="direccion"||S.rol==="superusuario")?S.api.recResumen().catch(()=>[]):[]]);
+    let personas=S.rec.personas; if (t?.puedo?.llaves && !(personas&&personas.sede===sede)){ try{ personas={sede, l:await S.api.recPersonas(sede)}; }catch{ personas=null; } }
+    S.rec={...S.rec, cargando:false, est, sedes, sede, t, res, personas};
+  }catch(e){ S.rec={...S.rec, cargando:false, error:e?.message||"No se pudo abrir el módulo."}; }
+  render();
+}
+function recTabs(t, su){
+  const p=t?.puedo||{}, l=[["reportar","Reportar"],["espacios","Espacios"]];
+  if (p.operacion) l.push(["ordenes","Órdenes de trabajo"],["verificacion","Apertura y cierre"],["revisiones","Revisiones normativas"]);
+  if (p.llaves) l.push(["llaves","Llaves"]);
+  if (su) l.push(["sedes","Sedes del módulo"]);
+  return l;
+}
+function recursosHtml(){
+  const R=S.rec||{}, env=x=>`<div class="phead">${migas()}<h1>🛠️ Espacios y mantenimiento</h1><span><button class="btn sm" type="button" data-act="recursos">Actualizar</button></span></div><div class="wrap tlx" style="padding-block:24px;display:flex;flex-direction:column;gap:14px">${x}</div>`;
+  if (R.cargando && !R.est) return env(`<p class="status">Cargando…</p>`);
+  if (R.error) return env(`<p class="status">${esc(R.error)}</p>`);
+  const su=!!R.est?.superusuario, t=R.t, tabs=recTabs(t, su), tab=tabs.some(([k])=>k===R.tab)?R.tab:(t?tabs[0][0]:"sedes");
+  const selSede=R.sedes?.length>1?`<div class="fld" style="max-width:320px"><label for="recSedeSel">Sede</label><select id="recSedeSel">${R.sedes.map(s=>`<option value="${esc(s.id)}"${s.id===R.sede?" selected":""}>${esc(s.nombre)}${s.activo?"":" (apagada)"}</option>`).join("")}</select></div>`:"";
+  const res=(R.res||[]).length>1?`<section class="note"><div class="note-h"><h3>Resumen de tus sedes</h3></div><div class="tbl-wrap"><table><thead><tr><th>Sede</th><th>Órdenes abiertas</th><th>Críticas</th><th>Espacios fuera de uso</th><th>Verificada hoy</th></tr></thead><tbody>${R.res.map(r=>`<tr><td>${esc(r.sede)}</td><td>${r.abiertas}</td><td>${r.criticas?recPrio("critica")+" "+r.criticas:"0"}</td><td>${r.espacios_fuera_de_uso}</td><td>${r.verificada_hoy?'<span class="pill tlx-verde">✓ Sí</span>':'<span class="pill tlx-gris">? No</span>'}</td></tr>`).join("")}</tbody></table></div><p class="status" style="margin:6px 0 0">Solo aparecen las sedes que tienes permitidas. Gris = sin verificación registrada hoy.</p></section>`:"";
+  const barra=`<div class="edi-tabs" role="tablist">${tabs.map(([k,n])=>`<button type="button" role="tab" class="btn sm ${tab===k?"primary":""}" aria-selected="${tab===k}" data-act="recTab" data-t="${k}">${n}</button>`).join("")}</div>`;
+  const cuerpo=tab==="sedes"?recPSedes(R):!t?`<p class="status">El módulo no está encendido en tu sede.</p>`:({reportar:recPReportar, espacios:recPEspacios, ordenes:recPOrdenes, verificacion:recPVerificacion, revisiones:recPRevisiones, llaves:recPLlaves})[tab](t, R);
+  return env(`${selSede}${res}${barra}${cuerpo}`);
+}
+function recPReportar(t){
+  const esp=t.espacios.filter(e=>e.activo), mios=t.ordenes.filter(o=>o.es_mio);
+  const fila=o=>`<tr><td>${o.folio}</td><td>${esc(o.espacio||o.lugar||"")}</td><td>${esc(o.descripcion)}</td><td>${recPrio(o.prioridad)}</td><td>${esc(REC_EST[o.estado]||o.estado)}</td><td>${o.estado==="resuelto"?`<button class="btn sm primary" type="button" data-act="recConfirmar" data-id="${esc(o.id)}">Confirmar que quedó bien</button> <button class="btn sm" type="button" data-act="recReabrir" data-id="${esc(o.id)}">Sigue fallando</button>`:""}</td></tr>`;
+  return `<form class="note" data-sin-envio><div class="note-h"><h3>Reportar un desperfecto</h3></div>
+    <p class="status" style="margin:0 0 8px">Describe lo que observaste. No necesitas decir quién fue ni cómo pasó. Si hay peligro: aleja a las personas, corta la energía si es seguro hacerlo y llama al 911. La app no sustituye la evaluación de profesionales ni de protección civil.</p>
+    <div class="datos">${fld("recEsp","¿Dónde?","",{opts:[["","Elige un espacio…"],...esp.map(e=>[e.id,e.nombre]),["otro","Otro lugar"]]})}${fld("recLugar","Si es otro lugar, ¿cuál?","",{max:120,ph:"Por ejemplo: pasillo de la entrada"})}
+    ${fld("recDesc","¿Qué observaste? *","",{area:true,max:1000,span:2})}${fld("recPrio","¿Qué tan urgente es? *","media",{opts:REC_PRIO})}${fld("recDesde","¿Desde cuándo? (si lo sabes)","",{max:120})}</div>
+    <div><button class="btn sm primary" type="button" data-act="recReportar">Enviar reporte</button></div></form>
+    <section class="note"><div class="note-h"><h3>Mis reportes</h3></div>${mios.length?`<div class="tbl-wrap"><table><thead><tr><th>Folio</th><th>Dónde</th><th>Qué</th><th>Prioridad</th><th>Estado</th><th></th></tr></thead><tbody>${mios.map(fila).join("")}</tbody></table></div>`:`<p class="status" style="margin:0">No tienes reportes en los últimos 30 días.</p>`}</section>`;
+}
+function recPEspacios(t){
+  const g=t.puedo.gestionar, d=t.dias_sin_verificar;
+  return `<p class="status" style="margin:0">Verde solo con una verificación de los últimos ${d} días; sin ella, el espacio se muestra en gris. Sin nombres de consultantes.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Espacio</th><th>Tipo</th><th>Estado</th><th>Última verificación</th><th>Órdenes abiertas</th>${g?"<th>Registrar revisión</th>":""}</tr></thead><tbody>${t.espacios.map(e=>`<tr${e.activo?"":' class="status"'}><td><b>${esc(e.nombre)}</b>${e.zona?`<br><small>${esc(e.zona)}</small>`:""}${e.activo?"":" (inactivo)"}</td><td>${esc((REC_TIPO.find(x=>x[0]===e.tipo)||[,e.tipo])[1])}</td><td>${recCond(e.condicion)}</td><td>${recFecha(e.ultima_verificacion)}</td><td>${e.abiertas}</td>${g?`<td><select id="recC-${esc(e.id)}" aria-label="Condición de ${esc(e.nombre)}">${Object.entries(REC_COND).filter(([k])=>k!=="sin_verificar").map(([k,[n]])=>`<option value="${k}"${k===e.condicion_registrada?" selected":""}>${esc(n)}</option>`).join("")}</select> <button class="btn sm" type="button" data-act="recCond" data-id="${esc(e.id)}">Guardar</button></td>`:""}</tr>`).join("")||`<tr><td colspan="6">Todavía no hay espacios registrados.</td></tr>`}</tbody></table></div>
+    ${g?`<form class="note" data-sin-envio><div class="note-h"><h3>Agregar un espacio</h3></div><div class="datos">${fld("recEN","Nombre *","",{max:60,ph:"Por ejemplo: Consultorio 4"})}${fld("recET","Tipo","consultorio",{opts:REC_TIPO})}${fld("recEZ","Zona o piso","",{max:60})}</div><div><button class="btn sm primary" type="button" data-act="recEspGuardar">Agregar</button></div></form>`:""}`;
+}
+function recPOrdenes(t){
+  const g=t.puedo.gestionar, ab=t.ordenes.filter(o=>!["cerrado","cancelada"].includes(o.estado)), ce=t.ordenes.filter(o=>["cerrado","cancelada"].includes(o.estado));
+  const sig=o=>({reportado:["clasificado","asignado","programado","en_proceso","cancelada"],clasificado:["asignado","programado","en_proceso","cancelada"],asignado:["programado","en_proceso","pendiente_recursos","cancelada"],programado:["en_proceso","pendiente_recursos","cancelada"],en_proceso:["pendiente_recursos","resuelto","cancelada"],pendiente_recursos:["en_proceso","resuelto","cancelada"],resuelto:["verificado","reabrir"],verificado:["cerrado","reabrir"]})[o.estado]||[];
+  const tarjeta=o=>`<section class="note"><div class="note-h"><h3>Folio ${o.folio} · ${esc(o.espacio||o.lugar||"")}</h3><span>${recPrio(o.prioridad)} <span class="pill">${esc(REC_EST[o.estado]||o.estado)}</span></span></div>
+    <p style="margin:0">${esc(o.descripcion)}</p><p class="status" style="margin:4px 0 0">${o.preventivo?"Revisión programada":o.origen==="verificacion"?"De la verificación de apertura o cierre":"Reportada"} el ${recFecha(o.creado_en)}${o.desde_cuando?` · Desde: ${esc(o.desde_cuando)}`:""}${o.responsable?` · Atiende: ${esc(o.responsable)}`:""}${o.programada_para?` · Programada: ${recDia(o.programada_para)}`:""}</p>
+    ${o.derivada?`<p class="status" style="margin:4px 0 0"><b>Derivada al procedimiento humano (Módulo 03, Capítulo XI del Reglamento).</b> Este módulo no decide responsabilidades ni genera cobros: se requiere audiencia y evidencia.</p>`:""}
+    ${g?`<div class="datos" style="margin-top:8px">${fld("recOE-"+o.id,"Siguiente paso","",{opts:[["","Sin cambio de estado"],...sig(o).map(s=>[s,s==="reabrir"?"Reabrir":REC_EST[s]])]})}${fld("recOC-"+o.id,"Causa (después de revisar)",o.causa||"",{opts:REC_CAUSA})}${fld("recOR-"+o.id,"Quién atiende (área o servicio)",o.responsable||"",{max:120,ph:"Sin teléfonos personales"})}${fld("recOP-"+o.id,"Programada para",o.programada_para||"",{type:"date"})}${fld("recOPr-"+o.id,"Prioridad",o.prioridad,{opts:REC_PRIO.map(([k])=>[k,REC_PRIO_TXT[k]])})}${fld("recON-"+o.id,"Nota (opcional; obligatoria para cancelar)","",{max:300})}</div>
+      <div><button class="btn sm primary" type="button" data-act="recOrden" data-id="${esc(o.id)}">Guardar avance</button></div>`:""}</section>`;
+  return `<p class="status" style="margin:0">Una orden nunca se cierra sola: primero se resuelve, después quien reportó (o la sede) confirma que quedó bien. Si la causa podría implicar responsabilidad de una persona, se deriva al procedimiento humano; aquí no hay cobros ni descuentos.</p>
+    ${ab.map(tarjeta).join("")||`<p class="status">No hay órdenes abiertas.</p>`}
+    ${ce.length?`<details><summary>Cerradas en los últimos 30 días (${ce.length})</summary><div class="tbl-wrap"><table><thead><tr><th>Folio</th><th>Dónde</th><th>Qué</th><th>Estado</th></tr></thead><tbody>${ce.map(o=>`<tr><td>${o.folio}</td><td>${esc(o.espacio||o.lugar||"")}</td><td>${esc(o.descripcion)}</td><td>${esc(REC_EST[o.estado])}</td></tr>`).join("")}</tbody></table></div></details>`:""}`;
+}
+function recPVerificacion(t){
+  const hechas=t.verificaciones_hoy||[], hecho=k=>hechas.find(v=>v.turno===k);
+  const est=["apertura","cierre"].map(k=>{ const v=hecho(k); return `<span class="pill tlx-${v?(v.todo_bien?"verde":"amarillo"):"gris"}">${v?(v.todo_bien?"✓":"▲"):"?"} ${k==="apertura"?"Apertura":"Cierre"}: ${v?(v.todo_bien?"todo bien":"con puntos por atender")+" · "+recFecha(v.registrado_en):"sin registrar"}</span>`; }).join(" ");
+  const turno=hecho("apertura")?"cierre":"apertura";
+  return `<p class="status" style="margin:0">Una sola lista por sede y turno, a cargo de la recepción o la administración (la supervisora como suplente). Dos minutos: marca solo lo que necesita atención. Los profesionales independientes no la llenan.</p><p style="margin:0">${est}</p>
+    ${t.puedo.verificar&&!(hecho("apertura")&&hecho("cierre"))?`<form class="note" data-sin-envio><div class="note-h"><h3>Verificación de ${turno}</h3></div><input type="hidden" id="recVT" value="${turno}">
+      ${(t.lista||[]).map((p,i)=>`<div class="fld" style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap"><label style="flex:1 1 260px;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="recVP-${i}" checked style="min-width:24px;min-height:24px"> <span>${esc(p)}</span></label><input id="recVN-${i}" maxlength="200" placeholder="Si algo falla, ¿qué?" aria-label="Detalle del punto ${i+1}" style="flex:1 1 200px"></div>`).join("")}
+      ${fld("recVO","Observaciones (opcional)","",{area:true,max:1000,rows:2})}<p class="status" style="margin:0">Cada punto sin marcar se vuelve una orden de trabajo para la sede.</p>
+      <div><button class="btn sm primary" type="button" data-act="recVerif">Registrar verificación</button></div></form>`:""}`;
+}
+function recPRevisiones(t){
+  const g=t.puedo.gestionar;
+  return `<p class="status" style="margin:0">Revisiones que piden las normas (D-P79-8). Registrarlas en la app ayuda a dar seguimiento, pero <b>no significa que CEMEPI cumpla la norma</b>: falta confirmar a la persona responsable de seguridad y salud (NOM-030). Las órdenes se generan una semana antes de la fecha.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Revisión</th><th>Norma</th><th>Frecuencia</th><th>Próxima</th></tr></thead><tbody>${(t.planes||[]).map(p=>`<tr><td>${esc(p.descripcion)}</td><td>${esc(p.norma||"")}</td><td>${p.frecuencia_meses?(p.frecuencia_meses===1?"Mensual":p.frecuencia_meses===12?"Anual":"Cada "+p.frecuencia_meses+" meses"):"Después de un evento"}</td><td>${p.proxima?recDia(p.proxima):"—"}</td></tr>`).join("")}</tbody></table></div>
+    ${g?`<form class="note" data-sin-envio><div class="note-h"><h3>¿Hubo un sismo u otro evento?</h3></div><div class="datos">${fld("recEvD","¿Qué ocurrió?","sismo",{max:200})}</div><div><button class="btn sm primary" type="button" data-act="recEvento">Generar verificación ocular</button></div></form>`:""}`;
+}
+function recPLlaves(t, R){
+  const per=R.personas?.l||[];
+  return `<p class="status" style="margin:0">Quién tiene cada copia de cada llave. <b>Nunca escribas códigos de alarma, combinaciones ni contraseñas</b>: el sistema los rechaza. Solo lo ven la cuenta de sede y el Superusuario.</p>
+    ${t.llaves.map(l=>`<section class="note"><div class="note-h"><h3>${esc(l.puerta)}</h3><span class="pill">${l.entregas.length} de ${l.copias} copias entregadas</span></div>${l.descripcion?`<p class="status" style="margin:0">${esc(l.descripcion)}</p>`:""}
+      ${l.entregas.length?`<ul style="margin:6px 0">${l.entregas.map(en=>`<li class="sens">${esc(en.nombre)} · desde ${recFecha(en.entregada_en)} <button class="btn sm" type="button" data-act="recLlaveDevolver" data-id="${esc(en.id)}">Registrar devolución</button></li>`).join("")}</ul>`:""}
+      ${l.activo&&l.entregas.length<l.copias?`<div class="datos">${fld("recLP-"+l.id,"Entregar una copia a","",{opts:[["","Elige a la persona…"],...per.map(p=>[p.id,p.nombre])]})}</div><div><button class="btn sm" type="button" data-act="recLlaveEntregar" data-id="${esc(l.id)}">Registrar entrega</button></div>`:""}</section>`).join("")||`<p class="status">Todavía no hay llaves registradas.</p>`}
+    <form class="note" data-sin-envio><div class="note-h"><h3>Registrar una llave</h3></div><div class="datos">${fld("recLN","¿De qué puerta? *","",{max:80,ph:"Por ejemplo: Archivo de expedientes"})}${fld("recLD","Descripción (sin códigos)","",{max:200,ph:"Por ejemplo: llave dorada con etiqueta azul"})}${fld("recLC","Número de copias","1",{type:"number"})}</div><div><button class="btn sm primary" type="button" data-act="recLlaveGuardar">Registrar</button></div></form>`;
+}
+function recPSedes(R){
+  return `<p class="status" style="margin:0">Encender el módulo en una sede copia sus consultorios como espacios y crea las revisiones normativas. Apagarlo oculta la pantalla sin borrar nada. Bosques de Santa Fe se activa después del piloto (D-P79-9).</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Sede</th><th>Estado</th><th></th></tr></thead><tbody>${(R.sedes||[]).map(s=>`<tr><td>${esc(s.nombre)}</td><td>${s.activo?'<span class="pill tlx-verde">Encendido</span>':'<span class="pill tlx-gris">Apagado</span>'}</td><td><button class="btn sm${s.activo?"":" primary"}" type="button" data-act="recActivar" data-id="${esc(s.id)}" data-on="${s.activo?0:1}">${s.activo?"Apagar":"Encender"}</button></td></tr>`).join("")}</tbody></table></div>`;
+}
+async function recAccion(a, b){
+  if (a==="recursos"){ S.view="recursos"; S.sel=null; return recCargar(); }
+  const R=S.rec; if (!R) return;
+  const v=id=>($("#"+CSS.escape(id))?.value||"").trim(), hecho=async(msg, cargar=true)=>{ toast(msg); if (cargar) await recCargar(); };
+  try{
+    if (a==="recSede"){ R.sede=b.value; return recCargar(); }
+    if (a==="recTab"){ R.tab=b.dataset.t; return render(); }
+    if (a==="recReportar"){
+      const esp=v("recEsp"), lugar=v("recLugar"), desc=v("recDesc"), pr=v("recPrio");
+      if (!esp||(esp==="otro"&&lugar.length<2)){ toast("Elige el espacio o escribe el lugar."); return; }
+      if (desc.length<5){ toast("Describe brevemente qué observaste."); return; }
+      if (pr==="critica" && !arm(b,"recCrit","¿Confirmas que es crítico? Se avisa de inmediato")) return; armed=null;
+      b.disabled=true; const r=await S.api.recReportar(R.sede, esp==="otro"?null:esp, esp==="otro"?lugar:null, desc, pr, v("recDesde"));
+      if (pr==="critica") toast(`Reporte crítico enviado (folio ${r.folio}). Ya se avisó a la sede y a la Dirección. Mantén a las personas lejos del riesgo.`); else reconocer(2,"hecho","Gracias por cuidar nuestro espacio. Tu reporte ya está con la sede.");
+      return recCargar(); }
+    if (a==="recConfirmar"){ await S.api.recOrdenAvanzar(b.dataset.id, {estado:"verificado"}); reconocer(2,"hecho","Gracias por confirmar."); return recCargar(); }
+    if (a==="recReabrir"){ if (!arm(b,"recRe"+b.dataset.id,"¿Reabrir el reporte?")) return; armed=null; await S.api.recOrdenAvanzar(b.dataset.id, {estado:"reabrir"}); return hecho("Reporte reabierto: la sede lo vuelve a revisar."); }
+    if (a==="recCond"){ await S.api.recEspacioCondicion(b.dataset.id, v("recC-"+b.dataset.id)); return hecho("Revisión registrada."); }
+    if (a==="recEspGuardar"){ const n=v("recEN"); if (!n){ toast("Escribe el nombre del espacio."); return; } await S.api.recEspacioGuardar(null, R.sede, n, v("recET"), v("recEZ")); return hecho("Espacio agregado."); }
+    if (a==="recOrden"){ const id=b.dataset.id, est=v("recOE-"+id), o=R.t.ordenes.find(x=>x.id===id)||{};
+      const cambios={estado:est||null, nota:v("recON-"+id), causa:v("recOC-"+id)||null, responsable:v("recOR-"+id)||null, programada:v("recOP-"+id)||null, prioridad:v("recOPr-"+id)||null};
+      if (cambios.causa===(o.causa||null)) cambios.causa=null; if (cambios.prioridad===o.prioridad) cambios.prioridad=null; if (cambios.responsable===(o.responsable||null)) cambios.responsable=null; if (cambios.programada===(o.programada_para||null)) cambios.programada=null;
+      if (!cambios.estado && !cambios.causa && !cambios.responsable && !cambios.programada && !cambios.prioridad){ toast("No hay cambios que guardar."); return; }
+      if (cambios.estado==="cancelada" && cambios.nota.length<5){ toast("Escribe el motivo de la cancelación en la nota."); return; }
+      const r=await S.api.recOrdenAvanzar(id, {...cambios, estado:cambios.estado||o.estado});
+      return hecho(r?.derivada&&cambios.causa==="uso_por_acreditar"?"Guardado. Quedó derivada al procedimiento humano (Módulo 03): aquí no se decide responsabilidad.":"Avance guardado."); }
+    if (a==="recVerif"){ const n=(R.t.lista||[]).length, res=[...Array(n)].map((_,i)=>({ok:!!$("#recVP-"+i)?.checked, nota:($("#recVN-"+i)?.value||"").trim()||null}));
+      if (res.some(x=>!x.ok&&!x.nota)){ toast("Escribe brevemente qué falla en cada punto sin marcar."); return; }
+      b.disabled=true; const r=await S.api.recVerificar(R.sede, v("recVT"), res, v("recVO"));
+      if (r.todo_bien) reconocer(2,"jornada","Verificación registrada. Gracias."); else toast(`Verificación registrada. ${r.ordenes_creadas===1?"Se creó 1 orden":"Se crearon "+r.ordenes_creadas+" órdenes"} para la sede.`);
+      return recCargar(); }
+    if (a==="recEvento"){ if (!arm(b,"recEv","¿Generar la verificación ocular?")) return; armed=null; await S.api.recEvento(R.sede, v("recEvD")); return hecho("Se generó la orden de verificación ocular (prioridad alta)."); }
+    if (a==="recLlaveGuardar"){ const n=v("recLN"), d=v("recLD"), c=Math.max(1,Math.min(50,+v("recLC")||1));
+      if (n.length<2){ toast("Escribe de qué puerta es la llave."); return; }
+      if (/\d{4,}/.test(n+" "+d) || /contrase|password|combinaci|c[oó]digo|\bpin\b|\bnip\b/i.test(n+" "+d)){ toast("No escribas códigos, combinaciones ni contraseñas."); return; }
+      await S.api.recLlaveGuardar(null, R.sede, n, d, c); return hecho("Llave registrada."); }
+    if (a==="recLlaveEntregar"){ const p=v("recLP-"+b.dataset.id); if (!p){ toast("Elige a la persona."); return; } await S.api.recLlaveEntregar(b.dataset.id, p); return hecho("Entrega registrada."); }
+    if (a==="recLlaveDevolver"){ if (!arm(b,"recDev"+b.dataset.id,"¿Confirmas la devolución?")) return; armed=null; await S.api.recLlaveDevolver(b.dataset.id); return hecho("Devolución registrada."); }
+    if (a==="recActivar"){ const on=b.dataset.on==="1"; if (!arm(b,"recAct"+b.dataset.id,on?"¿Encender en esta sede?":"¿Apagar? No se borra nada")) return; armed=null;
+      const r=await S.api.recActivar(b.dataset.id, on); return hecho(on?`Encendido. Espacios copiados: ${r.espacios_copiados}; revisiones creadas: ${r.planes_creados}.`:"Apagado. Los datos se conservan."); }
+  }catch(e){ if (b) b.disabled=false; toast(e?.message||"No se pudo guardar."); }
+}
+document.addEventListener("change", e=>{ if (e.target?.id==="recSedeSel" && S.rec){ S.rec.sede=e.target.value; recCargar(); } });
+
 /* ================= P66 · Inteligencia Editorial (canal de WhatsApp) =================
    LOS CONTENIDOS SON TEMPORALES. EL CONOCIMIENTO EDITORIAL PERMANECE.
    Los textos viven en edi_publicaciones solo hasta su fecha (se borran al pasar la medianoche de Ciudad de México);
@@ -7749,6 +7902,11 @@ async function respaldoDocp(b){
 }
 /* ---------- Ayuda: qué puede hacer cada rol y guías paso a paso ---------- */
 const GUIAS = [
+  {t:"Reportar un desperfecto en mi sede", si:()=>!$("#recBtn")?.hidden, pasos:["Abre Mi espacio → Espacios y mantenimiento → Reportar.","Elige el espacio (o escribe el lugar), describe lo que observaste y elige qué tan urgente es. No necesitas decir quién fue ni cómo pasó.","Si hay peligro o se afecta la privacidad, elige «Hay peligro o afecta la privacidad»: la sede y la Dirección reciben un aviso inmediato. Aleja a las personas y, si hay riesgo, llama al 911.","En «Mis reportes» verás el avance. Cuando la sede lo marque como resuelto, confirma que quedó bien o pulsa «Sigue fallando»."]},
+  {t:"Registrar la verificación de apertura y cierre de la sede", si:()=>!$("#recBtn")?.hidden && ["administrativo","superusuario"].includes(S.rol), pasos:["Abre Mi espacio → Espacios y mantenimiento → Apertura y cierre.","Todos los puntos vienen marcados como «bien»: desmarca solo lo que necesita atención y escribe brevemente qué falla.","Pulsa Registrar verificación. Cada punto sin marcar se vuelve una orden de trabajo para la sede.","Se hace una vez por turno (apertura y cierre). Los profesionales independientes no la llenan."]},
+  {t:"Dar seguimiento a las órdenes de trabajo de la sede", si:()=>!$("#recBtn")?.hidden && ["admin_sede","superusuario"].includes(S.rol), pasos:["Abre Mi espacio → Espacios y mantenimiento → Órdenes de trabajo.","En cada orden elige el siguiente paso, quién la atiende (área o servicio, sin teléfonos personales) y, cuando ya se revisó, la causa.","Una orden nunca se cierra sola: primero «Resuelta», después la confirma quien reportó (o la sede) y al final se cierra.","Si la causa podría implicar responsabilidad de una persona, elige «Uso inadecuado por acreditar»: queda derivada al procedimiento humano del Módulo 03. La app no genera cobros ni descuentos.","Las revisiones normativas (extintores y verificación ocular) generan sus órdenes solas una semana antes de la fecha; tras un sismo, usa «Revisiones normativas → Generar verificación ocular»."]},
+  {t:"Registrar quién tiene cada llave de la sede", si:()=>!$("#recBtn")?.hidden && ["admin_sede","superusuario"].includes(S.rol), pasos:["Abre Mi espacio → Espacios y mantenimiento → Llaves.","Registra la puerta, una descripción sin códigos y el número de copias.","En cada llave elige a la persona y pulsa Registrar entrega; al recibirla de vuelta, pulsa Registrar devolución.","Nunca escribas códigos de alarma, combinaciones ni contraseñas: el sistema los rechaza."]},
+  {t:"Encender o apagar el módulo de espacios y mantenimiento en una sede", si:()=>S.rol==="superusuario" && !!S.api?.recActivar, pasos:["Abre Mi espacio → Espacios y mantenimiento → Sedes del módulo.","Pulsa Encender en la sede piloto: se copian sus consultorios como espacios y se crean las revisiones de extintores y la verificación ocular.","Apagar oculta la pantalla en esa sede sin borrar nada.","Bosques de Santa Fe se enciende después del piloto (D-P79-9); la Dirección solo la ve con autorización individual."]},
   {t:"Avisar de un accidente de trabajo (72 horas)", si:()=>asisPuedeAviso(), pasos:["Primero, que la persona reciba atención médica.","Abre Asistencia y jornadas → Aviso de accidente. Llena los datos de los incisos a) a e): patrón, persona trabajadora (nombre, domicilio, puesto y salario), lugar, fecha y hora, qué pasó, testigos y lugar de atención médica. Si ocurrió en el trayecto entre su casa y el trabajo, marca la casilla.","Pulsa Descargar borrador en Word. No se guarda nada en la plataforma: los datos solo están en el Word.","La Dirección lo revisa, lo firma y lo envía a la Secretaría del Trabajo, al Inspector del Trabajo y al Tribunal dentro de las 72 horas siguientes (LFT art. 504 fr. V).","El IMSS tiene su propio trámite para calificar el riesgo de trabajo: Recursos Humanos lo sigue aparte. Resguarda el Word con los documentos de RR. HH. y no lo envíes por mensajería."]},
   {t:"Entrar al panel de Supabase (base de datos)", si:()=>S.rol==="superusuario", pasos:["La cuenta de Supabase no tiene contraseña propia: se entra con GitHub. Si pides cambiar la contraseña en Supabase, solo te llegará un correo que lo explica.","Abre supabase.com/dashboard y pulsa «Continue with GitHub». No escribas correo ni contraseña en Supabase.","Si GitHub te lo pide, entra con tu usuario y contraseña de GitHub (la cuenta de los repositorios de CEMEPI) y, si está activada, con el código de verificación en dos pasos.","Si olvidaste la contraseña de GitHub, cámbiala en github.com/password_reset y vuelve a empezar.","Si recibes un correo de cambio de contraseña que no pediste, revisa en GitHub → Settings → Sessions que no haya accesos que no reconozcas."]},
   {t:"No puedo entrar: el botón «Entrar» no responde o aparece un círculo con una diagonal", si:()=>true, pasos:["Si el botón se ve gris y el cursor muestra un círculo con una diagonal, tu contraseña no es el problema: el botón está desactivado y la app ni siquiera la envía.","Lo más común es tener otra pestaña o ventana de cemepi.app abierta. Ciérralas todas y abre solo una.","Si sigue igual, ábrelo en una ventana privada (en Chrome, Cmd + Shift + N en Mac o Ctrl + Shift + N en Windows). Si ahí funciona, borra los datos guardados del sitio cemepi.app o desactiva el bloqueador de anuncios para ese sitio.","Si tampoco funciona, prueba con los datos del celular en lugar del wifi: algunas redes bloquean la conexión de la app.","Si nada funciona, avisa a la Dirección con una captura de pantalla y el nombre de tu equipo y navegador."]},
@@ -7962,7 +8120,8 @@ const GUIAS = [
   {t:"Copiar los contenidos CEMEPI de hoy (canal de WhatsApp)", si:()=>S.rol==="admin_sede"||S.rol==="superusuario", pasos:["En el menú, en «Comunidad y desarrollo», abre «Contenidos de hoy». Solo aparece en la cuenta de sede que autorizó el Superusuario.","Si no aparece: confirma que entraste con la cuenta de la sede autorizada (hoy, CEMEPI Sede Victoria), cierra sesión y vuelve a entrar, y recarga la página. La cuenta de sede nunca ve «Inteligencia editorial»: esa es solo del Superusuario.","Verás la fecha y las dos publicaciones del día: la de las 9:00 a. m. y la de las 6:00 p. m.","Pulsa «COPIAR TEXTO» y pégalo tal cual en el canal de WhatsApp de CEMEPI a la hora indicada. No cambies ni agregues nada: el texto ya termina con la invitación a compartir y la dirección de la página.","Si un horario dice «Todavía no hay texto», avisa al Superusuario.","A medianoche los textos desaparecen solos; al día siguiente aparecen los nuevos."]},
   {t:"Respaldo completo de archivos (mensual)", si:()=>S.rol==="superusuario", pasos:["Gestión → Tonalli Docs → «Respaldo completo de archivos» (arriba de los indicadores). Cada mes aparece un aviso cuando toca.","El respaldo de archivos es solo tuyo. Debajo está «Permitir a Dirección» / «Quitar a Dirección»: decide si la Dirección puede descargar el respaldo de la documentación del personal (solo lo que su cuenta ya ve, sin Bosques de Santa Fe ni persona reservada). Cada respaldo de Dirección te avisa quién y cuándo.","Descarga un ZIP con la biblioteca de Documentos y firmas (todas las versiones) y la documentación del personal (incluida la papelera), más INDICE.csv y MANIFIESTO.txt con la huella SHA-256 de cada archivo.","Si un archivo no se pudo descargar, el respaldo dice INCOMPLETO y cuántos faltan: vuelve a intentarlo.","No incluye justificantes de salud, expedientes clínicos ni los documentos que genera la app (esos están en el respaldo diario de la base).","Guárdalo cifrado y fuera de la computadora de uso diario."]},
   {t:"Leer el Reglamento con apoyos de lectura", si:()=>true, pasos:["Abre el Reglamento (menú → Reglamento). Con «A−» y «A+» ajustas el tamaño de la letra; se recuerda en tu equipo.","El «Mapa del Reglamento» muestra los 13 capítulos con sus artículos y minutos de lectura; toca uno para ir a él. Puedes leerlo por partes.","Al inicio de cada capítulo, el recuadro «Apoyo de lectura» te da la idea central «En pocas palabras». En «¿Qué significa en tu día a día?» encuentras un ejemplo y una pregunta para pensar.","Las palabras subrayadas con puntos son del glosario: tócalas y su significado se abre ahí mismo; tócalas otra vez para cerrarlo.","Al final, «Para comprender mejor» tiene un glosario y unas preguntas voluntarias para comprobar lo que comprendiste. Tus respuestas no se guardan y nadie las ve.","Si respondes las preguntas, a los 7 días el Reglamento te ofrece un repaso breve («Repasar ahora» o «Ahora no»). Ese recordatorio vive solo en tu equipo; nadie más lo ve.","El apoyo ayuda a entender, pero no sustituye ni cambia nada: el texto oficial del Reglamento es el que obliga."]},
-  {t:"Aprobar los apoyos de lectura (Reglamento y cultura organizacional)", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["En el Reglamento y en Cultura organizacional → «CEMEPI somos nosotros», las propuestas aparecen en recuadros amarillos con la leyenda «Propuesta sin aprobar»; el personal todavía no las ve.","Lee cada propuesta junto al texto oficial. Si es fiel, pulsa «Aprobar los apoyos de este capítulo»; si no, «Retirar».","Para el Reglamento y el contrato, apruébalos solo cuando el abogado ya los revisó; la app te pide confirmarlo. Los de la cultura no requieren abogado.","Cada aprobación queda en la bitácora. El texto oficial no cambia."]},
+  {t:"Leer la Carta Compromiso con apoyos de lectura", si:()=>S.rol==="psicologo", pasos:["Mi espacio → Mis acuerdos y compromisos → paso «Revisión documental» → «Leer el documento completo».","Junto a cada grupo de compromisos verás «En pocas palabras» y, al abrir «¿Qué significa en tu día a día?», un ejemplo y una pregunta para pensar. Son apoyos: el texto oficial es el que obliga.","Las palabras subrayadas se tocan para ver qué significan. Al final, «Para comprender mejor» tiene el glosario y preguntas voluntarias: tus respuestas no se guardan ni se califican.","Si algo no queda claro, pulsa «Tengo una duda o necesito solicitar una aclaración» antes de aceptar."]},
+  {t:"Aprobar los apoyos de lectura (Reglamento, cultura organizacional y Carta Compromiso)", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["En el Reglamento, en Cultura organizacional → «CEMEPI somos nosotros» y en Desarrollo del personal → Acuerdos y documentos → Plantilla y versiones → «Ver contenido» de la Carta Compromiso aprobada, las propuestas aparecen en recuadros amarillos con la leyenda «Propuesta sin aprobar»; el personal todavía no las ve.","Lee cada propuesta junto al texto oficial. Si es fiel, pulsa «Aprobar los apoyos de este capítulo»; si no, «Retirar».","Para el Reglamento, la Carta Compromiso y el contrato, apruébalos solo cuando el abogado ya los revisó; la app te pide confirmarlo. Los de la cultura no requieren abogado.","Cada aprobación queda en la bitácora. El texto oficial no cambia."]},
   {t:"Leer «CEMEPI somos nosotros» con apoyos de lectura", si:()=>true, pasos:["Entra a Cultura organizacional → «CEMEPI somos nosotros».","Junto a cada apartado, el recuadro «Apoyo de lectura» te da la idea central y, en «¿Qué significa en tu día a día?», un ejemplo y una pregunta para pensar.","Las palabras subrayadas con puntos se explican al tocarlas. Al final hay un glosario y preguntas voluntarias: tus respuestas no se guardan y nadie las ve.","El documento de cultura es un referente para la convivencia, no un contrato: los apoyos solo ayudan a comprenderlo."]},
   {t:"Respaldo de la documentación del personal (Dirección)", si:()=>S.rol==="direccion", pasos:["Solo está disponible si el Superusuario te lo habilitó; si no, el botón no aparece.","Documentación del personal → «Descargar respaldo (ZIP)». Incluye solo lo que tu cuenta ya puede ver.","Cada respaldo queda registrado y se avisa al Superusuario (quién y cuándo).","Guárdalo cifrado y fuera de la computadora de uso diario."]},
   {t:"Entregar copia de un acuerdo firmado", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["Cuando una persona pida por escrito copia de un acuerdo o carta que firmó: Desarrollo del personal → Acuerdos y documentos → abre su acuerdo.","Escribe la fecha de su solicitud y pulsa «Entregar copia firmada (PDF)». Se registra a quién, qué documento y cuándo, y a la persona le llega un aviso.","Entrégala por un medio seguro (en persona o por el canal autorizado), nunca por redes sociales.","La Dirección no entrega copias de Bosques de Santa Fe ni de la persona reservada: las entrega el Superusuario."]},
@@ -8632,14 +8791,25 @@ async function acuCargar(){
 const LECT_TAM=[15,17,19,21];
 function lecturaTamAplicar(){ const i=Math.min(LECT_TAM.length-1,Math.max(0,+(localStorage.getItem("lectTam")??1))); document.documentElement.style.setProperty("--lect-fs",LECT_TAM[i]+"px"); return i; }
 function lecturaCtl(){ const i=lecturaTamAplicar(); return `<span class="lect-ctl no-print" role="group" aria-label="Tamaño de letra"><button class="btn sm" type="button" data-act="lectTam" data-d="-1" aria-label="Letra más pequeña"${i===0?" disabled":""}>A−</button><button class="btn sm" type="button" data-act="lectTam" data-d="1" aria-label="Letra más grande"${i===LECT_TAM.length-1?" disabled":""}>A+</button></span>`; }
-function acuTextoHtml(t){
+function acuTextoHtml(t, aps){
   const cuerpo=(r,h)=>{ const out=[]; let tb=null; for (const l of r.split("\n")){ if (acuEsFilaTabla(l)){ if (acuEsSepTabla(l)) continue; (tb=tb||[]).push(acuCeldas(l)); continue; }
       if (tb){ out.push(`<div class="tbl-wrap"><table class="tbl"><thead><tr>${tb[0].map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${tb.slice(1).map(f=>`<tr>${f.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`); tb=null; }
       if (!l.trim()) continue; out.push(`<p>${esc(l)}</p>`); }
     if (tb) out.push(`<div class="tbl-wrap"><table class="tbl"><thead><tr>${tb[0].map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${tb.slice(1).map(f=>`<tr>${f.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
     return out.join(""); };
-  return `<div class="lectura">${acuBloques(t).map(({h,r})=>(h?`<h3>${esc(h)}</h3>`:"")+(r?cuerpo(r,h):"")).join("")}</div>`;
+  /* P76 F5 · con apoyos de lectura (aps): recuadro tras cada encabezado que coincide, glosario en el texto y «Para comprender mejor» al final */
+  const ap=(aps||[]).length?aps:null; let us=new Set(); if (ap) lectGloPrep(ap);
+  const body=acuBloques(t).map(({h,r})=>{ const sec=ap&&h?ap.filter(z=>z.seccion===h):[]; if (sec.length) us=new Set(); const c=r?cuerpo(r,h):"";
+    return (h?`<h3>${esc(h)}</h3>`:"")+(sec.length?lectApoyoSecHtml(sec,"los apoyos de este grupo"):"")+(ap?c.split(/(?=<p>|<div)/).map(x=>lectTerminos(x,us)).join(""):c); }).join("");
+  return `<div class="lectura">${ap?lectResumenGes(ap)+lectRepasoHtml(ap):""}${body}${ap?lectFinalHtml(ap):""}</div>`;
 }
+/* Habilita «Registré la lectura completa» al llegar al final; se vuelve a enganchar si la vista se redibuja (p. ej., al llegar los apoyos de lectura) */
+function acuLeerVigilar(){ const dv=$("#acuDoc"), bt=$("#acuLeidoBtn"); if (!dv||!bt||dv.dataset.vig) return; dv.dataset.vig="1";
+  const chk=()=>{ if (dv.scrollTop+dv.clientHeight>=dv.scrollHeight-24) bt.disabled=false; }; dv.addEventListener("scroll",chk); chk(); }
+/* P76 F5 · apoyos de lectura de una versión exacta de un acuerdo (el personal recibe solo los aprobados; lo decide el servidor) */
+function acuApoyos(verId, nombre){ if (!verId || !S.api.lecturaApoyos) return [];
+  S.acuApoyos=S.acuApoyos||{}; if (!(verId in S.acuApoyos)){ S.acuApoyos[verId]=[]; S.api.lecturaApoyos("acuerdo", verId).then(x=>{ S.acuApoyos[verId]=x||[]; if ((x||[]).length){ render(); acuLeerVigilar(); } }).catch(()=>{}); }
+  const aps=S.acuApoyos[verId]; if (aps.length) S.lectDoc={tipo:"acuerdo", ref:verId, nombre}; return aps; }
 function acuVersionTexto(v){ return (v?.contenido?.secciones||[]).map(x=>(x.titulo?x.titulo+"\n":"")+(x.texto||"")).join("\n\n"); }
 /* ---------- Mi espacio: Mis acuerdos y compromisos ---------- */
 function misAcuHtml(){
@@ -8682,7 +8852,7 @@ function acuMiDocHtml(x){
   const a=ACU(), v=acuVer(x.plantilla_version_id), ev=a.eventos.filter(e=>e.acuerdo_id===x.id), leer=S.acuLeer===x.id;
   return `<section class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>${esc(x.folio||"")}</b> · versión ${v?.version||"?"} ${catPill(ACU_EST,x.estado)}</div>
       <p class="status" style="margin:0">${TXT_CONFIDENCIAL}</p><div style="display:flex;gap:6px;flex-wrap:wrap">${!leer?`<button class="btn sm primary" type="button" data-act="acuLeer" data-id="${x.id}">Leer el documento completo</button>`:""}</div></div>
-    ${leer?`<div id="acuDoc" tabindex="0" style="max-height:72vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-top:10px" aria-label="Documento completo">${acuTextoHtml(x.texto)}<p class="status" style="margin:14px 0 0">Huella SHA-256 del texto: <code>${esc(x.sha256)}</code></p></div>
+    ${leer?`<div id="acuDoc" tabindex="0" style="max-height:72vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-top:10px" aria-label="Documento completo">${acuTextoHtml(x.texto, acuApoyos(x.plantilla_version_id,"tu Carta Compromiso"))}<p class="status" style="margin:14px 0 0">Huella SHA-256 del texto: <code>${esc(x.sha256)}</code></p></div>
       <p class="status" style="margin:6px 0 0">Al llegar al final se habilita el registro de lectura completa.</p>
       <div class="actions" style="justify-content:flex-start"><button class="btn sm" type="button" data-act="acuLeido" data-id="${x.id}" id="acuLeidoBtn" ${x.lectura_completa_en?"":"disabled"}>${x.lectura_completa_en?"Lectura registrada":"Registré la lectura completa"}</button></div>`:""}
     ${["disponible_lectura","pendiente_aclaraciones"].includes(x.estado)?`<div class="actions" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">
@@ -8819,7 +8989,7 @@ function acuPlantillaHtml(){
       ${v.parametros?.fecha_documento?`<p class="status" style="margin:4px 0 0">Fecha fija de esta versión: <b>${fechaTxt(v.parametros.fecha_documento)}</b> · Vigencia: ${v.parametros.vigencia_meses||"—"} meses (renovación expresa) · Aviso de terminación: ${v.parametros.aviso_terminacion_dias||"—"} días${v.parametros.requiere_anexo_colaboracion?" · Requiere anexo individual de colaboración aceptado":""}</p>`:""}
       ${(v.parametros?.pendientes||[]).length?`<div class="banner" style="margin-top:6px"><b>Condiciones pendientes de confirmar por la Dirección (mientras existan, la versión no se aprueba y la firma queda deshabilitada):</b><ul style="margin:4px 0 0">${v.parametros.pendientes.map(q=>`<li>${esc(q.texto)}${a.apruebo&&!["aprobada","sustituida","retirada"].includes(v.estado)?` <button class="btn sm" type="button" data-act="acuPendiente" data-id="${v.id}" data-k="${esc(q.clave)}">Confirmar</button>`:""}</li>`).join("")}</ul></div>`:""}
       ${(v.parametros?.resueltos||[]).length?`<details><summary>Condiciones confirmadas (${v.parametros.resueltos.length})</summary><ul>${v.parametros.resueltos.map(q=>`<li>${esc(q.texto)} — ${esc(q.nota)} (${fechaTxt(q.en)})</li>`).join("")}</ul></details>`:""}
-      <details><summary>Ver contenido (${(v.contenido.secciones||[]).length} secciones)</summary><div style="max-height:50vh;overflow:auto">${acuTextoHtml(acuVersionTexto(v))}</div></details></section>`; }).join("")}`;
+      <details><summary>Ver contenido (${(v.contenido.secciones||[]).length} secciones)</summary><div style="max-height:50vh;overflow:auto">${acuTextoHtml(acuVersionTexto(v), v.estado==="aprobada"&&!cul&&lectGes()?acuApoyos(v.id,"la Carta Compromiso"):null)}</div></details>${v.estado==="aprobada"&&!cul&&lectGes()&&(S.acuApoyos?.[v.id]||[]).length?`<p class="status" style="margin:4px 0 0">Esta versión tiene apoyos de lectura: ábrela en «Ver contenido» para revisarlos y aprobarlos.</p>`:""}</section>`; }).join("")}`;
 }
 function acuLecturasHtml(){
   const a=ACU(), pl=acuPl(), v=a.versiones.find(x=>x.plantilla_id===pl?.id&&x.estado==="aprobada");
@@ -9266,7 +9436,7 @@ async function acuAccion(a,b){
     if (a==="acuEtapa"){ S.acuEtapa=+b.dataset.t; return render(); }
     if (a==="acuMarcar"){ await rpc("acu_marcar_etapa",{p_plantilla:ACU_CARTA,p_etapa:+b.dataset.t}); S.acuEtapa=Math.min(+b.dataset.t+1,6); toast("Etapa completada."); return acuCargar(); }
     if (a==="acuReflex"){ const t=catVal("rf_"+id); await rpc("acu_reflexionar",{p_caso:id,p_respuesta:t}); toast("Reflexión guardada."); return acuCargar(); }
-    if (a==="acuLeer"){ S.acuLeer=id; render(); const dv=$("#acuDoc"), bt=$("#acuLeidoBtn"); if (dv&&bt){ const chk=()=>{ if (dv.scrollTop+dv.clientHeight>=dv.scrollHeight-24) bt.disabled=false; }; dv.addEventListener("scroll",chk); chk(); } return; }
+    if (a==="acuLeer"){ S.acuLeer=id; render(); acuLeerVigilar(); return; }
     if (a==="acuLeido"){ await rpc("acu_lectura",{p_id:id}); toast("Lectura completa registrada."); return acuCargar(); }
     if (a==="acuDuda"){ const m=await pedirTexto("Escribe tu duda (10 caracteres o más). RR. HH. te responderá antes de que aceptes:"); if (!m) return;
       await rpc("acu_transicion",{p_id:id,p_estado:"pendiente_aclaraciones",p_motivo:m}); toast("Tu duda quedó registrada."); return acuCargar(); }
@@ -12164,6 +12334,7 @@ async function despacharClic(ev){
   if (IMP_ACC.has(a)) return impAccion(a, b);   /* P65 · Impulso CEMEPI */
   if (EDI_ACC.has(a)) return ediAccion(a, b);   /* P66 · Inteligencia editorial */
   if (TLX_ACC.has(a)) return tlxAccion(a, b);   /* P74 · Tonalli Lex */
+  if (REC_ACC.has(a)) return recAccion(a, b);   /* P79 · Módulo 10 */
   if (a==="lectTam"){ localStorage.setItem("lectTam", String(Math.min(LECT_TAM.length-1,Math.max(0,lecturaTamAplicar()+(+b.dataset.d||0))))); lecturaTamAplicar(); return render(); }   /* P76 */
   if (TDC_ACC.has(a)) return tdcAccion(a, b);   /* P75 · Tonalli Docs */
   if (a==="salud"){ S.view="salud"; S.salud=null; render(); return saludCargar(); }
@@ -12188,13 +12359,13 @@ async function despacharClic(ev){
     render(); if (b.dataset.v==="si") setTimeout(()=>$(".lect-final")?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}),50); return; }
   if (a==="lectResp"){ const i=+b.dataset.q, x=(S.lectPre||[])[i]; if (!x) return; S.lectResp[x.id]=+b.dataset.o; { const o=lectRepLeer(), k=S.lectDoc?.ref; if (k && !o[k]){ o[k]={desde:new Date().toISOString()}; lectRepGuardar(o); } } const el=$(`#lectQ-${i}`); if (el) el.outerHTML=lectPregHtml(x,i); return; }   /* P76: solo en memoria */
   if (a==="lectAprobar"||a==="lectRetirar"){ const ids=(b.dataset.ids||"").split(",").filter(Boolean); if (!ids.length) return; const ok=a==="lectAprobar";
-    const d=S.lectDoc||{}, lista=d.tipo==="cultura"?(S.culApoyos?.[d.ref]||[]):(S.regApoyos||[]), abog=lista.some(x=>ids.includes(x.id)&&x.requiere_abogado);
+    const d=S.lectDoc||{}, lista=d.tipo==="cultura"?(S.culApoyos?.[d.ref]||[]):d.tipo==="acuerdo"?(S.acuApoyos?.[d.ref]||[]):(S.regApoyos||[]), abog=lista.some(x=>ids.includes(x.id)&&x.requiere_abogado);
     const msg=!ok?"¿Retirar estos apoyos?\nDejarán de mostrarse; podrás pedir una redacción nueva."
-      : abog?"¿El abogado ya revisó estos apoyos?\nLos apoyos del Reglamento y del contrato solo se muestran al personal cuando la Dirección los aprueba con la revisión del abogado. Confirma solo si ya la tienes. El texto oficial no cambia."
+      : abog?"¿El abogado ya revisó estos apoyos?\nLos apoyos del Reglamento, de la Carta Compromiso y del contrato solo se muestran al personal cuando la Dirección los aprueba con la revisión del abogado. Confirma solo si ya la tienes. El texto oficial no cambia."
       : "¿Aprobar estos apoyos?\nEl personal los verá junto al texto oficial, que no cambia.";
     if (!(await confirmar(msg))) return;
     try{ for (const id of ids) await S.api.lecturaApoyoEstado(id, ok?"aprobada":"retirada", ok&&abog, null);
-      if (d.tipo==="cultura"){ S.culApoyos[d.ref] = await S.api.lecturaApoyos("cultura", d.ref); } else S.regApoyos = await S.api.lecturaApoyos("reglamento", S.reg.id);
+      if (d.tipo==="cultura"){ S.culApoyos[d.ref] = await S.api.lecturaApoyos("cultura", d.ref); } else if (d.tipo==="acuerdo"){ S.acuApoyos[d.ref] = await S.api.lecturaApoyos("acuerdo", d.ref); } else S.regApoyos = await S.api.lecturaApoyos("reglamento", S.reg.id);
       toast(ok?"Apoyos aprobados: el personal ya los ve.":"Apoyos retirados."); render(); }
     catch(e){ toast(e.message||"No se pudo guardar."); } return; }
   if (a==="irReg"){ if (S.regQ){ S.regQ=""; $("#regBuscar").value=""; $("#regCuerpo").innerHTML=regCuerpoHtml(); } $(`#reg-${b.dataset.i}`)?.scrollIntoView({behavior:"smooth",block:"start"}); return; }
@@ -13125,6 +13296,7 @@ render();
     if ($("#impBtn")) $("#impBtn").hidden = !S.api?.impulsoConfig || S.rol!=="superusuario";   /* P65 · solo Superusuario */
     if ($("#ediBtn")) $("#ediBtn").hidden = !S.api?.ediPanel || S.rol!=="superusuario";   /* P66 · solo Superusuario */
     if ($("#tlxBtn")) $("#tlxBtn").hidden = !S.api?.lexResumen || S.rol!=="superusuario";   /* P74 · solo Superusuario; el servidor además exige aal2 */
+    if ($("#recBtn")){ $("#recBtn").hidden=true; recVisible().then(v=>{ $("#recBtn").hidden=!v; }); }   /* P79 · solo donde el Superusuario encendió el módulo */
     if ($("#tdcBtn")) $("#tdcBtn").hidden = !S.api?.docsIndice || S.rol!=="superusuario";   /* P75 · solo Superusuario; el servidor además exige aal2 */
     if ($("#ediHoyBtn")){ let lee=false; if (S.api?.ediPuedeLeer && S.rol==="admin_sede"){ try{ lee=!!await S.api.ediPuedeLeer(); }catch{} } $("#ediHoyBtn").hidden=!lee; }   /* P66 · el servidor decide quién lee (lectores de edi_config) */
     $("#permBtn").hidden = true;
