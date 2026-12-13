@@ -1946,6 +1946,9 @@ function suDirFiltrar(){
       && (!sede||el.dataset.suSede.split("|").includes(sede)) && (inact||el.dataset.suActivo==="1"); el.hidden=!ok; if (ok) n++; });
   const nn=document.getElementById("suDirN"); if (nn) nn.textContent=`(${n})`; const v=document.getElementById("suDirVacio"); if (v) v.hidden=n>0;
 }
+/* D-P80-10: el bloque del tutor aparece al escribir una fecha de nacimiento de menor de edad */
+document.addEventListener("input", e=>{ const t=e.target; if (t?.id!=="al-nac") return; const blk=document.getElementById("al-tutor-blk"); if (blk) blk.hidden=!esMenorDe18(t.value); });
+document.addEventListener("change", e=>{ const t=e.target; if (t?.id!=="al-nac") return; const blk=document.getElementById("al-tutor-blk"); if (blk) blk.hidden=!esMenorDe18(t.value); });
 document.addEventListener("input", e=>{ const t=e.target; if (!t?.id?.startsWith?.("suDir")) return;
   if (t.id==="suDirQ") S.suDirQ=t.value; if (t.id==="suDirSede") S.suDirSede=t.value; if (t.id==="suDirInact") S.suDirInact=t.checked; suDirFiltrar(); });
 document.addEventListener("change", e=>{ if (e.target?.id==="suDirSede"||e.target?.id==="suDirInact"){ S.suDirSede=$("#suDirSede")?.value||""; S.suDirInact=!!$("#suDirInact")?.checked; suDirFiltrar(); } });
@@ -7913,7 +7916,8 @@ const GUIAS = [
   {t:"Avisar de un accidente de trabajo (72 horas)", si:()=>asisPuedeAviso(), pasos:["Primero, que la persona reciba atención médica.","Abre Asistencia y jornadas → Aviso de accidente. Llena los datos de los incisos a) a e): patrón, persona trabajadora (nombre, domicilio, puesto y salario), lugar, fecha y hora, qué pasó, testigos y lugar de atención médica. Si ocurrió en el trayecto entre su casa y el trabajo, marca la casilla.","Pulsa Descargar borrador en Word. No se guarda nada en la plataforma: los datos solo están en el Word.","La Dirección lo revisa, lo firma y lo envía a la Secretaría del Trabajo, al Inspector del Trabajo y al Tribunal dentro de las 72 horas siguientes (LFT art. 504 fr. V).","El IMSS tiene su propio trámite para calificar el riesgo de trabajo: Recursos Humanos lo sigue aparte. Resguarda el Word con los documentos de RR. HH. y no lo envíes por mensajería."]},
   {t:"Entrar al panel de Supabase (base de datos)", si:()=>S.rol==="superusuario", pasos:["La cuenta de Supabase no tiene contraseña propia: se entra con GitHub. Si pides cambiar la contraseña en Supabase, solo te llegará un correo que lo explica.","Abre supabase.com/dashboard y pulsa «Continue with GitHub». No escribas correo ni contraseña en Supabase.","Si GitHub te lo pide, entra con tu usuario y contraseña de GitHub (la cuenta de los repositorios de CEMEPI) y, si está activada, con el código de verificación en dos pasos.","Si olvidaste la contraseña de GitHub, cámbiala en github.com/password_reset y vuelve a empezar.","Si recibes un correo de cambio de contraseña que no pediste, revisa en GitHub → Settings → Sessions que no haya accesos que no reconozcas."]},
   {t:"No puedo entrar: el botón «Entrar» no responde o aparece un círculo con una diagonal", si:()=>true, pasos:["Si el botón se ve gris y el cursor muestra un círculo con una diagonal, tu contraseña no es el problema: el botón está desactivado y la app ni siquiera la envía.","Lo más común es tener otra pestaña o ventana de cemepi.app abierta. Ciérralas todas y abre solo una.","Si sigue igual, ábrelo en una ventana privada (en Chrome, Cmd + Shift + N en Mac o Ctrl + Shift + N en Windows). Si ahí funciona, borra los datos guardados del sitio cemepi.app o desactiva el bloqueador de anuncios para ese sitio.","Si tampoco funciona, prueba con los datos del celular en lugar del wifi: algunas redes bloquean la conexión de la app.","Si nada funciona, avisa a la Dirección con una captura de pantalla y el nombre de tu equipo y navegador."]},
-  {t:"Abrir un expediente", si:()=>esClinico(), pasos:["Pulsa + Nuevo expediente.","Escribe solo las iniciales (J.L.M.R.), la fecha de nacimiento y la fecha de la primera sesión. Si escribes el nombre completo se convierte en iniciales.","Elige la sede y el terapeuta asignado y pulsa Guardar datos.","Descarga la Hoja administrativa en Word: lleva el folio del expediente y se llena a mano con el nombre completo, el sexo y los contactos. Se resguarda aparte y no se envía por mensajería.","Con la Hoja llena, captura el nombre completo y el sexo en la tarjeta «Identidad del consultante · confidencial». Los teléfonos, correos y domicilios se quedan solo en la Hoja."]},
+  {t:"Abrir un expediente", si:()=>esClinico(), pasos:["Pulsa + Nuevo expediente.","Escribe el nombre completo del consultante, como lo usa la persona (con acentos, guiones o un solo apellido), y su fecha de nacimiento. Si la cuenta atiende varias sedes o terapeutas, elige la sede y el terapeuta.","Pulsa «Guardar y generar expediente». El folio aparece solo cuando el servidor confirma el guardado; si se cae la conexión, vuelve a pulsar y recuperarás el mismo folio, sin duplicados.","Si la persona es menor de edad, aparece el recuadro «Es menor de edad»: escribe el nombre completo de su madre, padre o tutor y elige el parentesco. Es obligatorio y se protege igual que el nombre del menor; la IA no lo recibe. Si después hay que corregirlo, usa «Corregir tutor» en la tarjeta de identidad (con motivo).","Si ya tienes un expediente con el mismo nombre y fecha, la app te lo muestra: ábrelo o, si es otra persona, explica cómo lo confirmaste. Nada se fusiona solo.","Al abrir el expediente verás el nombre en el encabezado (cada apertura queda registrada). Desde ahí puedes imprimir el consentimiento y empezar una nota.","El sexo se agrega con «Corregir» en la tarjeta de identidad cuando haga falta. Teléfonos, correos, domicilio y contactos siguen solo en la Hoja administrativa en Word, resguardada aparte.","La Dirección sin función clínica abre expedientes solo con iniciales; el nombre lo captura el equipo clínico de la sede."]},
+  {t:"Marcar si la sesión se realizó", si:()=>esClinico(), pasos:["Al escribir una nota, elige en «¿La sesión se realizó?»: Sí, Cancelada, Inasistencia, Reprogramada o «No es una sesión».","El contador «Sesiones realizadas» del encabezado suma solo las notas marcadas «Sesión realizada». Las notas anteriores sin marca aparecen como «por confirmar»."]},
   {t:"Registrar notas y redactar un documento", si:()=>esClinico() && S.rol!=="admin_sede" || ["superusuario","direccion"].includes(S.rol), pasos:["Abre el expediente y entra a la pestaña Notas; pega o escribe la nota de cada sesión (solo iniciales).","En la pestaña Documentos elige el formato (reporte, carta de proceso, referencia, etc.).","Claude redacta con tus notas. Revisa las advertencias, corrige lo necesario y pulsa Guardar.","Pulsa Revisar documento (Revisión Tonalli, sin IA): atiende primero lo prioritario y los requisitos; si quieres, pulsa también Revisar calidad con Claude.","Pulsa Emitir documento: recibe folio propio (CEMEPI-DOC-AAAA-NNNNN) y queda bloqueado. Descárgalo en Word o PDF para entregarlo; los borradores salen con la leyenda BORRADOR.","Claude nunca recibe el nombre ni las iniciales: antes de enviar o copiar, el servidor los sustituye por [CONSULTANTE] y Claude escribe «la consultante», «el consultante» o «la persona consultante» según el sexo registrado. Si tus notas mencionan el nombre, la app te avisa: en las notas basta «la persona consultante» o las iniciales."]},
   {t:"Revisar un documento (Revisión Tonalli) y activar una referencia prioritaria", si:()=>esClinico(), pasos:["En el documento abierto pulsa Revisar documento. La Revisión Tonalli no usa IA ni envía nada: compara el texto con tus notas y con los criterios de CEMEPI.","Los hallazgos van en orden: prioritario de seguridad, requisito antes de emitir, aclaración, recomendación y redacción. «Ir a la sección» te lleva al texto. Nada se corrige solo: tú decides cada cambio.","Que no aparezcan alertas no significa que no haya riesgo ni sustituye tu revisión profesional final.","Si hay peligro inmediato para la vida, llama al 911. La Línea de la Vida (800 911 2000) orienta las 24 horas, pero no sustituye a los servicios de emergencia. CEMEPI no es un servicio de urgencias.","En el expediente pulsa Activar referencia prioritaria: se abre la carta de referencia a Psiquiatría para que la redactes solo con lo registrado, sin inventar datos. Nada bloquea ni retrasa la referencia."]},
   {t:"Preparar una copia sin nombre de un documento para supervisión o docencia", si:()=>esClinico(), pasos:["Abre el expediente y ve a Documentos guardados. En el documento que necesitas pulsa Copia sin nombre.","Elige el uso. Supervisión clínica conserva el folio del expediente, la sede, la edad y las fechas, para vincularla con el caso. Docencia o presentación de casos lo presenta como «Caso A», sin folio, sede ni profesional, con la edad en rango y las fechas solo en mes y año.","La app quita sola el nombre registrado, las iniciales, los correos, los teléfonos y la CURP. Los nombres de terceros, la escuela, el trabajo o un hecho único requieren tu criterio: revisa el texto y marca la casilla de revisión.","Pulsa Descargar copia en Word. La copia lleva el rótulo «No es el documento clínico original», sin firma ni folio de emisión. No se guarda en el expediente y la descarga queda en la bitácora de exportaciones.","Revisa el Word antes de compartirlo. Usa la copia solo para ese fin y elimínala al terminar. El documento original no cambia."]},
@@ -11797,12 +11801,13 @@ function inicialesCoinciden(nombre, ini){
 function identidadHtml(p){
   const I = S.ident && S.ident.exp===p.id ? S.ident : null;
   const cab = `<h3 class="sec-h" style="margin:0 0 4px">Identidad del consultante <span class="pill">Confidencial</span></h3>`;
-  if (!I) return `<section class="card ident-box">${cab}<p class="status" style="margin:0 0 8px">El nombre completo y el sexo se usan en los documentos clínicos oficiales (NOM-004, AESP 1). No se envían a la IA ni por mensajería. Cada consulta queda registrada.</p>
+  if (!I) return `<section class="card ident-box">${cab}<p class="status" style="margin:0 0 8px">El nombre completo y el sexo se usan en los documentos clínicos oficiales (NOM-004, AESP 1). No se envían a la IA ni por mensajería. Cada apertura del expediente queda registrada.</p>
     <button class="btn sm" type="button" data-act="identVer">Mostrar identidad</button></section>`;
   if (I.cargando) return `<section class="card ident-box">${cab}<p class="status">Cargando…</p></section>`;
   const d = I.datos, ed = I.editando || !d;
   return `<section class="card ident-box">${cab}
-    ${d && !I.editando ? `<p style="margin:4px 0"><b class="sens">${esc(d.nombre)}</b> · ${esc(SEXO_TXT[d.sexo]||d.sexo)}</p><p class="status" style="margin:0 0 8px">Capturada el ${esc(fechaHora(Date.parse(d.capturado_en)))}${d.actualizado_en?` · corregida el ${esc(fechaHora(Date.parse(d.actualizado_en)))}`:""}</p>` : ""}
+    ${d && !I.editando ? `<p style="margin:4px 0"><b class="sens">${esc(d.nombre)}</b> · ${d.sexo?esc(SEXO_TXT[d.sexo]||d.sexo):`<span class="status">Sexo sin registrar (se pide al corregir la ficha o al emitir un documento que lo necesite)</span>`}</p><p class="status" style="margin:0 0 8px">Capturada el ${esc(fechaHora(Date.parse(d.capturado_en)))}${d.actualizado_en?` · corregida el ${esc(fechaHora(Date.parse(d.actualizado_en)))}`:""}</p>` : ""}
+    ${d && !I.editando ? tutorHtml(p, I) : ""}
     ${!d && !I.editando ? `<p class="status" style="margin:0 0 8px">Aún no se ha capturado. Tómala de la Hoja administrativa.</p>` : ""}
     ${ed ? `<form class="datos" data-sin-envio>
       <div class="fld" style="grid-column:1/-1"><label for="id-nombre">Nombre completo *</label><input id="id-nombre" type="text" maxlength="150" autocomplete="off" value="${esc(d?.nombre||"")}" placeholder="Nombre(s) y apellidos, tal como en la Hoja administrativa"></div>
@@ -11811,9 +11816,66 @@ function identidadHtml(p){
       <small class="hint" style="grid-column:1/-1">Debe coincidir con las iniciales del expediente (${esc(p.ficha?.nombre||"sin iniciales")}). Lo declara la persona; no se deduce.</small>
     </form>` : ""}
     <div class="actions">${ed ? `<button class="btn primary sm" type="button" data-act="identGuardar">Guardar identidad</button>${d?`<button class="btn sm" type="button" data-act="identCancelar">Cancelar</button>`:""}` : `<button class="btn sm" type="button" data-act="identEditar">Corregir</button>`}
-      <button class="btn sm" type="button" data-act="identOcultar">Ocultar</button></div></section>`;
+</div></section>`;
+}
+function tutorHtml(p, I){
+  const d=I.datos, menor=esMenorDe18(p.ficha?.fechaNac);
+  if (!I.tutorEditando && !d.tutor_nombre) return menor && S.api?.identidadTutorGuardar ? `<p style="margin:6px 0"><span class="status">Es menor de edad y falta el nombre de su madre, padre o tutor.</span> <button class="btn sm" type="button" data-act="tutorEditar">Agregar tutor</button></p>` : "";
+  if (I.tutorEditando) {
+    return `<form class="datos" data-sin-envio style="margin-top:6px">
+      <div class="fld" style="grid-column:1/-1"><label for="tu-nombre">Nombre completo de la madre, el padre o el tutor *</label><input id="tu-nombre" type="text" maxlength="150" autocomplete="off" value="${esc(d.tutor_nombre||"")}"></div>
+      <div class="fld"><label for="tu-par">Parentesco *</label><select id="tu-par"><option value="">Elige…</option>${PARENTESCOS.map(x=>`<option value="${x}"${d.tutor_parentesco===x?" selected":""}>${x[0].toUpperCase()+x.slice(1)}</option>`).join("")}</select></div>
+      ${d.tutor_nombre?`<div class="fld" style="grid-column:1/-1"><label for="tu-motivo">Motivo de la corrección *</label><input id="tu-motivo" type="text" maxlength="300" placeholder="Ej. Se capturó con un apellido equivocado."></div>`:""}
+      <div class="actions" style="grid-column:1/-1"><button class="btn primary sm" type="button" data-act="tutorGuardar">Guardar tutor</button><button class="btn sm" type="button" data-act="tutorCancelar">Cancelar</button></div></form>`;
+  }
+  return `<p style="margin:4px 0">Madre, padre o tutor: <b class="sens">${esc(d.tutor_nombre)}</b>${d.tutor_parentesco?` · ${esc(d.tutor_parentesco)}`:""} <button class="btn sm" type="button" data-act="tutorEditar">Corregir tutor</button></p>`;
+}
+/* P80 · E1 (181): apertura con nombre completo y fecha de nacimiento; el folio lo asigna el servidor al guardar */
+/* D-P80-10: menores de edad llevan el nombre y parentesco de su madre, padre o tutor en la ficha protegida (sin contactos) */
+const PARENTESCOS=["madre","padre","tutor legal","otro representante legal"];
+const esMenorDe18 = nac => { if (!/^\d{4}-\d{2}-\d{2}$/.test(nac||"")) return false; const h=new Date(), [y,m,d]=nac.split("-").map(Number);
+  let e=h.getFullYear()-y; if (h.getMonth()+1<m || (h.getMonth()+1===m && h.getDate()<d)) e--; return e<18; };
+const nombreValido = n => n.split(" ").length>=2 && n.length>=5 && !/[0-9@]/.test(n);
+/* D-P80-6: sesiones realizadas = notas marcadas «realizada»; las notas sin marca quedan «por confirmar» */
+const SESION_TXT={realizada:"Sesión realizada", cancelada:"Cancelada", inasistencia:"Inasistencia", reprogramada:"Reprogramada"};
+function sesionesRealizadas(){ const ns=S.notas.filter(n=>!n.adendaDe), r=ns.filter(n=>n.sesionEstado==="realizada").length, sin=ns.filter(n=>!n.sesionEstado).length;
+  return sin ? `${r} <span class="status">(${sin} por confirmar)</span>` : String(r); }
+function altaHtml(p){
+  const f=p.ficha||{}, a=S.alta||{}, sedesOpc = ES_SEDE() ? [S.miSede] : SEDES, ter=S.terapeutas.get(f.terapeutaId);
+  return `<div class="wrap"><div class="head">
+      <div><button class="btn sm back" type="button" data-act="expedientes">← Expedientes</button></div>
+      <div class="head-top"><div style="min-width:0"><h2>Nuevo expediente</h2></div></div>
+    </div>
+    <section class="card" style="max-width:640px">
+      <p class="status" style="margin:0 0 10px">Solo dos datos. No se piden teléfono, correo, CURP, motivo ni historia para obtener el folio. El nombre se guarda en la ficha de identidad protegida (no lo reciben la IA ni la mensajería).</p>
+      <form class="datos" data-sin-envio id="frmAlta">
+        <div class="fld" style="grid-column:1/-1"><label for="al-nombre">Nombre completo del consultante *</label>
+          <input id="al-nombre" type="text" maxlength="150" autocomplete="off" value="${esc(a.nombre||"")}" placeholder="Nombre(s) y apellidos, como los usa la persona" aria-describedby="al-nombre-h">
+          <small class="hint" id="al-nombre-h">Se conserva tal cual: acentos, guiones, nombres compuestos o un solo apellido. Las iniciales se calculan solas.</small></div>
+        <div class="fld"><label for="al-nac">Fecha de nacimiento *</label><input id="al-nac" type="date" max="${today()}" min="1900-01-01" value="${esc(a.nac||"")}"></div>
+        <fieldset id="al-tutor-blk" class="fld" style="grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:8px 10px"${esMenorDe18(a.nac)?"":" hidden"}>
+          <legend style="font-size:13px;padding:0 4px">Es menor de edad: madre, padre o tutor</legend>
+          <label for="al-tutor">Nombre completo de la madre, el padre o el tutor *</label>
+          <input id="al-tutor" type="text" maxlength="150" autocomplete="off" value="${esc(a.tutor||"")}" placeholder="Nombre(s) y apellidos de quien ejerce la representación">
+          <label for="al-tutor-par" style="margin-top:6px">Parentesco</label>
+          <select id="al-tutor-par"><option value="">Elige…</option>${PARENTESCOS.map(x=>`<option value="${x}"${a.tutorPar===x?" selected":""}>${x[0].toUpperCase()+x.slice(1)}</option>`).join("")}</select>
+          <small class="hint">Solo el nombre y el parentesco, protegidos como el nombre del menor. Teléfonos, correo y domicilio siguen en la Hoja administrativa.</small>
+        </fieldset>
+        <div class="fld"><label for="al-sede">Sede</label><select id="al-sede">${ES_SEDE()?"":`<option value="">Elige…</option>`}${sedesOpc.map(s=>`<option value="${s}"${s===f.sede?" selected":""}>${s}</option>`).join("")}</select></div>
+        <div class="fld" style="grid-column:1/-1"><label for="al-ter">Terapeuta</label><select id="al-ter"><option value="">${ter?"Sin asignar":"Elige…"}</option>
+          ${terOrden().map(t=>`<option value="${esc(t.id)}"${t.id===f.terapeutaId?" selected":""}>${esc(terEtiqueta(t))}${t.sede?` (${esc(t.sede)})`:""}</option>`).join("")}</select></div>
+      </form>
+      ${a.coinc?`<div class="banner" role="alert" style="display:block;margin-top:10px"><b>Ya tienes un expediente con el mismo nombre y fecha de nacimiento: <span class="mono">${esc(a.coinc.folio||"")}</span>.</b> Es solo un indicio; no se fusiona nada.
+        <div class="fld" style="margin-top:8px"><label for="al-homonimo">Si es otra persona, explica cómo lo confirmaste (10 caracteres o más)</label><input id="al-homonimo" type="text" maxlength="300" placeholder="Ej. Homónima: otra fecha de primera consulta y otro domicilio en la Hoja administrativa."></div>
+        <div class="actions"><button class="btn sm" type="button" data-act="altaAbrirExistente" data-id="${esc(a.coinc.id)}">Abrir el existente</button><button class="btn sm primary" type="button" data-act="altaGuardar" data-homonimo="1">Es otra persona: crear expediente</button></div></div>`:""}
+      ${a.error?`<p class="banner" role="alert" style="display:block;margin-top:10px">${esc(a.error)}</p>`:""}
+      <div class="actions"><button class="btn primary" type="button" data-act="altaGuardar"${a.guardando?" disabled":""}>${a.guardando?"Guardando…":"Guardar y generar expediente"}</button><button class="btn" type="button" data-act="expedientes">Cancelar</button></div>
+      <p class="status" style="margin:6px 0 0">El folio aparece solo cuando el servidor confirma el guardado. Si se pierde la conexión, vuelve a pulsar: recuperarás el mismo folio, sin duplicados. Si sales sin guardar, no se crea nada.</p>
+    </section></div>`;
 }
 function expedienteHtml(p){
+  /* La Dirección sin función clínica no captura nombres (D-P60-2): conserva el alta con iniciales */
+  if (p.nuevo && S.api?.expedienteAbrir && S.rol!=="direccion") return altaHtml(p);
   const f=p.ficha||{}, ro=!S.canWrite, e=age(f.fechaNac);
   const admin = S.rol==="administrativo" && !tengo("supervision_clinica");   /* administrativo: ve los datos del expediente, no el contenido clínico */
   const tabs=admin||p.nuevo ? [] : [["notas",`Notas (${S.notas.filter(n=>!n.adendaDe).length})`],["documentos",`Documentos (${S.docs.length})`],...(S.api?[["admin",`Administrativas${Array.isArray(S.naData)&&S.naFor===p.id?` (${S.naData.filter(x=>!x.anulada_en).length})`:""}`]]:[])];
@@ -11821,8 +11883,9 @@ function expedienteHtml(p){
   return `<div class="wrap"><div class="head">
       <div><button class="btn sm back" type="button" data-act="expedientes">← Expedientes</button></div>
       ${migas()}
-      <div class="head-top"><div style="min-width:0"><span class="mono" style="color:var(--accent);font-size:12px">${esc(p.folio||"")}</span><h2>${esc(f.nombre||"Sin iniciales")}</h2></div></div>
-      <div class="meta"><span>Sede <b>${esc(f.sede||"Sin sede")}</b></span><span>Terapeuta <b>${esc(terEtiqueta(S.terapeutas.get(f.terapeutaId)))}</b></span><span>Edad <b>${e!==""?e+" años":"—"}</b></span><span>Primera sesión <b class="mono">${fmtDate(f.primeraSesion)}</b></span>${admin?"":`<span>Notas <b>${S.notas.length}</b></span>`}</div>
+      ${S.folioNuevo?.id===p.id?`<div class="banner ok-folio" role="status" style="display:block">Expediente creado y confirmado. Folio <b class="mono">${esc(S.folioNuevo.folio)}</b>. Desde aquí puedes imprimir el consentimiento, empezar una nota o elaborar un documento.</div>`:""}
+      <div class="exp-fijo"><div class="head-top"><div style="min-width:0"><span class="mono" style="color:var(--accent);font-size:12px">${esc(p.folio||"")}</span><h2>${S.ident?.exp===p.id&&S.ident.datos?.nombre?`<span class="sens">${esc(S.ident.datos.nombre)}</span>`:esc(f.nombre||"Sin iniciales")}</h2></div></div>
+      <div class="meta"><span>Sede <b>${esc(f.sede||"Sin sede")}</b></span><span>Terapeuta <b>${esc(terEtiqueta(S.terapeutas.get(f.terapeutaId)))}</b></span><span>Edad <b>${e!==""?e+" años":"—"}</b></span><span>Nacimiento <b class="mono">${fmtDate(f.fechaNac)}</b></span>${S.ident?.exp===p.id&&S.ident.datos?.tutor_nombre?`<span>Tutor <b class="sens">${esc(S.ident.datos.tutor_nombre)}</b></span>`:""}<span>Apertura <b class="mono">${p.creado?fmtDate(new Date(p.creado).toISOString().slice(0,10)):"—"}</b></span>${admin?"":`<span>Sesiones realizadas <b>${sesionesRealizadas()}</b></span>`}${admin?"":`<span>Notas <b>${S.notas.length}</b></span>`}</div></div>
       <div id="staleBox"></div>
       ${ciPanelHtml(p, admin)}
       ${admin||p.nuevo?"":S.prioritaria===p.id?`<div class="prio-box"><h3 class="sec-h" style="margin:0 0 6px">Referencia prioritaria</h3>${urgenciasHtml(REV_TONALLI,true)}<p class="status" style="margin:6px 0 0">Documenta lo disponible y sus limitaciones; completa después lo pendiente. La vía prioritaria no permite inventar datos ni omitir la trazabilidad. Ruta hospitalaria de tu sede: pendiente de registrar por la Dirección.</p></div>`
@@ -11924,14 +11987,15 @@ function notasHtml(p, ro){
   return `${soloLee?`<div class="banner">Tu cuenta lee las notas clínicas de los expedientes de tu sede, sin escribirlas, editarlas ni eliminarlas. Las escribe el terapeuta asignado, y los documentos con su firma solo los emite el terapeuta. Lo que lees es confidencial: no lo copies a mensajes ni a otros archivos.</div>`:""}${ro?"":`<form id="frmNota" class="note">
       <div class="note-h"><h3>Agregar nota</h3><span class="spacer"></span>
         <span class="modo-nota" role="group" aria-label="Tipo de nota"><button type="button" data-act="modoNota" data-m="libre" aria-pressed="${notaModo==="libre"}">Nota libre</button><button type="button" data-act="modoNota" data-m="nom004" aria-pressed="${notaModo==="nom004"}">Estructurada (NOM-004)</button></span></div>
-      <div class="fld" style="max-width:200px"><label for="nt-fecha">Fecha de la sesión</label><input id="nt-fecha" data-k="fecha" type="date" value="${today()}"></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><div class="fld" style="max-width:200px"><label for="nt-fecha">Fecha de la sesión</label><input id="nt-fecha" data-k="fecha" type="date" value="${today()}"></div>
+      <div class="fld" style="max-width:260px"><label for="nt-ses">¿La sesión se realizó?</label><select id="nt-ses"><option value="realizada">Sí, sesión realizada</option><option value="cancelada">Cancelada</option><option value="inasistencia">Inasistencia</option><option value="reprogramada">Reprogramada</option><option value="">No es una sesión (aclaración o incidencia)</option></select></div></div>
       ${notaModo==="nom004" ? nom004FormHtml() : `<div class="fld"><label for="nt-texto">Nota</label><textarea id="nt-texto" data-k="texto" style="min-height:160px" placeholder="Copia de tu libreta, celular o computadora y pégala aquí…" aria-describedby="nt-h"></textarea>
         <small class="hint" id="nt-h">Solo iniciales. Puedes distinguir lo que la persona refiere, lo que observaste y tus hipótesis; Claude respetará esa diferencia. Si prefieres una guía con los campos de la NOM-004, elige "Estructurada".</small></div>`}
       <div class="actions"><button class="btn primary" type="button" data-act="saveNota">Guardar nota</button></div>
     </form>`}
     <div class="notes">${ns.length?ns.map(n=>{ const docs=S.docs.filter(d=>d.notaId===n.id), abierta=S.notaDocs===n.id;
       return `<article class="note${S.notaReciente===n.id?" nota-nueva":""}">
-      <div class="note-h"><span class="num">Sesión</span><h3>${fmtDate(n.fecha)}</h3>${n.formato==="nom004"?`<span class="pill p-alta">NOM-004</span>`:""}<span class="spacer"></span>
+      <div class="note-h"><span class="num">Sesión</span><h3>${fmtDate(n.fecha)}</h3>${n.formato==="nom004"?`<span class="pill p-alta">NOM-004</span>`:""}${n.sesionEstado?`<span class="pill">${esc(SESION_TXT[n.sesionEstado]||n.sesionEstado)}</span>`:""}<span class="spacer"></span>
         ${ro?"":`<button class="btn sm primary" type="button" data-act="toggleDocNota" data-id="${esc(n.id)}">${abierta?"Cerrar opciones":"Crear documento"}</button>`}
         ${soloLee?"":`<button class="btn sm" type="button" data-act="copyNota" data-id="${esc(n.id)}">Copiar</button>`}${ro?"":`<button class="btn sm" type="button" data-act="adendaNota" data-id="${esc(n.id)}">Agregar adenda</button>`}${!ro&&puedeBorrar(n)?`<button class="btn sm danger" type="button" data-act="delNota" data-id="${esc(n.id)}">Eliminar</button>`:""}</div>
       <p class="status nota-autor">${esc(registroNota(n))}</p>
@@ -12221,6 +12285,10 @@ function checarPermisoNotas(){
     if (S.sel!==selN) return; const idn = (ver===null || ver===undefined) ? leer : ver;
     const v = (notas===null || notas===undefined) ? idn : notas;
     if (idn!==null && idn!==undefined) S.identidadPermiso = idn;
+    /* D-P80-2: con permiso, el nombre se muestra al abrir; la lectura se registra una vez por apertura */
+    if (idn===true && S.api?.identidadVer && S.ident?.exp!==selN){ S.ident={exp:selN, cargando:true};
+      S.api.identidadVer(selN, "apertura del expediente").then(d=>{ if (S.sel===selN && S.ident?.exp===selN){ S.ident={exp:selN, datos:d||null}; if (!S.dirty && !S.gen) render(); } })
+        .catch(()=>{ if (S.ident?.exp===selN) S.ident=null; }); }
     if (v===null || v===undefined) return;
     S.notasPermiso = v; S.notasEscribir = v;
     if ((!v || idn===false) && !S.dirty && !S.gen) render(); }).catch(()=>{});
@@ -12242,7 +12310,7 @@ function markStale(){ const b=$("#staleBox"); if(!b||S.stale||S.gen) return; S.s
   b.innerHTML=`<div class="banner">Este expediente se actualizó en otra ventana. <button class="btn sm" type="button" data-act="reload">Ver cambios</button> <span class="status">(se descartan los cambios sin guardar)</span></div>`; }
 
 /* ================= Acciones ================= */
-function select(id){ S.ident=null; S.sel=id; S.view="exp"; S.tab="notas"; S.gen=null; S.firmaCI=null; S.ciRevocar=null; watch(); renderList(); render(); $("#detail").scrollTop=0; }
+function select(id){ S.ident=null; if (S.folioNuevo?.id!==id) S.folioNuevo=null; if (S.nuevoExp?.id!==id) S.alta=null; S.sel=id; S.view="exp"; S.tab="notas"; S.gen=null; S.firmaCI=null; S.ciRevocar=null; watch(); renderList(); render(); $("#detail").scrollTop=0; }
 async function crear(){
   if (!S.db){ toast("La base de datos no está disponible en esta vista."); return; }
   if (!S.canWrite){ toast("Tienes acceso de solo lectura."); return; }
@@ -12255,7 +12323,7 @@ async function crear(){
   const doc={folio, ficha:{nombre:"",fechaNac:"",primeraSesion:today(),sede,terapeutaId}, creado:Date.now(), actualizado:Date.now(), creadoPor:S.uid||""};
   /* P53 · 130: el expediente se crea al pulsar Guardar datos con iniciales; antes solo existe en esta pantalla (evita expedientes vacíos) */
   S.nuevoExp={id:ref.id, ...doc, nuevo:true}; S.nuevoRef=ref; S.pacientes.set(ref.id, S.nuevoExp); select(ref.id);
-  setTimeout(()=>$("#fi-nombre")?.focus(),50); toast("Escribe las iniciales y pulsa Guardar datos para crear el expediente.");
+  S.alta={clave:ref.id}; setTimeout(()=>$("#al-nombre")?.focus(),50);
 }
 async function generar(p){
   const g=S.gen, t=FORMATOS[g.tipo];
@@ -12710,7 +12778,7 @@ async function despacharClic(ev){
     }
     if (!fecha){ toast("Indica la fecha de la sesión."); return; }
     if (!revisarSensibles(b,"nota",texto)) return;
-    try{ S.dirty=false; const ref=await S.db.collection("notas").add({pacienteId:S.sel, fecha, texto, creado:Date.now(), autor:S.uid||"", formato:nom?"nom004":"libre", ...(nom?{campos}:{})});
+    try{ S.dirty=false; const ses=$("#nt-ses")?.value||""; const ref=await S.db.collection("notas").add({pacienteId:S.sel, fecha, texto, creado:Date.now(), autor:S.uid||"", formato:nom?"nom004":"libre", ...(nom?{campos}:{}), ...(ses?{sesionEstado:ses}:{})});
       await S.db.doc("pacientes/"+S.sel).update({actualizado:Date.now()}); S.notaReciente=ref.id; S.notaDocs=ref.id; if ($("#nt-texto")) $("#nt-texto").value="";
       toast("Nota guardada. Elige si quieres crear un documento con ella."); render(); }
     catch(e){ S.dirty=true; toast(errMsg(e)); } return;
@@ -12720,10 +12788,40 @@ async function despacharClic(ev){
     if (!m) return;
     try{ if (S.api?.notaEliminar && !S.sample) await S.api.notaEliminar(b.dataset.id, m); else await S.db.doc("notas/"+b.dataset.id).delete();
       toast("Nota eliminada; el motivo quedó registrado."); }catch(e){ toast(e?.message||errMsg(e)); } return; }
+  if (a==="altaGuardar"){ const nom=($("#al-nombre")?.value||"").trim().replace(/\s+/g," "), nac=$("#al-nac")?.value||"", sede=$("#al-sede")?.value||"", ter=$("#al-ter")?.value||"";
+    const hom=b.dataset.homonimo?($("#al-homonimo")?.value||"").trim():"";
+    const menor=esMenorDe18(nac), tutor=menor?($("#al-tutor")?.value||"").trim().replace(/\s+/g," "):"", tutorPar=menor?($("#al-tutor-par")?.value||""):"";
+    S.alta={...(S.alta||{}), nombre:nom, nac, tutor, tutorPar, error:null};
+    if (nom.split(" ").length<2 || /[0-9@]/.test(nom)){ S.alta.error="Escribe el nombre completo (nombre y apellidos), sin números ni correos."; render(); $("#al-nombre")?.focus(); return; }
+    if (!nac){ S.alta.error="Escribe la fecha de nacimiento."; render(); $("#al-nac")?.focus(); return; }
+    if (nac>today()){ S.alta.error="La fecha de nacimiento no puede ser posterior a hoy."; render(); $("#al-nac")?.focus(); return; }
+    if (menor && !nombreValido(tutor)){ S.alta.error="Es menor de edad: escribe el nombre completo de su madre, padre o tutor (nombre y apellidos)."; render(); $("#al-tutor")?.focus(); return; }
+    if (b.dataset.homonimo && hom.length<10){ toast("Explica cómo confirmaste que es otra persona (10 caracteres o más)."); $("#al-homonimo")?.focus(); return; }
+    const id=p.id; S.alta.guardando=true; render();
+    try{ const r=await S.api.expedienteAbrir(id, nom, nac, sede, ter, hom||null, tutor||null, tutorPar||null);
+      if (S.sel!==id) return;
+      if (r?.coincidencia==="propia"){ S.alta={...S.alta, guardando:false, coinc:{id:r.id, folio:r.folio}}; render(); return; }
+      const doc={folio:r.folio, ficha:{nombre:r.iniciales||"", fechaNac:nac, primeraSesion:"", sede:r.sede||sede, terapeutaId:r.terapeuta||ter}, creado:Date.now(), actualizado:Date.now(), creadoPor:S.uid||""};
+      S.nuevoExp=null; S.nuevoRef=null; S.alta=null; S.pacientes.set(id,{id,...doc});
+      S.ident={exp:id, datos:{nombre:nom, sexo:null, capturado_en:new Date().toISOString(), tutor_nombre:tutor||null, tutor_parentesco:tutorPar||null}}; S.folioNuevo={id, folio:r.folio};
+      checarPermisoNotas(); toast(`Expediente ${r.folio} creado.`); render(); renderList(); $("#detail").scrollTop=0; }
+    catch(e){ if (S.alta){ S.alta.guardando=false; const m=e?.message||"No se pudo guardar.", red=/fetch|network|red|conexi|timeout|tiempo/i.test(m)||!navigator.onLine;
+        S.alta.error = red ? m+" Revisa la conexión y vuelve a pulsar «Guardar y generar expediente»: si ya se había guardado, recuperarás el mismo folio, sin duplicados." : m; } render(); }
+    return; }
+  if (a==="altaAbrirExistente"){ const x=b.dataset.id; S.pacientes.delete(p.id); S.nuevoExp=null; S.nuevoRef=null; S.alta=null; select(x); return; }
   if (a==="identVer"){ S.ident={exp:p.id, cargando:true}; render();
     try{ const d=await S.api.identidadVer(p.id, "consulta en la ficha"); S.ident={exp:p.id, datos:d||null}; }
     catch(e){ S.ident=null; toast(e?.message||"No se pudo consultar la identidad."); } return render(); }
   if (a==="identOcultar"){ S.ident=null; return render(); }
+  if (a==="tutorEditar"){ if (S.ident) S.ident.tutorEditando=true; render(); setTimeout(()=>$("#tu-nombre")?.focus(),30); return; }
+  if (a==="tutorCancelar"){ if (S.ident) S.ident.tutorEditando=false; return render(); }
+  if (a==="tutorGuardar"){ const nom=($("#tu-nombre")?.value||"").trim().replace(/\s+/g," "), par=$("#tu-par")?.value||"", mot=($("#tu-motivo")?.value||"").trim(), prev=S.ident?.datos?.tutor_nombre;
+    if (!nombreValido(nom)){ toast("Escribe el nombre completo del tutor (nombre y apellidos), sin números ni correos."); $("#tu-nombre")?.focus(); return; }
+    if (!par){ toast("Elige el parentesco."); $("#tu-par")?.focus(); return; }
+    if (prev && mot.length<10){ toast("Escribe el motivo de la corrección (al menos 10 caracteres)."); $("#tu-motivo")?.focus(); return; }
+    b.disabled=true;
+    try{ await S.api.identidadTutorGuardar(p.id, nom, par, prev?mot:null); S.ident={exp:p.id, datos:{...S.ident.datos, tutor_nombre:nom, tutor_parentesco:par}}; toast(prev?"Tutor corregido; el motivo quedó registrado.":"Tutor guardado."); }
+    catch(e){ b.disabled=false; toast(e?.message||"No se pudo guardar."); return; } return render(); }
   if (a==="identEditar"){ if (S.ident) S.ident.editando=true; return render(); }
   if (a==="identCancelar"){ if (S.ident) S.ident.editando=false; return render(); }
   if (a==="identGuardar"){ const nom=($("#id-nombre")?.value||"").trim().replace(/\s+/g," "), sexo=$("#id-sexo")?.value||"", mot=($("#id-motivo")?.value||"").trim(), prev=S.ident?.datos;

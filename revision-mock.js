@@ -1415,6 +1415,25 @@ cemepi.filtrarParaIa=async(e,texto)=>{ const i=window.__ident[e], acc=!(ROL==="d
 cemepi.identidadEstado=async e=>({acceso:!(ROL==="direccion"||ROL==="administrativo"), capturada:!!window.__ident[e]});
 cemepi.identidadGuardar=async(e,n,s,m)=>{ const prev=window.__ident[e]; if (prev && String(m||"").trim().length<10) throw {message:"Para corregir la identidad escribe el motivo (al menos 10 caracteres)."};
   window.__ident[e]={nombre:n, sexo:s, capturado_en:prev?.capturado_en||new Date().toISOString(), actualizado_en:prev?new Date().toISOString():null}; };
+/* P80 · 181: alta transaccional con nombre completo (datos ficticios). Idempotente por id; coincidencia propia por nombre + fecha. */
+window.__folioSeq={};
+cemepi.expedienteAbrir=async(id,nombre,nac,sede,ter,hom,tutor,tutorPar)=>{ await new Promise(r=>setTimeout(r,150));
+  if (ROL==="direccion") throw {message:"El nombre completo lo captura el equipo clínico de la sede (terapeuta asignado, supervisión clínica o cuenta de sede)."};
+  const ya=SEM.pacientes.find(([i])=>i===id); if (ya) return {id, folio:ya[1].folio, existente:true, iniciales:ya[1].ficha.nombre, sede:ya[1].ficha.sede, terapeuta:ya[1].ficha.terapeutaId};
+  const n=String(nombre||"").trim().replace(/\s+/g," "); if (n.split(" ").length<2||/[0-9@]/.test(n)) throw {message:"Escribe el nombre completo (nombre y apellidos), sin números ni correos."};
+  const hoy=new Date(), [ay,am,ad]=String(nac||"").split("-").map(Number); let ed=hoy.getFullYear()-ay; if (hoy.getMonth()+1<am||(hoy.getMonth()+1===am&&hoy.getDate()<ad)) ed--;
+  if (ed<18 && String(tutor||"").trim().split(/\s+/).length<2) throw {message:"Es menor de edad: escribe el nombre completo de su madre, padre o tutor."};
+  const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+  const c=Object.entries(window.__ident).find(([e,v])=>norm(v.nombre)===norm(n) && SEM.pacientes.find(([i,r])=>i===e && r.ficha.fechaNac===nac));
+  if (c && String(hom||"").trim().length<10) return {coincidencia:"propia", id:c[0], folio:SEM.pacientes.find(([i])=>i===c[0])[1].folio};
+  const s=sede||"Lindavista", cod=({"Victoria":"VIC","Lindavista":"LIN","Reforma":"REF","Insurgentes":"INS"})[s]||"SSD", k=cod+"2026";
+  let num=window.__folioSeq[k]||0, folio; do { num++; folio=`CEMEPI-PSI-${cod}-2026-${String(num).padStart(4,"0")}`; } while (SEM.pacientes.some(([,r])=>r.folio===folio)); window.__folioSeq[k]=num;
+  const ini=n.split(/[\s-]+/).filter(Boolean).map(w=>norm(w)[0].toUpperCase()+".").join("").slice(0,16);
+  SEM.pacientes.push([id,{folio,foliosAnteriores:[],ficha:{nombre:ini,fechaNac:nac,primeraSesion:"",sede:s,terapeutaId:ter||""},creado:Date.now(),actualizado:Date.now(),creadoPor:"me"}]);
+  window.__ident[id]={nombre:n, sexo:null, capturado_en:new Date().toISOString(), tutor_nombre:tutor||null, tutor_parentesco:tutorPar||null}; notif("pacientes");
+  return {id, folio, existente:false, iniciales:ini, sede:s, terapeuta:ter||null}; };
+cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (!i) throw {message:"Primero captura el nombre completo del consultante."};
+  if (i.tutor_nombre && String(m||"").trim().length<10) throw {message:"Para corregir los datos del tutor escribe el motivo (al menos 10 caracteres)."}; i.tutor_nombre=n; i.tutor_parentesco=par; };
 /* P79 · 179 · Módulo 10 · Espacios y mantenimiento con datos FICTICIOS (en memoria). Bosques de Santa Fe solo la ve el Superusuario. */
 { const RC={n:40, on:{"s-VIC":true,"s-REF":true,"s-BSF":false},
     sedes:[{id:"s-VIC",nombre:"Victoria"},{id:"s-REF",nombre:"Reforma"},{id:"s-BSF",nombre:"Bosques de Santa Fe"}],

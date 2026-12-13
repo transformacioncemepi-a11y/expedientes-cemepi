@@ -125,10 +125,10 @@ const MAP = {
       if (d.actualizado) o.updated_at = new Date().toISOString();
       return o; } },
   notas: { tabla: "notas", campo: { pacienteId: "expediente_id" },
-    from: r => ({ pacienteId: r.expediente_id, fecha: r.fecha || "", texto: r.texto || "", creado: ms(r.created_at), autor: r.autor || "", formato: r.formato || "libre", campos: r.campos || null, adendaDe: r.adenda_de || "", autorNombre: r.autor_nombre || "" }),
+    from: r => ({ pacienteId: r.expediente_id, fecha: r.fecha || "", texto: r.texto || "", creado: ms(r.created_at), autor: r.autor || "", formato: r.formato || "libre", campos: r.campos || null, adendaDe: r.adenda_de || "", autorNombre: r.autor_nombre || "", sesionEstado: r.sesion_estado || "" }),
     to: d => { const o = {}; if (d.pacienteId) o.expediente_id = d.pacienteId; if (d.fecha !== undefined) o.fecha = d.fecha; if (d.texto !== undefined) o.texto = d.texto;
       if (d.formato !== undefined) o.formato = d.formato; if (d.campos !== undefined) o.campos = d.campos;
-      if (d.adendaDe) o.adenda_de = d.adendaDe; return o; } },
+      if (d.adendaDe) o.adenda_de = d.adendaDe; if (d.sesionEstado) o.sesion_estado = d.sesionEstado; return o; } },
   documentos: { tabla: "documentos", campo: { pacienteId: "expediente_id" },
     from: r => ({ pacienteId: r.expediente_id, tipo: r.tipo, fecha: r.fecha || "", lugar: r.lugar || "", indicaciones: r.indicaciones || "", contenido: r.contenido, creado: ms(r.created_at), autor: r.autor || "", notaId: r.nota_id || "", revision: r.revision || null,
       estado: r.estado || "borrador", folioEmision: r.folio_emision || "", version: r.version || 1, versionDe: r.version_de || "", reemplazadoPor: r.reemplazado_por || "",
@@ -1145,6 +1145,10 @@ const cemepi = {
   async identidadDocumento(expId, docId, finalidad){ const { data, error } = await sb.rpc("identidad_documento", { p_expediente: expId, p_documento: docId || null, p_finalidad: finalidad || "documento" }); if (error) fallo(error); return data || null; },
   /* P60-3 (146): filtro del servidor antes de la IA (nombre registrado e iniciales → [CONSULTANTE]; género gramatical) */
   async filtrarParaIa(expId, texto){ const { data, error } = await sb.rpc("filtrar_para_ia", { p_expediente: expId, p_texto: texto }); if (error) fallo(error); return data || null; },
+  /* 181 · P80: alta transaccional con nombre completo (idempotente: el id es la clave del intento) */
+  async expedienteAbrir(id, nombre, fechaNac, sede, terapeuta, homonimo, tutor, tutorParentesco){ const { data, error } = await sb.rpc("expediente_abrir", { p_id: id, p_nombre: nombre, p_fecha_nac: fechaNac, p_sede: sede || null, p_terapeuta: terapeuta || null, p_homonimo: homonimo || null, p_tutor: tutor || null, p_tutor_parentesco: tutorParentesco || null }); if (error) fallo(error); avisar("expedientes"); return data; },
+  /* 181 · D-P80-10: nombre y parentesco del tutor del menor en la ficha protegida (corrección con motivo) */
+  async identidadTutorGuardar(expId, nombre, parentesco, motivo){ const { error } = await sb.rpc("identidad_tutor_guardar", { p_expediente: expId, p_nombre: nombre, p_parentesco: parentesco, p_motivo: motivo || null }); if (error) fallo(error); },
   async identidadEstado(expId){ const { data, error } = await sb.rpc("identidad_estado", { p_expediente: expId }); if (error) fallo(error); return data || null; },
   async identidadGuardar(expId, nombre, sexo, motivo){ const { error } = await sb.rpc("identidad_guardar", { p_expediente: expId, p_nombre: nombre, p_sexo: sexo, p_motivo: motivo || null }); if (error) fallo(error); },
   async notaEliminar(id, motivo){ const { error } = await sb.rpc("nota_eliminar", { p_id: id, p_motivo: motivo }); if (error) fallo(error); },

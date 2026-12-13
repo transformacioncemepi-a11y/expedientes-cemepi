@@ -921,3 +921,7 @@ p.siguiente{display:block}
 .reg-ficha{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:.6em .75em;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--sunk);font-size:.9em;line-height:1.35}
 .reg-ficha:hover{border-color:var(--accent)}.reg-ficha:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .reg-ficha-n{font-size:.8em;color:var(--muted)}
+
+/* P80 · E1: encabezado del expediente fijo al desplazarse (nombre, folio y datos de identificación) */
+.exp-fijo{position:sticky;top:0;z-index:4;background:var(--bg);padding:6px 0 8px;border-bottom:1px solid var(--line)}
+.exp-fijo h2 .sens{overflow-wrap:anywhere}
