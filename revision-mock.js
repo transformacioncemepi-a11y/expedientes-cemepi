@@ -217,6 +217,7 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
   cemepi.guardarRolAccesos=async(k,f)=>{ W.rolAccesos=W.rolAccesos.filter(x=>x.rol!==k).concat(f.map(x=>({rol:k,...x}))); };
   cemepi.registrarDenegado=async r=>{ ev("ACCESO DENEGADO","me",r,"denegado"); };
   cemepi.adminUsuarios=async b=>{ soloSU(); if (Q.get("sinfuncion")) throw {message:"Failed to send a request to the Edge Function"}; if (b?.enviar_correo){ if (Q.get("sincorreo")) throw {message:"correo_no_enviado"}; return {ok:true,enviado:true}; } return {ok:true,enlace:"https://ejemplo.test/invitacion?token=DEMO"}; };
+  if (Q.get("aal2")) W.mfaOk=true;   /* &aal2=1: entra ya con código de verificación (Tonalli Lex y Docs) */
   cemepi.mfaFactores=async()=>W.mfa; cemepi.mfaNivel=async()=>({currentLevel:W.mfaOk?"aal2":"aal1"});
   cemepi.mfaAlta=async n=>{ const f={id:"f"+Date.now(),friendly_name:n,status:"unverified",created_at:new Date().toISOString()}; W.mfa.push(f); return {id:f.id,qr:"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='10' height='10'/></svg>",clave:"ABCD EFGH IJKL"}; };
   cemepi.mfaConfirmar=async(id,c)=>{ if (c!=="123456") throw {message:"bad"}; W.mfa.find(f=>f.id===id).status="verified"; W.mfaOk=true; };

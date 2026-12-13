@@ -4682,6 +4682,7 @@ async function tdcGenerar(x, forzar){
   const base=tdcGenFmt(x); if (!base) return; const fmt=base==="docx"&&forzar==="pdf"&&x.origen!=="plantilla"?"pdf":base;   /* lo firmado nunca sale en Word */
   if (x.origen==="contrato"){
     S.ctrs=S.ctrs?.some?.(c=>c.id===x.id)?S.ctrs:await S.api.contratos(); const c=S.ctrs.find(y=>y.id===x.id); if (!c){ toast("No se encontró el contrato."); return; }
+    if (!S.ctrPls) S.ctrPls=await S.api.plantillasContrato();   /* sin la plantilla, el contrato salía en blanco (13/12/2026) */
     try{ S.ctrEvid=await S.api.contratoFirmas(c.id); }catch{ S.ctrEvid=[]; }
     const dl=await window.claude?.use?.("downloads"); if (!dl){ toast("La descarga no está disponible en esta vista."); return; }
     const nom=`Contrato-${slug(ctrNombre(c.datos||{})||"profesionista")}`;
@@ -7688,6 +7689,7 @@ function ctrWordXml(c){
   const tblB=rows=>`<w:tbl><w:tblPr><w:tblW w:w="9900" w:type="dxa"/><w:tblBorders>${BD}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="4600"/><w:gridCol w:w="1000"/><w:gridCol w:w="3300"/><w:gridCol w:w="1000"/></w:tblGrid>${rows}</w:tbl>`;
   const filaB=(a,b,c2,d2,bold)=>`<w:tr>${[[4600,a],[1000,b],[3300,c2],[1000,d2]].map(([w,t])=>celda(w,P(R(t,{b:bold,sz:18})))).join("")}</w:tr>`;
   const pl=ctrPl(c), parte=`“${pl?.parte||"EL PROFESIONISTA"}”`;
+  if (!pl?.cuerpo?.length) throw new Error("No se encontró el texto de la plantilla de este contrato. Recarga la página e intenta de nuevo.");
   const cuerpo=(pl?.cuerpo||[]).map((p,i)=>{
     if (p==="{{TESTIGOS}}") return P("",{before:500})+`<w:tbl><w:tblPr><w:tblW w:w="9900" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="4950"/><w:gridCol w:w="4950"/></w:tblGrid><w:tr>${[1,2].map(()=>celda(4950,P(R("__________________________________"),{jc:"center"})+P(R("TESTIGO",{b:1}),{jc:"center"}))).join("")}</w:tr></w:tbl>`;
     if (p==="{{BENEFICIARIOS}}") return tblB(filaB("NOMBRE","EDAD","PARENTESCO O RELACIÓN","%",1)+(bs.length?bs:[{},{},{}]).map(b=>filaB((b.nombre||"").toUpperCase(),b.edad||"",b.parentesco||"",b.pct||"")).join(""))+P("",{after:120});
@@ -7722,6 +7724,7 @@ async function ctrPdf(c, para){
       y-=lh; });
     y-=o.after??6; };
   const v=ctrValores(c), d=c.datos||{}, pl=ctrPl(c), parte=`“${pl?.parte||"EL PROFESIONISTA"}”`, bs=(d.beneficiarios||[]).filter(b=>b.nombre?.trim());
+  if (!pl?.cuerpo?.length) throw new Error("No se encontró el texto de la plantilla de este contrato. Recarga la página e intenta de nuevo.");
   const firmaImg=async(data,x,yy)=>{ if (!data) return; try{ const im=data.startsWith("data:image/jp")?await pdf.embedJpg(data):await pdf.embedPng(data); const r=im.height/im.width; let w=150,h=w*r; if (h>58){ h=58; w=h/r; } pg.drawImage(im,{x:x+(220-w)/2,y:yy-h,width:w,height:h}); }catch(e){ console.warn("firma",e); } };
   for (const p of (pl?.cuerpo||[])){
     if (p==="{{BENEFICIARIOS}}"){ (bs.length?bs:[{nombre:"[Beneficiarios pendientes]"}]).forEach(b=>parrafo(`${(b.nombre||"").toUpperCase()}${b.edad?" · "+b.edad+" años":""}${b.parentesco?" · "+b.parentesco:""}${b.pct?" · "+b.pct+" %":""}`,{size:10,after:2})); y-=6; continue; }
@@ -12376,7 +12379,7 @@ async function despacharClic(ev){
     if (!["superusuario","direccion"].includes(S.rol)){ try{ await S.api.descargaRegistrar("reglamento", r.id); }catch(e){ toast(e?.message||"No se pudo registrar la descarga; intenta de nuevo."); return; } }
     if (!(await libLista("pdf"))){ toast("No se pudo preparar el PDF. Recarga la página."); return; }
     b.disabled=true; try{ await dl.save({filename:`Reglamento-Interior-de-Trabajo-${slug(r.version||"vigente")}.pdf`, data:await regPdf(r)}); toast("Reglamento descargado."); }
-    catch(e){ if (e?.code!=="declined"){ console.warn(e); toast("No se pudo generar el PDF."); } } b.disabled=false; return; }
+    catch(e){ if (e?.code!=="declined"){ console.warn(e); toast(e?.message||"No se pudo generar el PDF."); } } b.disabled=false; return; }
   if (a==="regVer"){ S.regEnt=b.dataset.ent||null; S.reg=undefined; render(); return cargarAdmin("reglamento"); }
   if (a==="regAdoptar"){ const ent=$("#regAdEnt")?.value, reg=($("#regAdReg")?.value||"").trim().toUpperCase();
     if (!ent){ toast("Elige la entidad."); return; }
@@ -12440,7 +12443,7 @@ async function despacharClic(ev){
     b.disabled=true; try{ const para=c.user_id===S.uid?"trabajador":"cemepi", firm=!!(c.firma_trabajador&&c.firma_cemepi);
       await dl.save({filename:`Contrato-${slug(ctrNombre(c.datos||{})||"profesionista")}-${firm?"firmado":"BORRADOR"}.pdf`, data:await ctrPdf(c, para)});
       toast(firm?"PDF con constancia descargado. Contiene datos personales: resguárdalo.":"Borrador descargado: aún falta al menos una firma."); }
-    catch(e){ if (e?.code!=="declined"){ console.warn(e); toast("No se pudo generar el PDF."); } } b.disabled=false; return; }
+    catch(e){ if (e?.code!=="declined"){ console.warn(e); toast(e?.message||"No se pudo generar el PDF."); } } b.disabled=false; return; }
   if (a==="wordCtr"){ const c=S.ctrs.find(x=>S.ctrSel?x.id===S.ctrSel:x.user_id===S.uid); if (!c||c.user_id===S.uid){ toast("Tu contrato se descarga en PDF."); return; } try{ S.ctrEvid=await S.api.contratoFirmas(c.id); }catch{ S.ctrEvid=[]; } const {xml, ext}=ctrWordXml(c);
     if (!(await libLista("zip"))){ toast("No se pudo preparar el Word. Recarga la página."); return; }
     const dl=await window.claude?.use?.("downloads");
