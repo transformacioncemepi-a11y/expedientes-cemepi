@@ -1485,3 +1485,4 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
   cemepi.recLlaveDevolver=async(ent)=>{ RC.llaves.forEach(l=>{ l.entregas=l.entregas.filter(e=>e.id!==ent); }); return true; };
   cemepi.recPersonas=async()=>RC.personas.slice();
 }
+if (typeof window.__vcPreparar==="function") window.__vcPreparar();   /* P83 · vista por cuenta y perfil: configura antes de que la app lea S.api */
