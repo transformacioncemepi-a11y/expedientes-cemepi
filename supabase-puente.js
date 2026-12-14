@@ -910,6 +910,8 @@ const cemepi = {
   /* ---------- Catálogo maestro de puestos y competencias (migraciones 050/051) ----------
      Asignar un perfil o evaluar una competencia NUNCA concede accesos (lo garantiza la base). */
   async catDatos(){
+    /* P89: el grafo y el banco de selección se piden al mismo tiempo que el catálogo (antes, en dos esperas encadenadas al final) */
+    const extras = Promise.all([this.grafoDatos(), this.selDatos()]);
     const q = await Promise.all([
       sb.from("dic_competencias").select("*").order("clave"),
       sb.from("perfiles_ideales").select("*").order("clave"),
@@ -927,11 +929,12 @@ const cemepi = {
       sb.rpc("cat_edito"), sb.rpc("cat_valido"), sb.rpc("mi_colaborador"),
       sb.from("desarrollo_acciones").select("*").order("creado_en", { ascending: false }),
       catQ("sedes")]);
+    extras.catch(() => {});
     for (const r of q.slice(0, 6)) if (r.error) fallo(r.error);
     const d = q.map(r => r.data);
     return { dic: d[0] || [], perfiles: d[1] || [], versiones: d[2] || [], pcomps: d[3] || [], puestos: d[4] || [], areas: d[5] || [],
       resumen: d[6] || {}, cp: d[7] || [], cols: d[8] || [], rel: d[9] || [], asg: d[10] || [], pos: d[11] || [], cargas: d[12] || [],
-      edito: !!d[13], valido: !!d[14], yo: d[15] || null, acciones: d[16] || [], sedes: d[17] || [], grafo: await this.grafoDatos(), sel: await this.selDatos() }; },
+      edito: !!d[13], valido: !!d[14], yo: d[15] || null, acciones: d[16] || [], sedes: d[17] || [], grafo: (await extras)[0], sel: (await extras)[1] }; },
   /* Banco de selección (migraciones 056/057): preguntas y casos ficticios. Sin datos de candidatos. Si no existe, devuelve vacío. */
   async selDatos(){
     const [p, c] = await Promise.all([sb.from("sel_preguntas").select("*").order("id"), sb.from("sel_casos").select("*").order("id")]);

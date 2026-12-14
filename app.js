@@ -1813,7 +1813,7 @@ function avisosHtml(){
 /* ---------- Módulo 06 · Mi espacio CEMEPI (fase P1, 2026-11-24) ----------
    Vista personal: lo propio de una sola fuente (cuenta + Organización), sin una segunda ficha.
    Mi espacio ⇄ Gestión solo cambia lo que se muestra en el menú: no da ni quita permisos. */
-const MI_ACC=new Set(["miinfo","miTab","miRecargar","privver","ctx","tourIr","tourSig","tourPausa","tourFin","tourVer"]);
+const MI_ACC=new Set(["miinfo","miTab","miRecargar","miCompReintentar","privver","ctx","tourIr","tourSig","tourPausa","tourFin","tourVer"]);
 const NIVEL_TXT={1:["Lo editas tú","lvl1"],2:["Por solicitud","lvl2"],3:["Lo administra RR. HH.","lvl3"],4:["Histórico","lvl4"]};
 const ESTATUS_TXT={activo:"Activo",por_validar:"Por validar",vacaciones:"Vacaciones",incapacidad:"Incapacidad",baja:"Baja",en_proceso_contratacion:"En proceso de contratación"};
 const fechaTxt=f=>f?String(f).slice(0,10).split("-").reverse().join("/"):"";
@@ -1835,7 +1835,8 @@ function miInfoHtml(){
   if (!f) return envol(`<div class="banner">Tu cuenta todavía no está autorizada. Cuando la autoricen verás aquí tu información.</div>`);
   const c=f.cuenta||{}, col=f.colaborador, pu=f.puestos||[], t=S.miTab||"perfil", psi=c.rol==="psicologo";
   const drq=S.docreqN?`<section class="card" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><b>Documentos de los establecimientos</b><p class="status" style="margin:0">Documentos que te pidieron subir para operar las sedes.</p></div><button class="btn sm" type="button" data-act="docreq">Ver</button></section>`:"";
-  const sinCol=!col?`<div class="banner">Tu cuenta aún no está en el directorio de colaboradores, por eso no aparecen tu puesto ni tu equipo. La Dirección te agrega en Personas → Colaboradores.</div>`:"";
+  const sinCol=!col?(c.rol==="admin_sede"?`<div class="banner">Esta es una cuenta de sede (gestora), no una persona: no tiene puesto, equipo ni competencias propias. Las personas de la sede tienen cada una su propia cuenta.</div>`
+    :`<div class="banner">Tu cuenta aún no está en el directorio de colaboradores, por eso no aparecen tu puesto ni tu equipo. La Dirección te agrega en Personas → Colaboradores.</div>`):"";
   const tabs=`<div class="tabs" role="tablist" aria-label="Mi información">${[["perfil","Mi perfil"],...(col?[["desarrollo","Mi desarrollo"]]:[]),["puesto","Mi puesto y sedes"],["equipo","Mi equipo"],...(col?[["ideal","Mi perfil ideal"]]:[]),...(psi||c.cedula?[["prof","Perfil profesional"]]:[])].map(([k,x])=>`<button class="tab" role="tab" type="button" data-act="miTab" data-t="${k}" aria-selected="${t===k}">${x}</button>`).join("")}</div>`;
   let cuerpo="";
   if (t==="perfil") cuerpo=`<section class="card">
@@ -1849,8 +1850,9 @@ function miInfoHtml(){
       ${S.api?.privacidadHay?miFila("Aviso de Privacidad", '<span class="status">La versión que corresponde a tu cuenta</span>', 4, `<button class="btn sm" type="button" data-act="privver">Leer</button>`):""}
       ${miFila("Historial de puestos y sedes", (f.historial||[]).length?`${f.historial.length} registro${f.historial.length===1?"":"s"}`:"Sin registros", 4, (f.historial||[]).length?`<button class="btn sm" type="button" data-act="miTab" data-t="puesto">Ver</button>`:"")}
       <p class="status" style="margin:10px 0 0">Lo que dice «Lo editas tú» se cambia en Mi cuenta → Mi perfil, junto con tu contraseña y la apariencia de la app. Lo demás se corrige con una solicitud: así nadie cambia por error un dato que aparece en firmas y documentos.</p></section>`;
-  if (t==="puesto") cuerpo=`${sinCol}<section class="card">
-      ${pu.length?pu.map(x=>`<div class="mi-fila"><span class="k">${x.principal?"Puesto":"Otro puesto"}</span><span class="v"><b>${esc(x.puesto)}</b> <span class="status">${esc(x.codigo||"")}</span><br><span class="status">${esc(x.area||"Sin área")} · ${esc(x.sede)} · desde ${fechaTxt(x.desde)}</span></span><span class="a"><span class="pill lvl3">Lo administra RR. HH.</span></span></div>`).join(""):(col?`<p class="status" style="margin:0">Aún no tienes un puesto asignado en Organización.</p>`:"")}
+  if (t==="puesto"&&c.rol==="admin_sede") cuerpo=`${sinCol}<section class="card">${miFila("Sede que gestiona", esc(c.sede||"")||'<span class="status">Sin registrar</span>', 3)}</section>`;   /* P89: cuenta gestora, no persona */
+  else if (t==="puesto") cuerpo=`${sinCol}<section class="card">
+      ${pu.length?pu.map(x=>`<div class="mi-fila"><span class="k">${x.principal?"Puesto":"Otro puesto"}</span><span class="v"><b>${esc(x.puesto)}</b> <span class="status">${esc(x.codigo||"")}</span><br><span class="status">${esc(x.area||"Sin área")} · ${esc(x.sede)} · desde ${fechaTxt(x.desde)}</span></span><span class="a"><span class="pill lvl3">Lo administra RR. HH.</span></span></div>`).join(""):(col?miFila("Puesto", `<b>Puesto por confirmar</b>${col.tipo_funcion?`<br><span class="status">Función registrada: ${esc(col.tipo_funcion)}</span>`:""}${miColabTxt(c)?`<br><span class="status">${esc(miColabTxt(c))}</span>`:""}`, 3):"")}
       ${col?miFila("Sede principal", esc(col.sede_principal||"")||'<span class="status">Sin asignar</span>', 3):""}
       ${(f.sedes||[]).length?miFila("Sedes donde colaboras", (f.sedes||[]).map(esc).join(" · "), 3):""}
       ${miFila("Reporta a", f.jefe?`<b>${esc(f.jefe.nombre)}</b>${f.jefe.puesto?`<br><span class="status">${esc(f.jefe.puesto)}</span>`:""}`:'<span class="status">Sin registrar</span>', 3)}
@@ -1907,6 +1909,7 @@ function ctxAplicar(){
 }
 async function miAccion(a,b){
   if (a==="miinfo"){ S.view="miinfo"; S.miTab=S.miTab||"perfil"; render(); if (S.miTab==="prof") compCargar(); if (S.miTab==="ideal") miIdealCargar(); if (S.miTab==="desarrollo") miDesarrolloCargar(); return miCargar(); }
+  if (a==="miCompReintentar"){ S.cat=null; S.catPD=null; render(); return miDesarrolloCargar(); }   /* P89: vuelve a pedir catálogo y perfil propio */
   if (a==="miTab"){ S.miTab=b.dataset.t; S.compForm=null; render(); if (S.miTab==="prof") return compCargar(); if (S.miTab==="ideal") return miIdealCargar(); if (S.miTab==="desarrollo") return miDesarrolloCargar(); return; }
   if (a==="miRecargar"){ return miCargar(); }
   if (a==="privver"){ const av=await S.api?.privacidadVigente?.().catch(()=>null);   /* P84: versión que corresponde a tu cuenta */
@@ -6560,18 +6563,40 @@ async function miDesarrolloCargar(){ const psi=S.mi?.ficha?.cuenta?.rol==="psico
     S.api?.desEquipo?S.api.desEquipo().then(x=>{ S.desEq=x; }).catch(()=>{ S.desEq=[]; }):null,
     S.api?.desReconocimientos?S.api.desReconocimientos().then(x=>{ S.desRec=x; }).catch(()=>{ S.desRec=[]; }):null, objCargar(), cicCargar()]);
   const yo=C()?.yo; if (yo) await desCargar(yo); render(); }
+/* P89 · Identificación en «Mi lugar en CEMEPI». Fuente única: mi_ficha (cuenta, colaborador y asignaciones vigentes).
+   El tipo de colaboración sale del rol y la modalidad de la cuenta; nunca se infiere del puesto ni concede accesos. */
+function miColabTxt(c){ const m=c.modalidad||S.api?.modalidad||"";
+  if (c.rol==="psicologo") return m==="comision"?"Colaboración independiente":m==="nomina"?"Personal de base":"Tipo de colaboración por confirmar";
+  if (c.rol==="administrativo") return m==="apoyo"?"Apoyo administrativo":"Personal de base";
+  return ""; }
+function miLugarHtml(f, pu){
+  const c=f.cuenta||{}, col=f.colaborador||{}, pus=f.puestos||[], tipo=miColabTxt(c), fun=col.tipo_funcion||"";
+  const sede=pu?.sede||col.sede_principal||"", sedes=f.sedes||[], otras=pus.filter(x=>x!==pu);
+  const acudo=f.jefe?`<b>${esc(f.jefe.nombre)}</b>${f.jefe.puesto?` <span class="status">· ${esc(f.jefe.puesto)}</span>`:""}`
+    :(f.supervision||[]).length?`${f.supervision.map(x=>`<b>${esc(x.nombre)}</b>`).join(", ")} <span class="status">· supervisión clínica</span>`:`<span class="status">Sin registrar</span>`;
+  return `<p class="ml-puesto">${pu?esc(pu.puesto):'Puesto por confirmar'}</p>
+    <p class="ml-ctx">${[tipo, sede].filter(Boolean).map(esc).join(" · ")||'<span class="status">Tipo de colaboración y sede por confirmar</span>'}</p>
+    ${!pu?`<p class="status" style="margin:4px 0 0">Aún no tienes una asignación vigente en Organización. ${fun?` Función registrada: <b>${esc(fun)}</b>.`:""}</p>`:""}
+    ${otras.length?`<p class="ml-dato"><span class="k">Asignación que estás viendo</span> Principal${pu.sede?` · ${esc(pu.sede)}`:""}<br><span class="status">También: ${otras.map(x=>`${esc(x.puesto)} · ${esc(x.sede)}`).join("; ")}</span></p>`:""}
+    <p class="ml-dato"><span class="k">Sedes donde colaboras</span> ${sedes.length?sedes.map(esc).join(" · "):'<span class="status">Sin registrar</span>'}</p>
+    <p class="ml-dato"><span class="k">A quién acudo</span> ${acudo}</p>
+    <p class="status" style="margin:6px 0 0">Cualquier integrante puede acudir también a la Dirección General.</p>`; }
 function miDesarrolloHtml(f, psi){
   const c=C(), col=c?.yo, pu=(f.puestos||[]).find(x=>x.principal)||(f.puestos||[])[0], ind=psi&&(S.api?.modalidad||f.cuenta?.modalidad)==="comision";
   const tarjeta=(t,cuerpo,acc)=>`<section class="card"><h3 style="margin:0 0 6px">${t}</h3>${cuerpo}${acc?`<div class="actions" style="border-top:0">${acc}</div>`:""}</section>`;
   const btn=(act,t,extra="")=>`<button class="btn sm" type="button" data-act="${act}"${extra}>${t}</button>`;
-  const lugar=tarjeta("Mi lugar en CEMEPI", `${miFila("Puesto", pu?`<b>${esc(pu.puesto)}</b>`:'<span class="status">Sin puesto registrado</span>', 3)}
-      ${miFila("Sedes", esc((f.sedes||[]).join(" · ")||f.colaborador?.sede_principal||"")||'<span class="status">Sin registrar</span>', 3)}
-      ${miFila("A quién acudo", f.jefe?`<b>${esc(f.jefe.nombre)}</b>${f.jefe.puesto?` <span class="status">${esc(f.jefe.puesto)}</span>`:""}`:'<span class="status">Sin registrar</span>', 3)}
-      <p class="status" style="margin:8px 0 0">Cualquier integrante puede acudir también a la Dirección General.</p>`);
-  /* Perfil y competencias: solo conteos de mi propio perfil, nunca un puntaje global */
+  /* P89 · «Mi lugar en CEMEPI»: tarjeta compacta que se entiende de un vistazo. Todo sale de mi_ficha (asignaciones vigentes,
+     tipo de función y modalidad de la cuenta); no hay puesto predeterminado: sin asignación se lee «Puesto por confirmar». */
+  const lugar=`<section class="card mi-lugar"><h3 class="ml-tit">Mi lugar en CEMEPI</h3>${miLugarHtml(f, pu)}
+    <div class="actions" style="border-top:0"><button class="btn sm primary" type="button" data-act="miTab" data-t="ideal">Ver mi perfil y competencias</button>
+      <button class="btn sm" type="button" data-act="miTab" data-t="puesto">Mi puesto y sedes</button></div></section>`;
+  /* Perfil y competencias: solo conteos de mi propio perfil, nunca un puntaje global. P89: estados claros de carga, vacío y error. */
   let perfil;
-  if (!c||!S.catPD||S.catPD.col!==col||(!S.catPD.brechas&&!S.catPD.error)) perfil=tarjeta("Mi perfil y mis competencias", `<p class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>Cargando…</p>`);
-  else { const {asig,deriv}=catPerfilesDe(col), ps=[...asig.map(a=>catPerf(a.perfil_id)),...deriv].filter(Boolean), a=S.catPD.ali||{};
+  const pdMio=c&&col&&S.catPD&&S.catPD.col===col?S.catPD:null;
+  if (c?.error||pdMio?.error) perfil=tarjeta("Mi perfil y mis competencias", `<p class="status bad" role="alert" style="margin:0">No pudimos cargar tus competencias.</p>`, btn("miCompReintentar","Reintentar"));
+  else if (c&&!col) perfil=tarjeta("Mi perfil y mis competencias", `<p style="margin:0">Aún no tienes competencias asignadas: tu cuenta todavía no está vinculada a tu registro de colaborador en el catálogo.</p>`);
+  else if (!c||!pdMio||!pdMio.brechas) perfil=tarjeta("Mi perfil y mis competencias", `<p class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>Cargando competencias…</p>`);
+  else { const {asig,deriv}=catPerfilesDe(col), ps=[...asig.map(a=>catPerf(a.perfil_id)),...deriv].filter(Boolean), a=pdMio.ali||{};
     let sug="";
     if (psi&&!ps.some(p=>p.familia==="clinica")){ const pob=(S.comp?.lista||[]).filter(x=>x.tipo==="poblacion").map(x=>x.valor);
       const claves=[...new Set(pob.map(v=>PSI_POBLACION[v]).filter(Boolean))], sugeridos=claves.map(k=>c.perfiles.find(p=>p.clave===k)).filter(Boolean);
@@ -6581,7 +6606,7 @@ function miDesarrolloHtml(f, psi){
         <div class="kpis" style="margin-top:8px"><div class="kpi"><span>Competencias de mi perfil</span><b>${a.competencias??0}</b></div><div class="kpi"><span>Con evidencia registrada</span><b>${a.evaluadas??0}</b></div>
         <div class="kpi"><span>Por fortalecer</span><b>${a.por_fortalecer??0}</b></div></div>
         <p class="status" style="margin:6px 0 0">Los niveles describen conductas observables con evidencia; no son una calificación de la persona.</p>${sug}`
-      :`<p style="margin:0">Todavía no tienes un perfil ideal asignado.</p>${sug}`,
+      :`<p style="margin:0">Aún no tienes competencias asignadas. Se asignan con tu perfil ideal (por tu puesto o por tu función clínica).</p>${sug}`,
       `${btn("miTab","Ver mi perfil y mis brechas",' data-t="ideal"')}${psi?btn("miTab","Mi perfil profesional",' data-t="prof"'):""}`); }
   /* Planes de desarrollo propios */
   const acc=(c?.acciones||[]).filter(x=>x.colaborador_id===col&&!["cancelada"].includes(x.estado)), prox=acc.filter(x=>x.estado!=="completada"&&x.fecha_revision).sort((x,y)=>x.fecha_revision.localeCompare(y.fecha_revision))[0];
@@ -6840,7 +6865,9 @@ function desAccExtra(z, yo, puede){
     ${(S.desForm||[]).length?`<div style="display:flex;gap:6px;align-items:end;flex-wrap:wrap;margin-top:6px">${fld("drF_"+z.id,"Formación","",{opts:[["","Ninguna"],...S.desForm.map(x=>[x.id,x.nombre])]})}<button class="btn sm" type="button" data-act="desFormacion" data-id="${z.id}">Enlazar</button></div>`:""}</details>`;
   return h;
 }
-async function desCargar(col){ if (!S.api?.desRetro||!col) return; S.desR={col};
+async function desCargar(col){ if (!S.api?.desRetro||!col) return; if (S.desR?.col===col&&S.desR.cargando) return S.desR.cargando;   /* P89: sin consultas duplicadas */
+  let fin; const enCurso=new Promise(r=>fin=r); S.desR={col,cargando:enCurso}; try{ await desCargar1(col); } finally{ fin(); } }
+async function desCargar1(col){
   try{ const [r,av]=await Promise.all([S.api.desRetro(col), S.api.desAvances?S.api.desAvances(col).catch(()=>[]):[]]); S.desR={col,...r}; S.desAv={col,lista:av||[]}; }catch(e){ S.desR={col,error:e?.message||"No tienes acceso a la retroalimentación de esta persona."}; }
   if (!S.desForm&&S.api.desFormaciones) S.desForm=await S.api.desFormaciones().catch(()=>[]);
   if (S.view==="catalogo"&&S.api.objLista){ try{ S.objP={col,lista:await S.api.objLista(col)}; }catch(e){ S.objP={col,error:e?.message||"No se pudieron cargar los objetivos."}; } }
@@ -6919,7 +6946,7 @@ async function desAccion(a,b){
   }catch(e){ toast(e?.message||"No se pudo completar."); }
 }
 /* Mi espacio → Mi información → Mi perfil ideal: qué se espera de mi función y cómo voy */
-async function miIdealCargar(){ if (!C()) await catCargar(); const yo=C()?.yo; if (yo&&(!S.catPD||S.catPD.col!==yo)) await catPerCargar(yo); else render(); }
+async function miIdealCargar(){ if (!C()||C().error) await catCargar(); const yo=C()?.yo; if (yo&&(!S.catPD||S.catPD.col!==yo)) await catPerCargar(yo); else render(); }
 function miPerfilIdealHtml(){
   const c=C(); if (!c) return `<section class="card"><p class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>Cargando…</p></section>`;
   if (c.error) return `<div class="banner">No se pudo cargar el catálogo. <button class="btn sm" type="button" data-act="miTab" data-t="ideal">Reintentar</button></div>`;
@@ -7002,8 +7029,10 @@ async function catCsv(t){
   try{ await dl.save({filename:`catalogo-${t}.csv`, data:new Blob([csv],{type:"text/csv"})}); }catch(e){ if (e?.code!=="declined") toast("No se pudo descargar."); }
 }
 async function catPerCargar(col){
-  S.catPD={col}; render();
-  try{ const r=await S.api.catPersona(col); S.catPD={col,...r}; }catch(e){ S.catPD={col,error:e?.message||"No tienes acceso al perfil real de esta persona."}; }
+  const tok=S.catPD={col}; render();
+  let r, e1; try{ r=await S.api.catPersona(col); }catch(e){ e1=e; }
+  if (S.catPD!==tok) return;   /* P89: se cambió de persona o de cuenta mientras llegaba la respuesta: se descarta */
+  S.catPD=e1?{col,error:e1?.message||"No tienes acceso al perfil real de esta persona."}:{col,...r};
   if (S.view==="catalogo"||S.view==="miinfo") render();
   if ((S.view==="catalogo"||S.view==="miinfo")&&(!S.desR||S.desR.col!==col)) desCargar(col);
 }
@@ -8430,7 +8459,7 @@ const GUIAS = [
   {t:"Preparar una entrevista de selección", si:()=>!!S.rol, pasos:["Entra a Desarrollo del personal → Perfiles de puesto → pestaña «Selección».","Revisa el Flujo, el banco de Preguntas (filtra por perfil y tipo) y las Simulaciones (todas ficticias).","En «Guía de entrevista» elige el perfil y pulsa «Descargar guía (Word)»: trae requisitos indispensables, competencias críticas, preguntas con rúbrica, simulaciones y la hoja de síntesis. Se llena fuera de la app: aquí no se registran candidatos.","La decisión es humana, por escrito y con motivos; ninguna herramienta decide ni analiza rostro, voz o emociones."]},
   {t:"Recorrer los valores y sus relaciones", si:()=>!!S.rol, pasos:["Entra a Desarrollo del personal → Perfiles de puesto → pestaña «Valores y relaciones».","Busca un valor (o cambia «Ver» a principios, categorías, formación, supervisión, procesos o módulos) y pulsa «Ver relaciones»: verás su definición, conductas observables, qué no es, cautelas y con qué se conecta. Pulsa cualquier elemento para seguir recorriendo el mapa.","Los valores de «conducta» se observan solo a través de competencias; los de «orientación» nunca se evalúan en una persona. La Dirección valida o retira cada elemento (retirar pide motivo y retira sus relaciones)."]},
   {t:"Consultar el perfil ideal de un puesto", si:()=>!!S.rol, pasos:["Entra a Desarrollo del personal → Perfiles de puesto (o, desde Organización → Puestos, pulsa «Ver perfil ideal y competencias»).","Abre un perfil: Descripción (propósito, responsabilidades, límites, indicadores), Requisitos, Competencias (con su nivel ideal e importancia; pulsa una para ver su rúbrica de 5 niveles), Desarrollo y valores (habilidades, actitudes observables, valores, evidencias, formación, supervisión y ruta de desarrollo), Incorporación y Versiones.","Descargar ficha (Word) genera la ficha del puesto. El perfil describe la función: no concede permisos ni fija salario."]},
-  {t:"Mi desarrollo profesional", si:()=>!!S.rol, pasos:["En «Mi espacio» abre Mi información → pestaña «Mi desarrollo».","Ves en un solo lugar tu puesto, tus sedes y a quién acudir; tu perfil y tus competencias (sin calificación global); tus planes de desarrollo con su próxima revisión; tu formación y, si eres psicóloga o psicólogo, tus indicadores como contexto.","Psicólogos: declara en «Perfil profesional» la población que atiendes. Con eso se te sugiere tu perfil clínico (infantil, adolescentes y adultos, parejas o familias), que confirma la Subdirección.","Independientes: tu desarrollo es acompañamiento profesional; no hay evaluación de jefatura ni metas obligatorias."]},
+  {t:"Mi desarrollo profesional", si:()=>!!S.rol, pasos:["En «Mi espacio» abre Mi información → pestaña «Mi desarrollo».","Ves en un solo lugar tu puesto, tus sedes y a quién acudir; tu perfil y tus competencias (sin calificación global); tus planes de desarrollo con su próxima revisión; tu formación y, si eres psicóloga o psicólogo, tus indicadores como contexto.","«Mi lugar en CEMEPI» muestra tu puesto, tu tipo de colaboración (independiente, de base o apoyo) y tu sede. Si dice «Puesto por confirmar», aún no tienes una asignación vigente en Organización: se muestra tu función registrada y puedes pedir la corrección en «Mi puesto y sedes». Si tienes varias asignaciones, indica cuál estás viendo y cuáles más tienes.","«Ver mi perfil y competencias» abre tus competencias. Si la tarjeta dice «No pudimos cargar tus competencias», pulsa «Reintentar». El puesto que ves es informativo: no cambia tus accesos, que decide el Superusuario en Usuarios y permisos.","Psicólogos: declara en «Perfil profesional» la población que atiendes. Con eso se te sugiere tu perfil clínico (infantil, adolescentes y adultos, parejas o familias), que confirma la Subdirección.","Independientes: tu desarrollo es acompañamiento profesional; no hay evaluación de jefatura ni metas obligatorias."]},
   {t:"Conversaciones de desarrollo y reconocimientos", si:()=>!!S.rol, pasos:["Jefaturas, RR. HH. y supervisión clínica: abre a la persona en Desarrollo del personal → Perfiles de puesto y competencias → pestaña Personas (o desde Mi información → Mi desarrollo → «Conversaciones con mi equipo») y usa «Reconocer», «Registrar conversación» u «Observación de mejora».","En la conversación anota los temas, los acuerdos (quién hace qué) y la próxima revisión. Sugerencia: al menos una cada trimestre; la guía breve aparece en el formulario.","Todo lo que registras lo ve la persona en Mi información → Mi desarrollo y puede responder una vez. No se edita ni se borra: una corrección es un registro nuevo.","Por omisión es privado (la persona, su jefatura, RR. HH. de su sede y su supervisión clínica). Un reconocimiento se muestra al equipo solo si quien lo recibe pulsa «Compartir con mi equipo»; las observaciones nunca.","Con psicólogos independientes no hay observaciones de jefatura: solo reconocimientos y conversaciones de acompañamiento con acuerdos que la persona decide.","Cada persona puede dejar una sugerencia a su jefatura desde Mi desarrollo."]},
   {t:"Planes de desarrollo: proponer, avanzar y enlazar formación", si:()=>!!S.rol, pasos:["Cada persona puede proponer una acción para sí: Mi información → Mi desarrollo → «Proponer una acción» (competencia, objetivo, qué hará, fecha de revisión y, si quiere, una formación).","La propuesta llega a su jefatura, que la pone «En curso» desde la ficha de la persona (Desarrollo del personal → Perfiles de puesto y competencias → Personas). Las acciones que propone la jefatura las acepta la persona.","En cada acción abierta, la persona y quienes la acompañan registran avances breves y pueden enlazar un manual o documento de formación publicado.","Inicio avisa cuando una revisión vence esta semana o ya venció, y a la jefatura cuando hay propuestas por revisar.","Cerrar una acción (completada o cancelada) lo hace quien acompaña, con el resultado. Los psicólogos independientes deciden y cierran sus propios acuerdos."]},
   {t:"Editar la carta de bienvenida del Manual de Bienvenida", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["La carta «Una carta para ti · Del Director General» es la página 2 del Manual de Bienvenida y está en su primer apartado, «Bienvenida».","Entra a Desarrollo del personal → «Acuerdos y documentos» y elige el documento «Manual de Bienvenida para Psicólogos CEMEPI». Abre la pestaña «Contenido y versiones».","En la versión publicada pulsa «Crear nueva versión (borrador)». La versión publicada no cambia hasta que publiques la nueva.","En el borrador pulsa «Editar». En «Sección 1 · Bienvenida» busca el texto que empieza con «[Manual, página 2] Una carta para ti» y corrígelo. Escribe un resumen de cambios y pulsa «Guardar borrador».","Con «Previsualizar» revisa cómo se ve. Cuando esté lista, publícala desde la misma tarjeta.","Ten en cuenta que la lectura se confirma por versión: al publicar una versión nueva, los psicólogos verán de nuevo el aviso para recorrer y reconocer el manual.","El texto original también está en el PDF y en la fuente del proyecto: pide que se actualicen para que coincidan con la versión publicada."]},
