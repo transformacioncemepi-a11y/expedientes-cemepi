@@ -1396,7 +1396,7 @@ const hoyLocal=()=>new Date().toLocaleDateString("en-CA");
 const pendAltoGuardado=()=>{ try{ return Math.max(120, Number(JSON.parse(localStorage.getItem("cemepi.pendAlto."+(S.uid||""))||"0"))||0); }catch{ return 120; } };   /* P52 · evita que el Inicio «salte» al llegar los pendientes */
 /* P51 · X6: tres bloques. «Hoy»: lo del día o lo que detiene a otra persona; «Esta semana»: lecturas, revisiones y acompañamiento; «Cuando puedas»: documentos y perfil */
 const pendBloque=x=>{ const t=String(x.t);
-  if (/^Registra tu entrada|por firmar|esperan tu firma|^Falta tu nombre|canal confidencial|^Tienes una respuesta|para hoy|listo para firmar|de cuenta por autorizar/.test(t)) return "hoy";
+  if (/^Registra tu entrada|por firmar|esperan tu firma|^Falta tu nombre|canal confidencial|^Tienes una respuesta|para hoy|listo para firmar|de cuenta por autorizar|^\d+ consentimientos? informados? por atender/.test(t)) return "hoy";
   if (["docreq","documentacion","perfprof","miintegracion","solNueva"].includes(x.act) || /^Te falta|documento.*obligatorio|competencia/.test(t)) return "luego";
   return "semana"; };
 const lsGet=(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch{ return d; } };
@@ -1459,9 +1459,12 @@ function tuDiaHtml(){
     <div><b>Tu día: ${h.length} de ${tot}</b>${h.length?`<details><summary class="status">Hecho hoy (${h.length})</summary><ul class="hecho">${h.map(x=>`<li><s>${esc(x.t)}</s> <span class="status">${esc(x.hora||"")}</span></li>`).join("")}</ul></details>`:`<br><span class="status">Cada pendiente resuelto se celebra aquí.</span>`}
     <button class="link" type="button" data-act="semanaVer">Ver mi semana</button><label class="tonalli-pref status">Reconocimientos: <select data-tonalli aria-label="Cómo quieres ver los reconocimientos">${TONALLI_MODOS.map(([k,n])=>`<option value="${k}"${tonalliModo()===k?" selected":""}>${n}</option>`).join("")}</select></label></div></div>`;
 }
-async function cargarPendientes(){
-  if (!S.api || S.pendCargando) return; S.pendCargando=true; const pend=[];
-  const intenta = async f => { try{ await f(); }catch(e){ console.warn("pendientes", e); } };
+/* P87 · D-P87-1: quien llama puede esperar la carga en curso (el panel posterior a la entrada) y saber si alguna fuente falló. */
+function cargarPendientes(){ if (!S.api) return Promise.resolve(); if (S.pendProm) return S.pendProm;
+  S.pendProm=cargarPendientes0().finally(()=>{ S.pendProm=null; }); return S.pendProm; }
+async function cargarPendientes0(){
+  if (!S.api || S.pendCargando) return; S.pendCargando=true; const pend=[]; let fallas=0;
+  const intenta = async f => { try{ await f(); }catch(e){ fallas++; console.warn("pendientes", e); } };
   await Promise.all([
     intenta(async()=>{ try{ const l=await S.api.acuRpc?.("inc_mis_pendientes",{}); if (Array.isArray(l)){ l.forEach(x=>pend.push(x)); return; } }catch{}   /* 124 · P52 · B: el servidor calcula sin descargar 10 tablas; si la función aún no existe, se usa el cálculo anterior */
       const x=await S.api.incDatos?.(); if (!x) return; const yo=x.yo, hoy=asisHoy();
@@ -1516,6 +1519,12 @@ async function cargarPendientes(){
       if (dias===null||dias>7) pend.push({t:"Importa el archivo de citas de la semana", d:dias===null?"Aún no hay importaciones. Los indicadores de sede y la continuidad se actualizan con el archivo de ventas del sistema de citas.":`La última importación fue hace ${dias} días. Se acordó importar cada semana para que los indicadores y la continuidad no se atrasen.`, act:"rendimiento", b:"Importar"}); }),
     intenta(async()=>{ if (S.rol!=="superusuario") return; const q=p56PorRevisar(); if (!q?.n) return;   /* P56 · decisión del Director: citas pasadas aún «confirmadas» = pendiente de revisar */
       pend.push({t:"Citas pendientes de revisar en el sistema de citas", d:`Según el último archivo aplicado (corte ${fechaTxt(q.corte)}), ${q.n.toLocaleString("es-MX")} cita${q.n===1?" ya pasada sigue":"s ya pasadas siguen"} «confirmada${q.n===1?"":"s"}» (${(q.sedes||[]).map(([k,n])=>`${k} ${n}`).join(", ")}). Las sedes las ven en «Pendientes de la sede»; al corregirlas en el sistema de citas y volver a importar, este aviso se actualiza.`, act:"rendimiento", b:"Ver"}); }),
+    intenta(async()=>{ if (!S.api.ciTablero || S.ci?.v2===false || !esClinico() || (S.rol==="administrativo" && S.ciCfg?.administrativos_gestionan!=="true")) return;   /* P87 · D-P87-1: mismo alcance que el control de consentimientos (el servidor decide con puede_gestionar_consentimiento); solo conteos, sin folios ni iniciales */
+      let xs=Array.isArray(S.ciT)&&!S.ciTSede?S.ciT:null;
+      if (!xs){ try{ xs=await S.api.ciTablero(null); }catch(e){ if (e?.sinP61) return; throw e; } if (!Array.isArray(xs)) return; if (!S.ciTSede) S.ciT=xs; }
+      const l=xs.filter(x=>["pendiente","firmas_pendientes","enlace_vencido","requiere_actualizacion"].includes(x.estado)); if (!l.length) return;
+      const n=e=>l.filter(x=>x.estado===e).length, v=n("enlace_vencido"), f=n("firmas_pendientes"), r=n("requiere_actualizacion"), p=n("pendiente");
+      pend.push({t:`${l.length} consentimiento${l.length===1?"":"s"} informado${l.length===1?"":"s"} por atender`, d:[v?`${v} con enlace vencido`:"", f?`${f} con firmas incompletas`:"", r?`${r} por actualizar`:"", p?`${p} pendiente${p===1?"":"s"} de firma`:""].filter(Boolean).join(" · ")+". Ábrelos en el control de consentimientos.", act:"ciPendVer", b:"Ver"}); }),
     intenta(async()=>{ const j=await S.api.jornadaHoy?.(); if (!j) return;   /* 117 · P49 · registro de jornada 2027 */
       if (j.activo&&j.aplica&&!j.entrada_hoy) pend.push({t:"Registra tu entrada de hoy", d:"Desde el 1 de enero de 2027 la ley pide registrar de forma electrónica la jornada. Si hoy no trabajas, ignora este aviso.", act:"miasis", b:"Registrar"});
       if (j.horario_por_confirmar) pend.push({t:"Confirma que conoces tu horario acordado", d:"Lo registró la Dirección o tu sede.", act:"miasis", b:"Ver"});
@@ -1567,10 +1576,47 @@ async function cargarPendientes(){
   if (esClinico() && S.rol!=="admin_sede" && !(S.perfil?.nombre && S.perfil?.cedula)) pend.unshift({t:"Falta tu nombre o tu cédula", d:"Aparecen en la firma de cada documento clínico. Pide que los registren con una solicitud.", act:"solNueva", b:"Pedir"});
   pend.sort((a,b)=>(/^Registra tu entrada/.test(a.t)?0:1)-(/^Registra tu entrada/.test(b.t)?0:1));   /* P51 · X11: la jornada va primero */
   pendCelebrar(pend); semanaCargar(); graciasCargar();
-  S.pend=pend; S.pendCargando=false; S.sigFinMsg=false;
+  S.pend=pend; S.pendFallas=fallas; S.pendCargando=false; S.sigFinMsg=false;
   if (!S.sel && S.view==="inicio") render();
   setTimeout(()=>{ const h=$("#pendSec")?.offsetHeight; if (h&&S.uid) lsSet("cemepi.pendAlto."+S.uid, Math.min(h, 1400)); }, 0);   /* P52 · CLS: se reserva este alto la próxima vez */
 }
+/* ---------- P87 · D-P87-1 · Guía de pendientes al registrar la entrada (13/12/2026) ----------
+   Al confirmar el servidor la entrada, Mi asistencia muestra la hora y la sede de la marca y hasta 3 pendientes de «Lo que te toca hoy».
+   No crea avisos ni permisos: la lista se recalcula desde cada módulo, así que repetir el registro o recargar no duplica nada.
+   Abrir un pendiente no lo resuelve. Orden: vencido → hoy → esta semana → cuando puedas; tareas antes que avisos (PEND_INFO). */
+const PEND_VENCIDO=/revisión vencida|por cumplir|fecha pasada|enlace vencido|^Te pidieron información/;
+const PEND_URG={vencido:[0,"Vencido","estado-suspendido"], hoy:[1,"Para hoy","estado-pendiente"], semana:[2,"Esta semana",""], luego:[3,"Cuando puedas",""]};
+const pendUrg=x=>PEND_VENCIDO.test(x.t+" "+(x.d||""))?"vencido":pendBloque(x);
+const pendOrdenados=l=>(l||[]).filter(x=>!/^Registra tu entrada/.test(x.t)).map((x,i)=>({x, i, u:pendUrg(x), info:PEND_INFO.test(x.t)}))
+  .sort((a,b)=>PEND_URG[a.u][0]-PEND_URG[b.u][0] || a.info-b.info || a.i-b.i);
+async function asisPostCargar(){
+  const p=S.asisPost; if (!p) return;
+  const a=A(), hoy=asisHoy(), m=(a?.marcas||[]).filter(x=>x.colaborador_id===a?.yo&&x.tipo==="entrada"&&asisDia(x.momento)===hoy).pop();
+  if (m){ p.hora=asisHora(m.momento); p.sede=asisSede(m.sede_id)?.nombre||""; }
+  p.estado="cargando"; if (S.view==="miasis") render();
+  try{ if (navigator.onLine===false) throw new Error("Sin conexión");
+    await cargarPendientes(); if (!Array.isArray(S.pend)) throw new Error("Sin datos");
+    p.estado=S.pendFallas?(pendOrdenados(S.pend).length?"parcial":"error"):"listo"; }
+  catch{ p.estado="error"; }
+  if (S.asisPost===p && S.view==="miasis") render();
+}
+function asisPostHtml(){
+  const p=S.asisPost, ok=`<section class="note asis-ok" aria-live="polite"><span class="asis-ok-k">${p.repetida?"YA TENÍAS TU ENTRADA DE HOY":"ENTRADA REGISTRADA"}</span><b class="asis-ok-h">${esc(p.hora||"—")}</b>${p.sede?`<span>${esc(p.sede)}</span>`:""}<span class="status">La hora la puso el servidor.${p.repetida?" No se registró otra.":""}</span></section>`;
+  const pie=(todos,n)=>`<div class="actions">${todos?`<button class="btn" type="button" data-act="asisPostTodos">Ver todos mis pendientes (${n})</button>`:""}<button class="btn" type="button" data-act="asisPostInicio">Ir a mi inicio</button><button class="btn link" type="button" data-act="asisPostCerrar">Ver Mi asistencia</button></div>`;
+  let cuerpo;
+  if (p.estado==="cargando") cuerpo=`<p class="est-carga"><span class="spin"></span>Buscando tus pendientes…</p>`;
+  else if (p.estado==="error") cuerpo=`<div class="banner bad"><b>No pudimos cargar tus pendientes.</b> Tu entrada quedó registrada${p.hora?` a las ${esc(p.hora)}`:""} y no se repetirá. Revisa tu conexión e inténtalo de nuevo.</div>
+    <div class="actions"><button class="btn primary" type="button" data-act="asisPostReintentar">Reintentar</button><button class="btn" type="button" data-act="asisPostInicio">Ir a mi inicio</button></div>`;
+  else { const l=pendOrdenados(S.pend), tareas=l.filter(o=>!o.info).length, avisos=l.length-tareas, ver=p.todos?l:l.slice(0,3);
+    if (!l.length) cuerpo=`<section class="note" style="text-align:center"><h3>Entrada registrada. Estás al día.</h3><p class="status" style="margin:4px 0 10px">No tienes pendientes por ahora. Si llega algo durante el día, aparecerá en tu Inicio.</p><div class="actions" style="justify-content:center"><button class="btn primary" type="button" data-act="asisPostInicio">Ir a mi inicio</button></div></section>`;
+    else cuerpo=`${p.estado==="parcial"?`<div class="banner">Algunos pendientes no se pudieron cargar. <button class="btn sm" type="button" data-act="asisPostReintentar">Reintentar</button></div>`:""}
+      <section class="note"><div class="note-h"><h3>Tus pendientes · ${tareas} en total${avisos?` y ${avisos} aviso${avisos===1?"":"s"}`:""}</h3></div>
+      <ol class="asis-pend">${ver.map((o,k)=>`<li class="u-${o.u}${o.info?" u-info":""}"><b>${esc(o.x.t)}</b><span class="status"><span class="pill ${PEND_URG[o.u][2]}">${PEND_URG[o.u][1]}</span>${o.info?' <span class="pill">Aviso</span>':""} ${esc(o.x.d||"")}</span>
+        <span><button class="btn sm${k===0?" primary":""}" type="button" data-act="${esc(o.x.act)}" data-post="ir">${esc(o.x.b||"Abrir")}</button></span></li>`).join("")}</ol>
+      <p class="status" style="margin:0">Cada pendiente se resuelve en su módulo: abrirlo no lo marca como resuelto.</p></section>${pie(!p.todos&&l.length>3, l.length)}`; }
+  return asisPag(p.repetida?"Tu entrada de hoy":"Entrada registrada","","",`${ok}<div id="asisPost" style="display:flex;flex-direction:column;gap:12px">${cuerpo}</div>`);
+}
+document.addEventListener("click", e=>{ const b=e.target.closest?.("[data-post]"); if (b) S.asisPost=null; }, true);   /* al ir a un pendiente se cierra el panel */
 const ACCESOS = () => [
   {t:"Nuevo expediente", d:"Abre el expediente de un consultante con sus iniciales y fecha de nacimiento.", act:"new", si:esClinico() && S.canWrite},
   {t:"Hoja administrativa", d:"Formato en Word para nombre completo, sexo y contactos (se resguarda aparte).", act:"hoja", si:esClinico()},
@@ -4163,6 +4209,7 @@ const asisApagado=()=>`<div class="banner">El control de asistencia aún no est�
 
 /* ---------- Mi asistencia ---------- */
 function miAsistenciaHtml(){
+  if (S.asisPost) return asisPostHtml();   /* P87 · D-P87-1 */
   if (!S.asis) return asisEspera("Mi asistencia"); if (S.asis.error) return asisErr("Mi asistencia");
   const a=A(), yo=a.yo, hoy=asisHoy();
   if (!yo) return asisPag("Mi asistencia","",`<div class="banner">Tu cuenta aún no está en el directorio de colaboradores. Pide a la Dirección que te agregue en Personas → Colaboradores.</div>`);
@@ -7179,7 +7226,7 @@ function asisConfig(){ const c=A().config, ap=c.aplica||{}, met=c.metodos||{};
       <p class="status" style="margin:0">Una salida autorizada nunca se convierte en falta, y los cambios no se aplican hacia atrás sobre registros ya autorizados.</p></section>`; }
 
 /* ---------- Acciones ---------- */
-const ASIS_ACC=new Set(["asisAvisoDocx","haForm","haGuardar","haConfirmar","haResForm","haResolver","haExport","asisJornada","asisEvidVer","vacEd","vacGuardar","miasis","asistencia","asisTab","asisCancelar","asisMarcar","asisFormSol","asisEnviarSol","asisCancelarSol","asisFormAct","asisGuardarAct","asisBorrarAct","asisNuevoHor","asisEditHor","asisGuardarHor","asisFormAsig","asisGuardarAsig","asisTermAsig","asisFormJor","asisGuardarJor","asisDetectar","asisResIncForm","asisResInc","asisResSolForm","asisResSol","asisValAct","asisCorte","asisActivar","asisTol","asisFormPol","asisGuardarPol"]);
+const ASIS_ACC=new Set(["asisPostReintentar","asisPostTodos","asisPostCerrar","asisPostInicio","ciPendVer","asisAvisoDocx","haForm","haGuardar","haConfirmar","haResForm","haResolver","haExport","asisJornada","asisEvidVer","vacEd","vacGuardar","miasis","asistencia","asisTab","asisCancelar","asisMarcar","asisFormSol","asisEnviarSol","asisCancelarSol","asisFormAct","asisGuardarAct","asisBorrarAct","asisNuevoHor","asisEditHor","asisGuardarHor","asisFormAsig","asisGuardarAsig","asisTermAsig","asisFormJor","asisGuardarJor","asisDetectar","asisResIncForm","asisResInc","asisResSolForm","asisResSol","asisValAct","asisCorte","asisActivar","asisTol","asisFormPol","asisGuardarPol"]);
 function asisErrTxt(e){ const m=e?.message||""; if (/row-level|permission/i.test(m)){ S.api.registrarDenegado?.("Asistencia: "+(S.asisTab||S.view)); return "No tienes autorización para esa acción."; } return m||"No se pudo completar."; }
 /* Aviso de accidente de trabajo (LFT art. 504 fr. V: aviso a la STPS, al Inspector del Trabajo y al Tribunal dentro de las 72 horas).
    Decisión del Director (10/12/2026): formato en la app. Genera un borrador en Word en el navegador y NO guarda nada en el servidor
@@ -7225,7 +7272,7 @@ async function asisAvisoDocx(){
 async function asisAccion(a,b){
   if (a==="asisAvisoDocx") return asisAvisoDocx();
   const v=id=>($("#"+id)?.value??"").trim(), hecho=async(fn,ok)=>{ try{ await fn(); S.asisForm=null; S.asisHorEd=null; S.asisResInc=null; S.asisResSol=null; toast(ok); await asisCargar(S.asisRango?.desde,S.asisRango?.hasta); }catch(e){ toast(asisErrTxt(e)); } };
-  if (a==="miasis"){ S.view="miasis"; S.asisForm=null; render(); return asisCargar(); }
+  if (a==="miasis"){ S.view="miasis"; S.asisForm=null; S.asisPost=null; render(); return asisCargar(); }
   if (a==="asistencia"){ S.view="asistencia"; S.asisTab=S.asisTab||"resumen"; S.asisForm=null; render(); return asisCargar(); }
   if (a==="asisJornada"){ S.view="asistencia"; S.asisTab="jornada"; S.asisForm=null; render(); return asisCargar(); }
   if (a==="haForm"){ S.asisForm="ha"; render(); return setTimeout(()=>($("#haCol")||$("#ha1i0"))?.focus(),30); }
@@ -7257,8 +7304,18 @@ async function asisAccion(a,b){
   if (a==="asisTab"){ S.asisTab=b.dataset.t; S.asisForm=null; S.asisHorEd=null; S.asisResInc=null; S.asisResSol=null; return render(); }
   if (a==="asisCancelar"){ S.haRes=null; S.asisForm=null; S.asisHorEd=null; S.asisResInc=null; S.asisResSol=null; return render(); }
   if (a==="asisMarcar"){ const t=b.dataset.t, qr=S.qrPend; b.disabled=true;
-    try{ await S.api.registrarMarca(t, qr?"qr":"app", $("#asMod")?.value||"presencial", qr); S.qrPend=null; toast(`${t==="entrada"?"Entrada":"Salida"} registrada con la hora del servidor.`); await asisCargar(); }
-    catch(e){ b.disabled=false; toast(asisErrTxt(e)); } return; }
+    try{ await S.api.registrarMarca(t, qr?"qr":"app", $("#asMod")?.value||"presencial", qr); S.qrPend=null;
+      if (t==="entrada"){ S.asisPost={estado:"cargando"}; await asisCargar(); return asisPostCargar(); }   /* P87 · D-P87-1: panel con hora, sede y pendientes */
+      toast("Salida registrada con la hora del servidor."); await asisCargar(); }
+    catch(e){ b.disabled=false;
+      if (t==="entrada" && /^Ya (registraste|hay)/i.test(e?.message||"")){ await asisCargar(); const x=A(), hoy=asisHoy();   /* P87: el servidor ya tenía la entrada de hoy (o fue un segundo clic): misma guía, sin otra marca */
+        if ((x?.marcas||[]).some(m=>m.colaborador_id===x.yo&&m.tipo==="entrada"&&asisDia(m.momento)===hoy)){ S.qrPend=null; S.asisPost={estado:"cargando", repetida:true}; return asisPostCargar(); } }
+      toast(asisErrTxt(e)); } return; }
+  if (a==="asisPostReintentar"){ return asisPostCargar(); }
+  if (a==="asisPostTodos"){ if (S.asisPost){ S.asisPost.todos=true; render(); } return; }
+  if (a==="asisPostCerrar"){ S.asisPost=null; render(); return; }
+  if (a==="asisPostInicio"){ S.asisPost=null; S.view="inicio"; render(); $("#detail") && ($("#detail").scrollTop=0); return; }
+  if (a==="ciPendVer"){ S.view="inicio"; S.ciTAbierto=true; S.ciTF="pendientes"; render(); setTimeout(()=>$("details[data-ci2tab]")?.scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}), 80); return; }
   if (a==="asisFormSol"){ S.asisForm="sol"; S.asisSlTipo=b?.dataset?.t||null; render(); setTimeout(()=>{ slExtraPintar(); $("#slDet")?.focus(); },30); return; }
   if (a==="asisEnviarSol"){ const tipo=v("slTipo"), det=v("slDet"); if (det.length<5) return toast("Escribe el detalle (5 caracteres o más).");
     if (/^correccion/.test(tipo)&&!v("slHora")) return toast("Escribe la hora correcta.");
@@ -8014,6 +8071,7 @@ async function respaldoDocp(b){
 }
 /* ---------- Ayuda: qué puede hacer cada rol y guías paso a paso ---------- */
 const GUIAS = [
+  {t:"Qué ves después de registrar tu entrada", si:()=>true, pasos:["En Mi espacio → Mi asistencia pulsa Registrar entrada (o confirma en tu celular el código QR de la recepción).","Cuando el servidor guarda tu entrada, ves la hora, la sede y hasta tres pendientes, en este orden: vencido, para hoy, esta semana y cuando puedas. Las tareas van antes que los avisos.","Pulsa el botón del primer pendiente para ir directo a su módulo. Abrirlo no lo marca como resuelto: desaparece cuando lo atiendes en su módulo.","«Ver todos mis pendientes» muestra la lista completa; «Ir a mi inicio» te lleva a «Lo que te toca hoy», con los mismos pendientes.","Si no tienes pendientes, verás «Entrada registrada. Estás al día». Si la lista no carga, tu entrada ya quedó guardada: pulsa Reintentar.","Las tarjetas no muestran nombres de consultantes, datos clínicos ni contactos. Si registras dos veces, no se crea otra entrada ni se duplican pendientes."]},
   {t:"Reportar un desperfecto en mi sede", si:()=>!$("#recBtn")?.hidden, pasos:["Abre Mi espacio → Espacios y mantenimiento → Reportar.","Elige el espacio (o escribe el lugar), describe lo que observaste y elige qué tan urgente es. No necesitas decir quién fue ni cómo pasó.","Si hay peligro o se afecta la privacidad, elige «Hay peligro o afecta la privacidad»: la sede y la Dirección reciben un aviso inmediato. Aleja a las personas y, si hay riesgo, llama al 911.","En «Mis reportes» verás el avance. Cuando la sede lo marque como resuelto, confirma que quedó bien o pulsa «Sigue fallando»."]},
   {t:"Registrar la verificación de apertura y cierre de la sede", si:()=>!$("#recBtn")?.hidden && ["administrativo","superusuario"].includes(S.rol), pasos:["Abre Mi espacio → Espacios y mantenimiento → Apertura y cierre.","Todos los puntos vienen marcados como «bien»: desmarca solo lo que necesita atención y escribe brevemente qué falla.","Pulsa Registrar verificación. Cada punto sin marcar se vuelve una orden de trabajo para la sede.","Se hace una vez por turno (apertura y cierre). Los profesionales independientes no la llenan."]},
   {t:"Dar seguimiento a las órdenes de trabajo de la sede", si:()=>!$("#recBtn")?.hidden && ["admin_sede","superusuario"].includes(S.rol), pasos:["Abre Mi espacio → Espacios y mantenimiento → Órdenes de trabajo.","En cada orden elige el siguiente paso, quién la atiende (área o servicio, sin teléfonos personales) y, cuando ya se revisó, la causa.","Una orden nunca se cierra sola: primero «Resuelta», después la confirma quien reportó (o la sede) y al final se cierra.","Si la causa podría implicar responsabilidad de una persona, elige «Uso inadecuado por acreditar»: queda derivada al procedimiento humano del Módulo 03. La app no genera cobros ni descuentos.","Las revisiones normativas (extintores y verificación ocular) generan sus órdenes solas una semana antes de la fecha; tras un sismo, usa «Revisiones normativas → Generar verificación ocular»."]},

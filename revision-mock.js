@@ -5,6 +5,8 @@ try{ delete document.documentElement.dataset.entrada; }catch(e){}   /* INC-004: 
 const __P=k=>new URLSearchParams(location.search).get(k)||new URLSearchParams(location.hash.replace(/^#/,"")).get(k);
 if (!/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)) { try{ window.confirm=()=>true; }catch(e){} }
 const ROL_U=__P("rol")||"superusuario", SEDE_U=__P("sede")||"";
+/* Nombre y correo ficticios según el rol (para capturas y videos; antes todos eran «Administrativa de Ejemplo»). */
+const NOMBRE_U={admin_sede:"Sede Lindavista",psicologo:"Psicóloga de Ejemplo",direccion:"Directivo de Ejemplo",superusuario:"Superusuario de Ejemplo"}[ROL_U]||"Administrativa de Ejemplo", CORREO_U={psicologo:"psicologa.lindavista@ejemplo.test",direccion:"direccion@ejemplo.test",superusuario:"superusuario@ejemplo.test"}[ROL_U]||"admin.lindavista@ejemplo.test";
 document.getElementById("login").hidden = true;
 const snap = docs => ({ docs: docs.map(([id,d])=>({id, data:()=>d})), size: docs.length, metadata:{fromCache:false} });
 /* SEMILLA: un expediente con un reporte guardado */
@@ -27,9 +29,9 @@ const db = { collection: qry,
   doc: p => p.startsWith("documentos/") ? ({ async get(){ const r=docEn(p); return {exists:!!r, data:()=>r?{...r[1]}:undefined}; },
       async update(u){ const r=docEn(p); if (r[1].estado && r[1].estado!=="borrador") throw {message:"Este documento ya fue emitido y está bloqueado."}; Object.assign(r[1],u); notif("documentos"); },
       async delete(){ const r=docEn(p); if (r[1].estado && r[1].estado!=="borrador") throw {message:"Un documento emitido no se elimina."}; SEM.documentos=SEM.documentos.filter(x=>x!==r); notif("documentos"); }, async set(){} })
-  : ({ async get(){ return { exists:true, data:()=>({nombre:"Administrativa de Ejemplo", cedula:"", telefono:"", firma:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEUlEQVR4nGNgYGD4TwDTWgEACOwf4fAWWoUAAAAASUVORK5CYII=", firmaW:200, firmaH:80}) }; }, async set(){}, async update(){}, async delete(){} }) };
+  : ({ async get(){ return { exists:true, data:()=>({nombre:NOMBRE_U, cedula:"", telefono:"", firma:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAEUlEQVR4nGNgYGD4TwDTWgEACOwf4fAWWoUAAAAASUVORK5CYII=", firmaW:200, firmaH:80}) }; }, async set(){}, async update(){}, async delete(){} }) };
 const usuarios = [
- {id:"me", email:"admin.lindavista@ejemplo.test", nombre:"Administrativa de Ejemplo", rol:ROL_U, estado:"activo", sede:SEDE_U},
+ {id:"me", email:CORREO_U, nombre:NOMBRE_U, rol:ROL_U, estado:"activo", sede:SEDE_U},
  {id:"u2", email:"psi@prueba.test", nombre:"Psicóloga Prueba", cedula:"1111111", telefono:"5500000000", rol:"psicologo", modalidad:"comision", estado:"activo", sede:"Lindavista"},
  {id:"u4", email:"nom@prueba.test", nombre:"Psicólogo Nómina", cedula:"4444444", rol:"psicologo", modalidad:"nomina", estado:"activo", sede:"Reforma"},
  {id:"u5", email:"pend@prueba.test", nombre:"Comisionista Pendiente", cedula:"5555555", rol:"psicologo", rol_solicitado:"psicologo", modalidad:"comision", estado:"pendiente", sede:"Lindavista"},
@@ -67,7 +69,9 @@ const cemepi = { rol:ROL, sede:SEDEP, async docsPersonal(uid){ const a=__docp.fi
   async ciIdentidad(ci){ return window.CI_SIM.identidad(ci, ["superusuario","admin_sede","psicologo"].includes(ROL)); },
   async ciCancelar(ci){ return window.CI_SIM.cancelar(ci); },
   async ciTablero(sede){ const xs=[...SEM.pacientes].map(([id,r])=>({ id, folio:r.folio, iniciales:r.ficha?.nombre, sede:r.ficha?.sede, profesional:(SEM.terapeutas||[]).find(([i])=>i===r.ficha?.terapeutaId)?.[1]?.nombre||"Psic. Prueba Ficticia" }))
-    .filter(x=>!sede||x.sede===sede); return window.CI_SIM.tablero(xs); },
+    .filter(x=>!sede||x.sede===sede); const r=await window.CI_SIM.tablero(xs);
+    if (/[?&]ci=pend/.test(location.search)) ["enlace_vencido","firmas_pendientes"].forEach((e,i)=>{ if (r[i]) r[i].estado=e; });   /* P87 · prueba del pendiente de consentimientos */
+    return r; },
   async cerrarSesionLocal(){ sessionStorage.setItem("cemepi.sim.volver", location.pathname+location.search); },
   async revocarConsentimiento(id,m){ if (!(window.__cis||[]).some(x=>x.id===id)) return window.CI_SIM.revocar(id,m); Object.assign(window.__cis.find(x=>x.id===id),{estado:"revocado",revocado_en:new Date().toISOString(),motivo_revocacion:m}); },
   async registrarExportacion(id,fin,n,d){ (window.__exp=window.__exp||[]).push([id,fin,n,d]); return new Date().toISOString(); },
@@ -139,7 +143,7 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
 
 /* ---- Módulo 01 (simulación del servicio de permisos) ---- */
 (function(){
-  const N={superusuario:4,direccion:2,admin_sede:2}[ROL]||0; cemepi.orgNivel=N;
+  const N={superusuario:4,direccion:2,admin_sede:1}[ROL]||0; cemepi.orgNivel=N; /* cuenta de sede: lectura de su sede (rol_accesos sede_propia, nivel 1) */
   const sed=[["VIC","Victoria"],["CGU","Calzada de Guadalupe"],["LIN","Lindavista"],["INS","Insurgentes"],["REF","Reforma"],["IZT","Iztacalco"],["ATI","Atizapán"],["BSF","Bosques de Santa Fe"]]
     .map(([c,n])=>({id:"s-"+c,clave:c,nombre:n,activa:true,direccion:null,horarios:null,capacidad:null}));
   window.__org=window.__org||{sedes:sed, sedeEnt:sed.map(s=>({id:"se-"+s.clave,sede_id:s.id,entidad_id:s.clave==="BSF"?"e2":"e1",hasta:null})),
@@ -1011,6 +1015,17 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
 /* Espera a que el botón de la vista esté disponible (la app ya cargó la sesión) antes de abrirla; hasta 20 s */
 (()=>{ const v=__P("vista"); if (!v) return; let k=0; const t=setInterval(()=>{ const b=document.querySelector(`[data-act="${v}"]`);
   if ((b && !b.hidden) || ++k>80){ clearInterval(t); b?.click(); } }, 250); })();
+
+/* P86 · Capturas paso a paso (solo simulador): &captura=1 oculta el recorrido de bienvenida y los avisos flotantes;
+   &pest=Texto pulsa esa pestaña; &marca=Texto resalta (borde naranja) el elemento visible más corto que empieza con ese texto. */
+(()=>{ if (__P("captura")!=="1") return; const vis=e=>e&&e.offsetParent!==null;
+  document.head.insertAdjacentHTML("beforeend",'<style>*{transition:none!important;animation:none!important}[role=status]{display:none!important}.marcaP86{outline:4px solid #E8792B!important;outline-offset:3px;border-radius:6px}</style>');
+  setTimeout(()=>{ const tb=[...document.querySelectorAll("button")].find(x=>vis(x)&&/^(Más tarde|Lo retomas cuando quieras)$/.test(x.innerText.trim())); tb?.click(); }, 1500);
+  setTimeout(()=>{ const pe=__P("pest"); if (pe){ const t=[...document.querySelectorAll('main [role=tab], main button')].find(x=>vis(x)&&x.innerText.trim().startsWith(pe)); t?.click(); } }, 3500);
+  if (__P("menu")==="1") setTimeout(()=>document.querySelector('[aria-label="Abrir menú"]')?.click(), 4000);
+  setTimeout(()=>{ window.scrollTo(0,0); const m=__P("marca"); if (!m) return;
+    const e=[...document.querySelectorAll("main *")].filter(x=>vis(x)&&x.innerText&&x.innerText.trim().startsWith(m)).sort((a,b)=>a.innerText.length-b.innerText.length)[0];
+    if (e){ e.classList.add("marcaP86"); const r=e.getBoundingClientRect(); if (r.bottom>innerHeight-40) window.scrollBy(0,r.top-innerHeight*0.35); } }, 4800); })();
 
 /* Demo publicado: barra para regresar a la página anterior y cambiar de vista (perfil). Localmente, con ?barra=1. Solo simulador. */
 (()=>{ if ((/^(localhost|127\.)/.test(location.hostname) && !__P("barra")) || __P("vc")==="1") return;   /* P83: en la vista por cuenta no se cambia de perfil desde aquí */
