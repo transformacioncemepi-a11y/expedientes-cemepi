@@ -1289,7 +1289,7 @@ function vistaExtras(){
   if (!txt && sig && sig.tagName==="P"){ if (link) sig.insertAdjacentHTML("beforeend", link); sig.classList.add("vista-ayuda"); return; }
   if (txt||link) ph.insertAdjacentHTML("afterend", `<p class="status vista-ayuda" style="margin:0">${txt?esc(txt):""}${link}</p>`);
 }
-function render(){ borAntes(); renderVista(); vistaExtras();
+function render(){ borAntes(); renderVista(); vistaExtras(); try{ mgPintar(); }catch(e){ console.warn("microguía", e); }
   if (S.rdUrl && S.view!=="rendimiento"){ S.rdUrl=false; try{ if (location.hash.startsWith("#observatorio")) history.replaceState(null,"",location.pathname+location.search); }catch{} }
   /* P28 · Fase 6: el título de la pestaña dice dónde está la persona (WCAG 2.4.2); los lectores de pantalla lo anuncian */
   try{ const t=S.sel&&S.view==="exp"?"Expediente":(VISTA_TXT[S.view]||"Inicio"); const nt=ES_IOS?"CEMEPIAPP":`${t} · Tonalli CEMEPI`; if (document.title!==nt) document.title=nt; }catch{} if (typeof lexSubtitulo==="function") lexSubtitulo(); borDespues(); }
@@ -1591,8 +1591,9 @@ const pendOrdenados=l=>(l||[]).filter(x=>!/^Registra tu entrada/.test(x.t)).map(
   .sort((a,b)=>PEND_URG[a.u][0]-PEND_URG[b.u][0] || a.info-b.info || a.i-b.i);
 async function asisPostCargar(){
   const p=S.asisPost; if (!p) return;
-  const a=A(), hoy=asisHoy(), m=(a?.marcas||[]).filter(x=>x.colaborador_id===a?.yo&&x.tipo==="entrada"&&asisDia(x.momento)===hoy).pop();
-  if (m){ p.hora=asisHora(m.momento); p.sede=asisSede(m.sede_id)?.nombre||""; }
+  const a=A(), hoy=asisHoy(), m=(a?.marcas||[]).filter(x=>x.colaborador_id===a?.yo&&x.tipo===(p.salida?"salida":"entrada")&&asisDia(x.momento)===hoy).pop();
+  if (m){ p.hora=asisHora(m.momento); p.sede=asisSede(m.sede_id)?.nombre||""; if (p.salida) p.gracias=asisDentroHorario(m.momento)===true; }
+  if (p.salida) await solCargar().catch(()=>{});
   p.estado="cargando"; if (S.view==="miasis") render();
   try{ if (navigator.onLine===false) throw new Error("Sin conexión");
     await cargarPendientes(); if (!Array.isArray(S.pend)) throw new Error("Sin datos");
@@ -1601,6 +1602,10 @@ async function asisPostCargar(){
   if (S.asisPost===p && S.view==="miasis") render();
 }
 function asisPostHtml(){
+  if (S.asisPost?.salida){ const p=S.asisPost;   /* P88 · cierre de jornada */
+    const ok=`<section class="note asis-ok" aria-live="polite"><span class="asis-ok-k">SALIDA REGISTRADA</span><b class="asis-ok-h">${esc(p.hora||"—")}</b>${p.sede?`<span>${esc(p.sede)}</span>`:""}<span class="status">La hora la puso el servidor.</span></section>`;
+    const cuerpo=p.estado==="cargando"?`<p class="est-carga"><span class="spin"></span>Preparando tu resumen…</p>`:p.estado==="error"?`<div class="banner">Tu salida quedó registrada. No pudimos preparar el resumen del día. <button class="btn sm" type="button" data-act="asisPostReintentar">Reintentar</button></div>`:cierreHtml(p);
+    return asisPag("Tu día en Tonalli","","",`${ok}<div id="asisPost" style="display:flex;flex-direction:column;gap:12px">${cuerpo}<div class="actions"><button class="btn" type="button" data-act="asisPostInicio">Ir a mi inicio</button><button class="btn link" type="button" data-act="asisPostCerrar">Ver Mi asistencia</button></div></div>`); }
   const p=S.asisPost, ok=`<section class="note asis-ok" aria-live="polite"><span class="asis-ok-k">${p.repetida?"YA TENÍAS TU ENTRADA DE HOY":"ENTRADA REGISTRADA"}</span><b class="asis-ok-h">${esc(p.hora||"—")}</b>${p.sede?`<span>${esc(p.sede)}</span>`:""}<span class="status">La hora la puso el servidor.${p.repetida?" No se registró otra.":""}</span></section>`;
   const pie=(todos,n)=>`<div class="actions">${todos?`<button class="btn" type="button" data-act="asisPostTodos">Ver todos mis pendientes (${n})</button>`:""}<button class="btn" type="button" data-act="asisPostInicio">Ir a mi inicio</button><button class="btn link" type="button" data-act="asisPostCerrar">Ver Mi asistencia</button></div>`;
   let cuerpo;
@@ -1611,12 +1616,148 @@ function asisPostHtml(){
     if (!l.length) cuerpo=`<section class="note" style="text-align:center"><h3>Entrada registrada. Estás al día.</h3><p class="status" style="margin:4px 0 10px">No tienes pendientes por ahora. Si llega algo durante el día, aparecerá en tu Inicio.</p><div class="actions" style="justify-content:center"><button class="btn primary" type="button" data-act="asisPostInicio">Ir a mi inicio</button></div></section>`;
     else cuerpo=`${p.estado==="parcial"?`<div class="banner">Algunos pendientes no se pudieron cargar. <button class="btn sm" type="button" data-act="asisPostReintentar">Reintentar</button></div>`:""}
       <section class="note"><div class="note-h"><h3>Tus pendientes · ${tareas} en total${avisos?` y ${avisos} aviso${avisos===1?"":"s"}`:""}</h3></div>
-      <ol class="asis-pend">${ver.map((o,k)=>`<li class="u-${o.u}${o.info?" u-info":""}"><b>${esc(o.x.t)}</b><span class="status"><span class="pill ${PEND_URG[o.u][2]}">${PEND_URG[o.u][1]}</span>${o.info?' <span class="pill">Aviso</span>':""} ${esc(o.x.d||"")}</span>
+      <ol class="asis-pend">${ver.map((o,k)=>`<li class="u-${o.u}${o.info?" u-info":""}"><b>${esc(o.x.t)}</b><span class="status"><span class="pill ${PEND_URG[o.u][2]}">${PEND_URG[o.u][1]}</span>${o.info?' <span class="pill">Aviso</span>':""} ${esc(o.x.d||"")}</span>${PEND_POR[o.x.act]?`<span class="status pend-por">Viene de: ${esc(PEND_POR[o.x.act])}</span>`:""}
         <span><button class="btn sm${k===0?" primary":""}" type="button" data-act="${esc(o.x.act)}" data-post="ir">${esc(o.x.b||"Abrir")}</button></span></li>`).join("")}</ol>
       <p class="status" style="margin:0">Cada pendiente se resuelve en su módulo: abrirlo no lo marca como resuelto.</p></section>${pie(!p.todos&&l.length>3, l.length)}`; }
   return asisPag(p.repetida?"Tu entrada de hoy":"Entrada registrada","","",`${ok}<div id="asisPost" style="display:flex;flex-direction:column;gap:12px">${cuerpo}</div>`);
 }
-document.addEventListener("click", e=>{ const b=e.target.closest?.("[data-post]"); if (b) S.asisPost=null; }, true);   /* al ir a un pendiente se cierra el panel */
+document.addEventListener("click", e=>{ const b=e.target.closest?.("[data-post]"); if (b) S.asisPost=null; }, true);
+/* =====================================================================================================================
+   P88 · Vínculo, pertenencia y uso cotidiano · opción 2 (D-P88-1, D-P88-5; 13/12/2026). Solo en la app, sin migraciones.
+   · «Por qué aparece»: cada pendiente dice de qué módulo viene. Abrirlo no lo resuelve (se resuelve en su módulo).
+   · Accesos sugeridos por rol la primera vez; la persona los fija como Favoritos o los descarta (no se aprende de su uso).
+   · Avisos en dos niveles: «Cambia tu trabajo» (prende el punto de la campana) e «Informativo» (se agrupa). Con «En consulta»
+     lo informativo espera hasta la hora que la persona elige y al terminar llega un solo resumen. También un resumen a media jornada.
+   · Cierre de jornada al registrar la salida: resolviste · enviaste a otra persona · queda para después. El agradecimiento
+     aparece solo si la salida es dentro del horario conocido; nunca premia el trabajo fuera de horario.
+   · Microguías de los Módulos 01 y 02 (1–3 acciones) con práctica de datos ficticios que no se guardan; «Ya lo sé» y
+     «Recordármelo después»; hitos privados (en este dispositivo). Sin puntos, rachas ni comparaciones.
+   · «Mientras no estabas»: si pasaron 5 días o más desde la última visita en este dispositivo, un solo resumen al volver.
+   ===================================================================================================================== */
+const PEND_POR={miasis:"Asistencia y jornadas",asisJornada:"Asistencia y jornadas (tu equipo)",misol:"Mis solicitudes",bandejaSol:"Bandeja de solicitudes",
+  continuidad:"Continuidad terapéutica",ciPendVer:"Control de consentimientos",pendsede:"Pendientes de la sede",documentacion:"Documentos y firmas",
+  contratos:"Contratos",reglamento:"Reglamento Interior de Trabajo",porleer:"Lecturas por confirmar",miinc:"Tu incorporación",incorporacion:"Incorporación de tu equipo",
+  desMio:"Mi desarrollo",canal:"Canal confidencial",usuarios:"Usuarios y permisos",docreq:"Documentos de los establecimientos",docrv:"Verificación de documentos",
+  colaboradores:"Colaboradores",miintegracion:"Bienvenida e integración",perfprof:"Perfil profesional",ppMiPerfil:"Perfil profesional",solNueva:"Tus datos profesionales",rendimiento:"Observatorio"};
+const pendPor=x=>PEND_POR[x.act]?`<br><span class="status pend-por">Viene de: ${esc(PEND_POR[x.act])}</span>`:"";
+/* ---- Accesos sugeridos por rol (solo la primera vez; editables) ---- */
+const ACC_SUG={psicologo:["continuidad","miasis","misol","comunidad"],administrativo:["miasis","misol","documentacion","comunidad"],
+  admin_sede:["continuidad","usuarios","colaboradores","comunidad"],direccion:["organigrama","asistencia","bandejaSol","indicadores"],superusuario:["usuarios","rendimiento","bandejaSol","salud"]};
+function accSugHtml(){
+  if (!S.uid || NAV_LS("fav").length || lsGet("cemepi.accSug."+S.uid,"")==="listo") return "";
+  const vs=(ACC_SUG[S.rol]||[]).filter(navVisible).slice(0,4); if (vs.length<2) return "";
+  return `<section class="note" id="accSug"><div class="note-h"><h3>Accesos sugeridos para empezar</h3></div><p class="status" style="margin:0 0 8px">Son los más usados en tu función. Fíjalos como favoritos para tenerlos en el menú, o quítalos cuando quieras con ☆.</p>
+    <div class="actions" style="border-top:0;padding-top:0">${vs.map(v=>`<button class="btn sm" type="button" data-navir="${v}">${esc(navTxt(v))}</button>`).join("")}</div>
+    <div class="actions"><button class="btn sm primary" type="button" data-p88="accFijar" data-v="${vs.join(",")}">Fijar como favoritos</button><button class="btn sm" type="button" data-p88="accNo">No, gracias</button></div></section>`;
+}
+/* ---- Avisos en dos niveles y «En consulta» (D-P88-5) ---- */
+const NOTIF_ACCION=/asign|reasign|por firmar|firma|te pidi|pidió información|requiere|por revisar|por autorizar|por atender|nuevo reporte|respuesta|respond|vence|venció|corrig|rechaz|devuelt|propuesta/i;
+const notifNivel=n=>NOTIF_ACCION.test(n.titulo||"")?"accion":"info";
+const consultaClave=()=>"cemepi.consulta."+(S.uid||"");
+const consultaHasta=()=>{ const h=lsGet(consultaClave(),null); return h&&Date.parse(h)>Date.now()?h:null; };
+const horaTxt=iso=>new Date(iso).toLocaleTimeString("es-MX",{hour:"numeric",minute:"2-digit"});
+function consultaHtml(compacto){
+  const h=consultaHasta(), ops=[...Array(10)].map((_,i)=>{ const d=new Date(); d.setMinutes(0,0,0); d.setHours(d.getHours()+i+1); return d; }).filter(d=>d.toDateString()===new Date().toDateString()&&d.getHours()<=22);   /* solo horas de hoy; de noche no se ofrece */
+  if (h) return `<div class="banner consulta-on" role="status">🔕 <b>En consulta hasta las ${esc(horaTxt(h))}</b> · Los avisos informativos esperan; lo que cambie tu trabajo sí te llega. <button class="btn sm" type="button" data-p88="consultaFin">Terminar ahora</button></div>`;
+  if (!ops.length) return "";
+  return `<div class="consulta-off${compacto?" sm":""}"><label class="status">¿Estás en consulta? Los avisos informativos pueden esperar hasta <select id="consultaSel" aria-label="Hasta qué hora estás en consulta">${ops.map(d=>`<option value="${d.toISOString()}">las ${esc(horaTxt(d.toISOString()))}</option>`).join("")}</select></label> <button class="btn sm" type="button" data-p88="consultaIni">Estoy en consulta</button></div>`;
+}
+function notifResumenes(){   /* un solo aviso al terminar la consulta y uno a media jornada; nunca cada hora */
+  const info=notifPropias().filter(n=>!n.leida&&notifNivel(n)==="info").length; if (!info||!S.uid) return;
+  const fin=lsGet(consultaClave(),null), hoy=hoyLocal();
+  if (fin && Date.parse(fin)<=Date.now()){ lsSet(consultaClave(),null); return toast(`Terminó tu tiempo en consulta. Tienes ${info} aviso${info===1?"":"s"} informativo${info===1?"":"s"} en la campana.`); }
+  const km="cemepi.resumenMedio."+S.uid; if (!consultaHasta() && new Date().getHours()>=13 && lsGet(km,"")!==hoy){ lsSet(km,hoy); toast(`Resumen de media jornada: ${info} aviso${info===1?"":"s"} informativo${info===1?"":"s"} en la campana.`); }
+}
+/* ---- Cierre de jornada (al registrar la salida) ---- */
+function asisDentroHorario(iso){   /* true / false si hay horario conocido para hoy; null si no se sabe */
+  try{ const a=A(); if (!a?.yo) return null; const hoy=asisHoy(), hs=asisHorariosDia(a.yo,hoy); if (!hs?.length) return null;
+    const fin=hs.map(h=>String(h.fin||"").slice(0,5)).filter(Boolean).sort().pop(); if (!fin) return null;
+    const t=new Date(iso).toLocaleTimeString("en-GB",{timeZone:ASIS_TZ,hour:"2-digit",minute:"2-digit"}); const [fh,fm]=fin.split(":").map(Number), [th,tm]=t.split(":").map(Number);
+    return th*60+tm <= fh*60+fm+15; }catch{ return null; }
+}
+function cierreHtml(p){
+  const hechos=pendHechos(), hoy=hoyLocal(), tipos=S.sol?.tipos||[];
+  const env=(S.sol?.mias||[]).filter(x=>String(x.creado_en||"").slice(0,10)===hoy&&["enviada","en_revision"].includes(x.estado));
+  const quedan=pendOrdenados(S.pend).filter(o=>!o.info), bor=[...(BOR?.lista?.values?.()||[])].length;
+  const grupo=(t,n,lis,vacio)=>`<section class="note"><div class="note-h"><h3>${t} · ${n}</h3></div>${n?`<ul class="pend">${lis}</ul>`:`<p class="status" style="margin:0">${vacio}</p>`}</section>`;
+  return `${grupo("Resolviste hoy", hechos.length, hechos.map(x=>`<li><div>✓ ${esc(x.t)} <span class="status">${esc(x.hora||"")}</span></div></li>`).join(""), "Hoy no se registraron pendientes resueltos en este dispositivo.")}
+    ${grupo("Enviaste a otra persona", env.length, env.map(x=>`<li><div>${esc(tipos.find(t=>t.clave===x.tipo)?.nombre||"Solicitud")} <span class="status">· la tiene quien la resuelve</span></div></li>`).join(""), "No enviaste solicitudes hoy.")}
+    ${grupo("Queda para después", quedan.length+(bor?1:0), quedan.slice(0,5).map(o=>`<li><div>${esc(o.x.t)} <span class="status">· ${PEND_URG[o.u][1].toLowerCase()}</span></div></li>`).join("")+(bor?`<li><div>${bor} borrador${bor===1?"":"es"} sin terminar <span class="status">· se guardaron solos y te esperan donde te quedaste</span></div></li>`:""), "Nada pendiente. Estás al día.")}
+    <div class="banner${p.gracias?" ok-b":""}">${p.gracias?"💚 Gracias por tu trabajo de hoy. El descanso también forma parte del cuidado.":"Tu salida quedó registrada."} Lo que queda para después no es una falta: mañana aparece en el mismo orden.</div>`;
+}
+/* ---- «Mientras no estabas» (regreso tras 5 días o más sin entrar en este dispositivo) ---- */
+function regresoRevisar(){
+  if (!S.uid || S.regresoVisto) return; S.regresoVisto=true; const k="cemepi.ultVisita."+S.uid, ult=lsGet(k,""), hoy=hoyLocal(); lsSet(k,hoy);
+  if (ult && (Date.parse(hoy)-Date.parse(ult))/864e5>=5) S.regreso={desde:ult};
+}
+function regresoHtml(){
+  const r=S.regreso; if (!r) return ""; const desde=Date.parse(r.desde+"T00:00");
+  const ns=notifPropias().filter(n=>!n.leida&&Date.parse(n.creado)>=desde), acc=ns.filter(n=>notifNivel(n)==="accion"), info=ns.filter(n=>notifNivel(n)==="info");
+  const tareas=pendOrdenados(S.pend).filter(o=>!o.info);
+  return `<section class="note regreso" aria-label="Mientras no estabas"><div class="note-h"><h3>Te damos la bienvenida de vuelta</h3><button class="btn sm" type="button" data-p88="regresoOk">Entendido</button></div>
+    <p class="status" style="margin:0 0 8px">Tu última visita en este dispositivo fue el ${esc(fechaTxt(r.desde))}. Lo que llegó mientras no estabas no cuenta como retraso tuyo.</p>
+    <div class="org-grid"><div><b>Requiere tu acción · ${tareas.length}</b><ul class="pend">${tareas.slice(0,3).map(o=>`<li><div>${esc(o.x.t)}</div><button class="btn sm" type="button" data-act="${esc(o.x.act)}">${esc(o.x.b||"Abrir")}</button></li>`).join("")||`<li class="status">Nada pendiente.</li>`}</ul></div>
+    <div><b>Lo que cambió · ${acc.length}</b><ul class="pend">${acc.slice(0,4).map(n=>`<li><div>${esc(n.titulo)}<br><span class="status">${esc(fechaTxt(String(n.creado).slice(0,10)))}</span></div></li>`).join("")||`<li class="status">Sin cambios en tu trabajo.</li>`}</ul>
+    <p class="status" style="margin:6px 0 0">Informativo: ${info.length} aviso${info.length===1?"":"s"}.${info.length?` <button class="btn sm" type="button" data-p88="regresoInfo">Marcar los informativos como vistos</button>`:""}</p></div></div></section>`;
+}
+/* ---- Microguías de los Módulos 01 y 02 (D-P88-1 · B) ---- */
+const MG=[
+  {id:"m01-organigrama", v:"organigrama", t:"Leer el organigrama de tu sede", m:"Módulo 01 · Organización",
+   pasos:["Así se lee: cada tarjeta es un puesto; la línea hacia arriba lleva a quien coordina ese puesto. El aviso «Ves N sedes autorizadas» indica tu alcance: solo ves las sedes que tus permisos permiten.",
+     {p:"Práctica con datos ficticios: en la «Sede de práctica», Recepción de práctica está debajo de Coordinación de práctica, que está debajo de la Dirección. ¿Quién es la línea de reporte directa de Recepción de práctica?", o:[["Coordinación de práctica",1,"Correcto: la línea directa es el puesto inmediato superior."],["La Dirección",0,"Casi: la Dirección está dos niveles arriba. La línea directa es Coordinación de práctica."],["Otra recepción",0,"No: los puestos del mismo nivel no son línea de reporte."]]},
+     "Listo. Si tu línea de reporte o tu puesto aparecen mal, pide la corrección con una solicitud; nadie lo cambia en el organigrama por mensaje."]},
+  {id:"m01-misdatos", v:"miinfo", t:"Revisar tus datos, tu puesto y tu jefe directo", m:"Módulo 01 · Organización",
+   pasos:["Así se hace: en Mi información ves tu puesto, tu sede y tu jefe directo, tal como los registró la organización.",
+     {p:"Práctica: «Persona de práctica» ve que su jefe directo aparece mal. ¿Qué hace?", o:[["Pide la corrección con una solicitud",1,"Correcto: la solicitud deja constancia y la atiende quien corresponde."],["Lo avisa por WhatsApp personal",0,"Mejor no: los cambios se piden dentro de Tonalli, para que quede registro y no se usen contactos personales."],["Lo deja así",0,"Conviene corregirlo: de esa línea dependen aprobaciones y avisos."]]},
+     "Listo. Tus datos de contacto personales no se guardan en Tonalli: van en la hoja administrativa en Word."]},
+  {id:"m02-solicitud", v:"misol", t:"Pedir un cambio de permisos con una solicitud", m:"Módulo 02 · Usuarios y permisos",
+   pasos:["Así se hace: en Mis solicitudes pulsa «Nueva solicitud», elige el tipo y explica qué necesitas y para qué. Asignar un puesto no concede accesos: cada acceso se autoriza aparte.",
+     {p:"Práctica: «Persona de práctica» necesita consultar otra sede. ¿Qué es lo correcto?", o:[["Una solicitud explicando la sede y el motivo",1,"Correcto: la Dirección revisa y, si procede, autoriza el acceso con vigencia."],["Pedir la contraseña de un compañero",0,"Nunca: cada cuenta es personal y cada acceso queda registrado."],["Esperar a que aparezca solo",0,"Los accesos no cambian solos; hay que pedirlos."]]},
+     "Listo. Puedes seguir el estado de tu solicitud en esta misma pantalla."]},
+  {id:"m02-cuentas", v:"usuarios", si:()=>gestionaCuentas(), t:"Autorizar una solicitud de cuenta", m:"Módulo 02 · Usuarios y permisos",
+   pasos:["Así se hace: en Usuarios y permisos, las cuentas nuevas aparecen como «Pendiente». Revisa nombre, cédula (en psicología) y sede antes de autorizar con el rol que corresponde.",
+     {p:"Práctica con datos ficticios: llega «Psicóloga de práctica · Sede de práctica · cédula de ejemplo». ¿Con qué rol la autorizas?", o:[["Psicología, solo en su sede",1,"Correcto: el rol y la sede de su función; nada más."],["Directivo, para que vea todo",0,"No: un rol mayor al necesario abre información que no le corresponde."],["La autorizo sin revisar la cédula",0,"Primero revisa la cédula: aparece en la firma de los documentos clínicos."]]},
+     "Listo. Si dudas del rol, pregunta a la Dirección antes de autorizar."]},
+];
+const mgEstado=()=>lsGet("cemepi.mg."+(S.uid||""),{hechas:{},omitidas:{},despues:{}});
+const mgGuardar=e=>lsSet("cemepi.mg."+(S.uid||""),e);
+const mgAplica=g=>navVisible(g.v)&&(!g.si||g.si());
+function mgCardHtml(g){
+  const i=S.mgPaso?.id===g.id?S.mgPaso.i:0, n=g.pasos.length, p=g.pasos[i], ult=i===n-1;
+  const cuerpo=typeof p==="string"?`<p style="margin:6px 0">${esc(p)}</p>`:`<p style="margin:6px 0">${esc(p.p)}</p><div class="actions" style="border-top:0;padding-top:0">${p.o.map(([t],k)=>`<button class="btn sm" type="button" data-p88="mgResp" data-k="${k}">${esc(t)}</button>`).join("")}</div>${S.mgResp!=null?`<div class="banner${p.o[S.mgResp][1]?" ok-b":""}" role="status">${esc(p.o[S.mgResp][2])}</div>`:""}<p class="status" style="margin:4px 0 0">Datos ficticios: no se guarda nada.</p>`;
+  return `<section class="note mg" id="mgCard" aria-label="Microguía"><div class="note-h"><h3>Microguía · ${esc(g.t)}</h3><span class="status">${esc(g.m)} · acción ${i+1} de ${n}</span></div>
+    <div class="mg-pasos" aria-hidden="true">${g.pasos.map((_,k)=>`<i class="${k<=i?"on":""}"></i>`).join("")}</div>${cuerpo}
+    <div class="actions"><button class="btn sm primary" type="button" data-p88="mgSig" data-id="${g.id}"${typeof p!=="string"&&S.mgResp==null?" disabled":""}>${ult?"Terminar":"Siguiente"}</button><button class="btn sm" type="button" data-p88="mgYa" data-id="${g.id}">Ya lo sé</button><button class="btn sm link" type="button" data-p88="mgDespues" data-id="${g.id}">Recordármelo después</button></div></section>`;
+}
+function mgListaHtml(){
+  const e=mgEstado(), gs=MG.filter(mgAplica); if (!gs.length) return "";
+  return `<section class="note" id="mgLista"><div class="note-h"><h3>Microguías y tus hitos</h3><span class="status">Solo tú los ves · sin puntos ni comparaciones</span></div><ul class="pend">${gs.map(g=>`<li><div><b>${e.hechas[g.id]?"✓ ":""}${esc(g.t)}</b><br><span class="status">${esc(g.m)} · ${e.hechas[g.id]?`completada el ${esc(fechaTxt(e.hechas[g.id]))}`:e.omitidas[g.id]?"marcaste «Ya lo sé»":"sin empezar"}</span></div><button class="btn sm" type="button" data-p88="mgAbrir" data-id="${g.id}">${e.hechas[g.id]?"Repetir":"Empezar"}</button></li>`).join("")}</ul></section>`;
+}
+function mgPintar(){
+  const d=$("#detail"); if (!d || S.sel) return; d.querySelector("#mgCard")?.remove(); d.querySelector("#mgLista")?.remove();
+  const ph=d.querySelector(".phead"); if (!ph) return;
+  if (S.view==="ayuda"){ const h=mgListaHtml(); if (h) (ph.parentElement.querySelector(".vista-ayuda")||ph).insertAdjacentHTML("afterend", h); return; }
+  const e=mgEstado(), hoy=hoyLocal(), g=MG.find(x=>x.v===S.view&&mgAplica(x)&&(S.mgForzar===x.id||(!e.hechas[x.id]&&!e.omitidas[x.id]&&e.despues[x.id]!==hoy))); if (!g) return;
+  (ph.parentElement.querySelector(".vista-ayuda")||ph).insertAdjacentHTML("afterend", mgCardHtml(g));
+}
+document.addEventListener("click", async e=>{ const b=e.target.closest?.("[data-p88]"); if (!b) return; const a=b.dataset.p88;
+  if (a==="accFijar"){ NAV_GUARDA("fav", b.dataset.v.split(",")); lsSet("cemepi.accSug."+S.uid,"listo"); navExtras(); $("#accSug")?.remove(); return toast("Accesos fijados en ★ Favoritos. Puedes cambiarlos con ☆ en cada pantalla."); }
+  if (a==="accNo"){ lsSet("cemepi.accSug."+S.uid,"listo"); $("#accSug")?.remove(); return; }
+  if (a==="consultaIni"){ const h=$("#consultaSel")?.value; if (!h) return; lsSet(consultaClave(), h); toast(`En consulta hasta las ${horaTxt(h)}: los avisos informativos esperan.`); await notifCargar().catch(()=>{}); return render(); }
+  if (a==="consultaFin"){ lsSet(consultaClave(), new Date(Date.now()-1000).toISOString()); await notifCargar().catch(()=>{}); return render(); }
+  if (a==="regresoOk"){ S.regreso=null; return render(); }
+  if (a==="regresoInfo"){ const ids=notifPropias().filter(n=>!n.leida&&notifNivel(n)==="info").map(n=>n.id); try{ if (ids.length) await S.api.marcarLeidas(ids); await notifCargar(); toast("Avisos informativos marcados como vistos."); }catch(x){ toast(x?.message||"No se pudo completar."); } return render(); }
+  const g=MG.find(x=>x.id===(b.dataset.id||S.mgPaso?.id)), e2=mgEstado();
+  if (a==="mgAbrir"&&g){ S.mgForzar=g.id; S.mgPaso={id:g.id,i:0}; S.mgResp=null; return document.querySelector(`[data-act="${g.v}"]`)?.click?.() ?? (S.view=g.v, render()); }
+  if (a==="mgResp"&&S.mgPaso){ S.mgResp=Number(b.dataset.k); return mgPintar(); }
+  if (a==="mgSig"&&g){ const i=S.mgPaso?.id===g.id?S.mgPaso.i:0; S.mgResp=null;
+    if (i+1<g.pasos.length){ S.mgPaso={id:g.id,i:i+1}; return mgPintar(); }
+    e2.hechas[g.id]=hoyLocal(); delete e2.omitidas[g.id]; mgGuardar(e2); S.mgPaso=null; S.mgForzar=null; $("#mgCard")?.remove();
+    return toast("Microguía completada. Quedó en tus hitos de Ayuda (solo tú los ves)."); }
+  if (a==="mgYa"&&g){ e2.omitidas[g.id]=hoyLocal(); mgGuardar(e2); S.mgPaso=null; S.mgForzar=null; $("#mgCard")?.remove(); return toast("Entendido. La guía sigue en Ayuda por si la necesitas."); }
+  if (a==="mgDespues"&&g){ e2.despues[g.id]=hoyLocal(); mgGuardar(e2); S.mgPaso=null; S.mgForzar=null; $("#mgCard")?.remove(); return toast("Te la recordaremos otro día en esta pantalla."); }
+});
+   /* al ir a un pendiente se cierra el panel */
 const ACCESOS = () => [
   {t:"Nuevo expediente", d:"Abre el expediente de un consultante con sus iniciales y fecha de nacimiento.", act:"new", si:esClinico() && S.canWrite},
   {t:"Hoja administrativa", d:"Formato en Word para nombre completo, sexo y contactos (se resguarda aparte).", act:"hoja", si:esClinico()},
@@ -1879,10 +2020,13 @@ function notifHtml(){ const ns=notifPropias(), sede=(S.notif||[]).filter(x=>x.pa
   const li=(n,ajena)=>`<li><div>${!ajena&&!n.leida?"<b>● </b>":""}${ajena?`<span class="pill">${esc(n.persona?.nombre||"Persona de tu sede")}</span> `:""}${esc(n.titulo)}<br><span class="status">${new Date(n.creado).toLocaleString("es-MX",{dateStyle:"short",timeStyle:"short"})}${ajena?(n.leida?" · la persona ya la leyó":" · la persona aún no la lee"):""}</span></div>${!ajena&&n.vista?`<button class="btn sm" type="button" data-act="notifIr" data-id="${n.id}">Ver</button>`:""}</li>`;
   return `<p class="status" style="margin:0 0 8px">Solo dentro de la app. No incluyen el detalle de tus solicitudes ni se envían por correo o mensajes.</p>
     ${S.rol==="admin_sede"?`<h3 style="margin:0 0 6px">Para esta cuenta</h3>`:""}
-    ${ns.length?`<ul class="pend">${ns.map(n=>li(n,false)).join("")}</ul>`:`<p>No tienes notificaciones.</p>`}
+    ${consultaHtml(true)}
+    ${ns.length?(()=>{ const ac=ns.filter(n=>notifNivel(n)==="accion"), inf=ns.filter(n=>notifNivel(n)==="info"), enC=!!consultaHasta();   /* P88 · D-P88-5: dos niveles */
+      return `<h3 style="margin:8px 0 6px">Cambia tu trabajo · ${ac.filter(n=>!n.leida).length} sin leer</h3>${ac.length?`<ul class="pend">${ac.map(n=>li(n,false)).join("")}</ul>`:`<p class="status">Nada nuevo.</p>`}
+        <details${enC?"":" open"}><summary><h3 style="display:inline">Informativo · ${inf.filter(n=>!n.leida).length} sin leer</h3>${enC?' <span class="status">(esperan a que termines la consulta)</span>':""}</summary>${inf.length?`<ul class="pend">${inf.map(n=>li(n,false)).join("")}</ul>`:`<p class="status">Nada nuevo.</p>`}</details>`; })():`<p>No tienes notificaciones.</p>`}
     ${S.rol==="admin_sede"?`<h3 style="margin:12px 0 6px">De psicólogos y administrativos de tu sede</h3><p class="status" style="margin:0 0 6px">Para dar seguimiento. Solo lectura: cada persona marca las suyas.</p>
       ${sede.length?`<ul class="pend">${sede.map(n=>li(n,true)).join("")}</ul>`:`<p class="status">Sin notificaciones recientes en tu sede.</p>`}`:""}`; }
-async function notifCargar(){ if (!S.api?.notificaciones) return; S.notif=await S.api.notificaciones(); const n=notifPropias().filter(x=>!x.leida).length, b=$("#notifBtn");
+async function notifCargar(){ if (!S.api?.notificaciones) return; S.notif=await S.api.notificaciones(); const n=notifPropias().filter(x=>!x.leida&&(notifNivel(x)==="accion")).length, b=$("#notifBtn"); notifResumenes();   /* P88 · D-P88-5: el punto se enciende solo con avisos que cambian el trabajo */
   if (b){ b.hidden=false; const d=b.querySelector(".ndot"); if (d) d.hidden=!n; b.setAttribute("aria-label", n?`Notificaciones: ${n} sin leer`:"Notificaciones"); } }
 async function solAccion(a,b){
   const v=id=>($("#"+id)?.value??"").trim(), err=e=>toast(e?.message||"No se pudo completar.");
@@ -2208,7 +2352,7 @@ function inicioHtml(){
   if ((!S.pend||S.pendRefrescar) && !S.pendCargando){ S.pendRefrescar=false; setTimeout(cargarPendientes, 0); }   /* P51 · X1: lo último conocido se ve al instante y se actualiza en segundo plano */
   const info=ROLES_INFO[rolClave()]||{}, perms=misPermisos(), nombre=(S.perfil?.nombre||S.api?.nombre||"").split(" ")[0];
   const pend = S.pend===undefined || S.pend===null ? `<p class="status" style="margin:0">Revisando tus pendientes…</p>`
-    : S.pend.length ? [["hoy","Hoy"],["semana","Esta semana"],["luego","Cuando puedas"]].map(([k,n])=>{ const xs=S.pend.filter(x=>pendBloque(x)===k); return xs.length?`<p class="pend-bloque">${n}</p><ul class="pend">${xs.map(x=>`<li><div><b>${esc(x.t)}</b><br><span class="status">${esc(x.d)}</span></div><button class="btn sm primary" type="button" data-act="${x.act}">${esc(x.b)}</button></li>`).join("")}</ul>`:""; }).join("")
+    : S.pend.length ? [["hoy","Hoy"],["semana","Esta semana"],["luego","Cuando puedas"]].map(([k,n])=>{ const xs=S.pend.filter(x=>pendBloque(x)===k); return xs.length?`<p class="pend-bloque">${n}</p><ul class="pend">${xs.map(x=>`<li><div><b>${esc(x.t)}</b><br><span class="status">${esc(x.d)}</span>${pendPor(x)}</div><button class="btn sm primary" type="button" data-act="${x.act}">${esc(x.b)}</button></li>`).join("")}</ul>`:""; }).join("")
     : `<p style="margin:0">✓ Todo al día${pendHechos().length?`: hoy resolviste ${pendHechos().length} pendiente${pendHechos().length===1?"":"s"}`:""}. Gracias por cuidar lo que construimos juntos.</p>`;
   /* P28 · Fase 3: el instructivo se pliega cuando ya hay expedientes o la persona lo cerró (se recuerda en este dispositivo) */
   const pasosAbierto = (()=>{ try{ return localStorage.getItem("cemepi.pasos"); }catch{ return null; } })()!=="cerrado" && S.pacientes.size<3;
@@ -2231,8 +2375,9 @@ function inicioHtml(){
       <p style="margin:4px 0 0"><span class="pill estado-activo">${esc(info.n||"")}</span>${S.miSede?` <span class="pill">${esc(S.miSede)}</span>`:""} ${esc(info.d||"")}</p>
       ${perms.length?`<p class="status" style="margin:6px 0 0">Permisos adicionales: ${esc(perms.join(" · "))}.</p>`:""}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${esClinico()&&!ES_EMPLEADO()?`<button class="btn primary" type="button" data-act="expedientes">Ver expedientes</button>`:""}<button class="btn" type="button" data-act="ayuda">¿Qué puedo hacer?</button></div></section>
-    ${suDirHtml()}${vcHtml()}
+    ${suDirHtml()}${vcHtml()}${(regresoRevisar(),regresoHtml())}
     <section class="note" id="pendSec"${S.pend?"":` style="min-height:${pendAltoGuardado()}px"`}><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}${S.pend&&S.pendCargando?` <span class="status" role="status">Actualizando…</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${S.pend?tuDiaHtml():""}${S.pend?siguienteHtml():""}${pend}</section>${tuSemanaHtml()}${graciasHtml()}
+    ${S.view==="inicio"&&!ES_SEDE()?consultaHtml():""}${accSugHtml()}
     ${miHoyHtml()}
     ${isorHtml()}${ocupacionHtml()}
     ${ciTableroHtml()}${ciSedeHtml()}
@@ -7306,7 +7451,7 @@ async function asisAccion(a,b){
   if (a==="asisMarcar"){ const t=b.dataset.t, qr=S.qrPend; b.disabled=true;
     try{ await S.api.registrarMarca(t, qr?"qr":"app", $("#asMod")?.value||"presencial", qr); S.qrPend=null;
       if (t==="entrada"){ S.asisPost={estado:"cargando"}; await asisCargar(); return asisPostCargar(); }   /* P87 · D-P87-1: panel con hora, sede y pendientes */
-      toast("Salida registrada con la hora del servidor."); await asisCargar(); }
+      S.asisPost={estado:"cargando", salida:true}; await asisCargar(); return asisPostCargar(); }   /* P88: cierre de jornada */
     catch(e){ b.disabled=false;
       if (t==="entrada" && /^Ya (registraste|hay)/i.test(e?.message||"")){ await asisCargar(); const x=A(), hoy=asisHoy();   /* P87: el servidor ya tenía la entrada de hoy (o fue un segundo clic): misma guía, sin otra marca */
         if ((x?.marcas||[]).some(m=>m.colaborador_id===x.yo&&m.tipo==="entrada"&&asisDia(m.momento)===hoy)){ S.qrPend=null; S.asisPost={estado:"cargando", repetida:true}; return asisPostCargar(); } }
@@ -8071,6 +8216,8 @@ async function respaldoDocp(b){
 }
 /* ---------- Ayuda: qué puede hacer cada rol y guías paso a paso ---------- */
 const GUIAS = [
+  {t:"Tu día en Tonalli: accesos, «En consulta» y cierre de jornada", si:()=>true, pasos:["En tu inicio, cada pendiente dice de qué módulo viene («Viene de: …»). Abrirlo no lo resuelve: desaparece cuando lo atiendes en su módulo.","La primera vez verás «Accesos sugeridos para empezar». Pulsa «Fijar como favoritos» para tenerlos en el menú, o «No, gracias». Después los cambias con ☆ en cada pantalla.","Si vas a dar consulta, elige hasta qué hora en «¿Estás en consulta?» y pulsa «Estoy en consulta». Los avisos informativos esperan; lo que cambia tu trabajo (una reasignación, una firma, una solicitud que te piden revisar) sí llega. Al terminar recibes un solo resumen.","La campana separa «Cambia tu trabajo» de «Informativo». El punto de la campana se enciende solo con lo que cambia tu trabajo. Si tienes avisos informativos, a partir de la 1 de la tarde ves un resumen de media jornada (una vez al día).","Al registrar tu salida ves «Tu día en Tonalli»: lo que resolviste, lo que enviaste a otra persona y lo que queda para después, con tus borradores. Lo que queda no es una falta.","Si vuelves después de 5 días o más sin entrar desde ese dispositivo, verás «Te damos la bienvenida de vuelta» con lo que requiere tu acción, lo que cambió y los informativos agrupados. Lo que llegó en tu ausencia no cuenta como retraso tuyo."]},
+  {t:"Microguías: aprender en la pantalla real", si:()=>true, pasos:["Algunas pantallas (Organigrama, Mi información, Mis solicitudes y, para la cuenta de sede, Usuarios y permisos) muestran una microguía de hasta 3 acciones la primera vez.","La práctica usa datos ficticios (por ejemplo, «Sede de práctica») y no se guarda nada.","Pulsa «Ya lo sé» si no la necesitas, o «Recordármelo después» para verla otro día.","En Ayuda, la sección «Microguías y tus hitos» muestra las que completaste. Solo tú las ves: no hay puntos, rachas ni comparaciones, y no se usan para evaluar."]},
   {t:"Qué ves después de registrar tu entrada", si:()=>true, pasos:["En Mi espacio → Mi asistencia pulsa Registrar entrada (o confirma en tu celular el código QR de la recepción).","Cuando el servidor guarda tu entrada, ves la hora, la sede y hasta tres pendientes, en este orden: vencido, para hoy, esta semana y cuando puedas. Las tareas van antes que los avisos.","Pulsa el botón del primer pendiente para ir directo a su módulo. Abrirlo no lo marca como resuelto: desaparece cuando lo atiendes en su módulo.","«Ver todos mis pendientes» muestra la lista completa; «Ir a mi inicio» te lleva a «Lo que te toca hoy», con los mismos pendientes.","Si no tienes pendientes, verás «Entrada registrada. Estás al día». Si la lista no carga, tu entrada ya quedó guardada: pulsa Reintentar.","Las tarjetas no muestran nombres de consultantes, datos clínicos ni contactos. Si registras dos veces, no se crea otra entrada ni se duplican pendientes."]},
   {t:"Reportar un desperfecto en mi sede", si:()=>!$("#recBtn")?.hidden, pasos:["Abre Mi espacio → Espacios y mantenimiento → Reportar.","Elige el espacio (o escribe el lugar), describe lo que observaste y elige qué tan urgente es. No necesitas decir quién fue ni cómo pasó.","Si hay peligro o se afecta la privacidad, elige «Hay peligro o afecta la privacidad»: la sede y la Dirección reciben un aviso inmediato. Aleja a las personas y, si hay riesgo, llama al 911.","En «Mis reportes» verás el avance. Cuando la sede lo marque como resuelto, confirma que quedó bien o pulsa «Sigue fallando»."]},
   {t:"Registrar la verificación de apertura y cierre de la sede", si:()=>!$("#recBtn")?.hidden && ["administrativo","superusuario"].includes(S.rol), pasos:["Abre Mi espacio → Espacios y mantenimiento → Apertura y cierre.","Todos los puntos vienen marcados como «bien»: desmarca solo lo que necesita atención y escribe brevemente qué falla.","Pulsa Registrar verificación. Cada punto sin marcar se vuelve una orden de trabajo para la sede.","Se hace una vez por turno (apertura y cierre). Los profesionales independientes no la llenan."]},

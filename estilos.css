@@ -944,3 +944,11 @@ p.siguiente{display:block}
 .asis-pend li>*{grid-column:2;min-width:0}
 .asis-pend li.u-vencido{border-left-color:var(--bad)}.asis-pend li.u-hoy{border-left-color:var(--warn)}.asis-pend li.u-info{border-left-color:var(--line-strong)}
 .asis-pend .btn{min-height:36px}
+/* P88 · D-P88-1 · Vínculo y uso cotidiano: por qué aparece, «En consulta», microguías, regreso */
+.pend-por{font-size:12px}
+.consulta-off{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0}
+.consulta-off select{min-height:32px}
+.banner.consulta-on{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mg{border-style:dashed;border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.mg-pasos{display:flex;gap:6px;margin:6px 0}.mg-pasos i{flex:1;height:6px;border-radius:3px;background:var(--line)}.mg-pasos i.on{background:var(--accent)}
+.regreso{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
