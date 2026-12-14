@@ -1013,7 +1013,7 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
   if ((b && !b.hidden) || ++k>80){ clearInterval(t); b?.click(); } }, 250); })();
 
 /* Demo publicado: barra para regresar a la página anterior y cambiar de vista (perfil). Localmente, con ?barra=1. Solo simulador. */
-(()=>{ if (/^(localhost|127\.)/.test(location.hostname) && !__P("barra")) return;
+(()=>{ if ((/^(localhost|127\.)/.test(location.hostname) && !__P("barra")) || __P("vc")==="1") return;   /* P83: en la vista por cuenta no se cambia de perfil desde aquí */
   const vistas=[["superusuario","Superusuario"],["direccion","Dirección"],["psicologo&mod=nomina","Psicólogo de base"],["psicologo","Psicólogo independiente"],["administrativo","Administrativo"],["admin_sede&sede=Lindavista","Cuenta de sede"]];
   const actual=(__P("rol")||"superusuario")+(__P("mod")?"&mod="+__P("mod"):"")+(__P("sede")?"&sede="+__P("sede"):""), vista=__P("vista");
   const bar=document.createElement("div"); bar.className="demo-barra";
