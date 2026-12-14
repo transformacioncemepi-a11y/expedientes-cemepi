@@ -2312,7 +2312,7 @@ const ROLES_INFO = {
   admin_sede:{n:"Administración de sede", d:"Gestiona su sede: expedientes, personal y documentación.",
     puede:["Crear y editar los expedientes de tu sede y asignarles terapeuta.","Leer, escribir y editar las notas clínicas de los expedientes de tu sede (eliminas solo las que escribiste).","Preparar borradores de documentos de los expedientes de tu sede (los emite el terapeuta asignado) y compartir reportes ya emitidos con sus consultantes.","Registrar notas administrativas (asistencia, pagos, citas y avisos) en los expedientes de tu sede.","Autorizar, editar y asignar contraseña a psicólogos y administrativos de tu sede.","Mantener el directorio de terapeutas de tu sede.","Ver y verificar la documentación en PDF de los psicólogos de tu sede.","Ver las constancias del reglamento de tu sede.","Capturar y firmar tu contrato, subir tu documentación y consultar el reglamento."],
     no:["Ver otras sedes.","Emitir documentos clínicos: emitir equivale a la firma del terapeuta.","Nombrar Administración de sede ni Directivos.","Registrar salario o fecha de alta en contratos (salvo permiso).","Administrar sedes u otorgar permisos."]},
-  administrativo:{n:"Administrativo (empleado)", d:"Cuenta de trabajador(a): consulta solo lo suyo.",
+  administrativo:{n:"Administrativo (trabajador)", d:"Cuenta de trabajador(a): consulta solo lo suyo.",
     puede:["Capturar tus datos y firmar tu contrato.","Consultar el Reglamento Interior de Trabajo y confirmar que lo recibiste.","Subir tu documentación en PDF.","Actualizar tus datos, tu firma y tu contraseña."],
     no:["Ver expedientes o información de consultantes.","Ver datos de otros trabajadores."]},
   psicologo_base:{n:"Psicólogo base", d:"Psicólogo(a) con contrato y sueldo. Atiende a sus consultantes.",
@@ -7878,14 +7878,14 @@ function permisosHtml(){
   const grupos=[
     ["Directivos", act.filter(u=>u.rol==="direccion"), ["tiempo_uso"]],
     ["Administración de sede", act.filter(u=>u.rol==="admin_sede"), ["contratos","tiempo_uso"]],
-    ["Administrativos (empleados)", act.filter(u=>u.rol==="administrativo"), ["contratos","tiempo_uso"]],
+    ["Administrativos (trabajadores)", act.filter(u=>u.rol==="administrativo"), ["contratos","tiempo_uso"]],
     ["Psicólogos base", act.filter(u=>u.rol==="psicologo" && u.modalidad!=="comision"), ["supervision_clinica","contratos","tiempo_uso"]],
     ["Psicólogos independientes", act.filter(u=>u.rol==="psicologo" && u.modalidad==="comision"), ["supervision_clinica","contratos","tiempo_uso"]],
   ];
   const matriz=[["Superusuario","Todo, incluidas las cuentas de Directivos, los permisos y la firma de contratos por CEMEPI"],
     ["Directivo(a)","Todos los expedientes, notas y documentos; sedes; usuarios (excepto Directivos), incluida la Administración de sede; contratos (sin firmar por CEMEPI)"],
     ["Administración de sede","Expedientes, notas y documentos clínicos de su sede; autoriza psicólogos y administrativos de su sede; documentación de los psicólogos de su sede; su propio contrato"],
-    ["Administrativo (empleado)","Solo lo suyo como trabajador: su contrato, el reglamento, su documentación y sus datos"],
+    ["Administrativo (trabajador)","Solo lo suyo como trabajador: su contrato, el reglamento, su documentación y sus datos"],
     ["Psicólogo base","Solo sus expedientes; su propio contrato"],
     ["Psicólogo independiente","Solo sus expedientes; sin contrato de trabajo"]];
   const tabla=(t,us,ps)=>`<section class="doc-sec"><h3 class="sec-h">${t} (${us.length})</h3>${us.length?`<div class="tbl-wrap"><table><thead><tr><th>Persona</th>${ps.map(k=>`<th title="${esc(PERMISOS[k].d)}">${esc(PERMISOS[k].t)}</th>`).join("")}</tr></thead><tbody>
@@ -13695,7 +13695,7 @@ render();
     if (S.rol && !S.qrPend) asisCargar().catch(()=>{});   /* también muestra el botón de supervisión a jefes directos */
     $("#ctrBtn").hidden = !["superusuario","direccion","psicologo","administrativo","admin_sede"].includes(S.rol);
     if (ES_SEDE()){ S.sedeF=S.miSede; }
-    /* Administrativo = empleado: sin expedientes ni directorio; solo lo suyo como trabajador */
+    /* Administrativo = trabajador: sin expedientes ni directorio; solo lo suyo como trabajador */
     if (ES_EMPLEADO()){ document.body.classList.add("solo-empleado"); $("#newBtn").hidden=true; $("#terBtn").hidden=true; $("#expBtn").hidden=true; }
     /* Rol siempre visible y etiquetas según lo que cada quien ve */
     const chip=$("#rolChip"); chip.textContent=`${S.api.nombre||S.api.email} · ${etiquetaRol()}${S.miSede?" · "+S.miSede:""}`; chip.title=S.api.email||""; chip.hidden=false;
