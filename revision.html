@@ -151,7 +151,9 @@
     <form id="lgForm">
       <div class="fld"><label for="lgEmail">Correo</label><input id="lgEmail" type="email" autocomplete="username" required></div>
       <div class="fld"><label for="lgPass">Contraseña</label><input id="lgPass" type="password" autocomplete="current-password" required></div>
+      <div class="priv-chk" id="lgPrivFld" hidden><input type="checkbox" id="lgPriv" aria-label="He leído el Aviso de Privacidad y conozco cómo se tratan mis datos" aria-describedby="lgPrivVerTxt"><span class="priv-txt"><label for="lgPriv">He leído el</label> <button class="link" type="button" id="lgPrivVer" aria-haspopup="dialog">Aviso de Privacidad</button> <label for="lgPriv">y conozco cómo se tratan mis datos.</label></span><span class="sr" id="lgPrivVerTxt">El enlace abre el texto completo sin perder lo que escribiste.</span></div>
       <button class="btn primary" id="lgBtn" type="submit" disabled>Entrar</button>
+      <button class="btn" id="lgPrivSalir" type="button" hidden>Salir</button>
       <button class="link" id="lgOlvide" type="button">Olvidé mi contraseña</button>
       <p class="lg-alt">¿Eres nuevo en el equipo? <button class="link" id="lgIrRegistro" type="button">Solicita tu cuenta</button></p>
       <p class="lg-alt">¿Eres consultante? <a href="consulta.html">Consulta tus reportes</a></p>
@@ -211,5 +213,6 @@
 <script src="revision-vista.js"></script>
 <script src="revision-mock.js"></script>
 <script src="revision.js"></script>
+<dialog class="dlg-firma priv-dlg" id="dlgPriv" aria-labelledby="dpTit"><h2 id="dpTit" style="margin:0 0 4px;font-size:18px">Aviso de Privacidad</h2><p class="hint" id="dpVer" style="margin:0 0 10px"></p><div class="priv-texto" id="dpTexto" tabindex="0" role="document" aria-label="Texto del Aviso de Privacidad"></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn primary" type="button" id="dpCerrar">Cerrar</button></div></dialog>
 </body>
 </html>

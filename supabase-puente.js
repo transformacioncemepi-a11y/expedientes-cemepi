@@ -224,13 +224,78 @@ function pantallaPendiente(p){
   $("#pdTitulo").textContent = t; $("#pdTexto").textContent = x; aviso(""); mostrar("#lgPendiente");
 }
 
+/* ---------- P84 · Aviso de Privacidad en el acceso del equipo ----------
+   La casilla aparece solo si el servidor exige el aviso y tiene una versión aprobada (184). Sin esa configuración
+   (o si la función aún no existe) el acceso queda como antes. El servidor decide: mi_rol() no pasa sin la aceptación
+   de la versión aplicable; aquí solo se presenta el texto y se confirma la versión que se mostró. */
+let privAviso = null, privMostrado = null, privHay = false;
+function privDialogo(a){
+  const d = $("#dlgPriv"); if (!d || !a) return;
+  $("#dpTit").textContent = a.titulo || "Aviso de Privacidad"; $("#dpVer").textContent = "Versión " + (a.version || "");
+  $("#dpTexto").textContent = a.texto || ""; $("#dpCerrar").onclick = () => d.close();
+  const volver = document.activeElement; d.addEventListener("close", () => volver?.focus?.(), { once: true });
+  d.showModal(); $("#dpTexto").scrollTop = 0; $("#dpTexto").focus();
+}
+function privCasilla(a){
+  privAviso = a; const f = $("#lgPrivFld"), c = $("#lgPriv"); if (!f) return;
+  f.hidden = !a; c.checked = false;
+  $("#lgPrivVer").onclick = () => privDialogo(privAviso);
+  c.onchange = () => { $("#lgBtn").disabled = !!privAviso && !c.checked; };
+  $("#lgBtn").disabled = !!a;
+}
+async function privPublico(){
+  try{ const { data, error } = await sb.rpc("privacidad_aviso_publico", { p_audiencia: "personal" });
+    return !error && data?.exigir && data.aviso ? data.aviso : null; }catch{ return null; }
+}
+/* Después de identidad y MFA: true = puede entrar; false = salió. Con sesión abierta y versión ya aceptada, no pregunta. */
+async function verificarPrivacidad(){
+  for (;;){
+    let e; try{ const r = await sb.rpc("privacidad_estado_personal"); if (r.error) return true; e = r.data; }catch{ return true; }
+    privHay = !!e?.aviso;   /* hay una versión aprobada: la app ofrece leerla en Mi información */
+    if (!e || e.error || !e.exigir || e.aceptado) { privMostrado = null; return true; }
+    if (privMostrado && privMostrado === e.aviso?.id){
+      const ok = await privAceptar(privMostrado); privMostrado = null; if (ok === true) return true; if (ok === "salir") return false; continue;
+    }
+    /* Otra versión (cambió entre la presentación y el envío, o corresponde a la entidad de su sede): se pide en el mismo formulario */
+    mostrar("#lgForm"); privSolo(); privCasilla(e.aviso);
+    aviso(`Antes de entrar, lee y confirma el Aviso de Privacidad que corresponde a tu cuenta (versión ${e.aviso.version}).`);
+    const r = await new Promise(res => {
+      $("#lgForm").onsubmit = ev => { ev.preventDefault(); if (!$("#lgPriv").checked) return; res(e.aviso.id); };
+      $("#lgPrivSalir").onclick = () => res("salir");
+    });
+    if (r === "salir"){ privFin(); await sb.auth.signOut().catch(() => {}); return false; }
+    const ok = await privAceptar(r); if (ok === true){ privFin(); return true; }
+  }
+}
+/* Modo «solo confirmar el aviso»: la sesión ya está verificada; correo y contraseña se ocultan y no se validan ni se vuelven a enviar */
+function privSolo(){ const f = $("#lgForm"); f.classList.add("priv-solo"); f.noValidate = true; $("#lgPrivSalir").hidden = false; }
+function privFin(){ const f = $("#lgForm"); f.classList.remove("priv-solo"); f.noValidate = false; $("#lgPrivSalir").hidden = true; privCasilla(null); }
+/* Registra la aceptación; si falla la escritura, no entra y se puede reintentar desde el mismo formulario. */
+async function privAceptar(id){
+  $("#lgBtn").disabled = true;
+  try{
+    const { data, error } = await sb.rpc("privacidad_aceptar_personal", { p_aviso: id });
+    if (error || data?.error) throw new Error("escritura");
+    if (data?.ok) { aviso(""); return true; }
+    return "cambio";   /* la versión aplicable es otra: verificarPrivacidad la muestra */
+  }catch{
+    mostrar("#lgForm"); privSolo();
+    privCasilla(privAviso || { id }); $("#lgPriv").checked = true; $("#lgBtn").disabled = false;
+    aviso("No se pudo registrar tu aceptación del Aviso de Privacidad. Revisa tu conexión y pulsa «Entrar» para intentarlo de nuevo.");
+    return await new Promise(res => {
+      $("#lgForm").onsubmit = async ev => { ev.preventDefault(); if (!$("#lgPriv").checked) return; res(await privAceptar(id)); };
+      $("#lgPrivSalir").onclick = async () => { privFin(); await sb.auth.signOut().catch(() => {}); res("salir"); };
+    });
+  }
+}
+
 async function esperarAcceso(){
   for (;;){
     const { data: { session } } = await sb.auth.getSession();
     if (session){
       let p = await leerPerfil(session.user.id);
       if (p?.estado === "invitado"){ await sb.rpc("activar_invitacion"); p = await leerPerfil(session.user.id); }   /* invitación del Superusuario: se activa al primer acceso */
-      if (p?.estado === "activo"){ if (await verificarMfa(p)) return { usuario: session.user, perfil: p }; continue; }
+      if (p?.estado === "activo"){ if (await verificarMfa(p) && await verificarPrivacidad()) return { usuario: session.user, perfil: p }; continue; }
       pantallaPendiente(p);
       await new Promise(res => {
         $("#pdRevisar").onclick = () => res();
@@ -238,14 +303,17 @@ async function esperarAcceso(){
       });
       continue;
     }
-    mostrar("#lgForm"); $("#lgBtn").disabled = false;
+    mostrar("#lgForm"); privFin(); $("#lgBtn").disabled = false;
+    privCasilla(await privPublico());   /* casilla vacía cada vez que se abre el formulario */
     await new Promise(resolve => {
       $("#lgForm").onsubmit = async ev => {
-        ev.preventDefault(); aviso(""); $("#lgBtn").disabled = true;
+        ev.preventDefault(); aviso("");
+        if (privAviso && !$("#lgPriv").checked){ aviso("Para entrar, marca la casilla del Aviso de Privacidad."); $("#lgPriv").focus(); return; }
+        $("#lgBtn").disabled = true;
         const { error } = await sb.auth.signInWithPassword({ email: $("#lgEmail").value.trim(), password: $("#lgPass").value });
         $("#lgBtn").disabled = false;
         if (error){ aviso(/confirm/i.test(error.message) ? "Tu correo aún no está confirmado. Revisa tu bandeja de entrada." : "Correo o contraseña incorrectos."); return; }
-        $("#lgPass").value = ""; resolve();
+        $("#lgPass").value = ""; privMostrado = privAviso?.id || null; resolve();
       };
       $("#lgOlvide").onclick = async () => {
         const email = $("#lgEmail").value.trim(); if (!email){ aviso("Escribe tu correo y vuelve a pulsar «Olvidé mi contraseña»."); return; }
@@ -702,6 +770,9 @@ const cemepi = {
     return { roles: ro, rolAccesos: ra, usuarioRoles: ur, accesos: ac, solicitudes: so, eventos: ev,
       config: Object.fromEntries(cf.map(c => [c.clave, c.valor])), seguridad: us, sesiones: se, perfiles: pf, sedes: sd, sedeEnt: sx, entidades: en }; },
   /* P83 · Vista por cuenta y perfil (183): solo Superusuario; configuración de permisos, sin contenido clínico */
+  get privacidadHay(){ return privHay; },
+  async privacidadVigente(){ const { data, error } = await sb.rpc("privacidad_estado_personal"); if (error) return null; return data?.aviso || null; },   /* P84 */
+  privacidadVer(a){ privDialogo(a); },
   async suVistaCuentas(tipo){ const { data, error } = await sb.rpc("su_vista_cuentas", { p_tipo: tipo }); if (error) fallo(error); return data || []; },
   async suVistaConfig(uid, sede, modo){ const { data, error } = await sb.rpc("su_vista_config", { p_user: uid, p_sede: sede || null, p_modo: modo || "lectura" }); if (error) fallo(error); return data || {}; },
   async suVistaSalida(uid, modo){ const { error } = await sb.rpc("su_vista_salida", { p_user: uid, p_modo: modo || "lectura" }); if (error) fallo(error); },

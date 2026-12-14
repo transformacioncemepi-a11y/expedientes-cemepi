@@ -925,3 +925,12 @@ p.siguiente{display:block}
 /* P80 · E1: encabezado del expediente fijo al desplazarse (nombre, folio y datos de identificación) */
 .exp-fijo{position:sticky;top:0;z-index:4;background:var(--bg);padding:6px 0 8px;border-bottom:1px solid var(--line)}
 .exp-fijo h2 .sens{overflow-wrap:anywhere}
+/* P84 · Aviso de Privacidad en el acceso */
+.priv-chk{display:flex;align-items:flex-start;gap:8px;margin:2px 0 12px;font-size:14px;line-height:1.4}
+.priv-chk input{width:20px;height:20px;margin:0 4px 0 0;accent-color:var(--accent,#2f6fd6);flex:none}
+.priv-txt{flex:1;line-height:1.5}.priv-chk label{cursor:pointer}
+.priv-chk .link{font-size:inherit;padding:0;min-height:24px;display:inline;vertical-align:baseline}
+.priv-dlg{max-width:min(680px,94vw)}
+.priv-texto{max-height:60vh;overflow:auto;white-space:pre-wrap;line-height:1.5;font-size:14px;padding:12px;border:1px solid var(--line);border-radius:10px;text-align:justify}
+.priv-texto:focus-visible{outline:2px solid var(--accent,#2f6fd6);outline-offset:2px}
+#lgForm.priv-solo .fld,#lgForm.priv-solo #lgOlvide,#lgForm.priv-solo .lg-alt{display:none}

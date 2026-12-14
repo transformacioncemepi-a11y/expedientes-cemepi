@@ -17,7 +17,30 @@ const normFolio = f => { let x = String(f || "").toUpperCase().normalize("NFKC")
   const m = x.replace(/-/g, "").match(/^CEMEPI([A-Z]{3})([A-Z]{3})(\d{4})(\d{4})$/); return m ? `CEMEPI-${m[1]}-${m[2]}-${m[3]}-${m[4]}` : x; };
 const normCodigo = c => { const x = String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); return x.length > 5 ? x.slice(0, 5) + "-" + x.slice(5, 10) : x; };
 window.__portalNorm = { normFolio, normCodigo };   /* para pruebas locales */
-function salir(){ cred = null; datosAct = null; $("#reportes").innerHTML = ""; $("#vista").hidden = true; $("#acceso").hidden = false; $("#frm").reset(); clearTimeout(temporizador); clearTimeout(avisoT); $("#avisoTiempo").hidden = true; }
+/* P84 · Aviso de Privacidad: la casilla aparece solo si el servidor lo exige y tiene una versión aprobada (184).
+   Antes de verificar la identidad solo se muestra el texto general; si a su expediente le corresponde otra edición
+   (por ejemplo, la de otra entidad), el servidor la devuelve tras validar y se pide confirmarla con la casilla vacía. */
+let privAviso = null;
+function privDialogo(a){
+  const d = $("#dlgPriv"); if (!d || !a) return;
+  $("#dpTit").textContent = a.titulo || "Aviso de Privacidad"; $("#dpVer").textContent = "Versión " + (a.version || "");
+  $("#dpTexto").textContent = a.texto || ""; $("#dpCerrar").onclick = () => d.close();
+  const volver = document.activeElement; d.addEventListener("close", () => volver?.focus?.(), { once: true });
+  d.showModal(); $("#dpTexto").scrollTop = 0; $("#dpTexto").focus();
+}
+function privCasilla(a, msg){
+  privAviso = a; $("#privFld").hidden = !a; $("#priv").checked = false;
+  $("#privMsg").hidden = !msg; $("#privMsg").textContent = msg || "";
+  $("#entrar").disabled = !!a;
+}
+$("#privVer").onclick = () => privDialogo(privAviso);
+$("#priv").onchange = () => { $("#entrar").disabled = !!privAviso && !$("#priv").checked; };
+async function privIniciar(){
+  try{ const { data, error } = await sb.rpc("privacidad_aviso_publico", { p_audiencia: "consultante" });
+    privCasilla(!error && data?.exigir && data.aviso ? data.aviso : null); }catch{ privCasilla(null); }
+}
+privIniciar();
+function salir(){ cred = null; datosAct = null; $("#reportes").innerHTML = ""; $("#vista").hidden = true; $("#acceso").hidden = false; $("#frm").reset(); privIniciar(); clearTimeout(temporizador); clearTimeout(avisoT); $("#avisoTiempo").hidden = true; }
 /* Aviso un minuto antes de cerrar la sesión, con opción de seguir (WCAG 2.2.1) */
 function vigilar(){ clearTimeout(temporizador); clearTimeout(avisoT); $("#avisoTiempo").hidden = true;
   avisoT = setTimeout(() => { $("#avisoTiempo").hidden = false; }, 14 * 60 * 1000); temporizador = setTimeout(salir, 15 * 60 * 1000); }
@@ -116,8 +139,8 @@ function pintar(data){
   if (pend.length) activarFirma();
 }
 async function cargar(){
-  const { data, error } = await sb.rpc("portal_consultante", { p_folio: cred.folio, p_fecha_nac: cred.fnac, p_codigo: cred.codigo });
-  if (error) throw error; if (data?.error){ salir(); $("#err").textContent = data.error; $("#err").hidden = false; return; }
+  const { data, error } = await sb.rpc("portal_consultante", privParams(cred));
+  if (error) throw error; if (data?.requiere_aviso){ salir(); return; } if (data?.error){ salir(); $("#err").textContent = data.error; $("#err").hidden = false; return; }
   pintar(data);
 }
 $("#reportes").addEventListener("click", ev => {
@@ -125,16 +148,21 @@ $("#reportes").addEventListener("click", ev => {
   const art = $("#rep-" + b.dataset.imprimir); art.classList.add("imprimir"); document.body.classList.add("imprime-uno");
   window.print(); art.classList.remove("imprimir"); document.body.classList.remove("imprime-uno");
 });
+const privParams = c => ({ p_folio: c.folio, p_fecha_nac: c.fnac, p_codigo: c.codigo, ...(c.aviso ? { p_aviso: c.aviso } : {}) });
 $("#frm").onsubmit = async ev => {
   ev.preventDefault(); const btn = $("#entrar"); $("#err").hidden = true; btn.disabled = true; btn.textContent = "Consultando…";
   try{
-    const c0 = { folio: normFolio($("#folio").value), fnac: $("#fnac").value, codigo: normCodigo($("#codigo").value) };
+    if (privAviso && !$("#priv").checked){ $("#err").textContent = "Para consultar tus reportes, marca la casilla del Aviso de Privacidad."; $("#err").hidden = false; return; }
+    const c0 = { folio: normFolio($("#folio").value), fnac: $("#fnac").value, codigo: normCodigo($("#codigo").value), aviso: privAviso?.id || null };
     if (!c0.folio || !c0.fnac || c0.codigo.replace("-", "").length < 10){ $("#err").textContent = "Completa el folio, la fecha de nacimiento y el código de 10 caracteres."; $("#err").hidden = false; return; }
-    const { data, error } = await sb.rpc("portal_consultante", { p_folio: c0.folio, p_fecha_nac: c0.fnac, p_codigo: c0.codigo });
+    const { data, error } = await sb.rpc("portal_consultante", privParams(c0));
     if (error) throw error;
+    if (data?.requiere_aviso && data.aviso){   /* identidad verificada; corresponde otra versión: se confirma en el mismo formulario */
+      privCasilla(data.aviso, `Antes de ver tus reportes, lee y confirma el Aviso de Privacidad que corresponde a tu expediente (versión ${data.aviso.version}).`);
+      $("#priv").focus(); return; }
     if (data?.error){ $("#err").textContent = data.error + (/incorrectos/.test(data.error) ? " Revisa que el folio, la fecha y el código coincidan con tu hoja. Si sigue sin funcionar, pide a tu psicólogo(a) un código nuevo." : ""); $("#err").hidden = false; return; }
     cred = c0; pintar(data);
     $("#acceso").hidden = true; $("#vista").hidden = false; $("#codigo").value = ""; vigilar(); window.scrollTo(0, 0); $("#titExp").focus();
   }catch(e){ $("#err").textContent = "No se pudo consultar en este momento. Revisa tu conexión e inténtalo de nuevo."; $("#err").hidden = false; }
-  finally{ btn.disabled = false; btn.textContent = "Ver mis reportes"; }
+  finally{ btn.textContent = "Ver mis reportes"; btn.disabled = !!privAviso && !$("#priv").checked; }
 };

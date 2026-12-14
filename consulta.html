@@ -57,6 +57,15 @@ article.rep p{margin:0 0 10px;text-align:justify;white-space:pre-line}
 .ci select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
 .ci canvas{width:100%;aspect-ratio:3/1;border:2px dashed var(--line);border-radius:8px;background:#fff;touch-action:none;display:block}
 .ok{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-weight:600}
+/* P84 · Aviso de Privacidad en el acceso */
+.priv-chk{display:flex;align-items:flex-start;gap:8px;margin-top:16px;font-size:15px}
+.priv-chk input{width:22px;height:22px;flex:none;margin:0 4px 0 0}
+.priv-txt{flex:1;line-height:1.5}.priv-chk label{display:inline;font-weight:400;font-size:15px;margin:0;cursor:pointer}
+button.link{background:none;border:0;padding:0;min-height:24px;color:var(--accent);text-decoration:underline;font-weight:700}
+dialog.priv-dlg{border:1px solid var(--line);border-radius:var(--r);padding:18px;background:var(--surface);color:var(--fg);max-width:min(680px,94vw)}
+dialog.priv-dlg::backdrop{background:rgba(10,20,40,.45)}
+.priv-texto{max-height:60vh;overflow:auto;white-space:pre-wrap;text-align:justify;border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:15px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .nota{font-size:11px;color:var(--muted);text-align:justify;border-top:1px solid var(--line);margin-top:20px;padding-top:8px}
 @media print{
   header,.no-print{display:none!important}
@@ -79,6 +88,8 @@ article.rep p{margin:0 0 10px;text-align:justify;white-space:pre-line}
       <span class="ayuda" id="fnacAy">La de la persona que recibe la atención (si es menor de edad, la suya, no la del tutor).</span>
       <label for="codigo">Código de acceso</label><input id="codigo" required placeholder="XXXXX-XXXXX" autocapitalize="characters" spellcheck="false" maxlength="13" aria-describedby="codigoAy">
       <span class="ayuda" id="codigoAy">10 letras y números. Con o sin guion. Por tu seguridad, después de 5 intentos fallidos el acceso se pausa 15 minutos.</span>
+      <div class="priv-chk" id="privFld" hidden><input type="checkbox" id="priv" aria-label="He leído y acepto el Aviso de Privacidad" aria-describedby="privVerTxt"><span class="priv-txt"><label for="priv">He leído y acepto el</label> <button class="link" type="button" id="privVer" aria-haspopup="dialog">Aviso de Privacidad</button>.</span><span class="sr" id="privVerTxt">El enlace abre el texto completo sin perder lo que escribiste.</span></div>
+      <div id="privMsg" class="aviso" role="status" hidden style="margin-top:12px"></div>
       <div id="err" class="error" role="alert" hidden style="margin-top:12px"></div>
       <div style="margin-top:16px"><button id="entrar" type="submit">Ver mis reportes</button></div>
     </form>
@@ -91,5 +102,6 @@ article.rep p{margin:0 0 10px;text-align:justify;white-space:pre-line}
   </section>
 </main>
 <script type="module" src="consulta.js"></script>
+<dialog class="priv-dlg" id="dlgPriv" aria-labelledby="dpTit"><h2 id="dpTit" style="margin:0 0 4px;font-size:18px">Aviso de Privacidad</h2><p class="status" id="dpVer" style="margin:0 0 10px"></p><div class="priv-texto" id="dpTexto" tabindex="0" role="document" aria-label="Texto del Aviso de Privacidad"></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" id="dpCerrar">Cerrar</button></div></dialog>
 </body>
 </html>
