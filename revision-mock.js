@@ -443,7 +443,8 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
     const nuevo=(id,col,clase,ini,estado,papeles)=>{ w.incs.push({id,colaborador_id:col,clase,estado,inicio:ini,fin:ini?mas(ini,90):null,duracion:90,inicio_actividades:ini?mas(ini,-2):null,recomendacion:null,creado_en:hoy});
       Object.entries(papeles).forEach(([papel,c])=>w.part.push({inc_id:id,papel,colaborador_id:c})); if (ini) plan(id,clase,ini); w.hist.push({inc_id:id,estado,fecha:new Date().toISOString()}); };
     nuevo("i1","c3","administrativo",mas(hoy,-85),"en_proceso",{responsable:"c2",supervisor:"c2",capacitador:"c1",mentor:"c1"});
-    nuevo("i2","c9","psicologo_nomina",mas(hoy,-25),"en_proceso",{responsable:"c2",supervisor:"c1"});
+    /* P89 · vista fiel: la incorporación de psicología de base es de la persona simulada solo si es de base; una independiente no la tiene */
+    nuevo("i2",ROL==="psicologo"&&__P("mod")!=="nomina"?"c9b":"c9","psicologo_nomina",mas(hoy,-25),"en_proceso",{responsable:"c2",supervisor:"c1"});
     nuevo("i3","c10","administrativo",null,"preingreso",{responsable:"c2"});
     w.evals.push({id:"e1",inc_id:"i1",corte:30,evaluador:"jefe",competencias:["Adaptación","Aprendizaje","Comunicación"],puntajes:[3,2,3],fortalezas:"Atenta",evidencias:"Observación",plan_mejora:"Confirmar citas un día antes",cerrada:true},
       {id:"e2",inc_id:"i1",corte:60,evaluador:"jefe",competencias:["Aplicación de conocimientos","Calidad del trabajo"],puntajes:[3,3],plan_mejora:"Practicar cobro",cerrada:true});
@@ -682,7 +683,8 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
       K.versiones.push({id:"v_"+p.clave+"_1",perfil_id:id,version:1,estado:"vigente",contenido:ct,motivo:"Carga inicial del catálogo maestro",vigente_desde:hoy()});
       p.competencias.forEach((r,i)=>K.pcomps.push({id:"pc_"+p.clave+"_"+i,version_id:"v_"+p.clave+"_1",competencia:canon(r.clave),nivel_ideal:r.nivel,importancia:r.importancia,evidencia:r.evidencia,metodo:r.metodo,evaluador:r.evaluador,frecuencia:r.frecuencia,verificacion:r.verificacion,nombre_encargo:r.nombre_encargo,origen:r.origen,orden:i})); }
     K.cols=[{id:"c1",nombre:__PERSONA?.nombre||"Administrativa de Ejemplo",perfil_id:"me",sede_principal_id:"s1",estatus:"activo"},{id:"c2",nombre:"Psicóloga Prueba",perfil_id:"u2",sede_principal_id:"s1",estatus:"activo"},{id:"c3",nombre:"Administrativo Prueba",perfil_id:"u3",sede_principal_id:"s2",estatus:"activo"}];
-    K.rel=[{tipo:"supervision_clinica",de_id:"c1",a_id:"c2",desde:"2026-11-01",hasta:null}];
+    /* P89 · vista fiel: la persona simulada solo supervisa a alguien si el caso lo pide (&caso=supervision) o si gestiona el catálogo */
+    K.rel=(gest||__P("caso")==="supervision")?[{tipo:"supervision_clinica",de_id:"c1",a_id:"c2",desde:"2026-11-01",hasta:null}]:[];
     K.pos=[{id:"po1",puesto_id:"pu_OP-02",sede_id:"s2"}]; K.asg=[{colaborador_id:"c3",posicion_id:"po1",desde:"2026-11-01",hasta:null}];
     K.cp=[{id:"cp1",colaborador_id:"c2",perfil_id:"pf_PSI-02",principal:true,desde:"2026-11-20",hasta:null,motivo:"Prueba"}];
     /* P89: la persona simulada (c1) recibe el perfil de su asignación: clínico asignado (psicología) o el del puesto que ocupa (por Organización) */
@@ -1392,11 +1394,13 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
     if (["alta","no_continua","no_contacto"].includes(x.estado)){ x.cerrado_en=new Date().toISOString(); C.splice(C.indexOf(x),1); CER.unshift(x); }
     return {folio:f, version:x.version}; };
 })();
-/* 121 · P50 · Documentos requeridos de un establecimiento (datos ficticios). Psicólogo = responsable de ejemplo; Superusuario ve todo. */
+/* 121 · P50 · Documentos requeridos de un establecimiento (datos ficticios). Como en la base (docreq_lista): el Superusuario ve todos;
+   cualquier otra persona solo los que tiene a su cargo. P89: por omisión nadie más es responsable (vista fiel); para enseñar la
+   función a una persona responsable se usa &caso=responsable_docs. */
 (function(){
-  const ROLQ=(__P("rol")||"psicologo"), ve=ROLQ==="psicologo"||ROLQ==="superusuario", hoy=new Date().toISOString().slice(0,10);
-  const R=ve?[{id:"dr1",entidad:"Entidad ficticia A",sede:null,sede_id:null,nombre:"Constancia de situación fiscal vigente",indicaciones:"De la persona titular del establecimiento (ficticio).",doc_id:"dd1",tipo:"constancia_fiscal",version:0,vence:null,verificado:false,falta:true,toca_aviso:true,enterado_en:null,proximo_aviso:hoy,es_mio:ROLQ==="psicologo"},
-    {id:"dr2",entidad:"Entidad ficticia A",sede:"Ficticia",sede_id:"s-FIC",nombre:"Aviso de funcionamiento del establecimiento (ficticio)",indicaciones:null,doc_id:"dd2",tipo:"documento_sede",version:1,vence:null,verificado:false,falta:false,toca_aviso:false,enterado_en:null,proximo_aviso:hoy,es_mio:ROLQ==="psicologo"}]:[];
+  const ROLQ=(__P("rol")||"psicologo"), resp=__P("caso")==="responsable_docs"&&ROLQ!=="admin_sede", ve=ROLQ==="superusuario"||resp, hoy=new Date().toISOString().slice(0,10);
+  const R=ve?[{id:"dr1",entidad:"Entidad ficticia A",sede:null,sede_id:null,nombre:"Constancia de situación fiscal vigente",indicaciones:"De la persona titular del establecimiento (ficticio).",doc_id:"dd1",tipo:"constancia_fiscal",version:0,vence:null,verificado:false,falta:true,toca_aviso:true,enterado_en:null,proximo_aviso:hoy,es_mio:resp},
+    {id:"dr2",entidad:"Entidad ficticia A",sede:"Ficticia",sede_id:"s-FIC",nombre:"Aviso de funcionamiento del establecimiento (ficticio)",indicaciones:null,doc_id:"dd2",tipo:"documento_sede",version:1,vence:null,verificado:false,falta:false,toca_aviso:false,enterado_en:null,proximo_aviso:hoy,es_mio:resp}]:[];
   const prev=cemepi.acuRpc;
   cemepi.acuRpc=async(fn,a)=>{
     if (fn==="docreq_lista") return JSON.parse(JSON.stringify(R));
