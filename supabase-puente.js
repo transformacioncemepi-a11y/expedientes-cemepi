@@ -1298,6 +1298,11 @@ const cemepi = {
   async impulsoGuardar(activo, ajustes){ const { data, error } = await sb.rpc("impulso_guardar", { p_activo: !!activo, p_ajustes: ajustes || {} }); if (error) fallo(error); return data; },
   /* P79 · 179 · Módulo 10 · Cuidado de recursos, espacios y mantenimiento (fase 1): todo por funciones; el servidor decide */
   async recMiEstado(){ const { data, error } = await sb.rpc("rec_mi_estado"); if (error) fallo(error); return data; },
+  /* P95 · 192 · consultorio asignado en los horarios (indicadores del espacio, nunca de la persona) */
+  async recOcupacion(sede, fecha){ const { data, error } = await sb.rpc("rec_ocupacion", { p_sede: sede, p_fecha: fecha || null }); if (error) fallo(error); return data; },
+  async recAsignar(id, sede, espacio, col, dia, inicio, fin, desde, hasta, motivo){ const { data, error } = await sb.rpc("rec_asignar", { p_id: id || null, p_sede: sede, p_espacio: espacio, p_col: col, p_dia: Number(dia), p_inicio: inicio, p_fin: fin, p_desde: desde || null, p_hasta: hasta || null, p_motivo: motivo || null }); if (error) fallo(error); return data; },
+  async recCambioDia(sede, reemplaza, espacio, col, fecha, inicio, fin, motivo){ const { data, error } = await sb.rpc("rec_cambio_dia", { p_sede: sede, p_reemplaza: reemplaza || null, p_espacio: espacio, p_col: col || null, p_fecha: fecha, p_inicio: inicio || null, p_fin: fin || null, p_motivo: motivo }); if (error) fallo(error); return data; },
+  async recAsignacionRetirar(id, motivo){ const { error } = await sb.rpc("rec_asignacion_retirar", { p_id: id, p_motivo: motivo || null }); if (error) fallo(error); return true; },
   async recTablero(sede){ const { data, error } = await sb.rpc("rec_tablero", { p_sede: sede }); if (error) fallo(error); return data; },
   async recResumen(){ const { data, error } = await sb.rpc("rec_resumen"); if (error) fallo(error); return data || []; },
   async recAlDia(sede){ const { data, error } = await sb.rpc("rec_al_dia", { p_sede: sede }); if (error) fallo(error); return data; },

@@ -5624,7 +5624,7 @@ async function tlxAccion(a, b){
    Decisiones D-P79-1 a 15. Interruptor por sede (apagado): la pantalla solo aparece donde el Superusuario lo encendió.
    El servidor decide todo (rec_*): Bosques de Santa Fe solo con autorización individual; persona reservada fuera de los
    selectores; psicólogos sin verificaciones ni llaves. Nunca: adeudos, descuentos, «quién lo causó» ni indicadores por persona. */
-const REC_ACC=new Set(["recursos","recSede","recTab","recReportar","recCond","recOrden","recConfirmar","recReabrir","recVerif","recEvento","recEspGuardar","recLlaveGuardar","recLlaveEntregar","recLlaveDevolver","recActivar"]);
+const REC_ACC=new Set(["recursos","recSede","recTab","recReportar","recCond","recOrden","recConfirmar","recReabrir","recVerif","recEvento","recEspGuardar","recLlaveGuardar","recLlaveEntregar","recLlaveDevolver","recActivar","recOcSem","recOcAsignar","recOcDiaForm","recOcDia","recOcRetirar","recOcPre","recOcCerrar"]);
 const REC_PRIO=[["critica","Hay peligro o afecta la privacidad"],["alta","Impide usar el espacio o el servicio"],["media","Se puede usar, pero hay que arreglarlo"],["baja","Mejora, sin prisa"]];
 const REC_PRIO_TXT={critica:"Crítica",alta:"Alta",media:"Media",baja:"Baja"};
 const REC_COND={sin_verificar:["Sin verificar","gris","?"],funcional:["Funcional","verde","✓"],con_observaciones:["Con observaciones","amarillo","▲"],en_mantenimiento:["En mantenimiento","naranja","▲"],fuera_de_uso:["Fuera de uso","rojo","●"]};
@@ -5653,7 +5653,7 @@ async function recCargar(){
   render();
 }
 function recTabs(t, su){
-  const p=t?.puedo||{}, l=[["reportar","Reportar"],["espacios","Espacios"]];
+  const p=t?.puedo||{}, l=[["reportar","Reportar"],["espacios","Espacios"],["ocupacion",p.operacion?"Consultorios y horarios":"Mi consultorio"]];
   if (p.operacion) l.push(["ordenes","Órdenes de trabajo"],["verificacion","Apertura y cierre"],["revisiones","Revisiones normativas"]);
   if (p.llaves) l.push(["llaves","Llaves"]);
   if (su) l.push(["sedes","Sedes del módulo"]);
@@ -5667,7 +5667,7 @@ function recursosHtml(){
   const selSede=R.sedes?.length>1?`<div class="fld" style="max-width:320px"><label for="recSedeSel">Sede</label><select id="recSedeSel">${R.sedes.map(s=>`<option value="${esc(s.id)}"${s.id===R.sede?" selected":""}>${esc(s.nombre)}${s.activo?"":" (apagada)"}</option>`).join("")}</select></div>`:"";
   const res=(R.res||[]).length>1?`<section class="note"><div class="note-h"><h3>Resumen de tus sedes</h3></div><div class="tbl-wrap"><table><thead><tr><th>Sede</th><th>Órdenes abiertas</th><th>Críticas</th><th>Espacios fuera de uso</th><th>Verificada hoy</th></tr></thead><tbody>${R.res.map(r=>`<tr><td>${esc(r.sede)}</td><td>${r.abiertas}</td><td>${r.criticas?recPrio("critica")+" "+r.criticas:"0"}</td><td>${r.espacios_fuera_de_uso}</td><td>${r.verificada_hoy?'<span class="pill tlx-verde">✓ Sí</span>':'<span class="pill tlx-gris">? No</span>'}</td></tr>`).join("")}</tbody></table></div><p class="status" style="margin:6px 0 0">Solo aparecen las sedes que tienes permitidas. Gris = sin verificación registrada hoy.</p></section>`:"";
   const barra=`<div class="edi-tabs" role="tablist">${tabs.map(([k,n])=>`<button type="button" role="tab" class="btn sm ${tab===k?"primary":""}" aria-selected="${tab===k}" data-act="recTab" data-t="${k}">${n}</button>`).join("")}</div>`;
-  const cuerpo=tab==="sedes"?recPSedes(R):!t?`<p class="status">El módulo no está encendido en tu sede.</p>`:({reportar:recPReportar, espacios:recPEspacios, ordenes:recPOrdenes, verificacion:recPVerificacion, revisiones:recPRevisiones, llaves:recPLlaves})[tab](t, R);
+  const cuerpo=tab==="sedes"?recPSedes(R):!t?`<p class="status">El módulo no está encendido en tu sede.</p>`:({reportar:recPReportar, espacios:recPEspacios, ocupacion:recPOcupacion, ordenes:recPOrdenes, verificacion:recPVerificacion, revisiones:recPRevisiones, llaves:recPLlaves})[tab](t, R);
   return env(`${selSede}${res}${barra}${cuerpo}`);
 }
 function recPReportar(t){
@@ -5726,13 +5726,94 @@ function recPSedes(R){
   return `<p class="status" style="margin:0">Encender el módulo en una sede copia sus consultorios como espacios y crea las revisiones normativas. Apagarlo oculta la pantalla sin borrar nada. Todas las sedes son piloto, también Bosques de Santa Fe (D-P79-16); la Dirección solo la ve con autorización individual.</p>
     <div class="tbl-wrap"><table><thead><tr><th>Sede</th><th>Estado</th><th></th></tr></thead><tbody>${(R.sedes||[]).map(s=>`<tr><td>${esc(s.nombre)}</td><td>${s.activo?'<span class="pill tlx-verde">Encendido</span>':'<span class="pill tlx-gris">Apagado</span>'}</td><td><button class="btn sm${s.activo?"":" primary"}" type="button" data-act="recActivar" data-id="${esc(s.id)}" data-on="${s.activo?0:1}">${s.activo?"Apagar":"Encender"}</button></td></tr>`).join("")}</tbody></table></div>`;
 }
+/* ---------- P95 · Consultorio asignado en los horarios acordados (192) ----------
+   El consultorio NO es parte del horario acordado: asignarlo o cambiarlo no cambia la jornada, el contrato ni los derechos.
+   Psicología independiente (D-P95-5): el consultorio se consigna como dato de USO del espacio, no como lugar ni horario de trabajo.
+   Indicadores del ESPACIO con su calidad de dato (asignado / inferido / sin dato); nunca de la persona (D-P79-15). */
+const REC_DIAS=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+const recIso=d=>d.toLocaleDateString("en-CA");
+const recLunes=f=>{ const d=new Date(f+"T12:00:00"), w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return recIso(d); };
+const recMasDias=(f,n)=>{ const d=new Date(f+"T12:00:00"); d.setDate(d.getDate()+n); return recIso(d); };
+const recDiaCorto=f=>{ const d=new Date(f+"T12:00:00"); return `${REC_DIAS[d.getDay()].slice(0,3)} ${d.toLocaleDateString("es-MX",{day:"numeric",month:"short"})}`; };
+const REC_CAL={asignado:["Asignado","verde","dato capturado en Tonalli"],inferido:["Inferido","amarillo","deducido del archivo de ventas"],sin_dato:["Sin dato","gris","aún no hay asignaciones"]};
+const recCal=c=>{ const [t,col,tip]=REC_CAL[c]||REC_CAL.sin_dato; return `<span class="pill tlx-${col}" title="${esc(tip)}">${esc(t)}</span>`; };
+async function recOcCargar(R){ const lun=recLunes(R.ocF||recIso(new Date())), k=R.sede+"|"+lun; R.ocCargando=k;
+  try{ R.ocu={k, d:await S.api.recOcupacion(R.sede, lun)}; }catch(e){ R.ocu={k, error:e?.message||"No se pudo cargar la ocupación."}; }
+  R.ocCargando=null; if (S.view==="recursos"&&R.tab==="ocupacion") render(); }
+function recPOcupacion(t, R){
+  const hoy=recIso(new Date()); R.ocF=R.ocF||hoy; const lun=recLunes(R.ocF), k=R.sede+"|"+lun, O=R.ocu&&R.ocu.k===k?R.ocu:null;
+  if (!O&&R.ocCargando!==k) setTimeout(()=>recOcCargar(R),0);
+  const sem=`<div class="ocu-sem"><button class="btn sm" type="button" data-act="recOcSem" data-n="-7">← Semana anterior</button><b>Semana del ${recDia(lun)} al ${recDia(recMasDias(lun,6))}</b><button class="btn sm" type="button" data-act="recOcSem" data-n="7">Semana siguiente →</button></div>`;
+  if (!O) return `${sem}<p class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>Cargando la ocupación…</p>`;
+  if (O.error) return `${sem}<div class="banner">${esc(O.error)}</div>`;
+  const d=O.d, g=!!d.puedo?.gestionar, op=!!d.puedo?.operacion, esp=d.espacios||[], nEsp=id=>esp.find(e=>e.id===id)?.nombre||"Espacio";
+  const consult=esp.filter(e=>["consultorio","consultorio_infantil","otro"].includes(e.tipo));
+  if (!op){ const mias=d.ocupacion||[], uso=esIndepCuenta()||mias.some(o=>o.naturaleza==="uso");
+    return `${sem}<p class="status" style="margin:0">${uso?"Consultorio disponible para tu uso en la semana. Es un dato del espacio que CEMEPI pone a tu disposición según lo acordado; no es un lugar ni un horario de trabajo asignado. Si no lo usarás o necesitas otro, avísale a tu sede.":"Tu consultorio en cada bloque de tu horario. Si necesitas otro, pídelo a tu sede: el consultorio no cambia tu horario ni tu jornada."} Si no está en condiciones, avísalo en «Reportar».</p>
+      ${mias.length?`<ul class="ocu-mias">${mias.map(o=>`<li><b>${recDiaCorto(o.fecha)}</b> · ${o.inicio}–${o.fin} · ${esc(nEsp(o.espacio_id))}${o.naturaleza==="uso"?` <span class="pill">Disponible para tu uso</span>`:""}${o.tipo==="dia"?` <span class="pill">Solo ese día</span>`:""}${o.origen==="carta"?` <span class="pill">Según tu Carta</span>`:""}</li>`).join("")}</ul>`:`<p class="status">${uso?"Esta semana no hay un consultorio registrado para tu uso en Tonalli.":"Esta semana no tienes consultorio asignado en Tonalli. Si tu sede ya te asignó uno, pídele que lo registre."}</p>`}`; }
+  const nombreAv=a=>a.nombre?`<span class="sens">${esc(a.nombre)}</span>`:"";
+  const av=(d.avisos||[]).map(a=>a.tipo==="traslape"?`<li><b>Dos bloques en el mismo espacio:</b> ${esc(a.espacio)}, ${recDiaCorto(a.fecha)}, ${a.inicio}–${a.fin}.</li>`
+    :a.tipo==="misma_persona"?`<li><b>Una persona en dos espacios a la vez:</b> ${nombreAv(a)}, ${recDiaCorto(a.fecha)}, ${a.inicio}–${a.fin}.</li>`
+    :`<li><b>${esc(a.espacio)} está ${a.condicion==="fuera_de_uso"?"fuera de uso":"en mantenimiento"}:</b> ${recDiaCorto(a.fecha)}, ${a.inicio}–${a.fin}, ${nombreAv(a)}. ${a.libres?.length?`Libres a esa hora: ${a.libres.map(x=>esc(x.nombre)).join(", ")}.`:"No hay otro consultorio libre a esa hora."}
+       ${g&&a.asig&&a.libres?.length?` <button class="btn sm" type="button" data-act="recOcPre" data-asig="${esc(a.asig)}" data-f="${a.fecha}" data-e="${esc(a.libres[0].id)}">Cambiar solo ese día a ${esc(a.libres[0].nombre)}</button>`:""}</li>`).join("");
+  const pa=d.por_asignar||{bloques:0,detalle:[]};
+  const avisos=(av||pa.bloques)?`<section class="note ocu-av"><div class="note-h"><h3>Por revisar esta semana</h3></div><p class="status" style="margin:0 0 6px">Son avisos: no bloquean ningún horario. La sede decide.</p><ul>${av}${pa.bloques?`<li><b>${pa.bloques} ${pa.bloques===1?"bloque":"bloques"} de horario acordado sin consultorio.</b>${g&&pa.detalle?.length?` ${pa.detalle.slice(0,6).map(x=>`<button class="btn sm" type="button" data-act="recOcPre" data-col="${esc(x.colaborador_id)}" data-dia="${new Date(x.fecha+"T12:00:00").getDay()}" data-i="${x.inicio}" data-fn="${x.fin}"><span class="sens">${esc(x.nombre.split(" ")[0])}</span> · ${recDiaCorto(x.fecha)} ${x.inicio}–${x.fin}</button>`).join(" ")}`:""}</li>`:""}</ul></section>`:"";
+  const ap=d.apertura_semana_h;
+  const ind=`<section class="note"><div class="note-h"><h3>Aprovechamiento de los consultorios</h3></div>
+    <p class="status" style="margin:0 0 8px">Indicadores del espacio, nunca de las personas. «Asignado» es lo que se capturó en Tonalli; «inferido», lo que se deduce del archivo de ventas; «sin dato», lo que aún falta capturar.${ap?"":" El % de ocupación aparecerá cuando la Dirección fije las horas de apertura."}</p>
+    <div class="ocu-ind">${(d.indicadores||[]).map(x=>`<div class="ocu-k"><div class="ocu-k-h"><b>${esc(x.espacio)}</b>${recCond(x.condicion)}</div>
+      <dl><div><dt>Horas asignadas</dt><dd>${x.horas_asignadas} h ${recCal(x.calidad)}</dd></div>
+      <div><dt>Ocupación</dt><dd>${ap?Math.round(100*x.horas_asignadas/ap)+" %":`— ${recCal("sin_dato")}`}</dd></div>
+      <div><dt>Citas por semana</dt><dd>${x.citas_semana!=null?`${x.citas_semana} ${recCal("inferido")}`:`— ${recCal("sin_dato")}`}</dd></div>
+      <div><dt>Traslapes</dt><dd>${x.traslapes}</dd></div><div><dt>Órdenes abiertas</dt><dd>${x.ordenes_abiertas}</dd></div>
+      <div><dt>Materiales por hora de uso</dt><dd>— ${recCal("sin_dato")}</dd></div></dl></div>`).join("")||`<p class="status">Aún no hay consultorios registrados en esta sede. Agrégalos en la pestaña «Espacios».</p>`}</div></section>`;
+  const dias=[0,1,2,3,4,5,6].map(i=>recMasDias(lun,i));
+  const chip=o=>`<li class="ocu-chip${o.tipo==="dia"?" ocu-dia":""}"><span>${o.inicio}–${o.fin} · <span class="sens">${esc(o.nombre)}</span>${o.naturaleza==="uso"?` <span class="pill" title="Psicología independiente: dato de uso del espacio, no lugar ni horario de trabajo">Uso</span>`:""}${o.origen==="carta"?` <span class="pill">Carta</span>`:""}${o.tipo==="dia"?` <span class="pill">Solo ese día</span>`:""}</span>
+    ${g&&o.asig&&o.fecha>=hoy?`<span class="ocu-acc"><button class="btn sm" type="button" data-act="recOcDiaForm" data-asig="${esc(o.asig)}" data-f="${o.fecha}" data-tipo="${o.tipo}">Cambiar ese día</button>${o.tipo==="habitual"?`<button class="btn sm" type="button" data-act="recOcRetirar" data-asig="${esc(o.asig)}">Retirar</button>`:""}</span>`:""}</li>`;
+  const tabla=`<section class="note"><div class="note-h"><h3>Ocupación de la semana</h3></div><div class="ocu-grid">${consult.map(e=>{ const oc=(d.ocupacion||[]).filter(o=>o.espacio_id===e.id);
+      return `<div class="ocu-esp"><div class="ocu-k-h"><b>${esc(e.nombre)}</b>${recCond(e.condicion)}</div>${dias.map(f=>{ const l=oc.filter(o=>o.fecha===f); return l.length?`<div class="ocu-d"><span class="ocu-dn">${recDiaCorto(f)}</span><ul>${l.map(chip).join("")}</ul></div>`:""; }).join("")||`<p class="status" style="margin:0">Sin bloques asignados esta semana.</p>`}</div>`; }).join("")}</div></section>`;
+  const F=R.ocForm||{}, per=d.personas||[], pSel=per.find(p=>p.id===F.col), usoSel=pSel?.naturaleza==="uso";
+  const opc=(arr,v)=>arr.map(([k,n])=>`<option value="${esc(k)}"${String(v)===String(k)?" selected":""}>${esc(n)}</option>`).join("");
+  const form=g?`<form class="note" data-sin-envio id="ocuForm"><div class="note-h"><h3>${usoSel?"Consignar consultorio para su uso":"Asignar consultorio habitual"}</h3></div>
+    <p class="status" style="margin:0 0 8px">${usoSel?"Psicología independiente: el consultorio se registra como dato de uso del espacio que CEMEPI pone a su disposición, no como lugar ni horario de trabajo. Escribe el día y las horas acordados con la persona.":"Elige a la persona y un bloque de su horario acordado (o escribe el día y las horas). Asignar un consultorio no cambia su horario, su jornada ni su contrato."} Si hay traslape, Tonalli avisa pero no lo impide.</p>
+    <div class="datos"><div class="fld"><label for="ocCol">Persona *</label><select id="ocCol"><option value="">Elige…</option>${opc(per.map(p=>[p.id,p.nombre+(p.naturaleza==="uso"?" · independiente (uso del espacio)":"")]),F.col)}</select></div>
+      ${pSel?.bloques?.length?`<div class="fld"><label for="ocBlq">Bloque de su horario</label><select id="ocBlq"><option value="">Escribirlo a mano</option>${opc(pSel.bloques.map(b=>[`${b.dia}|${b.inicio}|${b.fin}`,`${REC_DIAS[b.dia]} ${b.inicio}–${b.fin}`]),F.blq)}</select></div>`:""}
+      <div class="fld"><label for="ocDia">Día *</label><select id="ocDia">${opc([1,2,3,4,5,6,0].map(i=>[i,REC_DIAS[i]]),F.dia??1)}</select></div>
+      <div class="fld"><label for="ocIni">Inicio *</label><input id="ocIni" type="time" value="${esc(F.ini||"")}"></div>
+      <div class="fld"><label for="ocFin">Fin *</label><input id="ocFin" type="time" value="${esc(F.fin||"")}"></div>
+      <div class="fld"><label for="ocEsp">Consultorio *</label><select id="ocEsp"><option value="">Elige…</option>${opc(consult.map(e=>[e.id,e.nombre+(["en_mantenimiento","fuera_de_uso"].includes(e.condicion)?" (no disponible)":"")]),F.esp)}</select></div>
+      <div class="fld"><label for="ocDesde">A partir de *</label><input id="ocDesde" type="date" min="${hoy}" value="${esc(F.desde||hoy)}"></div></div>
+    <div><button class="btn sm primary" type="button" data-act="recOcAsignar">${usoSel?"Consignar para su uso":"Asignar"}</button></div></form>`:"";
+  const dia=R.ocDia?`<form class="note ocu-diaf" data-sin-envio><div class="note-h"><h3>Cambiar el consultorio solo el ${recDia(R.ocDia.f)}</h3></div>
+    <p class="status" style="margin:0 0 8px">El horario acordado y el consultorio habitual no cambian. Escribe el motivo sin datos de consultantes.</p>
+    <div class="datos"><div class="fld"><label for="ocDE">Consultorio para ese día *</label><select id="ocDE">${opc(consult.filter(e=>!["en_mantenimiento","fuera_de_uso"].includes(e.condicion)).map(e=>[e.id,e.nombre]),R.ocDia.e)}</select></div>
+      <div class="fld"><label for="ocDM">Motivo *</label><input id="ocDM" maxlength="300" placeholder="Por ejemplo: reparación de la puerta" value="${esc(R.ocDia.m||"")}"></div></div>
+    <div class="actions"><button class="btn sm primary" type="button" data-act="recOcDia">Guardar cambio de ese día</button><button class="btn sm" type="button" data-act="recOcCerrar">Cancelar</button></div></form>`:"";
+  return `${sem}${avisos}${dia}${ind}${tabla}${form}`;
+}
+async function recOcAccion(a,b,R){
+  const v=id=>($("#"+id)?.value||"").trim(), recargar=async msg=>{ if (msg) toast(msg); R.ocu=null; R.ocDia=null; R.ocForm=null; render(); };
+  if (a==="recOcSem"){ R.ocF=recMasDias(recLunes(R.ocF||recIso(new Date())), Number(b.dataset.n)); R.ocu=null; R.ocDia=null; return render(); }
+  if (a==="recOcCerrar"){ R.ocDia=null; return render(); }
+  if (a==="recOcDiaForm"||(a==="recOcPre"&&b.dataset.asig)){ R.ocDia={asig:b.dataset.asig, f:b.dataset.f, e:b.dataset.e||""}; render(); setTimeout(()=>$(".ocu-diaf")?.scrollIntoView({block:"nearest"}),30); return; }
+  if (a==="recOcPre"){ R.ocForm={col:b.dataset.col, dia:b.dataset.dia, ini:b.dataset.i, fin:b.dataset.fn, blq:`${b.dataset.dia}|${b.dataset.i}|${b.dataset.fn}`}; render(); setTimeout(()=>{ $("#ocuForm")?.scrollIntoView({block:"nearest"}); $("#ocEsp")?.focus(); },30); return; }
+  if (a==="recOcDia"){ const m=v("ocDM"); if (m.length<5){ toast("Escribe brevemente el motivo del cambio."); return; }
+    await S.api.recCambioDia(R.sede, R.ocDia.asig, v("ocDE"), null, R.ocDia.f, null, null, m); return recargar("Cambio de ese día guardado. El horario acordado no cambió."); }
+  if (a==="recOcRetirar"){ if (!arm(b,"ocRet"+b.dataset.asig,"¿Retirar esta asignación?")) return; armed=null; await S.api.recAsignacionRetirar(b.dataset.asig); return recargar("Asignación retirada. El historial se conserva."); }
+  if (a==="recOcAsignar"){ const col=v("ocCol"), e=v("ocEsp"), ini=v("ocIni"), fin=v("ocFin");
+    if (!col||!e||!ini||!fin){ toast("Elige a la persona, el consultorio y el horario."); return; }
+    if (fin<=ini){ toast("El fin debe ser posterior al inicio."); return; }
+    const uso=(R.ocu?.d?.personas||[]).find(p=>p.id===col)?.naturaleza==="uso";
+    await S.api.recAsignar(null, R.sede, e, col, v("ocDia"), ini, fin, v("ocDesde"), null, null); return recargar(uso?"Consultorio consignado para su uso.":"Consultorio asignado."); }
+}
 async function recAccion(a, b){
   if (a==="recursos"){ S.view="recursos"; S.sel=null; return recCargar(); }
   const R=S.rec; if (!R) return;
   const v=id=>($("#"+CSS.escape(id))?.value||"").trim(), hecho=async(msg, cargar=true)=>{ toast(msg); if (cargar) await recCargar(); };
   try{
-    if (a==="recSede"){ R.sede=b.value; return recCargar(); }
+    if (a==="recSede"){ R.sede=b.value; R.ocu=null; R.ocForm=null; R.ocDia=null; return recCargar(); }
     if (a==="recTab"){ R.tab=b.dataset.t; return render(); }
+    if (a.startsWith("recOc")) return await recOcAccion(a,b,R);
     if (a==="recReportar"){
       const esp=v("recEsp"), lugar=v("recLugar"), desc=v("recDesc"), pr=v("recPrio");
       if (!esp||(esp==="otro"&&lugar.length<2)){ toast("Elige el espacio o escribe el lugar."); return; }
@@ -5769,6 +5850,11 @@ async function recAccion(a, b){
   }catch(e){ if (b) b.disabled=false; toast(e?.message||"No se pudo guardar."); }
 }
 document.addEventListener("change", e=>{ if (e.target?.id==="recSedeSel" && S.rec){ S.rec.sede=e.target.value; recCargar(); } });
+document.addEventListener("change", e=>{ const t=e.target, R=S.rec; if (!R||!["ocCol","ocBlq"].includes(t?.id)) return;   /* P95: el bloque elegido llena día y horas */
+  const g=id=>$("#"+id)?.value||""; const F=R.ocForm={col:g("ocCol"), blq:g("ocBlq"), dia:g("ocDia"), ini:g("ocIni"), fin:g("ocFin"), esp:g("ocEsp"), desde:g("ocDesde")};
+  if (t.id==="ocCol") F.blq="";
+  if (F.blq){ const [d,i,f]=F.blq.split("|"); F.dia=d; F.ini=i; F.fin=f; }
+  render(); });
 
 /* ================= P66 · Inteligencia Editorial (canal de WhatsApp) =================
    LOS CONTENIDOS SON TEMPORALES. EL CONOCIMIENTO EDITORIAL PERMANECE.
@@ -8573,6 +8659,8 @@ const GUIAS = [
   {t:"Registrar la verificación de apertura y cierre de la sede", si:()=>!$("#recBtn")?.hidden && ["administrativo","superusuario"].includes(S.rol), pasos:["Abre Mi espacio → Espacios y mantenimiento → Apertura y cierre.","Todos los puntos vienen marcados como «bien»: desmarca solo lo que necesita atención y escribe brevemente qué falla.","Pulsa Registrar verificación. Cada punto sin marcar se vuelve una orden de trabajo para la sede.","Se hace una vez por turno (apertura y cierre). Los profesionales independientes no la llenan."]},
   {t:"Dar seguimiento a las órdenes de trabajo de la sede", si:()=>!$("#recBtn")?.hidden && ["admin_sede","superusuario"].includes(S.rol), pasos:["Abre Mi espacio → Espacios y mantenimiento → Órdenes de trabajo.","En cada orden elige el siguiente paso, quién la atiende (área o servicio, sin teléfonos personales) y, cuando ya se revisó, la causa.","Una orden nunca se cierra sola: primero «Resuelta», después la confirma quien reportó (o la sede) y al final se cierra.","Si la causa podría implicar responsabilidad de una persona, elige «Uso inadecuado por acreditar»: queda derivada al procedimiento humano del Módulo 03. La app no genera cobros ni descuentos.","Las revisiones normativas (extintores y verificación ocular) generan sus órdenes solas una semana antes de la fecha; tras un sismo, usa «Revisiones normativas → Generar verificación ocular»."]},
   {t:"Registrar quién tiene cada llave de la sede", si:()=>!$("#recBtn")?.hidden && ["admin_sede","superusuario"].includes(S.rol), pasos:["Abre Mi espacio → Espacios y mantenimiento → Llaves.","Registra la puerta, una descripción sin códigos y el número de copias.","En cada llave elige a la persona y pulsa Registrar entrega; al recibirla de vuelta, pulsa Registrar devolución.","Nunca escribas códigos de alarma, combinaciones ni contraseñas: el sistema los rechaza."]},
+  {t:"Asignar consultorios a los horarios", si:()=>!$("#recBtn")?.hidden && ["superusuario","direccion","admin_sede","administrativo"].includes(S.rol), pasos:["Abre Mi espacio → Espacios y mantenimiento → «Consultorios y horarios». Primero registra los consultorios de la sede en la pestaña «Espacios».","La cuenta de sede asigna: en «Asignar consultorio habitual» elige a la persona, un bloque de su horario acordado (o escribe el día y las horas), el consultorio y desde qué fecha. La Dirección y la recepción solo consultan.","El consultorio no forma parte del horario acordado: asignarlo o cambiarlo no cambia la jornada, el contrato ni los derechos de la persona.","«Por revisar esta semana» avisa traslapes, una persona en dos espacios, consultorios en mantenimiento con bloques próximos (con los libres a esa hora) y bloques sin consultorio. Son avisos: no bloquean nada.","Para una reparación o una sustitución, usa «Cambiar ese día»: solo cambia esa fecha y la semana siguiente vuelve al habitual. Escribe el motivo sin datos de consultantes.","«Aprovechamiento de los consultorios» muestra indicadores del espacio, nunca de las personas: «Asignado» es lo capturado, «Inferido» lo deducido del archivo de ventas y «Sin dato» lo que falta. El % de ocupación aparece cuando la Dirección fija las horas de apertura.","Psicología independiente: el consultorio no se asigna como lugar ni horario de trabajo; se consigna como dato de uso del espacio («Consignar para su uso») y se ve con la etiqueta «Uso». Lo que viene de su Carta Compromiso lleva además la etiqueta «Carta» y no se modifica aquí."]},
+  {t:"Ver mi consultorio de la semana", si:()=>!$("#recBtn")?.hidden && S.rol==="psicologo", pasos:["Abre Mi espacio → Espacios y mantenimiento → «Mi consultorio».","Ves el consultorio de cada bloque en la semana; usa «Semana siguiente» para ver la próxima.","Si eres psicóloga o psicólogo independiente, el consultorio aparece como «Disponible para tu uso»: es un dato del espacio que CEMEPI pone a tu disposición, no un lugar ni un horario de trabajo asignado. Si no lo usarás, avísale a tu sede.","Si el consultorio no está en condiciones, avísalo en «Reportar». Si necesitas otro, pídelo a tu sede: el consultorio no cambia tu horario ni tu jornada."]},
   {t:"Encender o apagar el módulo de espacios y mantenimiento en una sede", si:()=>S.rol==="superusuario" && !!S.api?.recActivar, pasos:["Abre Mi espacio → Espacios y mantenimiento → Sedes del módulo.","Pulsa Encender en la sede: se copian sus consultorios como espacios y se crean las revisiones de extintores y la verificación ocular.","Apagar oculta la pantalla en esa sede sin borrar nada.","Todas las sedes son piloto, también Bosques de Santa Fe (D-P79-16); la Dirección solo la ve con autorización individual."]},
   {t:"Avisar de un accidente de trabajo (72 horas)", si:()=>asisPuedeAviso(), pasos:["Primero, que la persona reciba atención médica.","Abre Asistencia y jornadas → Aviso de accidente. Llena los datos de los incisos a) a e): patrón, persona trabajadora (nombre, domicilio, puesto y salario), lugar, fecha y hora, qué pasó, testigos y lugar de atención médica. Si ocurrió en el trayecto entre su casa y el trabajo, marca la casilla.","Pulsa Descargar borrador en Word. No se guarda nada en la plataforma: los datos solo están en el Word.","La Dirección lo revisa, lo firma y lo envía a la Secretaría del Trabajo, al Inspector del Trabajo y al Tribunal dentro de las 72 horas siguientes (LFT art. 504 fr. V).","El IMSS tiene su propio trámite para calificar el riesgo de trabajo: Recursos Humanos lo sigue aparte. Resguarda el Word con los documentos de RR. HH. y no lo envíes por mensajería."]},
   {t:"Entrar al panel de Supabase (base de datos)", si:()=>S.rol==="superusuario", pasos:["La cuenta de Supabase no tiene contraseña propia: se entra con GitHub. Si pides cambiar la contraseña en Supabase, solo te llegará un correo que lo explica.","Abre supabase.com/dashboard y pulsa «Continue with GitHub». No escribas correo ni contraseña en Supabase.","Si GitHub te lo pide, entra con tu usuario y contraseña de GitHub (la cuenta de los repositorios de CEMEPI) y, si está activada, con el código de verificación en dos pasos.","Si olvidaste la contraseña de GitHub, cámbiala en github.com/password_reset y vuelve a empezar.","Si recibes un correo de cambio de contraseña que no pediste, revisa en GitHub → Settings → Sessions que no haya accesos que no reconozcas."]},

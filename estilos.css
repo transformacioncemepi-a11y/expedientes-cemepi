@@ -1035,3 +1035,21 @@ ul.pend.mov-lista li{display:block;border-left-color:var(--accent,#0560BD)}
 .falt-cambio{margin-top:10px}
 @media (max-width:760px){.falt-card .falt-msg{flex:0 0 auto}.falt-acc .btn{flex:1 1 100%}}
 .falt-copia .btn:not(.primary){background:#fff;color:#1d3f5c;border:1px solid #b9c6d3}
+/* P95 · Consultorios y horarios */
+.ocu-sem{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.ocu-av ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.ocu-ind{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.ocu-k,.ocu-esp{border:1px solid var(--line,#d6dde4);border-radius:12px;padding:10px 12px;min-width:0}
+.ocu-k-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.ocu-k dl{margin:0;display:grid;gap:4px}.ocu-k dl div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ocu-k dt{font-size:.85rem;opacity:.85}.ocu-k dd{margin:0;font-weight:600;text-align:right}
+.ocu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.ocu-d{display:grid;grid-template-columns:72px 1fr;gap:6px;padding:5px 0;border-top:1px dashed var(--line,#d6dde4)}
+.ocu-dn{font-weight:600;font-size:.85rem}
+.ocu-d ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.ocu-chip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;min-width:0}
+.ocu-chip>span:first-child{overflow-wrap:anywhere}
+.ocu-dia{font-style:italic}
+.ocu-acc{display:flex;gap:4px;flex-wrap:wrap}
+.ocu-mias{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+@media (max-width:420px){.ocu-grid,.ocu-ind{grid-template-columns:1fr}.ocu-d{grid-template-columns:1fr}}

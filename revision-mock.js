@@ -1647,6 +1647,53 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
   cemepi.recLlaveEntregar=async(llave,col)=>{ const l=RC.llaves.find(z=>z.id===llave); if (l.entregas.length>=l.copias) throw {message:"Todas las copias de esta llave están entregadas."}; l.entregas.push({id:"rle"+(++RC.n), colaborador_id:col, nombre:RC.personas.find(p=>p.id===col)?.nombre, entregada_en:new Date().toISOString()}); return true; };
   cemepi.recLlaveDevolver=async(ent)=>{ RC.llaves.forEach(l=>{ l.entregas=l.entregas.filter(e=>e.id!==ent); }); return true; };
   cemepi.recPersonas=async()=>RC.personas.slice();
+  /* P95 · 192 · consultorio asignado en los horarios (datos FICTICIOS, misma lógica que rec_ocupacion) */
+  RC.esp.push({id:"re6",sede:"s-VIC",nombre:"Consultorio 3",tipo:"consultorio",condicion:"en_mantenimiento",ultima_verificacion:new Date().toISOString(),activo:true});
+  const yo={superusuario:"c1",direccion:"c2",admin_sede:"c6",administrativo:"c3",psicologo:new URLSearchParams(location.search).get("mod")==="comision"?"c43":"c40"}[ROL];
+  const OP={personas:[{id:"c40",nombre:"Psicóloga Ficticia Alba",sede:"s-VIC",bloques:[{dia:1,inicio:"09:00",fin:"14:00"},{dia:3,inicio:"09:00",fin:"14:00"},{dia:5,inicio:"09:00",fin:"13:00"}]},
+      {id:"c41",nombre:"Psicólogo Ficticio Bruno",sede:"s-VIC",bloques:[{dia:1,inicio:"13:00",fin:"18:00"},{dia:2,inicio:"10:00",fin:"15:00"},{dia:4,inicio:"10:00",fin:"15:00"}]},
+      {id:"c42",nombre:"Psicóloga Ficticia Carmen",sede:"s-VIC",bloques:[{dia:4,inicio:"09:00",fin:"12:00"}]},
+      {id:"c43",nombre:"Psicóloga Independiente Ficticia",sede:"s-VIC",bloques:[],naturaleza:"uso"}],
+    asig:[{id:"ra1",sede:"s-VIC",esp:"re1",col:"c40",tipo:"habitual",dia:1,inicio:"09:00",fin:"14:00",desde:"2026-01-01",estado:"vigente"},
+      {id:"ra2",sede:"s-VIC",esp:"re1",col:"c40",tipo:"habitual",dia:3,inicio:"09:00",fin:"14:00",desde:"2026-01-01",estado:"vigente"},
+      {id:"ra3",sede:"s-VIC",esp:"re1",col:"c41",tipo:"habitual",dia:1,inicio:"13:00",fin:"18:00",desde:"2026-01-01",estado:"vigente"},
+      {id:"ra4",sede:"s-VIC",esp:"re2",col:"c41",tipo:"habitual",dia:2,inicio:"10:00",fin:"15:00",desde:"2026-01-01",estado:"vigente"},
+      {id:"ra5",sede:"s-VIC",esp:"re2",col:"c41",tipo:"habitual",dia:4,inicio:"10:00",fin:"15:00",desde:"2026-01-01",estado:"vigente"},
+      {id:"ra6",sede:"s-VIC",esp:"re6",col:"c42",tipo:"habitual",dia:4,inicio:"09:00",fin:"12:00",desde:"2026-01-01",estado:"vigente"}],
+    carta:[{id:"rc1",sede:"s-VIC",esp:"re3",col:"c43",dia:5,inicio:"16:00",fin:"20:00"}],
+    citas:{re1:14,re2:6}, n:0};
+  const nat=id=>OP.personas.find(x=>x.id===id)?.naturaleza||"asignacion";
+  const hm=t=>{ const [h,m]=t.split(":").map(Number); return h*60+m; }, iso=d=>d.toLocaleDateString("en-CA"), dow=f=>new Date(f+"T12:00:00").getDay();
+  cemepi.recOcupacion=async(sede,f)=>{ if (!visibles().some(s=>s.id===sede)||!RC.on[sede]&&!su) throw {message:"No encontrado o sin permiso."};
+    const p=puedo(sede), hoy=iso(new Date()), lun=f, dias=[0,1,2,3,4,5,6].map(i=>{ const d=new Date(lun+"T12:00:00"); d.setDate(d.getDate()+i); return iso(d); });
+    const esp=RC.esp.filter(e=>e.sede===sede&&e.activo), nom=id=>OP.personas.find(x=>x.id===id)?.nombre||"Persona ficticia";
+    const ocu=[]; dias.forEach(fe=>{ OP.asig.filter(a=>a.sede===sede&&a.estado==="vigente"&&a.tipo==="habitual"&&a.dia===dow(fe)&&a.desde<=fe&&(!a.hasta||a.hasta>=fe)&&!OP.asig.some(x=>x.reemplaza===a.id&&x.fecha===fe&&x.estado==="vigente"))
+        .forEach(a=>ocu.push({fecha:fe,espacio_id:a.esp,colaborador_id:a.col,inicio:a.inicio,fin:a.fin,origen:"tonalli",tipo:"habitual",asig:a.id,naturaleza:nat(a.col)}));
+      OP.asig.filter(a=>a.sede===sede&&a.estado==="vigente"&&a.tipo==="dia"&&a.fecha===fe).forEach(a=>ocu.push({fecha:fe,espacio_id:a.esp,colaborador_id:a.col,inicio:a.inicio,fin:a.fin,origen:"tonalli",tipo:"dia",asig:a.id,naturaleza:nat(a.col)}));
+      OP.carta.filter(c=>c.sede===sede&&c.dia===dow(fe)).forEach(c=>ocu.push({fecha:fe,espacio_id:c.esp,colaborador_id:c.col,inicio:c.inicio,fin:c.fin,origen:"carta",tipo:"carta",asig:c.id,naturaleza:"uso"})); });
+    const sobre=(a,b)=>hm(a.inicio)<hm(b.fin)&&hm(b.inicio)<hm(a.fin), cruce=(a,b)=>({ini:hm(a.inicio)>hm(b.inicio)?a.inicio:b.inicio, fin:hm(a.fin)<hm(b.fin)?a.fin:b.fin});
+    const trasl=[], doble=[]; ocu.forEach((a,i)=>ocu.slice(i+1).forEach(b=>{ if (a.fecha!==b.fecha||!sobre(a,b)) return; if (a.espacio_id===b.espacio_id) trasl.push({fecha:a.fecha,espacio_id:a.espacio_id,...cruce(a,b)}); else if (a.colaborador_id===b.colaborador_id) doble.push({fecha:a.fecha,colaborador_id:a.colaborador_id,...cruce(a,b)}); }));
+    const nodisp=ocu.filter(o=>o.fecha>=hoy&&["en_mantenimiento","fuera_de_uso"].includes(esp.find(e=>e.id===o.espacio_id)?.condicion));
+    const consult=esp.filter(e=>["consultorio","consultorio_infantil","otro"].includes(e.tipo));
+    const falta=[]; dias.forEach(fe=>OP.personas.filter(x=>x.sede===sede).forEach(x=>x.bloques.filter(b=>b.dia===dow(fe)).forEach(b=>{ if (!ocu.some(o=>o.fecha===fe&&o.colaborador_id===x.id&&sobre(o,b))) falta.push({fecha:fe,colaborador_id:x.id,nombre:x.nombre,inicio:b.inicio,fin:b.fin}); })));
+    const mio=o=>o.colaborador_id===yo;
+    return {semana:{lunes:lun,domingo:dias[6]}, puedo:{gestionar:p.gestionar,operacion:p.operacion}, apertura_semana_h:null, revision_cada_h:null,
+      espacios:esp.map(e=>({id:e.id,nombre:e.nombre,tipo:e.tipo,condicion:e.condicion})),
+      ocupacion:ocu.filter(o=>p.operacion||mio(o)).map(o=>({...o,nombre:nom(o.colaborador_id),asig:o.origen==="tonalli"?o.asig:null})).sort((a,b)=>(a.fecha+a.inicio).localeCompare(b.fecha+b.inicio)),
+      avisos:!p.operacion?[]:[...trasl.map(t=>({tipo:"traslape",fecha:t.fecha,espacio:esp.find(e=>e.id===t.espacio_id)?.nombre,inicio:t.ini,fin:t.fin})),
+        ...doble.map(d=>({tipo:"misma_persona",fecha:d.fecha,inicio:d.ini,fin:d.fin,nombre:nom(d.colaborador_id)})),
+        ...nodisp.map(n=>{ const e=esp.find(z=>z.id===n.espacio_id); return {tipo:"no_disponible",naturaleza:n.naturaleza,fecha:n.fecha,espacio:e.nombre,condicion:e.condicion,inicio:n.inicio,fin:n.fin,asig:n.origen==="tonalli"?n.asig:null,colaborador_id:n.colaborador_id,nombre:nom(n.colaborador_id),
+          libres:consult.filter(e2=>!["en_mantenimiento","fuera_de_uso"].includes(e2.condicion)&&!ocu.some(o=>o.espacio_id===e2.id&&o.fecha===n.fecha&&sobre(o,n))).map(e2=>({id:e2.id,nombre:e2.nombre}))}; })],
+      por_asignar:!p.operacion?null:{bloques:falta.length,detalle:p.gestionar?falta:[]},
+      indicadores:!p.operacion?[]:consult.map(e=>{ const o=ocu.filter(x=>x.espacio_id===e.id); return {espacio_id:e.id,espacio:e.nombre,horas_asignadas:Math.round(o.reduce((s,x)=>s+(hm(x.fin)-hm(x.inicio))/60,0)*10)/10,bloques:o.length,
+        traslapes:trasl.filter(t=>t.espacio_id===e.id).length,citas_semana:OP.citas[e.id]??null,ordenes_abiertas:RC.ord.filter(x=>x.espacio_id===e.id&&!["resuelto","verificado","cerrado","cancelada"].includes(x.estado)).length,condicion:e.condicion,calidad:o.length?"asignado":"sin_dato"}; }),
+      personas:p.gestionar?OP.personas.filter(x=>x.sede===sede).map(x=>({id:x.id,nombre:x.nombre,bloques:x.bloques,naturaleza:nat(x.id)})):[]}; };
+  cemepi.recAsignar=async(id,sede,esp,col,dia,ini,fin,desde)=>{ if (!puedo(sede).gestionar) throw {message:"No puedes asignar consultorios en esta sede."}; if (desde&&desde<iso(new Date())) throw {message:"La asignación no puede empezar en una fecha pasada."};
+    const x={id:"ra"+(100+(++OP.n)),sede,esp,col,tipo:"habitual",dia:Number(dia),inicio:ini,fin,desde:desde||iso(new Date()),estado:"vigente"}; OP.asig.push(x); return x.id; };
+  cemepi.recCambioDia=async(sede,re,esp,col,fecha,ini,fin,m)=>{ const h=OP.asig.find(a=>a.id===re); if (!h) throw {message:"La asignación habitual no existe o ya fue retirada."}; if (String(m||"").trim().length<5) throw {message:"Escribe brevemente el motivo del cambio."};
+    OP.asig.filter(a=>a.reemplaza===re&&a.fecha===fecha).forEach(a=>a.estado="retirada");
+    const x={id:"ra"+(100+(++OP.n)),sede,esp,col:h.col,tipo:"dia",fecha,reemplaza:re,inicio:h.inicio,fin:h.fin,estado:"vigente",motivo:m}; OP.asig.push(x); return x.id; };
+  cemepi.recAsignacionRetirar=async id=>{ const a=OP.asig.find(z=>z.id===id); if (a) a.estado="retirada"; return true; };
 }
 if (typeof window.__vcPreparar==="function") window.__vcPreparar();   /* P83 · vista por cuenta y perfil: configura antes de que la app lea S.api */
 
