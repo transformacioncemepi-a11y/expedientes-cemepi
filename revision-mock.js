@@ -293,7 +293,7 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
     return w; })();
   const YO={superusuario:"c1",direccion:"c2",admin_sede:"c6",administrativo:Q.get("jefe")?"c7":"c3",psicologo:(Q.get("mod")||"nomina")==="comision"?"c5":"c4"}[ROL];
   const per=id=>P.find(p=>p[0]===id), apl=id=>W.config.aplica[per(id)[3]]!==false;
-  const visibles=()=>P.filter(p=>p[0]===YO||ROL==="superusuario"||(ROL==="direccion"&&p[2]!=="BSF")||(ROL==="admin_sede"&&sed.find(s=>s.id===sid(p[2]))?.nombre===SEDEP)||(YO==="c7"&&["c6"].includes(p[0]))).map(p=>p[0]);
+  const visibles=()=>P.filter(p=>p[0]===YO||ROL==="superusuario"||(ROL==="direccion"&&p[2]!=="BSF")||(ROL==="admin_sede"&&sed.find(s=>s.id===sid(p[2]))?.nombre===SEDEP)||(YO==="c7"&&["c6"].concat(Q.get("falt")==="1"?["c3"]:[]).includes(p[0]))).map(p=>p[0]);
   const den=()=>{ throw {message:"new row violates row-level security"}; };
   cemepi.asisNivel={superusuario:4,direccion:2,admin_sede:2}[ROL]||0;
   const prog=(c,f)=>W.asignaciones.filter(a=>a.colaborador_id===c&&a.desde<=f&&(!a.hasta||a.hasta>=f)).map(a=>W.horarios.find(h=>h.id===a.horario_id)).filter(h=>h&&h.dias.includes(new Date(f+"T12:00").getDay())).reduce((t,h)=>t+(+h.fin.slice(0,2)*60+ +h.fin.slice(3,5))-(+h.inicio.slice(0,2)*60+ +h.inicio.slice(3,5))-h.descanso_min,0);
@@ -396,6 +396,39 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
     if (d==="aprobada") W.movAj.push({id:"ma"+Date.now(),movimiento_id:c.movimiento_id,colaborador_id:c.colaborador_id,correccion_id:c.id,campo:c.campo,valor_original:c.valor_original,valor_nuevo:c.valor_propuesto,motivo:c.motivo,solicitado_por:c.colaborador_id,aprobado_por:ROL,creado_en:ahora()}); };
   const _ad2=cemepi.asisDatos; cemepi.asisDatos=async(d,h)=>{ const r=await _ad2(d,h), v=visibles(), f=x=>v.includes(x.colaborador_id), c=o=>JSON.parse(JSON.stringify(o));
     r.config.movimientos=!!W.config.movimientos; r.movimientos=c(W.movs.filter(f)); r.movCorrecciones=c(W.movCor.filter(f)); r.movAjustes=c(W.movAj.filter(f)); return r; };
+  /* P93 · 190 (propuesta): registros faltantes. &falt=1 siembra datos ficticios de hoy en Victoria y Lindavista y fija la
+     «hora del servidor» de la demo en 18:30. Simula asis_registros_faltantes: independientes fuera siempre (aunque tengan
+     horario o marquen); con horario: inicio/fin + tolerancia; sin horario: solo casos seguros; ajustes cuentan como registro;
+     descansos, juntas y salidas temporales no son salida definitiva. */
+  if (Q.get("falt")==="1"&&!W.faltSemilla){ W.faltSemilla=true; W.config.activo=true; W.config.movimientos=true;
+    P.push(["c10","Psicólogo Independiente Sin Registro Ejemplo","VIC","psicologo_comision"]);
+    const b=(c,ini,fin)=>W.acordados.push({id:"hf-"+c,colaborador_id:c,desde:mas(hoy,-30),hasta:null,bloques:[0,1,2,3,4,5,6].map(d=>({dia:d,inicio:ini,fin})),minutos_semana:2400,estado:"vigente",enterado_en:mas(hoy,-30),motivo:null,respuesta:null,propuesto_en:mas(hoy,-30)});
+    b("c6","09:00","17:00"); b("c7","12:00","20:00"); b("c3","15:00","21:00"); b("c5","09:00","15:00"); b("c10","10:00","16:00");
+    W.acordados.forEach(x=>{ if (x.colaborador_id==="c4"&&x.estado==="vigente") x.estado="reemplazado"; }); b("c4","12:00","20:00");
+    const m=(c,t,h,sd)=>W.marcas.push({id:"mf-"+c+t,colaborador_id:c,tipo:t,momento:iso(hoy,h),sede_id:sid(sd),metodo:"app",modalidad:"presencial"});
+    m("c6","entrada","09:06","VIC"); m("c7","entrada","11:55","VIC"); m("c4","entrada","11:58","REF"); m("c5","entrada","09:10","LIN");
+    W.movs.push({id:"mvf1",colaborador_id:"c7",entrada_id:"mf-c7entrada",tipo:"descanso",motivo:null,inicio:iso(hoy,"18:15"),fin:null,cierre:null,sede_id:sid("VIC")});
+    W.solicitudes.push({id:"qf1",colaborador_id:"c6",tipo:"correccion_salida",fecha:hoy,fecha_fin:null,hora_propuesta:"17:02:00",detalle:"Olvidé registrar mi salida al terminar el turno.",estado:"enviada",respuesta:null}); }
+  window.__faltHora=window.__faltHora||"18:30";
+  cemepi.asisFaltantes=async(fecha,sede)=>{ const d=fecha||hoy, tol=W.config.tolerancia_min||10, ahora=d<hoy?"24:00":window.__faltHora, v=visibles(), out=[];
+    const hm=(h,n)=>{ const t=+h.slice(0,2)*60+ +h.slice(3,5)+n; return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0"); };
+    const dw=new Date(d+"T12:00").getDay();
+    for (const c of v){ const p=per(c);
+      if (sede&&sid(p[2])!==sede) continue;
+      if (p[3]==="psicologo_comision"){ if (apl(c)) out.push({lista:"revision",colaborador_id:c,nombre:p[1],sede_id:sid(p[2])}); continue; }
+      if (!apl(c)) continue;
+      const delDia=x=>x.colaborador_id===c&&dia(new Date(x.momento))===d, aj=W.ajustes.filter(delDia);
+      const ev=[...W.marcas.filter(delDia).filter(x=>!aj.some(a=>a.marca_id===x.id)),...aj];
+      const ent=ev.some(x=>x.tipo==="entrada"), sal=ev.some(x=>x.tipo==="salida"), movs=W.movs.some(x=>x.colaborador_id===c&&dia(new Date(x.inicio))===d);
+      const h=W.acordados.find(x=>x.colaborador_id===c&&x.estado==="vigente"&&x.desde<=d&&(!x.hasta||x.hasta>=d));
+      const bl=(h?.bloques||[]).filter(x=>x.dia===dw), hi=bl.length?bl.map(x=>x.inicio).sort()[0]:null, hf=bl.length?bl.map(x=>x.fin).sort().pop():null;
+      const aus=W.incidencias.some(i=>i.colaborador_id===c&&["confirmada","justificada"].includes(i.estado)&&["permiso","vacaciones","incapacidad"].includes(i.tipo)&&d>=i.fecha&&d<=(i.fecha_fin||i.fecha));
+      const r=l=>out.push({lista:l,colaborador_id:c,nombre:p[1],sede_id:sid(p[2])});
+      if (!ent&&!aus&&((hi&&ahora>hm(hi,tol))||(!hi&&(sal||movs)))) r("entrada");
+      if (!sal&&!aus&&((hf&&ahora>hm(hf,tol))||(!hf&&ent&&d<hoy))) r("salida");
+      if (!h) r("sin_horario"); }
+    window.__faltLlamadas=(window.__faltLlamadas||0)+1;
+    return JSON.parse(JSON.stringify(out.sort((a,b)=>(a.lista+a.nombre).localeCompare(b.lista+b.nombre)))); };
 })();
 
 /* ---- Módulo 05 (simulación de documentos) ---- */

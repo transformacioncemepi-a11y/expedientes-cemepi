@@ -990,3 +990,24 @@ p.siguiente{display:block}
 ul.pend.mov-lista li{display:block;border-left-color:var(--accent,#0560BD)}
 .mov-lista .pill{margin-left:4px}
 .mov-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+
+/* P93 · Registros faltantes */
+.falt-filtros{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;margin:4px 0 10px}
+.falt-campo{display:flex;flex-direction:column;gap:4px;margin:0;font-size:.85rem;color:var(--muted,#5b6470)}
+.falt-campo select,.falt-campo input{min-height:40px;min-width:200px}
+.falt-campo b{font-size:1rem;color:var(--ink,#1f2933);min-height:40px;display:flex;align-items:center}
+.falt-fecha{margin:0 0 14px;font-size:1.05rem}
+.falt-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.falt-card{background:var(--card,#fff);border:1px solid var(--line,#e3e0d8);border-radius:14px;padding:18px 20px;border-top:4px solid var(--falt-c,#b7791f)}
+.falt-ent{--falt-c:#b7791f}.falt-sal{--falt-c:#2f6f8f}
+.falt-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.falt-h h3{margin:0;font-size:1.1rem}
+.falt-n{min-width:34px;height:34px;padding:0 10px;border-radius:17px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;background:color-mix(in srgb,var(--falt-c) 14%,transparent);color:var(--falt-c)}
+.falt-sede{margin:14px 0 4px;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted,#5b6470)}
+.falt-lista{list-style:none;margin:0;padding:0}
+.falt-lista li{padding:10px 2px;border-bottom:1px solid var(--line,#eee);font-size:1.05rem;line-height:1.35}
+.falt-lista li:last-child{border-bottom:0}
+.falt-vacio{margin:6px 0 2px;padding:14px;border-radius:10px;background:var(--soft,#f6f4ef);color:var(--muted,#5b6470);text-align:center}
+.falt-nota{margin:14px 0 0}
+.falt-rev{margin-top:14px}.falt-rev summary{cursor:pointer;font-weight:600}
+@media (max-width:760px){.falt-grid{grid-template-columns:1fr}.falt-campo select,.falt-campo input{min-width:0;width:100%}.falt-campo{flex:1 1 100%}}

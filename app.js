@@ -4450,6 +4450,7 @@ function asisEstadoDia(col,f){
 async function asisCargar(desde, hasta){
   const h=asisHoy(); S.asisRango={desde:desde||asisMas(h,-13), hasta:hasta||h};
   try{ S.asis=await S.api.asisDatos(S.asisRango.desde,S.asisRango.hasta); }catch(e){ S.asis={error:e?.message||"No se pudo cargar."}; }
+  S.falt=null; /* P93: se vuelve a pedir al registrar o corregir una marcación */
   if (["miasis","asistencia"].includes(S.view)) render();
   const b=$("#asjBtn"); if (b&&S.asis&&!S.asis.error) b.hidden=!asisSupervisa();
 }
@@ -4535,6 +4536,37 @@ function asisEnTurno(){ const hoy=asisHoy(), g=asisGente().filter(p=>p.aplica), 
       <br><span class="status">${c.campo==="fin"?"Regreso":"Inicio"} registrado: ${c.valor_original?asisHora(c.valor_original):"sin dato"} · propuesto: ${asisHora(c.valor_propuesto)} · ${esc(c.motivo)}</span>
       <span class="actions"><button class="btn sm primary" type="button" data-act="movCorResolver" data-id="${c.id}" data-d="aprobada">Aprobar</button><button class="btn sm" type="button" data-act="movCorResolver" data-id="${c.id}" data-d="rechazada">No procede</button></span></li>`; }).join("")}</ul>
       <p class="status" style="margin:0">Al aprobar, el registro original se conserva y el ajuste queda en la bitácora con el motivo y quién lo autorizó.</p></section>`:""}`; }
+/* ---------- P93 · Registros faltantes (190) ----------
+   El servidor decide quién tenía que registrar (asis_registros_faltantes, D-P93-1): con horario acordado, inicio o fin +
+   tolerancia; sin horario, solo casos seguros. Psicología independiente nunca aparece. Solo nombres: sin motivos, sin faltas,
+   sin descuentos ni avisos automáticos. */
+async function faltCargar(k,F){ S.faltCargando=k;
+  try{ S.falt={k,rows:await S.api.asisFaltantes(F.fecha,F.sede||null)}; }catch(e){ S.falt={k,error:asisErrTxt?asisErrTxt(e):(e?.message||"No se pudo cargar.")}; }
+  S.faltCargando=null; if (S.view==="asistencia"&&S.asisTab==="faltantes") render(); }
+function asisFaltantesHtml(){
+  const a=A(), hoy=asisHoy(), F=S.faltF||(S.faltF={fecha:hoy,sede:""});
+  if (!F.fecha||F.fecha>hoy) F.fecha=hoy;
+  const sedes=S.rol==="superusuario"?a.sedes:a.sedes.filter(s=>(a.personas||[]).some(p=>p.sede_id===s.id&&p.colaborador_id!==null));
+  if (sedes.length===1) F.sede=sedes[0].id; if (F.sede&&!sedes.some(s=>s.id===F.sede)) F.sede="";
+  const k=F.fecha+"|"+F.sede, D=S.falt&&S.falt.k===k?S.falt:null;
+  if (!D&&S.faltCargando!==k) setTimeout(()=>faltCargar(k,F),0);
+  const nomSede=id=>asisSede(id)?.nombre||"Sin sede";
+  const filtros=`<div class="falt-filtros">${sedes.length>1?`<label class="falt-campo"><span>Sede</span><select id="faS"><option value="">Todas las sedes que puedes ver</option>${sedes.map(x=>`<option value="${x.id}"${F.sede===x.id?" selected":""}>${esc(x.nombre)}</option>`).join("")}</select></label>`:`<p class="falt-campo"><span>Sede</span><b>${esc(sedes[0]?.nombre||"—")}</b></p>`}
+    <label class="falt-campo"><span>Fecha</span><input id="faF" type="date" value="${F.fecha}" max="${hoy}" min="${asisMas(hoy,-366)}"></label>
+    <button class="btn sm" type="button" data-act="faltAct">Actualizar</button></div>`;
+  const cab=`<p class="falt-fecha"><b>${asisFechaTxt(F.fecha)}${F.fecha===hoy?" · hoy":""}</b> · ${F.sede?esc(nomSede(F.sede)):"Todas las sedes que puedes ver"}</p>`;
+  if (!D) return `${filtros}${cab}<p class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>Revisando los registros…</p>`;
+  if (D.error) return `${filtros}${cab}<div class="banner">${esc(D.error)}</div>`;
+  const de=l=>D.rows.filter(r=>r.lista===l);
+  const lista=rows=>{ if (F.sede) return `<ul class="falt-lista">${rows.map(r=>`<li>${esc(r.nombre)}</li>`).join("")}</ul>`;
+    const g=new Map(); rows.forEach(r=>{ const n=nomSede(r.sede_id); if (!g.has(n)) g.set(n,[]); g.get(n).push(r); });
+    return [...g.keys()].sort((x,y)=>x.localeCompare(y,"es")).map(n=>`<h4 class="falt-sede">${esc(n)}</h4><ul class="falt-lista">${g.get(n).map(r=>`<li>${esc(r.nombre)}</li>`).join("")}</ul>`).join(""); };
+  const card=(t,vacio,rows,c)=>`<section class="falt-card ${c}" aria-label="${t}"><div class="falt-h"><h3>${t}</h3><span class="falt-n" aria-label="${rows.length} personas">${rows.length}</span></div>${rows.length?lista(rows):`<p class="falt-vacio">${vacio}</p>`}</section>`;
+  const sinH=de("sin_horario").length, rev=de("revision");
+  return `${filtros}${cab}<div class="falt-grid">${card("Falta registrar entrada","Sin entradas faltantes",de("entrada"),"falt-ent")}${card("Falta registrar salida","Sin salidas faltantes",de("salida"),"falt-sal")}</div>
+    ${sinH?`<p class="status falt-nota">${sinH===1?"1 persona no tiene":`${sinH} personas no tienen`} horario acordado para esta fecha: ${sinH===1?"solo aparece si dejó una jornada de un día anterior sin cerrar o registró":"solo aparecen si dejaron una jornada de un día anterior sin cerrar o registraron"} salida o movimientos sin entrada. Con su horario en «Horarios acordados y avisos» se sabe a qué hora le toca registrar.</p>`:""}
+    ${rev.length&&["superusuario","direccion"].includes(S.rol)?`<details class="falt-rev"><summary>${rev.length} ${rev.length===1?"caso":"casos"} de configuración por revisar</summary><p class="status">Psicología independiente con el registro de asistencia encendido, o psicología sin modalidad de colaboración. No se incluye${rev.length===1?"":"n"} en las listas hasta aclararlo.</p><ul class="falt-lista">${rev.map(r=>`<li>${esc(r.nombre)}</li>`).join("")}</ul></details>`:""}
+    <p class="status falt-nota">Aparece quien ya pasó su hora de entrada o de salida más ${asisTol()} min de tolerancia. Descansos, juntas y salidas temporales no cuentan como salida. Quedan fuera los permisos, las vacaciones y las incapacidades autorizados, y la psicología independiente. Es solo un recordatorio: no genera faltas, retardos, descuentos ni avisos. Para corregir un registro olvidado, aprueba la corrección en «Permisos y solicitudes»; la lista se actualiza sola.</p>`; }
 async function movAccion(a,b){
   if (a==="movJuntaMot"){ S.movForm={junta:true}; render(); setTimeout(()=>$("#movMot")?.focus(),30); return; }
   if (a==="movJuntaNo"){ S.movForm=null; render(); return; }
@@ -7465,12 +7497,12 @@ function asisExportHtml(){
     <p class="status" style="margin:0">El formato que pida la Secretaría del Trabajo está por verificar en sus disposiciones generales (vigentes desde el 1 de enero de 2027).</p></section>`; }
 
 /* ---------- Asistencia y jornadas (supervisión) ---------- */
-const ASIS_TABS=[["resumen","Resumen"],["enturno","En turno"],["registros","Entradas y salidas"],["jornada","Horarios acordados y avisos"],["horarios","Horarios y turnos"],["calendario","Calendario laboral"],["incidencias","Incidencias"],["solicitudes","Permisos y solicitudes"],["vacaciones","Vacaciones y cobertura"],["actividades","Actividades complementarias"],["cumplimiento","Cumplimiento de jornada"],["reportes","Reportes y corte"],["qr","QR de sede"],["accidente","Aviso de accidente"],["config","Configuración"]];
+const ASIS_TABS=[["resumen","Resumen"],["enturno","En turno"],["faltantes","Registros faltantes"],["registros","Entradas y salidas"],["jornada","Horarios acordados y avisos"],["horarios","Horarios y turnos"],["calendario","Calendario laboral"],["incidencias","Incidencias"],["solicitudes","Permisos y solicitudes"],["vacaciones","Vacaciones y cobertura"],["actividades","Actividades complementarias"],["cumplimiento","Cumplimiento de jornada"],["reportes","Reportes y corte"],["qr","QR de sede"],["accidente","Aviso de accidente"],["config","Configuración"]];
 function asistenciaHtml(){
   if (!S.asis) return asisEspera("Asistencia y jornadas"); if (S.asis.error) return asisErr("Asistencia y jornadas");
   const tabs=ASIS_TABS.filter(([k])=>k!=="config"||S.rol==="superusuario").filter(([k])=>asisConHor()||!["horarios","calendario","cumplimiento"].includes(k)).filter(([k])=>k!=="qr"||S.rol==="superusuario"||S.rol==="admin_sede"||(S.api?.asisNivel||0)>=2).filter(([k])=>k!=="accidente"||asisPuedeAviso());
   if (!tabs.some(t=>t[0]===S.asisTab)) S.asisTab="resumen";
-  const f={enturno:asisEnTurno,resumen:asisResumen,registros:asisRegistros,horarios:asisHorarios,calendario:asisCalendario,incidencias:asisIncidencias,solicitudes:asisSolicitudes,vacaciones:asisVacaciones,actividades:asisActividades,cumplimiento:asisCumplimiento,reportes:()=>asisReportes()+asisExportHtml(),qr:asisQr,config:asisConfig,jornada:asisJornada,accidente:asisAccidente}[S.asisTab];
+  const f={enturno:asisEnTurno,faltantes:asisFaltantesHtml,resumen:asisResumen,registros:asisRegistros,horarios:asisHorarios,calendario:asisCalendario,incidencias:asisIncidencias,solicitudes:asisSolicitudes,vacaciones:asisVacaciones,actividades:asisActividades,cumplimiento:asisCumplimiento,reportes:()=>asisReportes()+asisExportHtml(),qr:asisQr,config:asisConfig,jornada:asisJornada,accidente:asisAccidente}[S.asisTab];
   if (S.asisTab!=="qr") asisQrParar();
   return asisPag("Asistencia y jornadas","Información de las personas que puedes ver. Las diferencias de horario son incidencias por revisar: nunca faltas, sanciones ni descuentos automáticos.","",
     `${asisActivo()?"":asisApagado()}<div class="tabs" role="tablist">${tabs.map(([k,t])=>`<button class="tab" role="tab" type="button" data-act="asisTab" data-t="${k}" aria-selected="${S.asisTab===k}">${t}</button>`).join("")}</div>${f()}`);
@@ -7619,7 +7651,7 @@ function asisConfig(){ const c=A().config, ap=c.aplica||{}, met=c.metodos||{};
       <p class="status" style="margin:0">Una salida autorizada nunca se convierte en falta, y los cambios no se aplican hacia atrás sobre registros ya autorizados.</p></section>`; }
 
 /* ---------- Acciones ---------- */
-const ASIS_ACC=new Set(["movIniciar","movCerrar","movSalida","movJuntaMot","movJuntaNo","movCorForm","movCorNo","movCorEnviar","movCorResolver","movTabletListo","movTabletSeguir","asisPostReintentar","asisPostTodos","asisPostCerrar","asisPostInicio","ciPendVer","asisAvisoDocx","haForm","haGuardar","haConfirmar","haResForm","haResolver","haExport","asisJornada","asisEvidVer","vacEd","vacGuardar","miasis","asistencia","asisTab","asisCancelar","asisMarcar","asisFormSol","asisEnviarSol","asisCancelarSol","asisFormAct","asisGuardarAct","asisBorrarAct","asisNuevoHor","asisEditHor","asisGuardarHor","asisFormAsig","asisGuardarAsig","asisTermAsig","asisFormJor","asisGuardarJor","asisDetectar","asisResIncForm","asisResInc","asisResSolForm","asisResSol","asisValAct","asisCorte","asisActivar","asisTol","asisFormPol","asisGuardarPol"]);
+const ASIS_ACC=new Set(["faltAct","movIniciar","movCerrar","movSalida","movJuntaMot","movJuntaNo","movCorForm","movCorNo","movCorEnviar","movCorResolver","movTabletListo","movTabletSeguir","asisPostReintentar","asisPostTodos","asisPostCerrar","asisPostInicio","ciPendVer","asisAvisoDocx","haForm","haGuardar","haConfirmar","haResForm","haResolver","haExport","asisJornada","asisEvidVer","vacEd","vacGuardar","miasis","asistencia","asisTab","asisCancelar","asisMarcar","asisFormSol","asisEnviarSol","asisCancelarSol","asisFormAct","asisGuardarAct","asisBorrarAct","asisNuevoHor","asisEditHor","asisGuardarHor","asisFormAsig","asisGuardarAsig","asisTermAsig","asisFormJor","asisGuardarJor","asisDetectar","asisResIncForm","asisResInc","asisResSolForm","asisResSol","asisValAct","asisCorte","asisActivar","asisTol","asisFormPol","asisGuardarPol"]);
 function asisErrTxt(e){ const m=e?.message||""; if (/row-level|permission/i.test(m)){ S.api.registrarDenegado?.("Asistencia: "+(S.asisTab||S.view)); return "No tienes autorización para esa acción."; } return m||"No se pudo completar."; }
 /* Aviso de accidente de trabajo (LFT art. 504 fr. V: aviso a la STPS, al Inspector del Trabajo y al Tribunal dentro de las 72 horas).
    Decisión del Director (10/12/2026): formato en la app. Genera un borrador en Word en el navegador y NO guarda nada en el servidor
@@ -7667,7 +7699,7 @@ async function asisAccion(a,b){
   if (a==="asisAvisoDocx") return asisAvisoDocx();
   const v=id=>($("#"+id)?.value??"").trim(), hecho=async(fn,ok)=>{ try{ await fn(); S.asisForm=null; S.asisHorEd=null; S.asisResInc=null; S.asisResSol=null; toast(ok); await asisCargar(S.asisRango?.desde,S.asisRango?.hasta); }catch(e){ toast(asisErrTxt(e)); } };
   if (a==="miasis"){ S.view="miasis"; S.asisForm=null; S.asisPost=null; render(); return asisCargar(); }
-  if (a==="asistencia"){ S.view="asistencia"; S.asisTab=S.asisTab||"resumen"; S.asisForm=null; render(); return asisCargar(); }
+  if (a==="asistencia"){ S.view="asistencia"; S.asisTab=S.asisTab||(S.rol==="admin_sede"?"faltantes":"resumen"); S.asisForm=null; render(); return asisCargar(); }
   if (a==="asisJornada"){ S.view="asistencia"; S.asisTab="jornada"; S.asisForm=null; render(); return asisCargar(); }
   if (a==="haForm"){ S.asisForm="ha"; render(); return setTimeout(()=>($("#haCol")||$("#ha1i0"))?.focus(),30); }
   if (a==="haGuardar"){ const sup=!!$("#haCol"), bl=[];
@@ -7695,6 +7727,7 @@ async function asisAccion(a,b){
       toast(`Registro descargado: ${rows.length} movimiento${rows.length===1?"":"s"}. La descarga quedó en la bitácora.`); }
     catch(e){ if (e?.code!=="declined") toast(asisErrTxt(e)); }
     b.disabled=false; return; }
+  if (a==="faltAct"){ S.falt=null; return render(); }
   if (a==="asisTab"){ S.asisTab=b.dataset.t; S.asisForm=null; S.asisHorEd=null; S.asisResInc=null; S.asisResSol=null; return render(); }
   if (a==="asisCancelar"){ S.haRes=null; S.asisForm=null; S.asisHorEd=null; S.asisResInc=null; S.asisResSol=null; return render(); }
   if (a==="asisMarcar"){ const t=b.dataset.t, qr=S.qrPend; b.disabled=true;
@@ -7757,6 +7790,7 @@ async function asisAccion(a,b){
 document.addEventListener("change", async e=>{ const t=e.target; if (!["miasis","asistencia"].includes(S.view)) return;
   if (t.id==="asFS"||t.id==="asFF"){ S.asisF=S.asisF||{}; if (t.id==="asFS") S.asisF.sede=t.value; else S.asisF.fecha=t.value; render(); }
   if (t.id==="asCalP"){ S.asisCalP=t.value; render(); }
+  if (t.id==="faS"||t.id==="faF"){ const F=S.faltF||(S.faltF={}); if (t.id==="faS") F.sede=t.value; else if (t.value&&t.value<=asisHoy()) F.fecha=t.value; render(); }
   if (t.id==="asQrS"){ S.asisQrSede=t.value; asisQrPintar(); }
   if (t.dataset?.asiscfgb){ try{ await S.api.guardarConfigAsistencia(t.dataset.asiscfgb, t.checked); toast("Configuración guardada."); await asisCargar(S.asisRango?.desde,S.asisRango?.hasta); }catch(err){ t.checked=!t.checked; toast(asisErrTxt(err)); } return; }
   if (t.dataset?.asiscfg){ const [g,k]=t.dataset.asiscfg.split("|"), val={...(A().config[g]||{}), [k]:t.checked};
@@ -8665,6 +8699,7 @@ const GUIAS = [
   {t:"Registrar mi entrada y salida", si:()=>!!S.rol&&S.rol!=="admin_sede"&&!esIndepCuenta(), pasos:["Entra a Mi espacio → Mi asistencia.","En la sede, escanea con la cámara de tu celular el código QR de la recepción: se abre la app y confirma la sede. También puedes pulsar Registrar entrada desde la app.","Al terminar tu jornada, pulsa Registrar salida. La hora la pone el servidor, no tu celular.","Si olvidaste registrar o te equivocaste, pulsa Pedir corrección o permiso. Tu registro original no se borra: la corrección aprobada queda como ajuste.","Si eres psicólogo(a) independiente, el control no te aplica; puedes registrar actividades de forma voluntaria."]},
   {t:"Registrar un descanso, una junta o una salida temporal", si:()=>!!S.rol&&S.rol!=="admin_sede"&&!esIndepCuenta()&&A()?.config?.movimientos===true, pasos:["Entra a Mi espacio → Mi asistencia. Con tu entrada registrada verás tu estado («Disponible desde las …») y las acciones: Iniciar descanso, Iniciar junta y Registrar salida temporal.","Al volver, pulsa la acción que aparece (Registrar regreso, Terminar junta o Registrar regreso al espacio): verás cuánto duró. Si cambias de actividad, usa «Cambiar a …»: se cierra lo actual y empieza lo nuevo a la misma hora.","En una junta puedes agregar un motivo breve con «Iniciar junta con motivo». No escribas nombres de consultantes ni datos clínicos o de salud.","La salida temporal mantiene tu jornada abierta; la salida definitiva la cierra. Si al salir tienes algo abierto, Tonalli te avisa y lo cierra con la misma hora de salida.","Si olvidaste marcar un regreso, en «Mi turno de hoy» pulsa «Pedir corrección», escribe la hora correcta y el motivo. El registro original se conserva y la corrección la autoriza tu responsable.","Cada duración se muestra por separado. Nada se descuenta: su efecto en horas computables lo definen las reglas autorizadas por CEMEPI."]},
   {t:"Pedir un permiso, vacaciones o justificar una incidencia", si:()=>!!S.rol, pasos:["En Mi asistencia pulsa Pedir corrección o permiso.","Elige el tipo, la fecha y explica brevemente. En incapacidades no escribas el diagnóstico.","Tu jefe directo la revisa. Nada cambia hasta que se apruebe; verás la respuesta en Mis solicitudes."]},
+  {t:"Ver quién no ha registrado su entrada o su salida", si:()=>asisSupervisa(), pasos:["Entra a Personas → Asistencia y jornadas → «Registros faltantes». La cuenta de sede abre ahí directamente.","Verás dos tarjetas: «Falta registrar entrada» y «Falta registrar salida», con la fecha de hoy. Si ves varias sedes, elige una o deja «Todas las sedes que puedes ver»; también puedes cambiar la fecha.","Una persona aparece cuando ya pasó su hora de entrada o de salida más la tolerancia. Una jornada abierta dentro de su horario, un descanso, una junta o una salida temporal no cuentan como salida faltante.","La psicología independiente nunca aparece, aunque tenga horario o haya registrado algo por su cuenta. Tampoco quien tiene permiso, vacaciones o incapacidad autorizados.","Es un recordatorio, no una falta: si alguien olvidó registrar, aprueba su corrección en «Permisos y solicitudes» y su nombre sale de la lista."]},
   {t:"Supervisar la asistencia de mi equipo", si:()=>asisSupervisa(), pasos:["Entra a Personas → Asistencia y jornadas. Solo ves a las personas que te corresponden.","En Resumen eliges sede y fecha. Fuera de horario y Sin entrada son datos por revisar, nunca faltas ni descuentos automáticos.","En Permisos y solicitudes e Incidencias revisa y resuelve con un motivo. No puedes resolver lo tuyo.","En Actividades complementarias valida el tiempo reportado (notas, supervisión, capacitación: son tiempo de trabajo)."]},
   {t:"Mi horario acordado y mi jornada semanal", si:()=>!!S.rol&&S.rol!=="admin_sede"&&!esIndepCuenta(), pasos:["Entra a Mi información → Mi asistencia → «Mi horario acordado».","La jornada acordada es de hasta 46 h por semana, en horarios que se acuerdan según las necesidades de la sede. Solo registras tu entrada y tu salida.","Si la Dirección o tu sede registran tu horario, pulsa «Confirmo que lo conozco». Confirmar no es aprobar ni renunciar a nada.","Si eres psicóloga o psicólogo, puedes «Proponer un cambio»: espera la aceptación de administración o de la Dirección.","Ahí mismo ves cuántas horas llevas en la semana. Si pasas el máximo o trabajas 7 días seguidos, coméntalo con tu responsable.","Tiempo extra: pide autorización antes a tu responsable. Si lo trabajaste, se paga siempre conforme a la ley, aunque no se haya autorizado antes; trabajarlo sin autorización solo se conversa conforme al Reglamento.","Si en la semana pasas tu jornada pactada, al registrar tu salida te llega un aviso (uno por semana) y tu jefe directo recibe otro para autorizar el tiempo extra o conversarlo contigo. El aviso nunca impide registrar tu marca, no descuenta ni sanciona.","Si te sientes mal durante la jornada, en «Pedir corrección o permiso» elige «Retiro por motivo de salud (aviso)»: queda registrado sin aprobación y nunca cuenta como falta injustificada. No escribas diagnósticos."]},
   {t:"Horarios acordados y avisos de jornada", si:()=>asisSupervisa(), pasos:["Entra a Personas → Asistencia y jornadas → «Horarios acordados y avisos».","Acepta o no las propuestas de horario de los psicólogos; si no la aceptas, explica el motivo.","Con «+ Registrar horario» registras el de una persona de tu sede: cualquier día de lunes a domingo, hasta 46 h por semana y al menos un día de descanso, que puede ser cualquier día. La persona recibe un aviso para confirmarlo.","Los avisos (arriba del máximo semanal o 7 días seguidos) son informativos: nunca faltas, sanciones ni descuentos. Revísalos con la persona."]},

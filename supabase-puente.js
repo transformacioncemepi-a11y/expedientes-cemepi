@@ -560,6 +560,7 @@ const cemepi = {
     return { config, yo, aplica, horarios: ho, asignaciones: ha, jornadas: jo, marcas: ma, ajustes: aj, solicitudes: so, incidencias: inc, actividades: ac,
       categorias: ca, politicas: po, cortes: co, personas: re, sedes: sd, sedeEnt: sx, entidades: en, acordados: hac, avisosJor: avj, movimientos: mov, movCorrecciones: mcor, movAjustes: maj }; },
   async movIniciar(tipo, motivo, clave, cambiar){ const { data, error } = await sb.rpc("mov_iniciar", { p_tipo: tipo, p_motivo: motivo || null, p_clave: clave, p_cambiar: !!cambiar }); if (error) fallo(error); return data; },
+  async asisFaltantes(fecha, sede){ const { data, error } = await sb.rpc("asis_registros_faltantes", { p_fecha: fecha || null, p_sede: sede || null }); if (error) fallo(error); return data || []; },
   async movCerrar(id, clave){ const { data, error } = await sb.rpc("mov_cerrar", { p_id: id, p_clave: clave }); if (error) fallo(error); return data; },
   async movPedirCorreccion(id, campo, hora, motivo){ const { data, error } = await sb.rpc("mov_pedir_correccion", { p_mov: id, p_campo: campo, p_hora: hora, p_motivo: motivo }); if (error) fallo(error); return data; },
   async movResolverCorreccion(id, decision, respuesta){ const { error } = await sb.rpc("mov_resolver_correccion", { p_id: id, p_decision: decision, p_respuesta: respuesta || null }); if (error) fallo(error); },
