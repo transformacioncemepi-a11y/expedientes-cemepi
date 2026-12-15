@@ -5433,7 +5433,8 @@ async function tdcRespaldo(b){
     const [dx, activos, papelera]=await Promise.all([S.api.docsDatos(), S.api.docsPersonal(null), S.api.papeleraDocs()]);
     const docs=new Map((dx.docs||[]).map(d=>[d.id,d])), vers=(dx.versiones||[]).filter(v=>v.archivo);
     const pers=[...activos.map(d=>({d,pap:false})), ...papelera.map(d=>({d,pap:true}))].filter(x=>x.d.archivo);
-    const total=vers.length+pers.length; if (!total){ toast("Todavía no hay archivos que respaldar."); return; }
+    const clin=S.api.notaArchivosRespaldo ? await S.api.notaArchivosRespaldo().catch(()=>[]) : [];   /* P96 (194): adjuntos de notas, por folio y sin nombres */
+    const total=vers.length+pers.length+clin.length; if (!total){ toast("Todavía no hay archivos que respaldar."); return; }
     for (const v of vers){ b.textContent=`Respaldando ${++n} de ${total}…`; const d=docs.get(v.doc_id)||{};
       const ext=(v.nombre_archivo||"").split(".").pop()||"pdf", ruta=unico(`${raiz}/biblioteca/${tdcSeguro(d.folio||d.nombre||v.doc_id)}/v${v.version}_${tdcSeguro((v.nombre_archivo||"archivo").replace(/\.[^.]+$/,""))}.${tdcSeguro(ext)}`);
       try{ const {blob}=await S.api.archivoDoc(v.doc_id, v.version); const h=await hex(blob); zip.file(ruta, blob); man.push(`${h}  ${ruta.slice(raiz.length+1)}`);
@@ -5444,15 +5445,21 @@ async function tdcRespaldo(b){
       try{ const blob=await S.api.archivoDocPersonal(d.archivo); const h=await hex(blob); zip.file(ruta, blob); man.push(`${h}  ${ruta.slice(raiz.length+1)}`);
         filas.push(["documentos-personal", DOCP_TIPOS[d.tipo]||d.tipo, "", d.nombre_archivo||"", ruta.slice(raiz.length+1), h, "", pap?"en papelera":"ok"]); }
       catch{ fallidos++; filas.push(["documentos-personal", DOCP_TIPOS[d.tipo]||d.tipo, "", d.nombre_archivo||"", "(no se pudo descargar)", "", "", "FALTA"]); } }
+    for (const c of clin){ b.textContent=`Respaldando ${++n} de ${total}…`;
+      const ext=(c.ruta||"").split(".").pop()||"bin", ruta=unico(`${raiz}/expedientes/${tdcSeguro(c.folio)}/${(c.subido_en||"").slice(0,10)}_${String(c.id).slice(0,8)}${c.estado==="retirado"?"_retirado":""}.${tdcSeguro(ext)}`);
+      try{ const blob=await S.api.notaArchivoBlob(c.id); const h=await hex(blob); zip.file(ruta, blob); man.push(`${h}  ${ruta.slice(raiz.length+1)}`);
+        filas.push(["expediente-archivos", c.nombre||"", "", c.folio||"", ruta.slice(raiz.length+1), h, c.sha256||"", c.sha256===h?(c.estado==="retirado"?"coincide · retirado":"coincide"):"NO COINCIDE"]); }
+      catch{ fallidos++; filas.push(["expediente-archivos", c.nombre||"", "", c.folio||"", "(no se pudo descargar)", "", c.sha256||"", "FALTA"]); } }
     const incl=total-fallidos, estado=fallidos?"incompleto":"completo";
     const csv="\ufeff"+filas.map(f=>f.map(c=>{ let s=String(c??""); if (/^[=+\-@]/.test(s)) s="'"+s; return `"${s.replace(/"/g,'""')}"`; }).join(",")).join("\r\n");
     zip.file(`${raiz}/INDICE.csv`, csv);
     zip.file(`${raiz}/MANIFIESTO.txt`, [`Respaldo completo de archivos de CEMEPIAPP · ${fmtFechaHora(new Date().toISOString())}`, `Estado: ${estado.toUpperCase()} · ${incl} de ${total} archivos${fallidos?` · ${fallidos} NO se pudieron descargar (ver INDICE.csv)`:""}`,
-      "Incluye: biblioteca de Documentos y firmas (todas las versiones) y documentación del personal (incluida la papelera).",
-      "No incluye: justificantes de salud (los custodia RR. HH.), documentos generados por la app (contratos, acuerdos, Reglamento: están en la base de datos y en su respaldo diario) ni expedientes clínicos.",
+      "Incluye: biblioteca de Documentos y firmas (todas las versiones), documentación del personal (incluida la papelera) y fotografías y documentos adjuntos a las notas clínicas (por folio, sin nombres; incluye los retirados).",
+      "No incluye: justificantes de salud (los custodia RR. HH.) ni documentos generados por la app (contratos, acuerdos, Reglamento, notas y documentos clínicos: están en la base de datos y en su respaldo diario).",
+      "Contiene información clínica: guárdalo cifrado, fuera de la computadora de uso diario y con acceso solo del Superusuario.",
       "Las carpetas del personal usan un identificador de cuenta, no el nombre. Guarda este ZIP cifrado y fuera de la computadora de uso diario.", "", "SHA-256 de cada archivo:", ...man].join("\n"));
     const blob=await zip.generateAsync({type:"blob"}), hz=await hex(blob);
-    await S.api.docsRegistrarLote({filtro:{respaldo:true, depositos:["documentos-institucionales","documentos-personal"]}, esperados:total, incluidos:incl, sha256:hz, clinico:false, finalidad:"Respaldo completo mensual de archivos (D-P75-9)"});
+    await S.api.docsRegistrarLote({filtro:{respaldo:true, depositos:["documentos-institucionales","documentos-personal",...(clin.length?["expediente-archivos"]:[])]}, esperados:total, incluidos:incl, sha256:hz, clinico:clin.length>0, finalidad:"Respaldo completo mensual de archivos (D-P75-9)"});
     await dl.save({filename:`${raiz}.zip`, data:blob});
     T.ultResp={creado:new Date().toISOString(), estado};
     T.resp={estado, texto:fallidos?`Respaldo INCOMPLETO: ${incl} de ${total} archivos. ${fallidos} no se pudieron descargar; revisa INDICE.csv y vuelve a intentarlo.`:`Respaldo completo: ${total} archivos con INDICE.csv y MANIFIESTO.txt (SHA-256). Guárdalo cifrado y fuera de esta computadora.`};
@@ -8882,7 +8889,7 @@ const GUIAS = [
   {t:"Reconocimiento Tonalli (psicólogos)", si:()=>S.rol==="psicologo", pasos:["En Inicio, arriba de «Mi rendimiento semanal», aparece tu último mes cerrado con su color: rojo menos de 40 %, naranja de 40 a 60 %, verde más de 60 % y gris cuando todavía no hay información suficiente.","Un mes se considera cerrado cuando terminó y la importación de EODIN ya cubre todas sus semanas. El mes en curso no cuenta todavía.","Si los reconocimientos están activos y tu mes cerrado supera el 60 % de tu meta, verás «¡FELICIDADES!» y el botón «🌱 SOLICITAR MI RECONOCIMIENTO». Púlsalo una sola vez: la solicitud queda registrada con la fecha y la hora, y la Dirección y RR. HH. reciben el aviso.","Después verás «¡SOLICITUD RECIBIDA!». Te avisaremos cuando tu reconocimiento esté en preparación y cuando se entregue.","El reconocimiento no tiene valor económico: puede ser una carta, una constancia, una conversación de agradecimiento o una invitación a compartir tu práctica. No es una evaluación de desempeño, no hay sorteos ni comparaciones con otras personas, y no se premia trabajar fuera de tu horario autorizado."]},
   {t:"Impulso CEMEPI (psicólogos)", si:()=>S.rol==="psicologo", pasos:["En Inicio, dentro de «Mi rendimiento semanal», aparece un botón de color con un mensaje. Púlsalo para abrir tu detalle; vuelve a pulsarlo para cerrarlo.","Verás tu nivel (de 1 a 8, con el mismo color del semáforo: rojo menos de 40 %, naranja de 40 a 60 %, verde más de 60 %), un mensaje, la barra hacia tu siguiente nivel y cuántas horas de sesiones realizadas te faltan.","«Contigo mismo» compara solo tus semanas cerradas: la anterior, tu mejor semana y tu promedio. Nunca te compara con otras personas.","«Tu siguiente objetivo» te lleva a Mi calendario, Continuidad terapéutica o Mis solicitudes. Agenda solo lo clínicamente pertinente; la autonomía del consultante va primero.","Cuando tus horas suben, verás una celebración breve una sola vez. Si no quieres animaciones, en Inicio → «Reconocimientos» elige «Sin animación» o «Solo confirmaciones».","Con el simulador del marcador («Simula diferentes horas») el botón también cambia, sin guardar nada ni celebrar.","Es un indicador operativo: no mide tu calidad ni tu valor y no se usa para evaluarte. Si eres independiente, es tu referencia, no una meta."]},
   {t:"Copiar los contenidos CEMEPI de hoy (canal de WhatsApp)", si:()=>S.rol==="admin_sede"||S.rol==="superusuario", pasos:["En el menú, en «Comunidad y desarrollo», abre «Contenidos de hoy». Solo aparece en la cuenta de sede que autorizó el Superusuario.","Si no aparece: confirma que entraste con la cuenta de la sede autorizada (hoy, CEMEPI Sede Victoria), cierra sesión y vuelve a entrar, y recarga la página. La cuenta de sede nunca ve «Inteligencia editorial»: esa es solo del Superusuario.","Verás la fecha y las dos publicaciones del día: la de las 9:00 a. m. y la de las 6:00 p. m.","Pulsa «COPIAR TEXTO» y pégalo tal cual en el canal de WhatsApp de CEMEPI a la hora indicada. No cambies ni agregues nada: el texto ya termina con la invitación a compartir y la dirección de la página.","Si un horario dice «Todavía no hay texto», avisa al Superusuario.","A medianoche los textos desaparecen solos; al día siguiente aparecen los nuevos."]},
-  {t:"Respaldo completo de archivos (mensual)", si:()=>S.rol==="superusuario", pasos:["Gestión → Tonalli Docs → «Respaldo completo de archivos» (arriba de los indicadores). Cada mes aparece un aviso cuando toca.","El respaldo de archivos es solo tuyo. Debajo está «Permitir a Dirección» / «Quitar a Dirección»: decide si la Dirección puede descargar el respaldo de la documentación del personal (solo lo que su cuenta ya ve, sin Bosques de Santa Fe ni persona reservada). Cada respaldo de Dirección te avisa quién y cuándo.","Descarga un ZIP con la biblioteca de Documentos y firmas (todas las versiones) y la documentación del personal (incluida la papelera), más INDICE.csv y MANIFIESTO.txt con la huella SHA-256 de cada archivo.","Si un archivo no se pudo descargar, el respaldo dice INCOMPLETO y cuántos faltan: vuelve a intentarlo.","No incluye justificantes de salud, expedientes clínicos ni los documentos que genera la app (esos están en el respaldo diario de la base).","Guárdalo cifrado y fuera de la computadora de uso diario."]},
+  {t:"Respaldo completo de archivos (mensual)", si:()=>S.rol==="superusuario", pasos:["Gestión → Tonalli Docs → «Respaldo completo de archivos» (arriba de los indicadores). Cada mes aparece un aviso cuando toca.","El respaldo de archivos es solo tuyo. Debajo está «Permitir a Dirección» / «Quitar a Dirección»: decide si la Dirección puede descargar el respaldo de la documentación del personal (solo lo que su cuenta ya ve, sin Bosques de Santa Fe ni persona reservada). Cada respaldo de Dirección te avisa quién y cuándo.","Descarga un ZIP con la biblioteca de Documentos y firmas (todas las versiones) y la documentación del personal (incluida la papelera), más INDICE.csv y MANIFIESTO.txt con la huella SHA-256 de cada archivo.","Si un archivo no se pudo descargar, el respaldo dice INCOMPLETO y cuántos faltan: vuelve a intentarlo.","También incluye las fotografías y documentos adjuntos a las notas clínicas, por folio y sin nombres (carpeta «expedientes»); cada archivo queda en la bitácora de consultas.","No incluye justificantes de salud ni los documentos que genera la app (esos están en el respaldo diario de la base).","Guárdalo cifrado y fuera de la computadora de uso diario: contiene información clínica."]},
   {t:"Leer el Reglamento con apoyos de lectura", si:()=>!esIndepCuenta(), pasos:["Abre el Reglamento (menú → Reglamento). Con «A−» y «A+» ajustas el tamaño de la letra; se recuerda en tu equipo.","El «Mapa del Reglamento» muestra los 13 capítulos con sus artículos y minutos de lectura; toca uno para ir a él. Puedes leerlo por partes.","Al inicio de cada capítulo, el recuadro «Apoyo de lectura» te da la idea central «En pocas palabras». En «¿Qué significa en tu día a día?» encuentras un ejemplo y una pregunta para pensar.","Las palabras subrayadas con puntos son del glosario: tócalas y su significado se abre ahí mismo; tócalas otra vez para cerrarlo.","Al final, «Para comprender mejor» tiene un glosario y unas preguntas voluntarias para comprobar lo que comprendiste. Tus respuestas no se guardan y nadie las ve.","Si respondes las preguntas, a los 7 días el Reglamento te ofrece un repaso breve («Repasar ahora» o «Ahora no»). Ese recordatorio vive solo en tu equipo; nadie más lo ve.","El apoyo ayuda a entender, pero no sustituye ni cambia nada: el texto oficial del Reglamento es el que obliga."]},
   {t:"Leer la Carta Compromiso con apoyos de lectura", si:()=>S.rol==="psicologo", pasos:["Mi espacio → Mis acuerdos y compromisos → paso «Revisión documental» → «Leer el documento completo».","Junto a cada grupo de compromisos verás «En pocas palabras» y, al abrir «¿Qué significa en tu día a día?», un ejemplo y una pregunta para pensar. Son apoyos: el texto oficial es el que obliga.","Las palabras subrayadas se tocan para ver qué significan. Al final, «Para comprender mejor» tiene el glosario y preguntas voluntarias: tus respuestas no se guardan ni se califican.","Si algo no queda claro, pulsa «Tengo una duda o necesito solicitar una aclaración» antes de aceptar."]},
   {t:"Aprobar los apoyos de lectura (Reglamento, cultura organizacional y Carta Compromiso)", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["En el Reglamento, en Cultura organizacional → «CEMEPI somos nosotros» y en Desarrollo del personal → Acuerdos y documentos → Plantilla y versiones → «Ver contenido» de la Carta Compromiso aprobada, las propuestas aparecen en recuadros amarillos con la leyenda «Propuesta sin aprobar»; el personal todavía no las ve.","Lee cada propuesta junto al texto oficial. Si es fiel, pulsa «Aprobar los apoyos de este capítulo»; si no, «Retirar».","Para el Reglamento, la Carta Compromiso y el contrato, apruébalos solo cuando el abogado ya los revisó; la app te pide confirmarlo. Los de la cultura no requieren abogado.","Cada aprobación queda en la bitácora. El texto oficial no cambia."]},
@@ -8897,6 +8904,7 @@ const GUIAS = [
   {t:"Gestionar los reconocimientos Tonalli", si:()=>S.rol==="superusuario"||(S.api?.misRoles||[]).includes("rrhh"), pasos:["Entra a Administración → «Reconocimientos». Lo ven el Superusuario y quien tenga el rol de RR. HH.","Elige el mes arriba. Las tarjetas muestran elegibles sin solicitud (solo Superusuario), solicitados, pendientes, autorizados y entregados.","Superusuario: «Activar» enciende la felicitación y el botón para los psicólogos que superen el 60 % en un mes cerrado; «Pausar» la apaga sin borrar lo registrado.","Superusuario: en cada solicitud pendiente eliges el tipo (carta, constancia, conversación de agradecimiento o invitación a compartir su práctica), escribes si quieres una nota interna y pulsas «Autorizar», o «No procede». La persona recibe un aviso.","Superusuario: si el tipo es carta o constancia, «Descargar carta (Word)» genera el documento con su nombre, sin cifras ni porcentajes. Revísalo, fírmalo y entrégalo en persona.","Cuando lo entregues, pulsa «Registrar entrega». RR. HH. puede registrar entregas de las personas que gestiona, sin ver porcentajes ni notas. Nadie registra la entrega de su propio reconocimiento.","Nunca se entregan dinero, vales, obsequios ni días libres: así el reconocimiento no se vuelve parte del salario (JLAB-0024). Cada paso queda en la bitácora."]},
   {t:"Mi ocupación semanal (horas de atención)", si:()=>S.rol==="psicologo", pasos:["En Inicio aparece la tarjeta «Mi rendimiento semanal» con la semana en curso (lunes a domingo): un marcador de medio arco con tu porcentaje, y abajo tres cuadros: sesiones realizadas, tu meta semanal (personal de base) o tu referencia (independientes) y las horas restantes.","El ícono de gráfica (arriba a la derecha) abre «Detalle y semanas anteriores»: pagos por verificar, últimas 5 semanas y fecha de los datos.","Abre «Simula diferentes horas efectivas de atención» y mueve el control para ver qué porcentaje darían otras horas. Es solo una simulación: no cambia ningún dato y al cerrarla vuelve a tus horas reales.","Cuenta 1 h por cada sesión realizada según EODIN, esté pagada o con pago por verificar. Una sesión de pareja o grupo a la misma hora cuenta una sola vez.","Si eres psicólogo(a) de base, tu meta semanal es tu jornada pactada (tu horario acordado o, si no tienes uno, la jornada acordada de CEMEPI, hasta 46 h). Si en la semana tienes vacaciones, incapacidad, un permiso aprobado o un día de descanso obligatorio, la meta baja en proporción: tus ausencias aprobadas nunca cuentan en contra, y una semana completa de ausencia no cuenta. Si eres independiente no tienes meta: tu referencia son las horas de tu disponibilidad registrada en la app y, si prefieres, puedes elegir una referencia propia en «Últimas semanas», que la reemplaza (opcional; solo tú ves tu porcentaje).","«Por verificar» son sesiones realizadas cuyo pago todavía no aparece en EODIN: ya cuentan en tus horas y se indican aparte. «Sin cobro» son atenciones con precio 0 y quedan fuera del indicador.","No verás importes: solo horas y número de citas. Los datos llegan hasta la fecha de la última importación de EODIN que indica la tarjeta.","Después de cada importación de EODIN puede llegarte un aviso (la campana) con tus horas de la semana. Solo llega si tus horas cambiaron; si no has leído el anterior, se actualiza en lugar de sumarse. Nunca incluye importes.","Es un indicador operativo de ocupación remunerada: no mide todo tu trabajo ni tu calidad profesional y no se usa para descuentos. Si ves un dato que no coincide, avisa a tu sede."]},
   {t:"Leer las notas de un expediente", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["En el menú, entra a Atención → Expedientes.","Arriba de la lista puedes filtrar por sede y terapeuta, o buscar por iniciales, folio o fecha de nacimiento (dd/mm/aaaa). Pulsa el expediente.","Abre la pestaña Notas (el número indica cuántas hay). Las notas aparecen completas, de la más reciente a la más antigua, con la fecha de la sesión, quién la escribió y cuándo. Las estructuradas llevan la etiqueta NOM-004.","Si una nota tiene adendas, aparecen debajo de ella con su fecha y hora. La nota original no cambia.","Debajo de cada nota, «Documentos de esta nota» abre los documentos que se hicieron con ella.","Lo que lees es confidencial: no lo copies a mensajes ni a otros archivos. En notas, mensajes y supervisión usa el folio o las iniciales.","Si ves el aviso «El contenido de las notas clínicas solo lo ven…», tu cuenta no tiene acceso a las notas de ese expediente; lo que sí puedes usar es la pestaña Administrativas."]},
+  {t:"Adjuntar fotografías y documentos a una nota", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Atención → Expedientes → elige el expediente → pestaña Notas → «Agregar nota».","Escribe la nota como siempre. Si quieres, abre «📎 Fotografías y documentos complementarios» (es opcional: la nota se guarda igual sin archivos).","Agrega con «📷 Tomar fotografía» (en el celular abre la cámara), «🖼️ Galería» o «📎 Documentos». También puedes arrastrar archivos o pegarlos con Ctrl/Cmd + V. Se aceptan fotografías (JPG, PNG, HEIC), PDF, Word (.docx), Excel (.xlsx) y texto, hasta 20 MB cada uno.","Antes de subir, la app quita a las fotos los datos de ubicación y del teléfono, y revisa que el archivo sea lo que dice ser. No acepta archivos con macros ni PDF con código.","Si un archivo ya está en el expediente (misma huella), no se vuelve a subir. Si se corta la conexión, pulsa «Reintentar»: lo que escribiste no se pierde.","Puedes escribir una descripción breve, sin nombres (usa iniciales). Antes de guardar puedes «Ver» o «Quitar» cada archivo.","Al pulsar «Guardar nota», los archivos quedan ligados a esa nota y ya no se cambian. Para agregar otros después, usa «Agregar adenda»: también tiene su sección de archivos.","Si subiste algo por error, «Retirar» (solo quien lo subió, el mismo día y con motivo). El original no se borra: se oculta y queda en la bitácora.","Cada vez que alguien abre un archivo queda registrado. Los ven las mismas personas que leen las notas; el personal administrativo no.","Adjuntar un archivo no autoriza a entregarlo a nadie. Estos archivos no se envían a la IA."]},
   {t:"Quién puede leer las notas clínicas", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Leen y escriben las notas de un expediente el terapeuta asignado, la supervisión clínica de la sede (Coordinación clínica), la cuenta de Administración de la sede, la Dirección (en sus sedes de atención) y el Superusuario. Las notas guardadas no se modifican: se corrigen con una adenda. Cada quien elimina solo las notas que escribió, el mismo día y con motivo.","Lo único que la cuenta de Administración de sede no hace es emitir documentos con la firma del psicólogo: eso le corresponde al terapeuta, la supervisión clínica o la Dirección (decisiones del Director, 02/12 y 03/12/2026).","El personal administrativo ve el expediente (folio, iniciales, terapeuta, documentos y estado), pero no el texto de las notas. En la pestaña Notas verá un aviso.","El nombre completo del consultante (ficha de identidad) lo ven solo el terapeuta asignado, la supervisión clínica, la cuenta de sede y el Superusuario; la Dirección escribe notas sin ver ese nombre.","Si alguien necesita leer las notas por un motivo clínico (por ejemplo, una supervisión), el Superusuario le asigna el rol de Coordinación clínica con vigencia desde Usuarios y permisos.","Estas reglas se aplican en el servidor y protegen la confidencialidad del consultante (decisiones de la Dirección del 30/11, el 02/12 y el 03/12/2026)."]},
   {t:"Revisar los errores de la app", si:()=>S.rol==="superusuario", pasos:["Entra a Administración → Salud integral.","Al final está «Errores de la app (últimos 7 días)»: mensaje, pantalla, versión, cuántas veces ocurrió y a cuántas personas les pasó, sin decir quiénes.","La app reporta sola los errores del navegador. No envía nombres, notas ni datos del consultante, y el servidor borra correos y números largos del mensaje.","Si un error se repite después de publicar una versión, avísale a Claude con el mensaje y la pantalla para corregirlo."]},
   {t:"Invitar a psicólogos que aún no tienen cuenta", si:()=>["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Por el WhatsApp o el correo institucional de tu sede (nunca desde cuentas personales), invita a cada psicóloga o psicólogo que atiende en tu sede y aún no tiene cuenta.","Pídeles entrar a https://cemepi.app, pulsar «Solicita tu cuenta» y escribir su nombre completo como aparece en su cédula: así sus citas de EODIN se vinculan sin errores.","Su cuenta queda pendiente: autorízala desde Usuarios y permisos (cuentas de tu sede).","Después, el Superusuario la concilia en «Pendientes de conciliación» y sus citas, indicadores y avisos de continuidad se atribuyen solos.","No envíes datos de consultantes, folios ni contraseñas en la invitación."]},
@@ -12743,8 +12751,130 @@ function opcionesDocHtml(notaId, titulo){
     <div class="doc-chips">${DOC_RAPIDOS.filter(k=>FORMATOS[k]).map(k=>`<button class="btn sm" type="button" data-act="docDeNota" data-nota="${esc(notaId)}" data-tipo="${k}">${esc(FORMATOS[k].nombre)}</button>`).join("")}
       <button class="btn sm" type="button" data-act="masFormatos" data-nota="${esc(notaId)}">Ver todos los formatos…</button></div></div>`;
 }
+/* ---------- P96 Fase 1 (194): fotografías y documentos dentro de la nota ----------
+   Depósito clínico privado; la nota se sigue guardando igual sin archivos. Al guardar la nota (o la adenda), los archivos
+   del borrador quedan ligados y ya no cambian (D-P96-5). Cada apertura queda en la bitácora. Nunca se envían a la IA (D-P96-1). */
+const ADJ_TIPO_TXT={imagen:"Fotografía", pdf:"Documento PDF", word:"Documento Word", excel:"Hoja de Excel", texto:"Texto"};
+const ADJ_ICONO={imagen:"📷", pdf:"📄", word:"📝", excel:"📊", texto:"🗒️"};
+const ADJ_MAX=20*1024*1024;
+const adjTam=n=>n>=1048576?`${(n/1048576).toFixed(1)} MB`:`${Math.max(1,Math.round((n||0)/1024))} KB`;
+function adjEstado(expId){
+  if (!S.api?.notaArchivos || !expId) return null;
+  if (!S.adj || S.adj.exp!==expId){ S.adj={exp:expId, activo:null, lista:null, cola:[]}; adjCargar(expId); }
+  return S.adj; }
+async function adjCargar(expId, sinRender){
+  try{ const [act, lista]=await Promise.all([S.api.notaArchivosActivo(), S.api.notaArchivos(expId)]);
+    if (S.adj?.exp!==expId) return; S.adj.activo=act; S.adj.lista=lista; S.adj.error=null; }
+  catch(e){ if (S.adj?.exp===expId){ S.adj.activo=S.adj.activo||false; S.adj.lista=S.adj.lista||[]; S.adj.error=e?.message||"No se pudieron cargar los archivos."; } }
+  if (!sinRender && S.sel===expId) render(); }
+const adjMios=A=>(A?.lista||[]).filter(a=>a.estado==="borrador" && a.subido_por===S.uid);
+/* Revisa el archivo por su contenido (no por la extensión), quita metadatos de las fotos y calcula su huella */
+async function adjPreparar(file){
+  const head=new Uint8Array(await file.slice(0,64).arrayBuffer()), asc=Array.from(head, c=>String.fromCharCode(c)).join("");
+  const ext=(file.name||"").toLowerCase().split(".").pop();
+  const esJpg=head[0]===0xFF&&head[1]===0xD8&&head[2]===0xFF, esPng=head[0]===0x89&&asc.slice(1,4)==="PNG",
+        esHeic=/^ftyp(heic|heix|hevc|heim|heis|mif1|msf1)/.test(asc.slice(4,12)), esPdf=asc.startsWith("%PDF"),
+        esZip=head[0]===0x50&&head[1]===0x4B&&head[2]===3&&head[3]===4;
+  let tipo, mime, blob=file;
+  if (esJpg||esPng||esHeic){ tipo="imagen"; ({blob, mime}=await adjImagenLimpia(file, esPng)); }
+  else if (esPdf){ tipo="pdf"; mime="application/pdf";
+    if (file.size>ADJ_MAX) throw {message:"El archivo pasa de 20 MB."};
+    const t=new TextDecoder("latin1").decode(await file.arrayBuffer());
+    if (/\/(JavaScript|JS|Launch)[\s/<(]/.test(t)) throw {message:"Ese PDF trae código ejecutable. Guárdalo o imprímelo de nuevo como PDF y vuelve a adjuntarlo."}; }
+  else if (esZip && (ext==="docx"||ext==="xlsx")){
+    if (file.size>ADJ_MAX) throw {message:"El archivo pasa de 20 MB."};
+    if (!(await libLista("zip"))) throw {message:"No se pudo revisar el archivo. Recarga la página."};
+    const z=await JSZip.loadAsync(file);
+    if (z.file(/vbaProject\.bin$/i).length) throw {message:"El archivo trae macros. Guárdalo como .docx o .xlsx normal y vuelve a adjuntarlo."};
+    if (ext==="docx"){ if (!z.file("word/document.xml")) throw {message:"Ese archivo no es un documento de Word válido."}; tipo="word"; mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document"; }
+    else { if (!z.file("xl/workbook.xml")) throw {message:"Ese archivo no es una hoja de Excel válida."}; tipo="excel"; mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"; } }
+  else if ((ext==="txt"||ext==="csv") && !head.includes(0)){ tipo="texto"; mime=ext==="csv"?"text/csv":"text/plain";
+    if (file.size>ADJ_MAX) throw {message:"El archivo pasa de 20 MB."}; }
+  else throw {message:"Tipo de archivo no permitido. Usa fotografías (JPG, PNG o HEIC), PDF, Word (.docx), Excel (.xlsx) o texto. No se aceptan archivos con macros (.docm, .xlsm)."};
+  if (blob.size>ADJ_MAX) throw {message:"El archivo pasa de 20 MB."};
+  const sha256=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer())), x=>x.toString(16).padStart(2,"0")).join("");
+  return {blob, tipo, mime, sha256, nombre:ADJ_TIPO_TXT[tipo]}; }
+/* Vuelve a dibujar la foto: se pierden la ubicación GPS y el modelo del teléfono (D-P80-12); máximo 4000 px por lado */
+async function adjImagenLimpia(file, png){
+  let bmp; try{ bmp=await createImageBitmap(file); }
+  catch{ throw {message:"Este navegador no puede abrir esa imagen (pasa con HEIC fuera del iPhone o Mac). En el iPhone: Ajustes → Cámara → Formatos → «Más compatible», o compártela como JPG."}; }
+  const k=Math.min(1, 4000/Math.max(bmp.width, bmp.height)), c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(bmp.width*k)); c.height=Math.max(1,Math.round(bmp.height*k));
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close?.();
+  const enc=m=>new Promise(r=>c.toBlob(r, m, 0.9));
+  let mime=png?"image/png":"image/jpeg", blob=await enc(mime);
+  if (blob && blob.size>ADJ_MAX && png){ mime="image/jpeg"; blob=await enc(mime); }
+  if (!blob) throw {message:"No se pudo procesar la imagen."};
+  return {blob, mime}; }
+async function adjSubirItem(x){
+  const A=S.adj; if (!A) return;
+  try{
+    if (!x.meta){ x.estado="procesando"; render(); x.meta=await adjPreparar(x.file); x.file=null; x.tipo=x.meta.tipo; x.tam=x.meta.blob.size; }
+    x.estado="subiendo"; render();
+    if (x.id){ const a=(A.lista||[]).find(z=>z.id===x.id); if (a) await S.api.notaArchivoReintentar(a, x.meta.blob); else x.id=null; }
+    if (!x.id){ const r=await S.api.notaArchivoSubir(A.exp, x.meta.blob, x.meta); if (r?.duplicado) toast(r.texto); }
+    A.cola=A.cola.filter(z=>z!==x);
+  }catch(e){ x.estado="error"; x.error=e?.message||"No se pudo subir."; if (e?.id) x.id=e.id; }
+  await adjCargar(A.exp, true); render(); }
+async function adjAgregar(files){
+  const A=S.adj; if (!A?.activo || !files?.length) return;
+  if (A.cola.length+files.length>20){ toast("Agrega como máximo 20 archivos a la vez."); return; }
+  const xs=[...files].map(file=>({lid:crypto.randomUUID(), file, tam:file.size, estado:"procesando"}));
+  A.cola.push(...xs); render();
+  for (const x of xs) await adjSubirItem(x); }
+function adjSeccionHtml(expId, destino){
+  const A=adjEstado(expId); if (!A || A.activo!==true) return "";
+  const mios=adjMios(A), enCola=new Set(A.cola.map(x=>x.id).filter(Boolean)), n=mios.length+A.cola.filter(x=>!x.id && x.estado!=="error").length;
+  const filaB=a=>`<li class="adj-it"><span class="adj-ico" aria-hidden="true">${ADJ_ICONO[a.tipo]||"📎"}</span><div class="adj-tx"><b>${esc(a.nombre)}</b> <span class="status">${adjTam(a.tamano)} · ${a.cargado?"listo":"no terminó de subir"}</span>
+      ${a.cargado?`<input type="text" maxlength="300" class="adj-desc" data-adj-desc="${esc(a.id)}" data-noborrador value="${esc(a.descripcion||"")}" placeholder="Descripción breve, sin nombres (opcional)" aria-label="Descripción del archivo">`:""}</div>
+      <span class="adj-acc">${a.cargado?`<button class="btn sm" type="button" data-act="adjAbrir" data-id="${esc(a.id)}">Ver</button>`:""}<button class="btn sm" type="button" data-act="adjQuitar" data-id="${esc(a.id)}">Quitar</button></span></li>`;
+  const filaC=x=>`<li class="adj-it"><span class="adj-ico" aria-hidden="true">${ADJ_ICONO[x.tipo]||"📎"}</span><div class="adj-tx"><b>${esc(x.tipo?ADJ_TIPO_TXT[x.tipo]:"Archivo")}</b> <span class="status">${adjTam(x.tam)}</span>
+      ${x.estado==="error"?`<span class="status adj-err" role="alert">${esc(x.error)} Lo que escribiste no se perdió.</span>`:`<span class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>${x.estado==="procesando"?"Preparando (se quitan los datos de ubicación)…":"Subiendo…"}</span>`}</div>
+      <span class="adj-acc">${x.estado==="error"?`${x.meta?`<button class="btn sm" type="button" data-act="adjReintentar" data-lid="${esc(x.lid)}">Reintentar</button>`:""}<button class="btn sm" type="button" data-act="adjQuitarCola" data-lid="${esc(x.lid)}">Quitar</button>`:""}</span></li>`;
+  const filas=[...mios.filter(a=>!enCola.has(a.id)).map(filaB), ...A.cola.map(filaC)];
+  return `<details class="adj"${n||S.adjAbierta?" open":""} data-adj-sec>
+    <summary>📎 Fotografías y documentos complementarios <span class="status">(opcional${n?` · ${n} archivo${n===1?"":"s"}`:""})</span></summary>
+    <div class="adj-zona" data-adj-drop>
+      <p class="status">Arrastra aquí los archivos o pégalos con Ctrl/Cmd + V. Fotografías, PDF, Word, Excel o texto; hasta 20 MB cada uno.</p>
+      <div class="adj-btns">
+        <label class="btn sm">📷 Tomar fotografía<input type="file" accept="image/*" capture="environment" data-adj-in data-noborrador hidden></label>
+        <label class="btn sm">🖼️ Galería<input type="file" accept="image/*" multiple data-adj-in data-noborrador hidden></label>
+        <label class="btn sm">📎 Documentos<input type="file" accept=".pdf,.docx,.xlsx,.txt,.csv,application/pdf" multiple data-adj-in data-noborrador hidden></label>
+      </div></div>
+    ${filas.length?`<ul class="adj-lista">${filas.join("")}</ul>`:""}
+    ${A.error?`<p class="status adj-err">${esc(A.error)}</p>`:""}
+    <small class="hint">Solo archivos de este expediente. Las descripciones van sin nombres (usa iniciales). Adjuntar un archivo no autoriza a entregarlo a nadie. Al guardar ${destino==="adenda"?"la adenda":"la nota"}, los archivos quedan ligados a ella y ya no se cambian; después solo se agregan con una adenda.</small>
+  </details>`; }
+function adjDeNotaHtml(n, ro){
+  const A=S.adj; if (!A || A.exp!==S.sel || !A.lista) return "";
+  const xs=A.lista.filter(a=>a.nota_id===n.id && a.estado!=="borrador"); if (!xs.length) return "";
+  const hoy=diaMX(Date.now()), puedeRetirar=a=>!ro && a.estado==="ligado" && (S.rol==="superusuario" || (a.subido_por===S.uid && a.ligado_en && diaMX(new Date(a.ligado_en).getTime())===hoy));
+  return `<div class="adj-nota"><span class="status">📎 Archivos:</span> ${xs.map(a=>`<span class="adj-ch">${a.estado==="retirado"
+      ?`<button class="btn sm" type="button" data-act="adjAbrir" data-id="${esc(a.id)}" title="${esc("Retirado: "+(a.retiro_motivo||""))}"><s>${ADJ_ICONO[a.tipo]||"📎"} ${esc(a.nombre)}</s> · retirado</button>`
+      :`<button class="btn sm" type="button" data-act="adjAbrir" data-id="${esc(a.id)}"${a.descripcion?` title="${esc(a.descripcion)}"`:""}>${ADJ_ICONO[a.tipo]||"📎"} ${esc(a.nombre)}${a.descripcion?` · ${esc(a.descripcion.slice(0,40))}${a.descripcion.length>40?"…":""}`:""}</button>`}${puedeRetirar(a)?`<button class="btn sm danger" type="button" data-act="adjRetirar" data-id="${esc(a.id)}">Retirar</button>`:""}</span>`).join(" ")}</div>`; }
+/* Liga los archivos listos del borrador a la nota o adenda recién guardada */
+async function adjLigar(notaId){
+  const A=S.adj; if (!A || A.exp!==S.sel) return "";
+  A.cola=A.cola.filter(x=>x.estado!=="error");
+  const ids=adjMios(A).filter(a=>a.cargado).map(a=>a.id); if (!ids.length) return "";
+  try{ await S.api.notaArchivosLigar(notaId, ids); await adjCargar(A.exp, true); return ` con ${ids.length} archivo${ids.length===1?"":"s"}`; }
+  catch(e){ await adjCargar(A.exp, true); toast(`La nota se guardó, pero los archivos no se ligaron (${e?.message||"error"}). Siguen en tu borrador: agrégalos con una adenda.`); return ""; } }
+function adjOcupado(){ return !!S.adj?.cola?.some(x=>x.estado!=="error"); }
+document.addEventListener("change", e=>{ const t=e.target;
+  if (t?.matches?.("[data-adj-in]")){ const fs=[...(t.files||[])]; t.value=""; S.adjAbierta=true; adjAgregar(fs); return; }
+  if (t?.matches?.("[data-adj-desc]")){ const id=t.dataset.adjDesc, v=t.value.trim(), a=(S.adj?.lista||[]).find(z=>z.id===id);
+    S.api.notaArchivoDescribir(id, v).then(()=>{ if (a) a.descripcion=v; toast("Descripción guardada."); }).catch(err=>toast(err?.message||"No se guardó la descripción.")); } });
+document.addEventListener("paste", e=>{
+  if (!S.adj?.activo || !document.querySelector("[data-adj-sec]")) return;
+  const fs=[...(e.clipboardData?.files||[])]; if (!fs.length) return;
+  e.preventDefault(); S.adjAbierta=true; adjAgregar(fs); });
+document.addEventListener("dragover", e=>{ const z=e.target?.closest?.("[data-adj-drop]"); if (!z) return; e.preventDefault(); z.classList.add("sobre"); });
+document.addEventListener("dragleave", e=>{ e.target?.closest?.("[data-adj-drop]")?.classList.remove("sobre"); });
+document.addEventListener("drop", e=>{ const z=e.target?.closest?.("[data-adj-drop]"); if (!z) return; e.preventDefault(); z.classList.remove("sobre");
+  const fs=[...(e.dataTransfer?.files||[])]; if (fs.length){ S.adjAbierta=true; adjAgregar(fs); } });
 function notasHtml(p, ro){
   const soloLee = !ro && S.notasEscribir===false; ro = ro || soloLee;
+  if (S.notasPermiso!==false) adjEstado(p.id);
   if (S.notasPermiso===false) return `<div class="banner">El contenido de las notas clínicas solo lo ven el terapeuta asignado, la supervisión clínica de la sede, la cuenta de Administración de la sede, la Dirección y el Superusuario. Desde tu cuenta ves los datos del expediente (folio, iniciales, terapeuta y documentos).${S.api?` Para asistencia, pagos, citas o avisos usa la pestaña <b>Administrativas</b>.`:""}</div>`;
   const ns=[...S.notas].filter(n=>!n.adendaDe || !S.notas.some(x=>x.id===n.adendaDe)).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||"")||(b.creado||0)-(a.creado||0));
   const adendas=id=>S.notas.filter(x=>x.adendaDe===id).sort((a,b)=>(a.creado||0)-(b.creado||0));
@@ -12756,6 +12886,7 @@ function notasHtml(p, ro){
       <div class="fld" style="max-width:260px"><label for="nt-ses">¿La sesión se realizó?</label><select id="nt-ses"><option value="realizada">Sí, sesión realizada</option><option value="cancelada">Cancelada</option><option value="inasistencia">Inasistencia</option><option value="reprogramada">Reprogramada</option><option value="">No es una sesión (aclaración o incidencia)</option></select></div></div>
       ${notaModo==="nom004" ? nom004FormHtml() : `<div class="fld"><label for="nt-texto">Nota</label><textarea id="nt-texto" data-k="texto" style="min-height:160px" placeholder="Copia de tu libreta, celular o computadora y pégala aquí…" aria-describedby="nt-h"></textarea>
         <small class="hint" id="nt-h">Solo iniciales. Puedes distinguir lo que la persona refiere, lo que observaste y tus hipótesis; Claude respetará esa diferencia. Si prefieres una guía con los campos de la NOM-004, elige "Estructurada".</small></div>`}
+      ${S.adendaDe?"":adjSeccionHtml(p.id,"nota")}
       <div class="actions"><button class="btn primary" type="button" data-act="saveNota">Guardar nota</button></div>
     </form>`}
     <div class="notes">${ns.length?ns.map(n=>{ const docs=S.docs.filter(d=>d.notaId===n.id), abierta=S.notaDocs===n.id;
@@ -12765,9 +12896,11 @@ function notasHtml(p, ro){
         ${soloLee?"":`<button class="btn sm" type="button" data-act="copyNota" data-id="${esc(n.id)}">Copiar</button>`}${ro?"":`<button class="btn sm" type="button" data-act="adendaNota" data-id="${esc(n.id)}">Agregar adenda</button>`}${!ro&&puedeBorrar(n)?`<button class="btn sm danger" type="button" data-act="delNota" data-id="${esc(n.id)}">Eliminar</button>`:""}</div>
       <p class="status nota-autor">${esc(registroNota(n))}</p>
       ${n.formato==="nom004"&&n.campos ? nom004Html(n) : `<div class="apunte">${esc(n.texto)}</div>`}
-      ${adendas(n.id).map(a=>`<div class="adenda"><span class="pill">Adenda</span> <span class="status">${esc(registroNota(a))}</span><div class="apunte">${esc(a.texto)}</div></div>`).join("")}
+      ${adjDeNotaHtml(n, ro)}
+      ${adendas(n.id).map(a=>`<div class="adenda"><span class="pill">Adenda</span> <span class="status">${esc(registroNota(a))}</span><div class="apunte">${esc(a.texto)}</div>${adjDeNotaHtml(a, ro)}</div>`).join("")}
       ${!ro && S.adendaDe===n.id ? `<div class="fld adenda-form"><label for="ad-texto">Adenda a la nota del ${esc(fmtDate(n.fecha))} *</label><textarea id="ad-texto" maxlength="5000" style="min-height:90px" placeholder="Escribe la corrección o el dato que se agrega. La nota original no cambia."></textarea>
         <small class="hint">La nota guardada no se modifica: la adenda queda ligada a ella con su fecha y hora (NOM-004).</small>
+        ${adjSeccionHtml(S.sel,"adenda")}
         <div class="actions"><button class="btn primary" type="button" data-act="adendaOk" data-id="${esc(n.id)}">Guardar adenda</button><button class="btn" type="button" data-act="adendaNo">Cancelar</button></div></div>` : ""}
       ${docs.length?`<div class="docs-nota"><span class="status">Documentos de esta nota:</span> ${docs.map(d=>`<button class="btn sm" type="button" data-act="openDoc" data-id="${esc(d.id)}">${esc(FORMATOS[d.tipo]?.nombre||d.tipo)} · ${esc(fmtDate(d.fecha))}</button>`).join(" ")}</div>`:""}
       ${!ro && abierta ? opcionesDocHtml(n.id, S.notaReciente===n.id?"Nota guardada. ¿Quieres crear un documento con ella?":"Crear un documento con esta nota") : ""}
@@ -13544,9 +13677,11 @@ async function despacharClic(ev){
     }
     if (!fecha){ toast("Indica la fecha de la sesión."); return; }
     if (!revisarSensibles(b,"nota",texto)) return;
+    if (adjOcupado()){ toast("Espera a que terminen de subir los archivos (o quítalos) antes de guardar."); return; }
     try{ S.dirty=false; const ses=$("#nt-ses")?.value||""; const ref=await S.db.collection("notas").add({pacienteId:S.sel, fecha, texto, creado:Date.now(), autor:S.uid||"", formato:nom?"nom004":"libre", ...(nom?{campos}:{}), ...(ses?{sesionEstado:ses}:{})});
       await S.db.doc("pacientes/"+S.sel).update({actualizado:Date.now()}); S.notaReciente=ref.id; S.notaDocs=ref.id; if ($("#nt-texto")) $("#nt-texto").value="";
-      toast("Nota guardada. Elige si quieres crear un documento con ella."); render(); }
+      const conArch=await adjLigar(ref.id); S.adjAbierta=false;
+      toast(`Nota guardada${conArch}. Elige si quieres crear un documento con ella.`); render(); }
     catch(e){ S.dirty=true; toast(errMsg(e)); } return;
   }
   if (a==="delNota"){
@@ -13598,14 +13733,28 @@ async function despacharClic(ev){
     b.disabled=true;
     try{ await S.api.identidadGuardar(p.id, nom, sexo, prev?mot:null); const d=await S.api.identidadVer(p.id, "confirmación de captura"); S.ident={exp:p.id, datos:d}; toast(prev?"Identidad corregida; el motivo quedó registrado.":"Identidad guardada."); }
     catch(e){ b.disabled=false; toast(e?.message||"No se pudo guardar."); return; } return render(); }
+  if (a==="adjAbrir"){ const w=window.open("", "_blank");
+    try{ const r=await S.api.notaArchivoAbrir(b.dataset.id); if (w){ w.opener=null; w.location.href=r.url; } else window.open(r.url, "_blank", "noopener"); }
+    catch(e){ w?.close(); toast(e?.message||"No se pudo abrir el archivo."); } return; }
+  if (a==="adjQuitar"){ const x=(S.adj?.lista||[]).find(z=>z.id===b.dataset.id); if (!x) return;
+    b.disabled=true; try{ await S.api.notaArchivoDescartar(x); S.adj.cola=S.adj.cola.filter(z=>z.id!==x.id); await adjCargar(S.adj.exp, true); toast("Archivo quitado del borrador."); }
+    catch(e){ toast(e?.message||"No se pudo quitar."); } return render(); }
+  if (a==="adjQuitarCola"){ const x=S.adj?.cola.find(z=>z.lid===b.dataset.lid); if (!x) return; S.adj.cola=S.adj.cola.filter(z=>z!==x);
+    const r=x.id && (S.adj.lista||[]).find(z=>z.id===x.id); if (r){ try{ await S.api.notaArchivoDescartar(r); }catch{} await adjCargar(S.adj.exp, true); } return render(); }
+  if (a==="adjReintentar"){ const x=S.adj?.cola.find(z=>z.lid===b.dataset.lid); if (x) await adjSubirItem(x); return; }
+  if (a==="adjRetirar"){ const m=await pedirTexto("Retirar el archivo (10 caracteres o más)\nSolo el mismo día y por quien lo subió (por ejemplo, era de otro expediente). El original no se borra: se oculta y queda en la auditoría. Para aclarar algo, usa una adenda.");
+    if (!m) return; try{ await S.api.notaArchivoRetirar(b.dataset.id, m); await adjCargar(S.adj.exp, true); toast("Archivo retirado; el motivo quedó registrado."); }
+    catch(e){ toast(e?.message||"No se pudo retirar."); } return render(); }
   if (a==="adendaNota"){ S.adendaDe = S.adendaDe===b.dataset.id ? null : b.dataset.id; render(); setTimeout(()=>$("#ad-texto")?.focus(),30); return; }
   if (a==="adendaNo"){ S.adendaDe=null; return render(); }
   if (a==="adendaOk"){ const o=S.notas.find(n=>n.id===b.dataset.id), texto=($("#ad-texto")?.value||"").trim();
     if (!o){ toast("La nota ya no está disponible."); return; }
     if (texto.length<5){ toast("Escribe el contenido de la adenda."); $("#ad-texto")?.focus(); return; }
     if (!revisarSensibles(b,"nota",texto)) return;
-    try{ await S.db.collection("notas").add({pacienteId:S.sel, fecha:today(), texto, creado:Date.now(), autor:S.uid||"", formato:"libre", adendaDe:o.id});
-      await S.db.doc("pacientes/"+S.sel).update({actualizado:Date.now()}); S.adendaDe=null; toast("Adenda guardada. La nota original no cambió."); render(); }
+    if (adjOcupado()){ toast("Espera a que terminen de subir los archivos (o quítalos) antes de guardar."); return; }
+    try{ const ref=await S.db.collection("notas").add({pacienteId:S.sel, fecha:today(), texto, creado:Date.now(), autor:S.uid||"", formato:"libre", adendaDe:o.id});
+      await S.db.doc("pacientes/"+S.sel).update({actualizado:Date.now()}); S.adendaDe=null; const conArch=await adjLigar(ref.id); S.adjAbierta=false;
+      toast(`Adenda guardada${conArch}. La nota original no cambió.`); render(); }
     catch(e){ toast(errMsg(e)); } return; }
   if (a==="toggleDocNota"){ S.notaDocs = S.notaDocs===b.dataset.id ? null : b.dataset.id; if (S.notaDocs!==S.notaReciente) S.notaReciente=null; return render(); }
   if (a==="masFormatos"){ S.notaElegida=b.dataset.nota; S.tab="documentos"; S.gen=null; render(); $("#detail").scrollTop=0; return; }

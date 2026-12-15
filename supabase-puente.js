@@ -1228,6 +1228,31 @@ const cemepi = {
   async identidadTutorGuardar(expId, nombre, parentesco, motivo){ const { error } = await sb.rpc("identidad_tutor_guardar", { p_expediente: expId, p_nombre: nombre, p_parentesco: parentesco, p_motivo: motivo || null }); if (error) fallo(error); },
   async identidadEstado(expId){ const { data, error } = await sb.rpc("identidad_estado", { p_expediente: expId }); if (error) fallo(error); return data || null; },
   async identidadGuardar(expId, nombre, sexo, motivo){ const { error } = await sb.rpc("identidad_guardar", { p_expediente: expId, p_nombre: nombre, p_sexo: sexo, p_motivo: motivo || null }); if (error) fallo(error); },
+  /* P96 Fase 1 (194): fotografías y documentos dentro de la nota. Depósito privado; cada apertura queda en la bitácora. */
+  async notaArchivosActivo(){ const { data, error } = await sb.rpc("nota_archivos_activo"); if (error) return false; return data === true; },
+  async notaArchivos(expId){ const { data, error } = await sb.from("nota_archivos").select("id,expediente_id,nota_id,ruta,nombre,tipo,mime,tamano,sha256,descripcion,estado,cargado,subido_por,subido_en,ligado_en,retirado_en,retiro_motivo").eq("expediente_id", expId).order("subido_en"); if (error) fallo(error); return data || []; },
+  async notaArchivoSubir(expId, blob, m){
+    const { data: p, error } = await sb.rpc("nota_archivo_preparar", { p_exp: expId, p_nombre: m.nombre, p_tipo: m.tipo, p_mime: m.mime, p_tamano: blob.size, p_sha256: m.sha256, p_descripcion: m.descripcion || null }); if (error) fallo(error);
+    if (p.duplicado) return p;
+    const up = await sb.storage.from("expediente-archivos").upload(p.ruta, blob, { contentType: m.mime, upsert: false });
+    if (up.error && !/exists|Duplicate/i.test(up.error.message || "")) throw { message: "El archivo no terminó de subir. Vuelve a intentarlo.", id: p.id };
+    const c = await sb.rpc("nota_archivo_confirmar", { p_id: p.id }); if (c.error) throw { message: c.error.message, id: p.id };
+    return { id: p.id, ruta: p.ruta, duplicado: false }; },
+  async notaArchivoReintentar(a, blob){
+    const up = await sb.storage.from("expediente-archivos").upload(a.ruta, blob, { contentType: a.mime, upsert: false });
+    if (up.error && !/exists|Duplicate/i.test(up.error.message || "")) fallo(up.error);
+    const c = await sb.rpc("nota_archivo_confirmar", { p_id: a.id }); if (c.error) fallo(c.error); },
+  async notaArchivoDescartar(a){
+    const rm = await sb.storage.from("expediente-archivos").remove([a.ruta]); if (rm.error) fallo(rm.error);
+    const { error } = await sb.rpc("nota_archivo_descartar", { p_id: a.id }); if (error) fallo(error); },
+  async notaArchivoDescribir(id, texto){ const { error } = await sb.rpc("nota_archivo_describir", { p_id: id, p_texto: texto || "" }); if (error) fallo(error); },
+  async notaArchivosLigar(notaId, ids){ const { data, error } = await sb.rpc("nota_archivos_ligar", { p_nota: notaId, p_ids: ids }); if (error) fallo(error); return data; },
+  async notaArchivoRetirar(id, motivo){ const { error } = await sb.rpc("nota_archivo_retirar", { p_id: id, p_motivo: motivo }); if (error) fallo(error); },
+  async notaArchivoAbrir(id){ const { data, error } = await sb.rpc("nota_archivo_abrir", { p_id: id }); if (error) fallo(error);
+    const u = await sb.storage.from("expediente-archivos").createSignedUrl(data.ruta, 300); if (u.error) fallo(u.error); return { ...data, url: u.data.signedUrl }; },
+  async notaArchivoBlob(id){ const { data, error } = await sb.rpc("nota_archivo_abrir", { p_id: id }); if (error) fallo(error);
+    const { data: b, error: e2 } = await sb.storage.from("expediente-archivos").download(data.ruta); if (e2) fallo(e2); return b; },
+  async notaArchivosRespaldo(){ const { data, error } = await sb.rpc("nota_archivos_respaldo"); if (error) fallo(error); return data || []; },
   async notaEliminar(id, motivo){ const { error } = await sb.rpc("nota_eliminar", { p_id: id, p_motivo: motivo }); if (error) fallo(error); },
   /* INC-011 (143): registro del modo copiar y pegar, sin texto; si la función aún no existe, no se interrumpe la copia */
   async iaRegistrarCopia(expId, omitidos){ const { error } = await sb.rpc("ia_registrar_copia", { p_expediente: expId, p_omitidos: omitidos || 0 }); if (error) console.warn("ia_registrar_copia", error.message); },

@@ -1695,6 +1695,29 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
     const x={id:"ra"+(100+(++OP.n)),sede,esp,col:h.col,tipo:"dia",fecha,reemplaza:re,inicio:h.inicio,fin:h.fin,estado:"vigente",motivo:m}; OP.asig.push(x); return x.id; };
   cemepi.recAsignacionRetirar=async id=>{ const a=OP.asig.find(z=>z.id===id); if (a) a.estado="retirada"; return true; };
 }
+/* P96 Fase 1 · fotografías y documentos en la nota (datos ficticios en memoria; ?adj=0 lo muestra apagado) */
+(()=>{ const NA=[], blobs={}, ahora=()=>new Date().toISOString(), id=()=>"na"+Math.random().toString(36).slice(2,9);
+  const lienzo=t=>{ const c=document.createElement("canvas"); c.width=600; c.height=400; const g=c.getContext("2d"); g.fillStyle="#f4f1e8"; g.fillRect(0,0,600,400); g.fillStyle="#333"; g.font="22px Arial";
+    ["OFICIO FICTICIO DE PRUEBA","Juzgado [Ficticio] de lo Familiar","Expediente 999/2019-F · Oficio 0000-F",t].forEach((x,i)=>g.fillText(x,30,60+i*40)); return new Promise(r=>c.toBlob(r,"image/jpeg",.85)); };
+  NA.push({id:"na0",expediente_id:"e1",nota_id:"n1",ruta:"e1/na0.jpg",nombre:"Fotografía",tipo:"imagen",mime:"image/jpeg",tamano:182000,sha256:"0".repeat(64),descripcion:"Oficio ficticio recibido en recepción",estado:"ligado",cargado:true,subido_por:"otra",subido_en:"2026-10-01T16:00:00Z",ligado_en:"2026-10-01T16:00:00Z"});
+  const yo=()=>"me", activo=__P("adj")!=="0";
+  Object.assign(cemepi,{
+    async notaArchivosActivo(){ return activo && ROL!=="administrativo"; },
+    async notaArchivos(e){ return NA.filter(a=>a.expediente_id===e && (a.estado==="ligado"||(a.estado==="borrador"&&a.subido_por===yo())||ROL==="superusuario")).map(a=>({...a})); },
+    async notaArchivoSubir(e, blob, m){ if (__P("adjfalla")==="1" && !window.__adjFallo){ window.__adjFallo=true; throw {message:"Se perdió la conexión (simulado)."}; }
+      const d=NA.find(a=>a.expediente_id===e&&a.sha256===m.sha256&&a.estado!=="retirado"); if (d) return {duplicado:true,id:d.id,texto:d.estado==="ligado"?"Ese archivo ya está en una nota de este expediente (misma huella). No se volvió a subir.":"Ese archivo ya está en tu borrador."};
+      await new Promise(r=>setTimeout(r,500)); const a={id:id(),expediente_id:e,nota_id:null,ruta:e+"/x",nombre:m.nombre,tipo:m.tipo,mime:m.mime,tamano:blob.size,sha256:m.sha256,descripcion:m.descripcion||null,estado:"borrador",cargado:true,subido_por:yo(),subido_en:ahora()};
+      NA.push(a); blobs[a.id]=blob; return {id:a.id,ruta:a.ruta,duplicado:false}; },
+    async notaArchivoReintentar(a, blob){ const x=NA.find(z=>z.id===a.id); x.cargado=true; blobs[a.id]=blob; },
+    async notaArchivoDescartar(a){ const i=NA.findIndex(z=>z.id===a.id&&z.estado==="borrador"); if (i<0) throw {message:"Solo se quitan archivos de tu borrador."}; NA.splice(i,1); },
+    async notaArchivoDescribir(i, t){ const a=NA.find(z=>z.id===i&&z.estado==="borrador"); if (!a) throw {message:"La descripción se escribe antes de guardar la nota."}; a.descripcion=t||null; },
+    async notaArchivosLigar(n, ids){ ids.forEach(i=>{ const a=NA.find(z=>z.id===i); Object.assign(a,{nota_id:n,estado:"ligado",ligado_en:ahora()}); }); return {ligados:ids.length}; },
+    async notaArchivoRetirar(i, m){ const a=NA.find(z=>z.id===i); if (!a||a.estado!=="ligado") throw {message:"No se encontró ese archivo."}; if (a.subido_por!==yo()&&ROL!=="superusuario") throw {message:"Solo quien subió el archivo puede retirarlo."};
+      Object.assign(a,{estado:"retirado",retirado_en:ahora(),retiro_motivo:m}); },
+    async notaArchivoAbrir(i){ const a=NA.find(z=>z.id===i); const b=blobs[i]||(blobs[i]=await lienzo("Imagen de demostración")); (window.__adjAbiertos=window.__adjAbiertos||[]).push(i); return {...a,url:URL.createObjectURL(b)}; },
+    async notaArchivoBlob(i){ return blobs[i]||(blobs[i]=await lienzo("Imagen de demostración")); },
+    async notaArchivosRespaldo(){ if (ROL!=="superusuario") throw {message:"Solo el Superusuario hace el respaldo de archivos clínicos."}; return NA.filter(a=>a.estado!=="borrador").map(a=>({...a,folio:"CEMEPI-PSI-LIN-2026-0001"})); } });
+  window.__adjNA=NA; })();
 if (typeof window.__vcPreparar==="function") window.__vcPreparar();   /* P83 · vista por cuenta y perfil: configura antes de que la app lea S.api */
 
 /* P92 · tablet compartida: cerrar la sesión tras la confirmación (en la app real lo hace el puente) */
