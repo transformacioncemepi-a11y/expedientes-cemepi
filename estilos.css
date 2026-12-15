@@ -1012,3 +1012,9 @@ ul.pend.mov-lista li{display:block;border-left-color:var(--accent,#0560BD)}
 .falt-rev{margin-top:14px}.falt-rev summary{cursor:pointer;font-weight:600}
 @media (max-width:760px){.falt-grid{grid-template-columns:1fr}.falt-campo select,.falt-campo input{min-width:0;width:100%}.falt-campo{flex:1 1 100%}}
 .falt-aun{margin-top:14px}
+/* P93 · Tarjetas de registros faltantes en blanco y negro, legibles en modo claro y oscuro (pedido del Director, 15/12/2026) */
+.falt-card{background:#fff;color:#111;border-color:#d0d0d0}
+.falt-card .falt-h h3,.falt-card .falt-lista li{color:#111}
+.falt-card .falt-lista li{border-bottom-color:#e2e2e2}
+.falt-card .falt-sede{color:#444}
+.falt-card .falt-vacio{background:#f2f2f2;color:#333}
