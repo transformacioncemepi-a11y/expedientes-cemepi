@@ -346,6 +346,56 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
   cemepi.jornadaHoy=async()=>{ const ap=apl(YO); return {activo:!!W.config.activo,aplica:ap,entrada_hoy:W.marcas.some(m=>m.colaborador_id===YO&&m.tipo==="entrada"&&dia(new Date(m.momento))===hoy),dias_seguidos:YO==="c4"?7:2,
     horario_por_confirmar:W.acordados.find(x=>x.colaborador_id===YO&&x.estado==="vigente"&&!x.enterado_en)?.id||null,
     propuestas:YO==="c4"?0:W.acordados.filter(x=>x.estado==="propuesto"&&visibles().includes(x.colaborador_id)&&x.colaborador_id!==YO).length,sobre_maximo:YO==="c4"?0:1,siete_dias:YO==="c4"?0:1}; };
+  /* P92 · 189 (propuesta): descansos, juntas y salidas temporales. &mov=1 activa; &reloj=1 usa un reloj de demostración
+     que empieza hoy a las 09:00 y avanza con window.__movAvanzar(min). Servidor simulado: uno abierto, claves idempotentes,
+     la salida definitiva cierra lo abierto con su misma hora, correcciones aparte (el original no cambia). */
+  if (Q.get("mov")==="1"){ W.config.activo=true; W.config.movimientos=true; }
+  W.movs=W.movs||[]; W.movCor=W.movCor||[]; W.movAj=W.movAj||[];
+  const base=Q.get("reloj")==="1"?new Date(`${hoy}T09:00:00-06:00`).getTime():null;
+  window.__movOff=window.__movOff||0; window.__movAvanzar=m=>{ window.__movOff+=m*60000; };
+  const ahora=()=>new Date(base!=null?base+window.__movOff:Date.now()).toISOString();
+  if (Q.get("mov")==="1"&&!W.movSemilla){ W.movSemilla=true;   /* otras personas de la sede (ficticias) para la vista «En turno» */
+    const e3={id:"m-e3",colaborador_id:"c3",tipo:"entrada",momento:iso(hoy,"08:55"),sede_id:sid("LIN"),metodo:"qr",modalidad:"presencial"},
+          e6={id:"m-e6",colaborador_id:"c6",tipo:"entrada",momento:iso(hoy,"08:58"),sede_id:sid("VIC"),metodo:"qr",modalidad:"presencial"},
+          e7={id:"m-e7",colaborador_id:"c7",tipo:"entrada",momento:iso(hoy,"09:02"),sede_id:sid("VIC"),metodo:"app",modalidad:"presencial"};
+    W.marcas.push(e3,e6,e7); W.marcas.sort((a,b)=>a.momento.localeCompare(b.momento));
+    W.movs.push({id:"mv-s1",colaborador_id:"c3",entrada_id:"m-e3",tipo:"descanso",motivo:null,inicio:iso(hoy,"09:20"),fin:null,cierre:null,sede_id:sid("LIN")},
+      {id:"mv-s2",colaborador_id:"c6",entrada_id:"m-e6",tipo:"junta",motivo:"Coordinación de recepción",inicio:iso(hoy,"09:10"),fin:iso(hoy,"09:40"),cierre:"persona",sede_id:sid("VIC")},
+      {id:"mv-s3",colaborador_id:"c7",entrada_id:"m-e7",tipo:"salida_temporal",motivo:null,inicio:iso(hoy,"09:05"),fin:null,cierre:null,sede_id:sid("VIC")});
+    W.movCor.push({id:"mc-s1",movimiento_id:"mv-s2",colaborador_id:"c6",campo:"fin",valor_original:iso(hoy,"09:40"),valor_propuesto:iso(hoy,"09:30"),motivo:"Terminé la junta a las 9:30 y marqué tarde",estado:"enviada",creado_en:iso(hoy,"09:45")}); }
+  const movJ=(r,rep)=>({...r,duracion_min:r.fin?Math.round((new Date(r.fin)-new Date(r.inicio))/60000):null,repetido:!!rep});
+  const entAb=c=>{ const u=W.marcas.filter(m=>m.colaborador_id===c).pop(); return u&&u.tipo==="entrada"&&new Date(ahora())-new Date(u.momento)<864e5?u:null; };
+  window.__movLlamadas=window.__movLlamadas||[];
+  cemepi.registrarMarca=async(t,met,mod,qr)=>{ if(!W.config.activo) throw {message:"El control de asistencia no está activado."}; if(!apl(YO)) throw {message:"El control de asistencia no aplica a tu tipo de colaboración."};
+    const ult=W.marcas.filter(m=>m.colaborador_id===YO).pop(), n=ahora(); if (ult&&new Date(n)-new Date(ult.momento)<120000) throw {message:"Ya registraste hace menos de 2 minutos."};
+    if (W.marcas.some(m=>m.colaborador_id===YO&&m.tipo===t&&dia(new Date(m.momento))===hoy)) throw {message:`Ya hay una ${t} registrada hoy.`};
+    const sede=qr?qr.split(".")[0]:sid(per(YO)[2]); W.marcas.push({id:"m"+Date.now(),colaborador_id:YO,tipo:t,momento:n,sede_id:sede,metodo:met,modalidad:mod});
+    if (t==="salida") W.movs.filter(m=>m.colaborador_id===YO&&!m.fin).forEach(m=>{ m.fin=n; m.cierre="salida"; });   /* disparador de 189 */
+    window.__ultimaMarca={t,met,mod,qr}; return "ok"; };
+  cemepi.movIniciar=async(tipo,motivo,clave,cambiar)=>{ window.__movLlamadas.push(["iniciar",tipo,clave]); await new Promise(r=>setTimeout(r,250));
+    if (!W.config.activo||!W.config.movimientos) throw {message:"El registro de descansos, juntas y salidas temporales aún no está activado."};
+    if (!apl(YO)) throw {message:"El control de asistencia no aplica a tu tipo de colaboración."};
+    const rep=W.movs.find(m=>m.colaborador_id===YO&&m.clave_inicio===clave); if (rep) return movJ(rep,true);
+    const e=entAb(YO); if (!e) throw {message:"Primero registra tu entrada. Los descansos, juntas y salidas temporales van dentro de una jornada abierta."};
+    const ab=W.movs.find(m=>m.colaborador_id===YO&&!m.fin), t=ahora();
+    if (ab){ if (ab.tipo===tipo) return movJ(ab,true); if (!cambiar) throw {message:"Ya tienes un movimiento abierto. Ciérralo o cámbialo en un solo paso."}; ab.fin=t; ab.cierre="cambio"; ab.clave_fin=clave; }
+    const r={id:"mv"+Date.now(),colaborador_id:YO,entrada_id:e.id,tipo,motivo:tipo==="junta"&&motivo?String(motivo).slice(0,80):null,inicio:t,fin:null,cierre:null,sede_id:e.sede_id,clave_inicio:clave};
+    W.movs.push(r); return movJ(r); };
+  cemepi.movCerrar=async(id,clave)=>{ window.__movLlamadas.push(["cerrar",id,clave]); await new Promise(r=>setTimeout(r,250));
+    const rep=W.movs.find(m=>m.colaborador_id===YO&&m.clave_fin===clave); if (rep) return movJ(rep,true);
+    const r=W.movs.find(m=>m.id===id&&m.colaborador_id===YO); if (!r) throw {message:"No encontramos ese movimiento."};
+    if (r.fin) return movJ(r,true); r.fin=ahora(); r.cierre="persona"; r.clave_fin=clave; return movJ(r); };
+  cemepi.movPedirCorreccion=async(id,campo,hora,motivo)=>{ const r=W.movs.find(m=>m.id===id&&m.colaborador_id===YO); if (!r) throw {message:"Solo puedes pedir correcciones de tus propios movimientos."};
+    if (W.movCor.some(c=>c.movimiento_id===id&&c.campo===campo&&c.estado==="enviada")) throw {message:"Ya hay una corrección pendiente para ese dato."};
+    const e=W.marcas.find(m=>m.id===r.entrada_id), s=W.marcas.find(m=>m.colaborador_id===YO&&m.tipo==="salida"&&m.momento>e.momento);
+    if (hora<e.momento||hora>(s?.momento||ahora())) throw {message:"La hora debe quedar entre tu entrada y tu salida de esa jornada."};
+    if (campo==="fin"&&hora<r.inicio) throw {message:"El regreso no puede ser antes del inicio."};
+    W.movCor.unshift({id:"mc"+Date.now(),movimiento_id:id,colaborador_id:YO,campo,valor_original:r[campo],valor_propuesto:hora,motivo,estado:"enviada",creado_en:ahora()}); };
+  cemepi.movResolverCorreccion=async(id,d,resp)=>{ const c=W.movCor.find(x=>x.id===id); if (c.colaborador_id===YO) throw {message:"No puedes resolver tus propias correcciones."};
+    if (!visibles().includes(c.colaborador_id)||cemepi.asisNivel<2&&ROL!=="superusuario") den(); c.estado=d; c.respuesta=resp||null; c.resuelto_por=ROL;
+    if (d==="aprobada") W.movAj.push({id:"ma"+Date.now(),movimiento_id:c.movimiento_id,colaborador_id:c.colaborador_id,correccion_id:c.id,campo:c.campo,valor_original:c.valor_original,valor_nuevo:c.valor_propuesto,motivo:c.motivo,solicitado_por:c.colaborador_id,aprobado_por:ROL,creado_en:ahora()}); };
+  const _ad2=cemepi.asisDatos; cemepi.asisDatos=async(d,h)=>{ const r=await _ad2(d,h), v=visibles(), f=x=>v.includes(x.colaborador_id), c=o=>JSON.parse(JSON.stringify(o));
+    r.config.movimientos=!!W.config.movimientos; r.movimientos=c(W.movs.filter(f)); r.movCorrecciones=c(W.movCor.filter(f)); r.movAjustes=c(W.movAj.filter(f)); return r; };
 })();
 
 /* ---- Módulo 05 (simulación de documentos) ---- */
@@ -1558,3 +1608,6 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
   cemepi.recPersonas=async()=>RC.personas.slice();
 }
 if (typeof window.__vcPreparar==="function") window.__vcPreparar();   /* P83 · vista por cuenta y perfil: configura antes de que la app lea S.api */
+
+/* P92 · tablet compartida: cerrar la sesión tras la confirmación (en la app real lo hace el puente) */
+if (!cemepi.cerrarSesion) cemepi.cerrarSesion=()=>__sesSalirDemo("manual");

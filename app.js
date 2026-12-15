@@ -4458,6 +4458,118 @@ const asisErr=t=>`<div class="wrap" style="padding-block:24px"><div class="phead
 const asisPag=(t,d,acc,cuerpo)=>`<div class="wrap" style="padding-block:24px;display:flex;flex-direction:column;gap:16px"><div class="phead">${migas()}<h1>${t}</h1><span style="display:flex;gap:8px;flex-wrap:wrap">${acc||""}</span></div>${d?`<p class="status" style="margin:0">${d}</p>`:""}${cuerpo}</div>`;
 const asisApagado=()=>`<div class="banner">El control de asistencia aún no está activado. ${S.rol==="superusuario"?"Actívalo en Asistencia y jornadas → Configuración cuando lo decidas.":"La Dirección lo activará; mientras tanto no se registra nada."}</div>`;
 
+/* =====================================================================================================================
+   P92 · Descansos, juntas y salidas temporales dentro de la jornada (propuesta 189, sin aplicar). Interruptor
+   asistencia_config.movimientos (nace apagado). Hora del servidor; uno abierto a la vez; clave por intento para que un
+   doble clic, un reintento o un segundo dispositivo nunca dupliquen; la confirmación solo llega cuando el servidor guardó.
+   Las duraciones se muestran por separado: su efecto en horas computables, incidencias o nómina lo definen las reglas
+   autorizadas por CEMEPI (nunca descuentos ni sanciones automáticos).
+   ===================================================================================================================== */
+const MOV_T={descanso:{en:"En descanso",ini:"Iniciar descanso",fin:"Registrar regreso",hecho:"Regreso registrado",n:"Descansos",u:"Descanso"},
+  junta:{en:"En junta",ini:"Iniciar junta",fin:"Terminar junta",hecho:"Junta terminada",n:"Juntas",u:"Junta"},
+  salida_temporal:{en:"Fuera del espacio",ini:"Registrar salida temporal",fin:"Registrar regreso al espacio",hecho:"Regreso al espacio registrado",n:"Salidas temporales",u:"Salida temporal"}};
+const movOn=()=>asisActivo()&&A()?.config?.movimientos===true;
+const movClave=k=>{ S.movClaves=S.movClaves||{}; return S.movClaves[k]||(S.movClaves[k]=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random())); };
+const movCompartido=()=>{ try{ return localStorage.getItem("cemepi.disp.compartido")==="1"; }catch{ return false; } };
+/* Valor efectivo: el último ajuste aprobado sustituye al dato original (que nunca cambia) */
+function movEf(m){ const aj=(A()?.movAjustes||[]).filter(a=>a.movimiento_id===m.id).sort((x,y)=>String(x.creado_en).localeCompare(String(y.creado_en)));
+  const r={...m, ajustado:false}; aj.forEach(a=>{ r[a.campo]=a.valor_nuevo; r.ajustado=true; }); return r; }
+const movDur=m=>m.fin?Math.max(0,Math.round((new Date(m.fin)-new Date(m.inicio))/60000)):null;
+const movMin=n=>n<60?`${n} min`:asisH(n);
+function movDeJornada(col,e){ return (A()?.movimientos||[]).filter(m=>m.colaborador_id===col&&(e?m.entrada_id===e.id||(!m.entrada_id&&m.inicio>=e.momento):true)).map(movEf).sort((x,y)=>String(x.inicio).localeCompare(String(y.inicio))); }
+function movAbierto(col){ return (A()?.movimientos||[]).find(m=>m.colaborador_id===col&&!m.fin); }
+/* Estado para coordinar el turno (persona o sede) */
+function movEstado(col,f){ const st=asisEstadoDia(col,f);
+  if (!st.e) return {k:"sin",t:st.t,c:st.c};
+  if (st.s) return {k:"salio",t:"Salida registrada",c:"",desde:st.s.momento};
+  const ab=movAbierto(col); if (ab) return {k:ab.tipo,t:MOV_T[ab.tipo].en,c:"estado-pendiente",desde:ab.inicio,m:ab};
+  const prev=movDeJornada(col,st.e).filter(m=>m.fin).pop(); return {k:"disp",t:"Disponible",c:"estado-activo",desde:prev?.fin||st.e.momento}; }
+function movPanelHtml(yo){ const hoy=asisHoy(), es=movEstado(yo,hoy), p=S.movForm||{};
+  const ok=S.movOk?`<div class="banner ok-b mov-ok" role="status" aria-live="polite"><b>${esc(S.movOk.t)}</b>${S.movOk.d?` · ${esc(S.movOk.d)}`:""}</div>`:"";
+  if (S.movOk&&S.movOk.tablet) return `<section class="note mov-tablet" aria-live="polite"><span class="asis-ok-k">${esc(S.movOk.t.toUpperCase())}</span><b class="asis-ok-h">${esc(S.movOk.h||"")}</b>${S.movOk.d?`<span>${esc(S.movOk.d)}</span>`:""}
+    <span class="status">Tablet compartida: en <b id="movSeg">${S.movOk.seg||6}</b> s se cierra tu sesión para la siguiente persona.</span><div class="actions" style="justify-content:center"><button class="btn primary" type="button" data-act="movTabletListo">Listo</button><button class="btn" type="button" data-act="movTabletSeguir">Seguir aquí</button></div></section>`;
+  const b=(act,t,x="",cls="btn")=>`<button class="${cls}" type="button" data-act="${act}" ${x}>${t}</button>`;
+  const otras=Object.keys(MOV_T).filter(k=>k!==es.k);
+  const remoto=asisMarcasDia(yo,hoy).find(m=>m.tipo==="entrada")?.modalidad==="remoto";
+  let cuerpo;
+  if (es.m){ const t=MOV_T[es.m.tipo];
+    cuerpo=`<p class="mov-est"><span class="pill estado-pendiente">${esc(t.en)}</span> desde las <b>${asisHora(es.desde)}</b>${es.m.motivo?` · ${esc(es.m.motivo)}`:""}</p>
+      ${b("movCerrar",t.fin,`data-id="${es.m.id}" data-tipo="${es.m.tipo}"`,"btn primary mov-prin")}
+      <div class="mov-otras"><span class="status">¿Cambias de actividad? Se cierra lo actual y empieza la nueva a la misma hora.</span>
+      <span class="mov-btns">${otras.filter(k=>!(k==="salida_temporal"&&remoto)).map(k=>b("movIniciar","Cambiar a "+MOV_T[k].u.toLowerCase(),`data-tipo="${k}" data-cambiar="1"`,"btn sm")).join("")}</span></div>`; }
+  else cuerpo=`<p class="mov-est"><span class="pill estado-activo">Disponible</span> desde las <b>${asisHora(es.desde)}</b></p>
+      <div class="mov-btns mov-acc">${b("movIniciar",MOV_T.descanso.ini,`data-tipo="descanso"`)}${p.junta?"":b("movIniciar",MOV_T.junta.ini,`data-tipo="junta"`)}${remoto?"":b("movIniciar",MOV_T.salida_temporal.ini,`data-tipo="salida_temporal"`)}</div>
+      ${p.junta?`<div class="mov-junta"><label for="movMot">Motivo breve de la junta (opcional)</label><input id="movMot" maxlength="80" placeholder="Ej. Junta de coordinación de sede" autocomplete="off">
+        <span class="status">Sin nombres de consultantes ni datos clínicos o de salud.</span><span class="mov-btns">${b("movIniciar","Iniciar junta",`data-tipo="junta" data-mot="1"`,"btn primary")}${b("movJuntaNo","Cancelar")}</span></div>`
+        :`<button class="btn link sm" type="button" data-act="movJuntaMot">Iniciar junta con motivo</button>`}`;
+  return `${ok}<div class="mov-panel">${cuerpo}</div>
+    <div class="mov-def"><span class="status">La <b>salida temporal</b> mantiene tu jornada abierta. La <b>salida definitiva</b> la cierra.</span>
+      ${b("movSalida","Registrar salida definitiva","","btn mov-salida")}</div>`; }
+function movHoyHtml(yo){ const hoy=asisHoy(), st=asisEstadoDia(yo,hoy); if (!st.e) return "";
+  const ms=movDeJornada(yo,st.e), fin=st.s?.momento||new Date().toISOString(), jor=Math.max(0,Math.round((new Date(fin)-new Date(st.e.momento))/60000));
+  const tot=k=>ms.filter(m=>m.tipo===k).reduce((t,m)=>t+(movDur(m)??Math.max(0,Math.round((Date.now()-new Date(m.inicio))/60000))),0);
+  const cor=A()?.movCorrecciones||[], f=S.movCor;
+  const li=m=>{ const t=MOV_T[m.tipo], d=movDur(m), pend=cor.filter(c=>c.movimiento_id===m.id&&c.estado==="enviada");
+    return `<li><b>${esc(t.u)} · ${asisHora(m.inicio)} – ${m.fin?asisHora(m.fin):"en curso"}</b>${d!=null?` <span class="pill">${movMin(d)}</span>`:""}
+      <br><span class="status">${m.motivo?esc(m.motivo)+" · ":""}${m.cierre==="salida"?"Cerrado con tu salida definitiva":m.cierre==="cambio"?"Cerrado al cambiar de actividad":m.fin?"Cerrado por ti":"Abierto"}${m.ajustado?" · Ajuste aprobado":""}</span>
+      ${pend.map(c=>`<br><span class="pill estado-pendiente">Corrección pendiente: ${c.campo==="fin"?"regreso":"inicio"} a las ${asisHora(c.valor_propuesto)}</span>`).join("")}
+      ${m.fin&&!pend.length&&!(f&&f.id===m.id)?` <button class="btn link sm" type="button" data-act="movCorForm" data-id="${m.id}">Pedir corrección</button>`:""}
+      ${f&&f.id===m.id?`<form class="datos mov-cor" data-sin-envio>${fld("mcCampo","Qué corregir","fin",{opts:[["fin","Hora de regreso o fin"],["inicio","Hora de inicio"]]})}${fld("mcHora","Hora correcta *","",{type:"time"})}${fld("mcMot","Motivo *","",{span:2,max:300,ph:"Ej. Regresé a las 14:20 y olvidé marcarlo"})}
+        <p class="status" style="margin:0">El registro original no se borra: la corrección queda aparte y la autoriza tu responsable.</p><div class="actions"><button class="btn primary sm" type="button" data-act="movCorEnviar" data-id="${m.id}">Enviar corrección</button><button class="btn sm" type="button" data-act="movCorNo">Cancelar</button></div></form>`:""}</li>`; };
+  return `<section class="note"><div class="note-h"><h3>Mi turno de hoy</h3></div>
+    <div class="kpis mov-kpis"><div class="kpi"><span>Tiempo de jornada</span><b>${asisH(jor)}</b><small class="status">${st.s?"Entrada a salida":"Desde tu entrada"}</small></div>
+      ${Object.keys(MOV_T).map(k=>`<div class="kpi"><span>${MOV_T[k].n}</span><b>${movMin(tot(k))}</b></div>`).join("")}</div>
+    <ul class="pend mov-lista">${ms.map(li).join("")||`<li class="status">Sin descansos, juntas ni salidas temporales en este turno.</li>`}</ul>
+    <p class="status" style="margin:0">Cada duración se muestra por separado. Su efecto en horas computables, incidencias o nómina lo definen las reglas autorizadas por CEMEPI: aquí nada se descuenta.</p></section>`; }
+/* Vista de sede: quién está disponible, en descanso, en junta o fuera del espacio (solo estado y hora) */
+function asisEnTurno(){ const hoy=asisHoy(), g=asisGente().filter(p=>p.aplica), est=g.map(p=>({p,e:movEstado(p.colaborador_id,hoy)}));
+  const n=k=>est.filter(x=>x.e.k===k).length, kp=(t,v)=>`<div class="kpi"><span>${t}</span><b>${v}</b></div>`;
+  const pend=(A()?.movCorrecciones||[]).filter(c=>c.estado==="enviada"&&c.colaborador_id!==A().yo);
+  const nom=c=>A().personas.find(p=>p.colaborador_id===c)?.nombre||"—", mov=id=>(A().movimientos||[]).find(m=>m.id===id);
+  return `${asisFiltros(false)}${movOn()?"":`<div class="banner">El registro de descansos, juntas y salidas temporales aún no está activado.</div>`}
+    <div class="kpis">${kp("Disponibles",n("disp"))}${kp("En descanso",n("descanso"))}${kp("En junta",n("junta"))}${kp("Fuera del espacio",n("salida_temporal"))}${kp("Sin entrada todavía",n("sin"))}${kp("Salida registrada",n("salio"))}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>Persona</th><th>Sede</th><th>Estado</th><th>Desde</th></tr></thead><tbody>
+    ${est.sort((a,b)=>["descanso","junta","salida_temporal","disp","sin","salio"].indexOf(a.e.k)-["descanso","junta","salida_temporal","disp","sin","salio"].indexOf(b.e.k)).map(x=>`<tr><td><b>${esc(x.p.nombre)}</b></td><td>${esc(asisSede(x.p.sede_id)?.nombre||"—")}</td><td><span class="pill ${x.e.c}">${esc(x.e.t)}</span></td><td>${x.e.desde?asisHora(x.e.desde):"—"}</td></tr>`).join("")||`<tr><td colspan="4" class="status">No hay personas con control de asistencia en lo que puedes ver.</td></tr>`}</tbody></table></div>
+    <p class="status" style="margin:0">Solo el estado y la hora, para coordinar la cobertura. Los motivos y los historiales se consultan en cada persona cuando hay una corrección o una incidencia que revisar.</p>
+    ${pend.length?`<section class="note"><div class="note-h"><h3>Correcciones de movimientos por revisar · ${pend.length}</h3></div><ul class="pend mov-lista">${pend.map(c=>{ const m=mov(c.movimiento_id); return `<li><b>${esc(nom(c.colaborador_id))} · ${m?esc(MOV_T[m.tipo].u):""} del ${asisFechaTxt(asisDia(c.valor_propuesto))}</b>
+      <br><span class="status">${c.campo==="fin"?"Regreso":"Inicio"} registrado: ${c.valor_original?asisHora(c.valor_original):"sin dato"} · propuesto: ${asisHora(c.valor_propuesto)} · ${esc(c.motivo)}</span>
+      <span class="actions"><button class="btn sm primary" type="button" data-act="movCorResolver" data-id="${c.id}" data-d="aprobada">Aprobar</button><button class="btn sm" type="button" data-act="movCorResolver" data-id="${c.id}" data-d="rechazada">No procede</button></span></li>`; }).join("")}</ul>
+      <p class="status" style="margin:0">Al aprobar, el registro original se conserva y el ajuste queda en la bitácora con el motivo y quién lo autorizó.</p></section>`:""}`; }
+async function movAccion(a,b){
+  if (a==="movJuntaMot"){ S.movForm={junta:true}; render(); setTimeout(()=>$("#movMot")?.focus(),30); return; }
+  if (a==="movJuntaNo"){ S.movForm=null; render(); return; }
+  if (a==="movCorForm"){ S.movCor={id:b.dataset.id}; render(); return; }
+  if (a==="movCorNo"){ S.movCor=null; render(); return; }
+  if (a==="movTabletListo"){ clearInterval(S.movTab); S.movOk=null; return S.api.cerrarSesion?.(); }
+  if (a==="movTabletSeguir"){ clearInterval(S.movTab); S.movOk=null; render(); return; }
+  if (a==="movCorEnviar"){ const m=(A().movimientos||[]).find(x=>x.id===b.dataset.id), hh=$("#mcHora").value, mot=$("#mcMot").value.trim(), campo=$("#mcCampo").value;
+    if (!hh||mot.length<5) return toast("Escribe la hora correcta y un motivo breve (al menos 5 caracteres).");
+    const iso=new Date(`${asisDia(m.inicio)}T${hh}:00-06:00`).toISOString(); b.disabled=true;
+    try{ await S.api.movPedirCorreccion(m.id, campo, iso, mot); S.movCor=null; await asisCargar(); toast("Corrección enviada. Tu responsable la revisará; el registro original se conserva."); }
+    catch(e){ b.disabled=false; toast(asisErrTxt(e)); } return; }
+  if (a==="movCorResolver"){ const d=b.dataset.d; let r=null; if (d==="rechazada"){ r=prompt("Explica a la persona por qué no procede (se le mostrará):"); if (!r||r.trim().length<5) return toast("Escribe una explicación de al menos 5 caracteres."); }
+    else if (!await confirmar("¿Aprobar la corrección?\nEl registro original se conserva; el ajuste queda en la bitácora con tu nombre.")) return;
+    b.disabled=true; try{ await S.api.movResolverCorreccion(b.dataset.id, d, r); await asisCargar(); toast(d==="aprobada"?"Corrección aprobada.":"Respuesta enviada."); }catch(e){ b.disabled=false; toast(asisErrTxt(e)); } return; }
+  if (a==="movSalida"){ const yo=A().yo, ab=movAbierto(yo);
+    if (ab&&!await confirmar(`Tienes «${MOV_T[ab.tipo].en}» desde las ${asisHora(ab.inicio)}\nAl registrar tu salida definitiva se cerrará con la misma hora de salida. Si en realidad regresaste antes, después podrás pedir una corrección con la hora correcta.`)) return;
+    b.dataset.t="salida"; return asisAccion("asisMarcar", b); }
+  if (a==="movIniciar"||a==="movCerrar"){
+    if (S.movEnCurso) return;   /* doble clic: el segundo toque no envía nada */
+    const tipo=b.dataset.tipo, cambiar=b.dataset.cambiar==="1", k=a==="movCerrar"?"cerrar:"+b.dataset.id:"ini:"+tipo+":"+(movAbierto(A().yo)?.id||"no");
+    if (cambiar){ const ab=movAbierto(A().yo); if (ab&&!await confirmar(`¿Cambiar de «${MOV_T[ab.tipo].en}» a «${MOV_T[tipo].en}»?\nSe cierra lo actual y empieza lo nuevo a la misma hora, en un solo paso.`)) return; }
+    const mot=b.dataset.mot?($("#movMot")?.value||"").trim():null;
+    S.movEnCurso=true; document.querySelectorAll('[data-act^="mov"]').forEach(x=>x.disabled=true); b.setAttribute("aria-busy","true"); b.textContent="Guardando…";
+    try{ const r=a==="movCerrar"?await S.api.movCerrar(b.dataset.id, movClave(k)):await S.api.movIniciar(tipo, mot, movClave(k), cambiar);
+      delete S.movClaves[k]; S.movForm=null; await asisCargar();
+      const t=MOV_T[r.tipo], dur=r.duracion_min!=null?`Duración: ${movMin(r.duracion_min)}`:"";
+      const okT=a==="movCerrar"?(r.repetido&&r.cierre!=="persona"?"Ya estaba cerrado":t.hecho):(r.repetido?`Ya estabas: ${t.en.toLowerCase()}`:`${t.en} desde las ${asisHora(r.inicio)}`);
+      S.movOk={t:okT, d:a==="movCerrar"?dur:"", h:asisHora(a==="movCerrar"?(r.fin||new Date().toISOString()):r.inicio)};
+      if (movCompartido()){ S.movOk.tablet=true; S.movOk.seg=6; clearInterval(S.movTab); S.movTab=setInterval(()=>{ if (!S.movOk?.tablet){ clearInterval(S.movTab); return; } S.movOk.seg--; const s=$("#movSeg"); if (s) s.textContent=S.movOk.seg; if (S.movOk.seg<=0){ clearInterval(S.movTab); S.movOk=null; S.api.cerrarSesion?.(); } },1000); }
+      else { clearTimeout(S.movOkH); S.movOkH=setTimeout(()=>{ S.movOk=null; if (S.view==="miasis") render(); },6000); }
+      render(); }
+    catch(e){ toast(asisErrTxt(e)+" Tu registro no cambió; puedes intentarlo de nuevo."); render(); }
+    finally{ S.movEnCurso=false; } return; }
+}
 /* ---------- Mi asistencia ---------- */
 function miAsistenciaHtml(){
   if (S.asisPost) return asisPostHtml();   /* P87 · D-P87-1 */
@@ -4490,11 +4602,12 @@ function miAsistenciaHtml(){
       <span><span class="pill ${st.c}">${esc(st.t)}</span>${st.punt?` <span class="pill ${/fuera/i.test(st.punt)?"estado-pendiente":"estado-activo"}">${esc(st.punt)}</span>`:""}</span>
       ${qr?`<div class="banner ok-b">Código QR de sede leído${asisSede(String(qr).split(".")[0])?": "+esc(asisSede(String(qr).split(".")[0]).nombre):""}. Pulsa el botón para registrar.</div>`:""}
       ${asisActivo()?`<div class="filtros" style="justify-content:center">${remoto?`<select id="asMod" aria-label="Modalidad"><option value="presencial">Presencial</option><option value="remoto">Remoto autorizado</option></select>`:""}</div>
-        <button class="btn primary" type="button" data-act="asisMarcar" data-t="${sig}" style="min-height:52px;font-size:17px;padding:0 26px">Registrar ${sig}${qr?" con QR":""}</button>
+        ${movOn()&&sig==="salida"?movPanelHtml(yo):`<button class="btn primary" type="button" data-act="asisMarcar" data-t="${sig}" style="min-height:52px;font-size:17px;padding:0 26px">Registrar ${sig}${qr?" con QR":""}</button>`}
         ${!qr&&met.qr?`<span class="status">En la sede puedes escanear con la cámara de tu celular el código QR de la recepción: se abre la app y confirma la sede sin guardar tu ubicación.</span>`:""}`:""}
     </section>
     ${formSol}${S.asisForm==="sol"?"":formOrientacionHtml()}
     ${haMioHtml()}
+    ${movOn()?movHoyHtml(yo):""}
     <div class="org-grid">
       <section class="note"><div class="note-h"><h3>Hoy</h3></div><ul class="pend">${ms.map(m=>`<li><b>${m.tipo==="entrada"?"Entrada":"Salida"} · ${asisHora(m.momento)}</b><br><span class="status">${m.ajuste?"Ajuste aprobado":esc(asisSede(m.sede_id)?.nombre||"")+" · "+(m.metodo==="qr"?"QR de sede":"App")}</span></li>`).join("")||`<li class="status">Sin registros hoy.</li>`}</ul></section>
       ${asisConHor()?`<section class="note"><div class="note-h"><h3>Mi horario</h3></div><ul class="pend">${[...new Map(a.asignaciones.filter(x=>x.colaborador_id===yo&&(!x.hasta||x.hasta>=hoy)).map(x=>[x.id,x])).values()].map(x=>{ const h=a.horarios.find(y=>y.id===x.horario_id); return h?`<li><b>${esc(h.nombre)}</b><br><span class="status">${h.dias.map(d=>ASIS_DIAS[d]).join(", ")} · ${String(h.inicio).slice(0,5)} a ${String(h.fin).slice(0,5)}${h.descanso_min?` · descanso ${h.descanso_min} min`:""} · ${esc(asisSede(x.sede_id)?.nombre||"")}${x.modalidad!=="presencial"?" · "+x.modalidad:""}</span></li>`:""; }).join("")||`<li class="status">Aún no tienes horario asignado.</li>`}</ul>
@@ -7352,12 +7465,12 @@ function asisExportHtml(){
     <p class="status" style="margin:0">El formato que pida la Secretaría del Trabajo está por verificar en sus disposiciones generales (vigentes desde el 1 de enero de 2027).</p></section>`; }
 
 /* ---------- Asistencia y jornadas (supervisión) ---------- */
-const ASIS_TABS=[["resumen","Resumen"],["registros","Entradas y salidas"],["jornada","Horarios acordados y avisos"],["horarios","Horarios y turnos"],["calendario","Calendario laboral"],["incidencias","Incidencias"],["solicitudes","Permisos y solicitudes"],["vacaciones","Vacaciones y cobertura"],["actividades","Actividades complementarias"],["cumplimiento","Cumplimiento de jornada"],["reportes","Reportes y corte"],["qr","QR de sede"],["accidente","Aviso de accidente"],["config","Configuración"]];
+const ASIS_TABS=[["resumen","Resumen"],["enturno","En turno"],["registros","Entradas y salidas"],["jornada","Horarios acordados y avisos"],["horarios","Horarios y turnos"],["calendario","Calendario laboral"],["incidencias","Incidencias"],["solicitudes","Permisos y solicitudes"],["vacaciones","Vacaciones y cobertura"],["actividades","Actividades complementarias"],["cumplimiento","Cumplimiento de jornada"],["reportes","Reportes y corte"],["qr","QR de sede"],["accidente","Aviso de accidente"],["config","Configuración"]];
 function asistenciaHtml(){
   if (!S.asis) return asisEspera("Asistencia y jornadas"); if (S.asis.error) return asisErr("Asistencia y jornadas");
   const tabs=ASIS_TABS.filter(([k])=>k!=="config"||S.rol==="superusuario").filter(([k])=>asisConHor()||!["horarios","calendario","cumplimiento"].includes(k)).filter(([k])=>k!=="qr"||S.rol==="superusuario"||S.rol==="admin_sede"||(S.api?.asisNivel||0)>=2).filter(([k])=>k!=="accidente"||asisPuedeAviso());
   if (!tabs.some(t=>t[0]===S.asisTab)) S.asisTab="resumen";
-  const f={resumen:asisResumen,registros:asisRegistros,horarios:asisHorarios,calendario:asisCalendario,incidencias:asisIncidencias,solicitudes:asisSolicitudes,vacaciones:asisVacaciones,actividades:asisActividades,cumplimiento:asisCumplimiento,reportes:()=>asisReportes()+asisExportHtml(),qr:asisQr,config:asisConfig,jornada:asisJornada,accidente:asisAccidente}[S.asisTab];
+  const f={enturno:asisEnTurno,resumen:asisResumen,registros:asisRegistros,horarios:asisHorarios,calendario:asisCalendario,incidencias:asisIncidencias,solicitudes:asisSolicitudes,vacaciones:asisVacaciones,actividades:asisActividades,cumplimiento:asisCumplimiento,reportes:()=>asisReportes()+asisExportHtml(),qr:asisQr,config:asisConfig,jornada:asisJornada,accidente:asisAccidente}[S.asisTab];
   if (S.asisTab!=="qr") asisQrParar();
   return asisPag("Asistencia y jornadas","Información de las personas que puedes ver. Las diferencias de horario son incidencias por revisar: nunca faltas, sanciones ni descuentos automáticos.","",
     `${asisActivo()?"":asisApagado()}<div class="tabs" role="tablist">${tabs.map(([k,t])=>`<button class="tab" role="tab" type="button" data-act="asisTab" data-t="${k}" aria-selected="${S.asisTab===k}">${t}</button>`).join("")}</div>${f()}`);
@@ -7491,6 +7604,9 @@ function asisConfig(){ const c=A().config, ap=c.aplica||{}, met=c.metodos||{};
     <section class="note"><div class="note-h"><h3>Horarios</h3><span class="pill ${c.usar_horarios===false?"":"estado-activo"}">${c.usar_horarios===false?"Solo entrada y salida":"Con horarios"}</span></div>
       <label style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span>Usar horarios (puntualidad, horas programadas, calendario y cumplimiento)</span><input type="checkbox" data-asiscfgb="usar_horarios"${c.usar_horarios===false?"":" checked"}></label>
       <p class="status" style="margin:0">Apagado: solo se registra entrada y salida, y el QR de cualquier sede es válido. Encendido: se comparan los registros con los horarios asignados.</p></section>
+    ${c.movimientos!==undefined?`<section class="note"><div class="note-h"><h3>Descansos, juntas y salidas temporales</h3><span class="pill ${c.movimientos===true?"estado-activo":""}">${c.movimientos===true?"Activado":"Apagado"}</span></div>
+      <label style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span>Permitir registrarlos dentro de la jornada (P92)</span><input type="checkbox" data-asiscfgb="movimientos"${c.movimientos===true?" checked":""}></label>
+      <p class="status" style="margin:0">Solo documenta: las duraciones se muestran por separado y no cambian horas computables, incidencias ni nómina.</p></section>`:""}
     <div class="org-grid"><section class="note"><div class="note-h"><h3>A quién aplica</h3></div>${sw("aplica","psicologo_nomina","Psicólogos(as) base (nómina)",ap.psicologo_nomina)}${sw("aplica","administrativo","Administrativos",ap.administrativo)}${sw("aplica","admin_sede","Responsables de sede",ap.admin_sede)}${sw("aplica","direccion","Directivos",ap.direccion)}${sw("aplica","psicologo_comision","Psicólogos(as) independientes",ap.psicologo_comision)}
       <p class="status" style="margin:0">Independientes sin control (decisión de la Dirección): prestan servicios por comisión.</p></section>
      <section class="note"><div class="note-h"><h3>Métodos de registro</h3></div>${sw("metodos","app","Desde la app",met.app)}${sw("metodos","qr","QR dinámico de sede",met.qr)}<p class="status" style="margin:0">Sin geolocalización ni biometría. La integración con dispositivos queda preparada para más adelante.</p></section>
@@ -7503,7 +7619,7 @@ function asisConfig(){ const c=A().config, ap=c.aplica||{}, met=c.metodos||{};
       <p class="status" style="margin:0">Una salida autorizada nunca se convierte en falta, y los cambios no se aplican hacia atrás sobre registros ya autorizados.</p></section>`; }
 
 /* ---------- Acciones ---------- */
-const ASIS_ACC=new Set(["asisPostReintentar","asisPostTodos","asisPostCerrar","asisPostInicio","ciPendVer","asisAvisoDocx","haForm","haGuardar","haConfirmar","haResForm","haResolver","haExport","asisJornada","asisEvidVer","vacEd","vacGuardar","miasis","asistencia","asisTab","asisCancelar","asisMarcar","asisFormSol","asisEnviarSol","asisCancelarSol","asisFormAct","asisGuardarAct","asisBorrarAct","asisNuevoHor","asisEditHor","asisGuardarHor","asisFormAsig","asisGuardarAsig","asisTermAsig","asisFormJor","asisGuardarJor","asisDetectar","asisResIncForm","asisResInc","asisResSolForm","asisResSol","asisValAct","asisCorte","asisActivar","asisTol","asisFormPol","asisGuardarPol"]);
+const ASIS_ACC=new Set(["movIniciar","movCerrar","movSalida","movJuntaMot","movJuntaNo","movCorForm","movCorNo","movCorEnviar","movCorResolver","movTabletListo","movTabletSeguir","asisPostReintentar","asisPostTodos","asisPostCerrar","asisPostInicio","ciPendVer","asisAvisoDocx","haForm","haGuardar","haConfirmar","haResForm","haResolver","haExport","asisJornada","asisEvidVer","vacEd","vacGuardar","miasis","asistencia","asisTab","asisCancelar","asisMarcar","asisFormSol","asisEnviarSol","asisCancelarSol","asisFormAct","asisGuardarAct","asisBorrarAct","asisNuevoHor","asisEditHor","asisGuardarHor","asisFormAsig","asisGuardarAsig","asisTermAsig","asisFormJor","asisGuardarJor","asisDetectar","asisResIncForm","asisResInc","asisResSolForm","asisResSol","asisValAct","asisCorte","asisActivar","asisTol","asisFormPol","asisGuardarPol"]);
 function asisErrTxt(e){ const m=e?.message||""; if (/row-level|permission/i.test(m)){ S.api.registrarDenegado?.("Asistencia: "+(S.asisTab||S.view)); return "No tienes autorización para esa acción."; } return m||"No se pudo completar."; }
 /* Aviso de accidente de trabajo (LFT art. 504 fr. V: aviso a la STPS, al Inspector del Trabajo y al Tribunal dentro de las 72 horas).
    Decisión del Director (10/12/2026): formato en la app. Genera un borrador en Word en el navegador y NO guarda nada en el servidor
@@ -7547,6 +7663,7 @@ async function asisAvisoDocx(){
   catch(e){ if(e?.code!=="declined") toast("No se pudo descargar el documento."); }
 }
 async function asisAccion(a,b){
+  if (a.startsWith("mov")) return movAccion(a,b);   /* P92 */
   if (a==="asisAvisoDocx") return asisAvisoDocx();
   const v=id=>($("#"+id)?.value??"").trim(), hecho=async(fn,ok)=>{ try{ await fn(); S.asisForm=null; S.asisHorEd=null; S.asisResInc=null; S.asisResSol=null; toast(ok); await asisCargar(S.asisRango?.desde,S.asisRango?.hasta); }catch(e){ toast(asisErrTxt(e)); } };
   if (a==="miasis"){ S.view="miasis"; S.asisForm=null; S.asisPost=null; render(); return asisCargar(); }
@@ -8546,6 +8663,7 @@ const GUIAS = [
   {t:"Descargar documentos de la sede para una verificación", si:()=>["admin_sede","administrativo"].includes(S.rol), pasos:["Cuando la Dirección te da acceso, aparece en Inicio «Documentos de la sede disponibles para una verificación» y recibes una notificación.","Pulsa Ver y luego Descargar en cada documento.","El acceso dura hasta la fecha indicada. Cada descarga queda registrada; no compartas los documentos por mensajería."]},
   {t:"Subir los documentos de los establecimientos", si:()=>!!S.docreqN, pasos:["Entra a Mi espacio → Mi información y pulsa Ver en «Documentos de los establecimientos». También llegas desde el aviso en Inicio o desde la notificación.","Elige el archivo (PDF, Word, PNG o JPG) del documento que falta y pulsa Subir.","Queda «por verificar» hasta que el Superusuario lo revise.","Mientras falte alguno, recibirás un aviso cada 3 meses. Si ya lo sabes, pulsa «Enterado, recuérdamelo en 3 meses».","Solo tú y el Superusuario ven esta lista."]},
   {t:"Registrar mi entrada y salida", si:()=>!!S.rol&&S.rol!=="admin_sede"&&!esIndepCuenta(), pasos:["Entra a Mi espacio → Mi asistencia.","En la sede, escanea con la cámara de tu celular el código QR de la recepción: se abre la app y confirma la sede. También puedes pulsar Registrar entrada desde la app.","Al terminar tu jornada, pulsa Registrar salida. La hora la pone el servidor, no tu celular.","Si olvidaste registrar o te equivocaste, pulsa Pedir corrección o permiso. Tu registro original no se borra: la corrección aprobada queda como ajuste.","Si eres psicólogo(a) independiente, el control no te aplica; puedes registrar actividades de forma voluntaria."]},
+  {t:"Registrar un descanso, una junta o una salida temporal", si:()=>!!S.rol&&S.rol!=="admin_sede"&&!esIndepCuenta()&&A()?.config?.movimientos===true, pasos:["Entra a Mi espacio → Mi asistencia. Con tu entrada registrada verás tu estado («Disponible desde las …») y las acciones: Iniciar descanso, Iniciar junta y Registrar salida temporal.","Al volver, pulsa la acción que aparece (Registrar regreso, Terminar junta o Registrar regreso al espacio): verás cuánto duró. Si cambias de actividad, usa «Cambiar a …»: se cierra lo actual y empieza lo nuevo a la misma hora.","En una junta puedes agregar un motivo breve con «Iniciar junta con motivo». No escribas nombres de consultantes ni datos clínicos o de salud.","La salida temporal mantiene tu jornada abierta; la salida definitiva la cierra. Si al salir tienes algo abierto, Tonalli te avisa y lo cierra con la misma hora de salida.","Si olvidaste marcar un regreso, en «Mi turno de hoy» pulsa «Pedir corrección», escribe la hora correcta y el motivo. El registro original se conserva y la corrección la autoriza tu responsable.","Cada duración se muestra por separado. Nada se descuenta: su efecto en horas computables lo definen las reglas autorizadas por CEMEPI."]},
   {t:"Pedir un permiso, vacaciones o justificar una incidencia", si:()=>!!S.rol, pasos:["En Mi asistencia pulsa Pedir corrección o permiso.","Elige el tipo, la fecha y explica brevemente. En incapacidades no escribas el diagnóstico.","Tu jefe directo la revisa. Nada cambia hasta que se apruebe; verás la respuesta en Mis solicitudes."]},
   {t:"Supervisar la asistencia de mi equipo", si:()=>asisSupervisa(), pasos:["Entra a Personas → Asistencia y jornadas. Solo ves a las personas que te corresponden.","En Resumen eliges sede y fecha. Fuera de horario y Sin entrada son datos por revisar, nunca faltas ni descuentos automáticos.","En Permisos y solicitudes e Incidencias revisa y resuelve con un motivo. No puedes resolver lo tuyo.","En Actividades complementarias valida el tiempo reportado (notas, supervisión, capacitación: son tiempo de trabajo)."]},
   {t:"Mi horario acordado y mi jornada semanal", si:()=>!!S.rol&&S.rol!=="admin_sede"&&!esIndepCuenta(), pasos:["Entra a Mi información → Mi asistencia → «Mi horario acordado».","La jornada acordada es de hasta 46 h por semana, en horarios que se acuerdan según las necesidades de la sede. Solo registras tu entrada y tu salida.","Si la Dirección o tu sede registran tu horario, pulsa «Confirmo que lo conozco». Confirmar no es aprobar ni renunciar a nada.","Si eres psicóloga o psicólogo, puedes «Proponer un cambio»: espera la aceptación de administración o de la Dirección.","Ahí mismo ves cuántas horas llevas en la semana. Si pasas el máximo o trabajas 7 días seguidos, coméntalo con tu responsable.","Tiempo extra: pide autorización antes a tu responsable. Si lo trabajaste, se paga siempre conforme a la ley, aunque no se haya autorizado antes; trabajarlo sin autorización solo se conversa conforme al Reglamento.","Si en la semana pasas tu jornada pactada, al registrar tu salida te llega un aviso (uno por semana) y tu jefe directo recibe otro para autorizar el tiempo extra o conversarlo contigo. El aviso nunca impide registrar tu marca, no descuenta ni sanciona.","Si te sientes mal durante la jornada, en «Pedir corrección o permiso» elige «Retiro por motivo de salud (aviso)»: queda registrado sin aprobación y nunca cuenta como falta injustificada. No escribas diagnósticos."]},

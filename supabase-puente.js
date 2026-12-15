@@ -548,14 +548,21 @@ const cemepi = {
       catQ("sede_entidad"),
       catQ("entidades_fiscales"),
       sb.from("horarios_acordados").select("*").order("propuesto_en", { ascending: false }).limit(500),   /* 117 · P49 */
-      sb.rpc("avisos_jornada", { p_desde: desde, p_hasta: hasta })]);
+      sb.rpc("avisos_jornada", { p_desde: desde, p_hasta: hasta }),
+      sb.from("jornada_movimientos").select("id,colaborador_id,entrada_id,tipo,motivo,inicio,fin,cierre,sede_id").gte("inicio", desde + "T00:00:00-06:00").lte("inicio", hasta + "T23:59:59-06:00").order("inicio"),   /* 189 · P92 (si no existe: vacío) */
+      sb.from("movimiento_correcciones").select("*").order("creado_en", { ascending: false }).limit(300),
+      sb.from("movimiento_ajustes").select("*").gte("creado_en", desde + "T00:00:00-06:00")]);
     const val = r => r.error ? [] : (r.data ?? []);
     if (q[0].error) fallo(q[0].error);
-    const [cf, yo, ho, ha, jo, ma, aj, so, inc, ac, ca, po, co, re, sd, sx, en, hac, avj] = q.map(val);
+    const [cf, yo, ho, ha, jo, ma, aj, so, inc, ac, ca, po, co, re, sd, sx, en, hac, avj, mov, mcor, maj] = q.map(val);
     const config = Object.fromEntries(cf.map(c => [c.clave, c.valor]));
     let aplica = false; if (yo){ const { data } = await sb.rpc("asis_aplica", { p_col: yo }); aplica = !!data; }
     return { config, yo, aplica, horarios: ho, asignaciones: ha, jornadas: jo, marcas: ma, ajustes: aj, solicitudes: so, incidencias: inc, actividades: ac,
-      categorias: ca, politicas: po, cortes: co, personas: re, sedes: sd, sedeEnt: sx, entidades: en, acordados: hac, avisosJor: avj }; },
+      categorias: ca, politicas: po, cortes: co, personas: re, sedes: sd, sedeEnt: sx, entidades: en, acordados: hac, avisosJor: avj, movimientos: mov, movCorrecciones: mcor, movAjustes: maj }; },
+  async movIniciar(tipo, motivo, clave, cambiar){ const { data, error } = await sb.rpc("mov_iniciar", { p_tipo: tipo, p_motivo: motivo || null, p_clave: clave, p_cambiar: !!cambiar }); if (error) fallo(error); return data; },
+  async movCerrar(id, clave){ const { data, error } = await sb.rpc("mov_cerrar", { p_id: id, p_clave: clave }); if (error) fallo(error); return data; },
+  async movPedirCorreccion(id, campo, hora, motivo){ const { data, error } = await sb.rpc("mov_pedir_correccion", { p_mov: id, p_campo: campo, p_hora: hora, p_motivo: motivo }); if (error) fallo(error); return data; },
+  async movResolverCorreccion(id, decision, respuesta){ const { error } = await sb.rpc("mov_resolver_correccion", { p_id: id, p_decision: decision, p_respuesta: respuesta || null }); if (error) fallo(error); },
   async registrarMarca(tipo, metodo, modalidad, qr){ const { data, error } = await sb.rpc("registrar_marca", { p_tipo: tipo, p_metodo: metodo, p_modalidad: modalidad || "presencial", p_qr: qr || null, p_agente: navigator.userAgent.slice(0, 200) }); if (error) fallo(error); return data; },
   async qrSede(sede){ const { data, error } = await sb.rpc("qr_sede", { p_sede: sede }); if (error) fallo(error); return (data || [])[0]; },
   async crearSolicitudAsis(s){ const { data, error } = await sb.from("asistencia_solicitudes").insert({ colaborador_id: s.colaborador_id, tipo: s.tipo, fecha: s.fecha, fecha_fin: s.fecha_fin || null,

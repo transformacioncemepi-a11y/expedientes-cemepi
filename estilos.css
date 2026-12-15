@@ -972,3 +972,21 @@ p.siguiente{display:block}
 .priv-doc{margin:0 0 12px}.priv-doc-tit{font-size:16px;margin:0 0 2px}.priv-doc .hint{margin:0 0 6px;font-size:12.5px;color:var(--muted)}
 .priv-doc-txt{max-height:42vh;overflow:auto;white-space:pre-wrap;text-align:justify;border:1px solid var(--line,#d6dbe3);border-radius:8px;padding:10px 12px;font-size:13.5px;line-height:1.5;background:var(--bg,#fff)}
 .priv-doc-txt:focus-visible{outline:2px solid var(--accent,#2f6fd6);outline-offset:2px}
+/* P92 · descansos, juntas y salidas temporales */
+.mov-panel{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.mov-est{margin:0;font-size:16px}
+.mov-prin{min-height:52px;font-size:17px;padding:0 26px}
+.mov-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.mov-acc .btn{min-height:48px;min-width:44%;flex:1 1 180px;font-size:16px}
+.mov-otras{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.mov-junta{display:flex;flex-direction:column;gap:6px;width:100%;max-width:440px;text-align:left}
+.mov-junta input{min-height:44px}
+.mov-def{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;margin-top:6px;padding-top:12px;border-top:1px dashed var(--line,#d6dbe3);text-align:center}
+.mov-salida{min-height:48px;border:2px solid var(--bad,#b3261e);color:var(--bad,#b3261e);background:transparent;font-weight:600}
+.mov-ok{width:100%;text-align:center}
+.mov-tablet{align-items:center;text-align:center;gap:8px}
+.mov-kpis .kpi b{font-size:18px}
+.mov-cor{margin-top:8px}
+ul.pend.mov-lista li{display:block;border-left-color:var(--accent,#0560BD)}
+.mov-lista .pill{margin-left:4px}
+.mov-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
