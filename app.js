@@ -1142,6 +1142,94 @@ document.addEventListener("click", e=>{
   if (!b || !hayCambios() || b.closest(".dlg-firma")) return;
   if (window.confirm("Tienes cambios sin guardar en esta pantalla.\n\n¿Salir sin guardarlos?")) {   /* debe decidir en el mismo clic (antes de navegar) */ borDescartar(BOR.actual); S.editado=false; S.dirty=false; if (S.gen) S.gen.guardado=true; return; }
   e.preventDefault(); e.stopImmediatePropagation(); }, true);
+/* ---------- P90 · Sesión en este dispositivo ----------
+   Sesión normal: se cierra tras «inactividad_min» sin actividad, también si el navegador estuvo cerrado ese tiempo.
+   «Mantener mi sesión abierta» (solo dispositivos personales): plazo ampliado de inactividad y un máximo desde la última
+   vez que se escribió la contraseña. Dispositivo compartido (tablet de sede): sin la opción y con un cierre más corto.
+   En el navegador solo se guardan marcas de tiempo y la marca del dispositivo: nunca datos personales ni clínicos.
+   Los plazos se leen de Configuración de seguridad; si no están, se usan estos valores propuestos (por aprobar, D-P90). */
+function sesDef(){ return {inactividad_min:30, recordar_inactividad_h:72, recordar_max_dias:14, compartido_inactividad_min:15, aviso_min:2}; }
+const SES_K={ult:"cemepi.ses.ult", rec:"cemepi.ses.recordar", comp:"cemepi.disp.compartido", motivo:"cemepi.ses.motivo", cfg:"cemepi.ses.cfg"};
+function sesCfg(cfg){ const c=sesDef(); for (const k in c){ const n=Number(cfg?.[k]); if (Number.isFinite(n)&&n>0) c[k]=n; } return c; }
+/* La cuenta de sede no es una persona y suele usarse en equipos de la sede: nunca mantiene la sesión abierta.
+   D-P90-2: el Superusuario solo la mantiene si entró con su código de verificación (MFA, nivel aal2). */
+function sesPuedeRecordar(rol, compartido, conCodigo){ return !compartido && rol!=="admin_sede" && (rol!=="superusuario" || !!conCodigo); }
+function sesLimiteMs(p){ const c=sesCfg(p.cfg);
+  if (p.compartido) return Math.min(c.inactividad_min, c.compartido_inactividad_min)*60000;
+  if (p.recordar) return Math.max(c.inactividad_min*60000, c.recordar_inactividad_h*3600000);
+  return c.inactividad_min*60000; }
+/* null = sigue vigente · "inactividad" · "plazo" (máximo desde la última contraseña, solo con la sesión abierta) */
+function sesVencida(p){ const c=sesCfg(p.cfg), rec=p.recordar&&!p.compartido;
+  if (rec && p.desde && p.ahora-p.desde >= c.recordar_max_dias*86400000) return "plazo";
+  if (p.ultima && p.ahora-p.ultima >= sesLimiteMs({...p, recordar:rec})) return "inactividad";
+  return null; }
+const SES_MOTIVO={inactividad:"Tu sesión se cerró por inactividad. Vuelve a entrar para continuar; lo que escribías quedó como borrador.",
+  plazo:"Por seguridad, cada cierto tiempo pedimos de nuevo tu contraseña, aunque mantengas tu sesión abierta.",
+  acceso:"Tu acceso cambió o fue suspendido. Si crees que es un error, comunícate con la Dirección.",
+  revocada:"Tu sesión terminó: se cerró desde otro dispositivo o desde la administración de cuentas. Vuelve a entrar."};
+function sesLs(k,v){ try{ if (v===undefined) return localStorage.getItem(k); if (v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch{ return null; } return null; }
+function sesEstadoLocal(uid){ let rec=null; try{ rec=JSON.parse(sesLs(SES_K.rec)||"null"); }catch{ rec=null; }
+  if (rec && uid && rec.uid!==uid) rec=null;
+  const compartido=sesLs(SES_K.comp)==="1";
+  return { ultima:Number(sesLs(SES_K.ult))||0, recordar:!!rec&&!compartido, desde:rec?.desde||0, compartido }; }
+function sesActividad(t){ sesLs(SES_K.ult, String(t||Date.now())); }
+function sesRecordar(uid){ sesLs(SES_K.rec, uid?JSON.stringify({uid, desde:Date.now()}):null); }
+function sesCompartido(si){ sesLs(SES_K.comp, si?"1":null); if (si) sesLs(SES_K.rec, null); }
+function sesLimpiar(motivo){ sesLs(SES_K.rec,null); sesLs(SES_K.ult,null); if (motivo) try{ sessionStorage.setItem(SES_K.motivo, motivo); }catch{ /* sin aviso */ } }
+function sesMotivoTomar(){ try{ const m=sessionStorage.getItem(SES_K.motivo); sessionStorage.removeItem(SES_K.motivo); return SES_MOTIVO[m]||""; }catch{ return ""; } }
+/* Al abrir Tonalli con una sesión guardada: ¿venció mientras el navegador estaba cerrado? */
+function sesVencidaAlAbrir(uid){ const e=sesEstadoLocal(uid); let cfg=null; try{ cfg=JSON.parse(sesLs(SES_K.cfg)||"null"); }catch{ cfg=null; }
+  const v=sesVencida({...e, cfg, ahora:Date.now()}); if (v) sesLimpiar(v); return v; }
+/* Formulario de acceso: la casilla empieza desmarcada y no se muestra en dispositivos compartidos */
+function sesLoginPreparar(){ const f=document.getElementById("lgRecFld"), c=document.getElementById("lgRec"); if (!f||!c) return;
+  c.checked=false; f.hidden=sesEstadoLocal().compartido; }
+function sesLoginElegido(uid){ const f=document.getElementById("lgRecFld"), c=document.getElementById("lgRec");
+  sesRecordar(c?.checked && f && !f.hidden ? uid : null); sesActividad(); }
+/* Vigilante de la sesión abierta: inactividad (compartida entre pestañas), plazo máximo, aviso previo y revisión periódica
+   del acceso (cuenta suspendida, cambio de rol o sede, nueva versión del Aviso de Privacidad).
+   o = { rol, uid, cfg, conCodigo, salir(motivo), revisar() → "ok" | "acceso" | "recargar" } */
+function sesVigilar(o){
+  const est=()=>{ const e=sesEstadoLocal(o.uid); if (!sesPuedeRecordar(o.rol,e.compartido,o.conCodigo)) e.recordar=false; return {...e, cfg:o.cfg}; };
+  if (!sesPuedeRecordar(o.rol, sesEstadoLocal().compartido, o.conCodigo)) sesRecordar(null);
+  sesLs(SES_K.cfg, JSON.stringify(sesCfg(o.cfg)));
+  let local=Date.now(), escrito=local, dlg=null, cerrando=false, ultRev=0;
+  sesActividad(local);
+  const marcar=()=>{ if (dlg?.open) return;   /* con el aviso abierto solo cuentan sus dos botones */
+    local=Date.now(); if (local-escrito>15000){ escrito=local; sesActividad(local); } };
+  ["pointerdown","keydown","scroll","pointermove","touchstart"].forEach(t=>document.addEventListener(t, marcar, {passive:true, capture:true}));
+  const cerrar=m=>{ if (cerrando) return; cerrando=true; if (dlg?.open) dlg.close(); o.salir(m); };
+  const ocultar=()=>{ if (dlg?.open) dlg.close(); };
+  const seguir=()=>{ local=Date.now(); escrito=local; sesActividad(local); ocultar(); };   /* no activa la sesión abierta del dispositivo */
+  const mostrar=()=>{
+    if (!dlg){ dlg=document.createElement("dialog"); dlg.className="dlg-firma"; dlg.id="sesDlg"; dlg.setAttribute("aria-labelledby","sesTit");
+      dlg.innerHTML=`<h3 id="sesTit" style="margin:0 0 8px">Tu sesión se cerrará pronto. ¿Quieres seguir trabajando?</h3>
+        <p style="margin:0 0 6px">Tiempo restante: <b id="sesSeg">2:00</b></p>
+        <p class="hint" style="margin:0 0 14px">Al continuar vuelves al mismo punto, con lo que estabas escribiendo. Si la sesión se cierra, lo escrito queda como borrador en Tonalli (no en este navegador) y lo recuperas al volver a entrar.</p>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+          <button class="btn" type="button" data-ses="salir">Cerrar sesión</button>
+          <button class="btn primary" type="button" data-ses="seguir">Continuar mi sesión</button></div>`;
+      dlg.addEventListener("cancel", ev=>{ ev.preventDefault(); seguir(); });
+      dlg.addEventListener("click", ev=>{ const a=ev.target.closest("[data-ses]")?.dataset.ses; if (a==="seguir") seguir(); if (a==="salir") cerrar("manual"); });
+      document.body.appendChild(dlg); }
+    if (!dlg.open){ const antes=document.activeElement; dlg.showModal(); dlg.querySelector('[data-ses="seguir"]').focus();
+      dlg.addEventListener("close", ()=>{ try{ antes?.focus?.({preventScroll:true}); }catch{ /* el elemento ya no existe */ } }, {once:true}); } };
+  const tick=()=>{ if (cerrando) return; const ahora=Date.now(), e=est(), ultima=Math.max(local, e.ultima||0);
+    if (ultima>local) local=ultima;   /* hubo actividad en otra pestaña de este dispositivo */
+    const v=sesVencida({...e, ultima, ahora}); if (v) return cerrar(v);
+    const c=sesCfg(o.cfg), resta=Math.min(sesLimiteMs(e)-(ahora-ultima), e.recordar&&e.desde ? e.desde+c.recordar_max_dias*86400000-ahora : Infinity);
+    if (resta<=c.aviso_min*60000){ mostrar(); const s=Math.max(0,Math.ceil(resta/1000)), n=dlg.querySelector("#sesSeg");
+      if (n) n.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; }
+    else ocultar(); };
+  const rev=async forzar=>{ const ahora=Date.now(); if (cerrando || (!forzar && ahora-ultRev<60000)) return; ultRev=ahora;
+    let r="ok"; try{ r=await o.revisar?.(); }catch{ r="ok"; }
+    if (r==="acceso") cerrar("acceso");
+    else if (r==="recargar"){ cerrando=true; Promise.resolve(window.cemepiGuardarBorrador?.()).catch(()=>{}).finally(()=>location.reload()); } };
+  setInterval(tick, 1000); setInterval(()=>rev(true), 10*60000);
+  document.addEventListener("visibilitychange", ()=>{ if (!document.hidden){ tick(); rev(false); } });
+  return { seguir, tick, revisar:()=>rev(true) };
+}
+/* El puente de datos (supabase-puente.js) y el simulador usan la sesión por este único objeto */
+window.cemepiSesion={ vencidaAlAbrir:sesVencidaAlAbrir, loginPreparar:sesLoginPreparar, loginElegido:sesLoginElegido, motivoTomar:sesMotivoTomar, vigilar:sesVigilar, limpiar:sesLimpiar, compartido:sesCompartido, leer:sesLs };
 /* ---------- Borradores automáticos (migración 037) ----------
    Mientras se escribe, guarda cada pocos segundos un borrador en la base de datos (solo lo ve quien lo escribe;
    si está ligado a un expediente, solo mientras conserve el acceso clínico). Nunca en el navegador.
@@ -3400,7 +3488,20 @@ function segSesiones(){
     `<div class="tbl-wrap"><table><thead><tr>${amplio?"<th>Persona</th>":""}<th>Dispositivo</th><th>Inicio</th><th>Última actividad</th><th>Con código</th><th></th></tr></thead><tbody>
     ${S.seg.sesiones.map(x=>`<tr>${amplio?`<td>${esc(x.nombre||segNom(x.user_id))}</td>`:""}<td>${esc(x.agente||"Dispositivo")}</td><td>${segFecha(x.creada)}</td><td>${segFecha(x.actualizada)}</td><td>${x.aal==="aal2"?"Sí":"No"}</td>
       <td>${segSU()&&x.user_id!==S.uid?`<button class="btn sm danger" type="button" data-act="segCerrarSes" data-id="${x.id}">Cerrar</button>`:!amplio||x.user_id===S.uid?`<button class="btn sm" type="button" data-act="segCerrarMia" data-id="${x.id}">Cerrar</button>`:""}</td></tr>`).join("")||`<tr><td colspan="6" class="status">Sin sesiones.</td></tr>`}</tbody></table></div>
-    <p class="status" style="margin:0">La sesión se cierra sola tras ${S.api?.inactividadMin||30} minutos sin actividad. Cerrar una sesión obliga a volver a entrar en ese dispositivo.</p>`);
+    <p class="status" style="margin:0">Cerrar una sesión obliga a volver a entrar en ese dispositivo.</p>` + sesDispositivoHtml());
+}
+/* P90 · Este dispositivo: tipo de sesión, plazos y cómo cambiarlo (solo marcas locales; no cambia permisos) */
+function sesDispositivoHtml(){
+  const e=sesEstadoLocal(S.uid), c=sesCfg(S.api?.sesCfg||{inactividad_min:S.api?.inactividadMin}), gestiona=S.rol==="superusuario"||S.rol==="admin_sede";
+  const hasta=e.recordar&&e.desde?new Date(e.desde+c.recordar_max_dias*86400000).toLocaleDateString("es-MX",{day:"numeric",month:"long"}):"";
+  const tipo=e.compartido?`<b>Dispositivo compartido</b> (tablet o equipo de sede). La sesión se cierra tras ${Math.min(c.inactividad_min,c.compartido_inactividad_min)} minutos sin actividad y no se puede mantener abierta.`
+    :e.recordar?`<b>Sesión abierta en este dispositivo.</b> Se conserva hasta ${c.recordar_inactividad_h} horas sin usar Tonalli; el ${esc(hasta)} te pediremos de nuevo tu contraseña.`
+    :`<b>Sesión normal.</b> Se cierra tras ${c.inactividad_min} minutos sin actividad, también si cerraste el navegador. ${sesPuedeRecordar(S.rol,false,S.api?.conCodigo)?"Para mantenerla abierta, marca la casilla al entrar (solo en dispositivos de uso personal).":S.rol==="superusuario"?"Como Superusuario, solo puedes mantenerla abierta si entras con tu código de verificación (regístralo en Mi perfil → Código de verificación).":"Las cuentas de sede no mantienen la sesión abierta, aunque se marque la casilla."}`;
+  return `<section class="note" id="sesDisp"><div class="note-h"><h3>Este dispositivo</h3></div>
+    <p style="margin:0 0 8px">${tipo}</p>
+    <div class="actions">${e.recordar?`<button class="btn" type="button" data-act="sesDejar">Dejar de mantener mi sesión abierta</button>`:""}
+      ${gestiona?(e.compartido?`<button class="btn" type="button" data-act="sesComp" data-v="0">Quitar la marca de dispositivo compartido</button>`:`<button class="btn" type="button" data-act="sesComp" data-v="1">Declarar este dispositivo como compartido</button>`):""}</div>
+    <p class="status" style="margin:6px 0 0">${gestiona?"Declara como compartidas las tablets y equipos de recepción de la sede: en ellos nadie podrá mantener su sesión abierta. La marca vive solo en este navegador.":"Si este dispositivo lo usan otras personas, no mantengas tu sesión abierta y ciérrala al terminar."}</p></section>`;
 }
 
 /* ---------- Auditoría ---------- */
@@ -7545,7 +7646,7 @@ document.addEventListener("change", async e=>{ const t=e.target; if (!["miasis",
     try{ await S.api.guardarConfigAsistencia(g, val); toast("Configuración guardada."); await asisCargar(S.asisRango?.desde,S.asisRango?.hasta); }catch(err){ t.checked=!t.checked; toast(asisErrTxt(err)); } }
 });
 
-const SEG_ACC=new Set(["seguridad","suColAccesos","segTab","segVer","segCerrarFicha","segFormInv","segInvitar","segCopiar","segCancelar","segEstado","segEnlacePass","segAsignarRol","segRetirarRol","segNuevoRol","segEditRol","segDupRol","segGuardarRol","segMxDescartar","segMxRevisar","segMxVolver","segMxGuardar","segFormConceder","segConceder","segRevocar","segFormSol","segEnviarSol","segCancelarSol","segRespForm","segResponder","segVerCuenta","segCerrarSes","segCerrarMia","segOtras","segMfaToggle","segGuardarCfg"]);
+const SEG_ACC=new Set(["sesDejar","sesComp","seguridad","suColAccesos","segTab","segVer","segCerrarFicha","segFormInv","segInvitar","segCopiar","segCancelar","segEstado","segEnlacePass","segAsignarRol","segRetirarRol","segNuevoRol","segEditRol","segDupRol","segGuardarRol","segMxDescartar","segMxRevisar","segMxVolver","segMxGuardar","segFormConceder","segConceder","segRevocar","segFormSol","segEnviarSol","segCancelarSol","segRespForm","segResponder","segVerCuenta","segCerrarSes","segCerrarMia","segOtras","segMfaToggle","segGuardarCfg"]);
 function segErr(e){ const m=e?.message||"";
   if (/MFA|segundo factor|mfa_requerido/i.test(m)) return "Esta acción pide tu código de verificación: entra con tu código (Mi perfil → Código de verificación).";
   if (/row-level|permission|not_granted|autoriz/i.test(m)){ S.api.registrarDenegado("Usuarios y permisos: "+(S.segTab||"")); return "No tienes autorización para esa acción."; }
@@ -7614,6 +7715,10 @@ async function segAccion(a, b){
     return hecho(()=>S.api.responderSolicitud(S.segResp,d,v("rsTxt"),+v("rsNivel"),v("rsHasta")),({aprobada:"Solicitud aprobada: el acceso ya está activo.",rechazada:"Solicitud rechazada.",info:"Se pidió más información."})[d]); }
   if (a==="segCerrarSes"){ if (!arm(b,"ses"+b.dataset.id,"¿Cerrar?")) return; armed=null; return hecho(()=>S.api.cerrarSesionUsuario(b.dataset.id),"Sesión cerrada: esa persona tendrá que volver a entrar.",true); }
   if (a==="segCerrarMia"){ return hecho(()=>S.api.cerrarMiSesion(b.dataset.id),"Sesión cerrada.",true); }
+  if (a==="sesDejar"){ sesRecordar(null); render(); toast("Listo: en este dispositivo tu sesión vuelve a cerrarse por inactividad."); return; }   /* P90 */
+  if (a==="sesComp"){ if (!["superusuario","admin_sede"].includes(S.rol)) return; const si=b.dataset.v==="1";
+    if (si && !window.confirm("¿Declarar este dispositivo como compartido?\n\nNadie podrá mantener aquí su sesión abierta y se cerrará antes por inactividad.")) return;
+    sesCompartido(si); render(); toast(si?"Este dispositivo quedó declarado como compartido.":"Se quitó la marca de dispositivo compartido."); return; }
   if (a==="segOtras"){ return hecho(()=>S.api.cerrarMisOtrasSesiones(),"Se cerraron tus sesiones en otros dispositivos.",true); }
   if (a==="segMfaToggle"){ const act=S.seg.config.mfa_obligatorio!==true;
     if (act){ const fs=await S.api.mfaFactores(); if (!fs.some(f=>f.status==="verified")) return toast("Primero registra tu código en Mi perfil → Código de verificación."); }
@@ -8462,6 +8567,8 @@ const GUIAS = [
   {t:"Recorrer los valores y sus relaciones", si:()=>!!S.rol, pasos:["Entra a Desarrollo del personal → Perfiles de puesto → pestaña «Valores y relaciones».","Busca un valor (o cambia «Ver» a principios, categorías, formación, supervisión, procesos o módulos) y pulsa «Ver relaciones»: verás su definición, conductas observables, qué no es, cautelas y con qué se conecta. Pulsa cualquier elemento para seguir recorriendo el mapa.","Los valores de «conducta» se observan solo a través de competencias; los de «orientación» nunca se evalúan en una persona. La Dirección valida o retira cada elemento (retirar pide motivo y retira sus relaciones)."]},
   {t:"Consultar el perfil ideal de un puesto", si:()=>!!S.rol, pasos:["Entra a Desarrollo del personal → Perfiles de puesto (o, desde Organización → Puestos, pulsa «Ver perfil ideal y competencias»).","Abre un perfil: Descripción (propósito, responsabilidades, límites, indicadores), Requisitos, Competencias (con su nivel ideal e importancia; pulsa una para ver su rúbrica de 5 niveles), Desarrollo y valores (habilidades, actitudes observables, valores, evidencias, formación, supervisión y ruta de desarrollo), Incorporación y Versiones.","Descargar ficha (Word) genera la ficha del puesto. El perfil describe la función: no concede permisos ni fija salario."]},
   {t:"Si colaboras como psicóloga o psicólogo independiente", si:()=>esIndepCuenta(), pasos:["No registras entrada ni salida y no ves «Mi asistencia»: en una colaboración independiente no hay jornada de trabajo que registrar.","Tampoco ves el Reglamento Interior de Trabajo: tu colaboración se rige por tu Carta Compromiso, que consultas en Mis acuerdos y compromisos.","Si crees que tu tipo de colaboración está mal registrado, pide una corrección en Mi información → «Mi puesto y sedes»."]},
+  {t:"Mantener mi sesión abierta en mi celular o computadora", si:()=>!!S.rol&&S.rol!=="admin_sede", pasos:["Al entrar, marca «Mantener mi sesión abierta en este dispositivo». Úsala solo en un dispositivo de uso personal.","Con la casilla marcada, tu sesión se conserva aunque cierres el navegador, mientras no pasen más de 72 horas sin usar Tonalli. Cada 14 días te pediremos de nuevo tu contraseña.","Sin la casilla, la sesión se cierra tras 30 minutos sin actividad, también si cerraste el navegador.","Antes del cierre por inactividad verás «Tu sesión se cerrará pronto»: «Continuar mi sesión» te regresa al mismo punto; lo que escribías queda como borrador en Tonalli.","Para desactivarla: Mi seguridad → Sesiones y dispositivos → «Dejar de mantener mi sesión abierta», o cierra sesión desde el menú.","Superusuario: solo se mantiene abierta si entraste con tu código de verificación (Mi perfil → Código de verificación)."]},
+  {t:"Declarar una tablet o equipo de la sede como compartido", si:()=>S.rol==="superusuario"||S.rol==="admin_sede", pasos:["Entra a Tonalli en esa tablet o equipo y abre Mi seguridad → Sesiones y dispositivos.","En «Este dispositivo» pulsa «Declarar este dispositivo como compartido» y confirma.","Desde ese momento nadie podrá mantener ahí su sesión abierta y la sesión se cerrará tras 15 minutos sin actividad.","La marca vive solo en ese navegador: si se borran los datos del navegador, hay que declararlo de nuevo. Para quitarla usa «Quitar la marca de dispositivo compartido»."]},
   {t:"Mi desarrollo profesional", si:()=>!!S.rol, pasos:["En «Mi espacio» abre Mi información → pestaña «Mi desarrollo».","Ves en un solo lugar tu puesto, tus sedes y a quién acudir; tu perfil y tus competencias (sin calificación global); tus planes de desarrollo con su próxima revisión; tu formación y, si eres psicóloga o psicólogo, tus indicadores como contexto.","«Mi lugar en CEMEPI» muestra tu puesto, tu tipo de colaboración (independiente, de base o apoyo) y tu sede. Si dice «Puesto por confirmar», aún no tienes una asignación vigente en Organización: se muestra tu función registrada y puedes pedir la corrección en «Mi puesto y sedes». Si tienes varias asignaciones, indica cuál estás viendo y cuáles más tienes.","«Ver mi perfil y competencias» abre tus competencias. Si la tarjeta dice «No pudimos cargar tus competencias», pulsa «Reintentar». El puesto que ves es informativo: no cambia tus accesos, que decide el Superusuario en Usuarios y permisos.","Psicólogos: declara en «Perfil profesional» la población que atiendes. Con eso se te sugiere tu perfil clínico (infantil, adolescentes y adultos, parejas o familias), que confirma la Subdirección.","Independientes: tu desarrollo es acompañamiento profesional; no hay evaluación de jefatura ni metas obligatorias."]},
   {t:"Conversaciones de desarrollo y reconocimientos", si:()=>!!S.rol, pasos:["Jefaturas, RR. HH. y supervisión clínica: abre a la persona en Desarrollo del personal → Perfiles de puesto y competencias → pestaña Personas (o desde Mi información → Mi desarrollo → «Conversaciones con mi equipo») y usa «Reconocer», «Registrar conversación» u «Observación de mejora».","En la conversación anota los temas, los acuerdos (quién hace qué) y la próxima revisión. Sugerencia: al menos una cada trimestre; la guía breve aparece en el formulario.","Todo lo que registras lo ve la persona en Mi información → Mi desarrollo y puede responder una vez. No se edita ni se borra: una corrección es un registro nuevo.","Por omisión es privado (la persona, su jefatura, RR. HH. de su sede y su supervisión clínica). Un reconocimiento se muestra al equipo solo si quien lo recibe pulsa «Compartir con mi equipo»; las observaciones nunca.","Con psicólogos independientes no hay observaciones de jefatura: solo reconocimientos y conversaciones de acompañamiento con acuerdos que la persona decide.","Cada persona puede dejar una sugerencia a su jefatura desde Mi desarrollo."]},
   {t:"Planes de desarrollo: proponer, avanzar y enlazar formación", si:()=>!!S.rol, pasos:["Cada persona puede proponer una acción para sí: Mi información → Mi desarrollo → «Proponer una acción» (competencia, objetivo, qué hará, fecha de revisión y, si quiere, una formación).","La propuesta llega a su jefatura, que la pone «En curso» desde la ficha de la persona (Desarrollo del personal → Perfiles de puesto y competencias → Personas). Las acciones que propone la jefatura las acepta la persona.","En cada acción abierta, la persona y quienes la acompañan registran avances breves y pueden enlazar un manual o documento de formación publicado.","Inicio avisa cuando una revisión vence esta semana o ya venció, y a la jefatura cuando hay propuestas por revisar.","Cerrar una acción (completada o cancelada) lo hace quien acompaña, con el resultado. Los psicólogos independientes deciden y cierran sus propios acuerdos."]},

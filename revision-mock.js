@@ -515,7 +515,32 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
     W.lotes.push({...o,estado:o.incluidos<o.esperados?"incompleto":"completo"}); return W.lotes.length; };
   cemepi.archivoPersonalPorId=async()=>{ su(); return new Blob(["%PDF-1.4\n% documento ficticio\n"],{type:"application/pdf"}); };
 })();
-window.__cemepi.resolve({ use: async n => ({db,user,cemepi,sample,downloads:{save:async({filename,data})=>{ const r=new FileReader(); r.onload=()=>{ document.body.dataset.f=filename; document.body.dataset.b64=r.result; if (!navigator.webdriver && !window.__sinDescarga){ try{ const a=document.createElement("a"); a.href=r.result; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} } }; r.readAsDataURL(data instanceof Blob ? data : new Blob([data],{type:"application/pdf"})); return {status:"saved"}; }}})[n] ?? null });
+/* P90 · Demostración de la sesión (solo con &ses=…; datos ficticios, sin servidor):
+   &ses=normal y &ses=recordar piden entrar y muestran la casilla · &ses=aviso (aviso a los 15 s) · &ses=compartido (tablet de sede)
+   · &ses=revocar (el acceso se suspende a los 20 s). Recargar la página simula volver a abrir el navegador. */
+const SES=window.cemepiSesion, __SES=__P("ses"), __sesUid="me";   /* el mismo identificador que la app simulada usa como S.uid */
+/* Igual que el puente: el cierre manual desactiva «Mantener mi sesión abierta»; los demás dejan el motivo para la pantalla de acceso */
+function __sesSalirDemo(m){ window.cemepiSaliendo=true; SES.limpiar(m==="manual"?null:m); sessionStorage.setItem("cemepi.demo.fuera","1"); location.reload(); }
+function __sesVigilarDemo(){
+  document.addEventListener("click", ev=>{ if (ev.target.closest('[data-act="salir"]')) __sesSalirDemo("manual"); });
+  const cfg=__SES==="aviso"?{inactividad_min:1, aviso_min:0.75}:{};
+  cemepi.conCodigo=__P("mfa")==="1";   /* &mfa=1: el Superusuario entró con su código */
+  const v=SES.vigilar({ rol:__P("rol")||"psicologo", uid:__sesUid, cfg, conCodigo:cemepi.conCodigo,
+    salir:__sesSalirDemo,
+    revisar:async()=>__SES==="revocar"?"acceso":"ok" });
+  if (__SES==="revocar") setTimeout(()=>v.revisar(), 20000); }
+function __sesEntrar(listo){
+  if (__SES==="compartido") SES.compartido(true); else if (__SES) SES.compartido(false);
+  const fuera=sessionStorage.getItem("cemepi.demo.fuera")==="1", vencida=SES.vencidaAlAbrir(__sesUid);
+  const hay=!!SES.leer("cemepi.ses.ult") && !fuera && !vencida;
+  if (hay || !__SES){ listo(); if (__SES) __sesVigilarDemo(); return; }
+  sessionStorage.removeItem("cemepi.demo.fuera");
+  const lg=document.getElementById("login"); lg.hidden=false; document.getElementById("lgForm").hidden=false;
+  ["lgRegistro","lgNueva"].forEach(id=>{ const x=document.getElementById(id); if (x) x.hidden=true; });
+  document.getElementById("lgEmail").value="persona.ficticia@ejemplo.test"; document.getElementById("lgBtn").disabled=false; SES.loginPreparar();
+  const m=SES.motivoTomar(), av=document.getElementById("lgMsg"); if (m && av) av.textContent=m;
+  document.getElementById("lgForm").onsubmit=ev=>{ ev.preventDefault(); SES.loginElegido(__sesUid); lg.hidden=true; document.documentElement.removeAttribute("data-entrada"); listo(); __sesVigilarDemo(); }; }
+__sesEntrar(()=>window.__cemepi.resolve({ use: async n => ({db,user,cemepi,sample,downloads:{save:async({filename,data})=>{ const r=new FileReader(); r.onload=()=>{ document.body.dataset.f=filename; document.body.dataset.b64=r.result; if (!navigator.webdriver && !window.__sinDescarga){ try{ const a=document.createElement("a"); a.href=r.result; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); }catch(e){} } }; r.readAsDataURL(data instanceof Blob ? data : new Blob([data],{type:"application/pdf"})); return {status:"saved"}; }}})[n] ?? null }));
 /* Módulo 06 · Mi espacio (simulado) */
 window.__rec={};
 cemepi.miFicha=async()=>{ const P=__PERSONA; return {cuenta:{nombre:P?.nombre||"Cuenta de sede (ficticia)",cedula:ROL==="psicologo"?"1234567":"",sede:P?.sede||SEDEP||"Lindavista",rol:ROL,modalidad:P?.modalidad??null,telefono:"5500000000"},

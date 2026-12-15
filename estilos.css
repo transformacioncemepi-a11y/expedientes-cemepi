@@ -963,3 +963,7 @@ p.siguiente{display:block}
 .mi-lugar .ml-ctx{margin:2px 0 0;font-weight:600;overflow-wrap:break-word}
 .mi-lugar .ml-dato{margin:8px 0 0;overflow-wrap:break-word}.mi-lugar .ml-dato .k{display:block;font-size:12.5px;color:var(--muted);font-weight:600}
 .mi-lugar .actions{flex-wrap:wrap;gap:8px}
+
+/* P90 · casilla «Mantener mi sesión abierta» */
+.ses-chk{margin:0 0 10px}.ses-chk .hint{font-size:12.5px;color:var(--muted)}
+.priv-solo #lgRecFld{display:none}

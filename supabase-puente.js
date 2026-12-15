@@ -64,6 +64,7 @@ async function catQ(t, f = {}){ const r = await catalogo(t); if (r.error) return
   if (f.desc) d.reverse();
   if (f.principalPrimero) d.sort((a, b) => (b.principal ? 1 : 0) - (a.principal ? 1 : 0));
   return { data: d, error: null }; }
+const SES = window.cemepiSesion;   /* P90 · sesión en este dispositivo (lógica en app.js) */
 const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: fetchCache } });
 
 /* ---------- Avisos de cambio: cada vista se vuelve a consultar al guardar ---------- */
@@ -293,6 +294,8 @@ async function esperarAcceso(){
   for (;;){
     const { data: { session } } = await sb.auth.getSession();
     if (session){
+      /* P90 · si la sesión venció mientras el navegador estaba cerrado, se cierra solo en este dispositivo */
+      if (SES.vencidaAlAbrir(session.user.id)){ window.cemepiSaliendo = true; await sb.auth.signOut({ scope: "local" }).catch(() => {}); window.cemepiSaliendo = false; continue; }
       let p = await leerPerfil(session.user.id);
       if (p?.estado === "invitado"){ await sb.rpc("activar_invitacion"); p = await leerPerfil(session.user.id); }   /* invitación del Superusuario: se activa al primer acceso */
       if (p?.estado === "activo"){ if (await verificarMfa(p) && await verificarPrivacidad()) return { usuario: session.user, perfil: p }; continue; }
@@ -303,17 +306,18 @@ async function esperarAcceso(){
       });
       continue;
     }
-    mostrar("#lgForm"); privFin(); $("#lgBtn").disabled = false;
+    mostrar("#lgForm"); privFin(); $("#lgBtn").disabled = false; SES.loginPreparar();   /* P90 */
+    { const m = SES.motivoTomar(); if (m) aviso(m); }
     privCasilla(await privPublico());   /* casilla vacía cada vez que se abre el formulario */
     await new Promise(resolve => {
       $("#lgForm").onsubmit = async ev => {
         ev.preventDefault(); aviso("");
         if (privAviso && !$("#lgPriv").checked){ aviso("Para entrar, marca la casilla del Aviso de Privacidad."); $("#lgPriv").focus(); return; }
         $("#lgBtn").disabled = true;
-        const { error } = await sb.auth.signInWithPassword({ email: $("#lgEmail").value.trim(), password: $("#lgPass").value });
+        const { data: ent, error } = await sb.auth.signInWithPassword({ email: $("#lgEmail").value.trim(), password: $("#lgPass").value });
         $("#lgBtn").disabled = false;
         if (error){ aviso(/confirm/i.test(error.message) ? "Tu correo aún no está confirmado. Revisa tu bandeja de entrada." : "Correo o contraseña incorrectos."); return; }
-        $("#lgPass").value = ""; privMostrado = privAviso?.id || null; resolve();
+        $("#lgPass").value = ""; SES.loginElegido(ent?.user?.id); privMostrado = privAviso?.id || null; resolve();   /* P90: la casilla solo cuenta en este dispositivo */
       };
       $("#lgOlvide").onclick = async () => {
         const email = $("#lgEmail").value.trim(); if (!email){ aviso("Escribe tu correo y vuelve a pulsar «Olvidé mi contraseña»."); return; }
@@ -384,6 +388,8 @@ async function verificarMfa(perfil){
 
 /* Enlace de recuperación de contraseña: pide la nueva antes de entrar */
 sb.auth.onAuthStateChange((evento) => {
+  /* P90 · la sesión terminó fuera de esta pestaña (otra pestaña, otro dispositivo o la administración de cuentas) */
+  if (evento === "SIGNED_OUT" && window.cemepiSesionActiva && !window.cemepiSaliendo){ window.cemepiSaliendo = true; SES.limpiar("revocada"); location.reload(); return; }
   if (evento !== "PASSWORD_RECOVERY") return;
   mostrar("#lgNueva");
   $("#lgNueva").onsubmit = async ev => { ev.preventDefault();
@@ -396,67 +402,48 @@ sb.auth.onAuthStateChange((evento) => {
 const { usuario, perfil } = await esperarAcceso();
 /* Permisos adicionales que el superusuario le otorgó a esta persona */
 /* P52: estas siete consultas se hacían una tras otra (~2.8 s); ahora van en paralelo con el mismo resultado */
-const [{ data: permRows }, { data: orgNivel }, { data: rolesRows }, { data: cfgInact }, { data: asisNivel }, { data: docNivel }, { data: rhNivel }] = await Promise.all([
+const [{ data: permRows }, { data: orgNivel }, { data: rolesRows }, { data: cfgFilas }, { data: asisNivel }, { data: docNivel }, { data: rhNivel }] = await Promise.all([
   sb.from("permisos").select("permiso").eq("user_id", usuario.id),
   sb.rpc("nivel_maximo", { p_modulo: "organizacion" }),
   sb.from("usuario_roles").select("rol,hasta").eq("user_id", usuario.id).is("revocado_en", null),
-  sb.from("config_seguridad").select("valor").eq("clave", "inactividad_min").maybeSingle(),
+  sb.from("config_seguridad").select("clave,valor").in("clave", ["inactividad_min", "recordar_inactividad_h", "recordar_max_dias", "compartido_inactividad_min"]),   /* P90 */
   sb.rpc("nivel_maximo", { p_modulo: "asistencia" }),
   sb.rpc("nivel_maximo", { p_modulo: "documentos" }),   /* Módulo 05 */
   sb.rpc("nivel_maximo", { p_modulo: "recursos_humanos" })]);
+const cfgSes = Object.fromEntries((cfgFilas || []).map(f => [f.clave, f.valor])), cfgInact = { valor: cfgSes.inactividad_min };   /* P90 */
 const misRoles = (rolesRows || []).filter(r => !r.hasta || r.hasta >= new Date().toISOString().slice(0, 10)).map(r => r.rol);   /* Incorporación */   /* Módulo 03 */   /* Módulo 01: 0 sin acceso · 1 lectura · 2 operación · 3 admin · 4 superusuario */
 sinPrevia(); login.hidden = true;
 const rol = perfil.rol;
 const ROL_TXT = { superusuario: "Superusuario", direccion: "Directivo(a)", admin_sede: "Administración de sede", administrativo: "Administrativo", psicologo: "Psicólogo(a)" };
 document.body.dataset.rol = rol;
 $("#sesionInfo").textContent = `${usuario.email} · ${ROL_TXT[rol] || rol}${perfil.sede ? " · " + perfil.sede : ""}`;
-document.addEventListener("click", ev => { if (ev.target.closest('[data-act="salir"]')) sb.auth.signOut().then(() => { window.cemepiSaliendo = true; location.reload(); }); });
+/* P90 · Cerrar la sesión: manual = como siempre (y desactiva «Mantener mi sesión abierta»); por inactividad, plazo o acceso,
+   primero guarda el borrador y cierra solo en este dispositivo, para no cerrar las sesiones de los demás dispositivos de la persona. */
+async function sesSalir(motivo){
+  window.cemepiSaliendo = true; SES.limpiar(motivo === "manual" ? null : motivo);
+  if (motivo !== "manual") await Promise.resolve(window.cemepiGuardarBorrador?.()).catch(() => {});
+  await sb.auth.signOut(motivo === "manual" ? undefined : { scope: "local" }).catch(() => {});
+  location.reload();
+}
+document.addEventListener("click", ev => { if (ev.target.closest('[data-act="salir"]')) sesSalir("manual"); });
 
 /* ---------- Tiempo activo de uso (solo lo consulta el superusuario) ----------
    Cuenta minutos con la app visible y con actividad en los últimos 5 minutos. */
 const sesionUso = crypto.randomUUID();
 let ultimaActividad = Date.now(), ultimoEnvio = Date.now(), acumulado = 0;
 ["pointerdown", "keydown", "scroll", "pointermove"].forEach(t => document.addEventListener(t, () => { ultimaActividad = Date.now(); }, { passive: true, capture: true }));
-/* Cierre de sesión por inactividad (minutos definidos por el Superusuario en Configuración de seguridad).
-   2 minutos antes avisa con «Seguir conectado» para no perder lo que se está editando. */
-{
-  const limite = (Number(cfgInact?.valor) || 30) * 60000, AVISO = 2 * 60000;
-  let dlg = null, cerrando = false;
-  const ocultar = () => { if (dlg?.open) dlg.close(); };
-  const mostrar = () => {
-    if (!dlg) {
-      dlg = document.createElement("dialog");
-      dlg.className = "dlg-firma";
-      dlg.setAttribute("aria-labelledby", "inactTit");
-      dlg.innerHTML = `<h3 id="inactTit" style="margin:0 0 8px">¿Sigues ahí?</h3>
-        <p style="margin:0 0 6px">Por seguridad, tu sesión se cerrará en <b id="inactSeg">2:00</b> si no hay actividad.</p>
-        <p class="hint" style="margin:0 0 14px">Pulsa «Seguir conectado» para continuar. Si se cierra, lo que escribiste queda como borrador y podrás recuperarlo al volver a entrar.</p>
-        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
-          <button class="btn" type="button" data-inact="salir">Cerrar sesión</button>
-          <button class="btn primary" type="button" data-inact="seguir">Seguir conectado</button></div>`;
-      dlg.addEventListener("cancel", ev => { ev.preventDefault(); ultimaActividad = Date.now(); ocultar(); });
-      dlg.addEventListener("click", ev => {
-        const a = ev.target.closest("[data-inact]")?.dataset.inact;
-        if (a === "seguir") { ultimaActividad = Date.now(); ocultar(); }
-        if (a === "salir") sb.auth.signOut().then(() => { window.cemepiSaliendo = true; location.reload(); });
-      });
-      document.body.appendChild(dlg);
-    }
-    if (!dlg.open) { dlg.showModal(); dlg.querySelector('[data-inact="seguir"]').focus(); }
-  };
-  setInterval(() => {
-    if (cerrando) return;
-    const inactivo = Date.now() - ultimaActividad;
-    if (inactivo >= limite) { cerrando = true;
-      /* Antes de cerrar, guarda el borrador de lo que se estaba escribiendo (se ofrece al volver a entrar) */
-      Promise.resolve(window.cemepiGuardarBorrador?.()).catch(() => {}).finally(() => sb.auth.signOut().then(() => { window.cemepiSaliendo = true; location.reload(); })); return; }
-    if (inactivo >= limite - AVISO) {
-      mostrar();
-      const s = Math.max(0, Math.ceil((limite - inactivo) / 1000));
-      dlg.querySelector("#inactSeg").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-    } else ocultar();
-  }, 1000);
-}
+/* P90 · Sesión en este dispositivo: inactividad, plazo de «Mantener mi sesión abierta», aviso previo y revisión del acceso
+   (la lógica vive en app.js: sesVigilar, sesVencida). */
+const conCodigo = await sb.auth.mfa.getAuthenticatorAssuranceLevel().then(r => r.data?.currentLevel === "aal2").catch(() => false);   /* D-P90-2 */
+SES.vigilar({ rol, uid: usuario.id, cfg: cfgSes, conCodigo, salir: sesSalir,
+  revisar: async () => {
+    const p = await leerPerfil(usuario.id); if (!p) return "ok";
+    if (p.estado !== "activo") return "acceso";
+    if (p.rol !== perfil.rol || (p.sede || "") !== (perfil.sede || "")) return "recargar";   /* cambió su rol o su sede */
+    const r = await sb.rpc("privacidad_estado_personal");
+    if (!r.error && r.data?.exigir && !r.data?.aceptado) return "recargar";   /* nueva versión del Aviso de Privacidad */
+    return "ok"; } });
+window.cemepiSesionActiva = true;
 setInterval(() => {
   const ahora = Date.now(), dt = Math.round((ahora - ultimoEnvio) / 1000); ultimoEnvio = ahora;
   if (!document.hidden && ahora - ultimaActividad < 5 * 60000) acumulado += Math.min(dt, 60);
@@ -530,7 +517,7 @@ const cemepi = {
   rol, sede: perfil.sede || "", nombre: perfil.nombre || "", uid: usuario.id, email: usuario.email, modalidad: perfil.modalidad || null,
   permisos: (permRows || []).map(r => r.permiso),
   orgNivel: orgNivel || 0,
-  misRoles, inactividadMin: Number(cfgInact?.valor) || 30,
+  misRoles, inactividadMin: Number(cfgInact?.valor) || 30, sesCfg: cfgSes, conCodigo,   /* P90 · D-P90-2 */
   asisNivel: asisNivel || 0,
   docNivel: docNivel || 0,
   rhNivel: rhNivel || 0,
@@ -816,7 +803,7 @@ const cemepi = {
   async mfaAlta(nombre){ const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: nombre }); if (error) fallo(error); return { id: data.id, qr: data.totp.qr_code, clave: data.totp.secret }; },
   async mfaConfirmar(id, codigo){ const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: id, code: codigo }); if (error) fallo(error); },
   async mfaQuitar(id){ const { error } = await sb.auth.mfa.unenroll({ factorId: id }); if (error) fallo(error); },
-  async cerrarSesion(){ await sb.auth.signOut(); window.cemepiSaliendo = true; location.reload(); },
+  async cerrarSesion(){ await sesSalir("manual"); },
   /* ---------- Módulo 01 · Organización (catálogos). Todo pasa por RLS y el servicio de permisos de la base ---------- */
   async orgCatalogos(){
     const q = await Promise.all([
@@ -1196,7 +1183,7 @@ const cemepi = {
   async ciTablero(sede){ const { data, error } = await sb.rpc("ci_tablero", { p_sede: sede || null });
     if (error){ if (error.code === "PGRST202") throw Object.assign(new Error("P61 no disponible"), { sinP61: true }); fallo(error); } return data || []; },
   /* MODO FIRMA DEL CONSULTANTE: se cierra la sesión del colaborador SOLO en este dispositivo antes de entregarlo */
-  async cerrarSesionLocal(){ await sb.auth.signOut({ scope: "local" }); window.cemepiSaliendo = true; },
+  async cerrarSesionLocal(){ window.cemepiSaliendo = true; SES.limpiar(null); await sb.auth.signOut({ scope: "local" }); },
   /* Consentimiento informado firmado (en sesión o desde el portal) */
   async consentimientos(expId){ const { data, error } = await sb.from("consentimientos").select("*").eq("expediente_id", expId).order("creado_en", { ascending: false }); if (error) fallo(error); return data || []; },
   async firmarConsentimiento(expId, texto, firmante, parentesco, aceptaciones, firma){ const { data, error } = await sb.rpc("firmar_consentimiento_sesion", { p_expediente: expId, p_texto: texto, p_firmante: firmante, p_parentesco: parentesco || null, p_aceptaciones: aceptaciones, p_firma: firma.src, p_w: firma.w, p_h: firma.h }); if (error) fallo(error); return data; },
