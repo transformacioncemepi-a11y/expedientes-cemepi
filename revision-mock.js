@@ -401,7 +401,8 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
      horario o marquen); con horario: inicio/fin + tolerancia; sin horario: solo casos seguros; ajustes cuentan como registro;
      descansos, juntas y salidas temporales no son salida definitiva. */
   if (Q.get("falt")==="1"&&!W.faltSemilla){ W.faltSemilla=true; W.config.activo=true; W.config.movimientos=true;
-    P.push(["c10","Psicólogo Independiente Sin Registro Ejemplo","VIC","psicologo_comision"]);
+    P.push(["c10","Psicólogo Independiente Sin Registro Ejemplo","VIC","psicologo_comision"],["c11","Psicóloga Base Agenda Ejemplo","LIN","psicologo_nomina"],["c12","Auxiliar Administrativo Ejemplo","VIC","administrativo"]);
+    W.config.cierre_faltantes="21:00"; W.citas=[{per:"c4",fecha:hoy,hora:"12:00",estado:"confirmada"},{per:"c11",fecha:hoy,hora:"16:00",estado:"confirmada"},{per:"c11",fecha:hoy,hora:"17:00",estado:"realizada"}];
     const b=(c,ini,fin)=>W.acordados.push({id:"hf-"+c,colaborador_id:c,desde:mas(hoy,-30),hasta:null,bloques:[0,1,2,3,4,5,6].map(d=>({dia:d,inicio:ini,fin})),minutos_semana:2400,estado:"vigente",enterado_en:mas(hoy,-30),motivo:null,respuesta:null,propuesto_en:mas(hoy,-30)});
     b("c6","09:00","17:00"); b("c7","12:00","20:00"); b("c3","15:00","21:00"); b("c5","09:00","15:00"); b("c10","10:00","16:00");
     W.acordados.forEach(x=>{ if (x.colaborador_id==="c4"&&x.estado==="vigente") x.estado="reemplazado"; }); b("c4","12:00","20:00");
@@ -409,7 +410,7 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
     m("c6","entrada","09:06","VIC"); m("c7","entrada","11:55","VIC"); m("c4","entrada","11:58","REF"); m("c5","entrada","09:10","LIN");
     W.movs.push({id:"mvf1",colaborador_id:"c7",entrada_id:"mf-c7entrada",tipo:"descanso",motivo:null,inicio:iso(hoy,"18:15"),fin:null,cierre:null,sede_id:sid("VIC")});
     W.solicitudes.push({id:"qf1",colaborador_id:"c6",tipo:"correccion_salida",fecha:hoy,fecha_fin:null,hora_propuesta:"17:02:00",detalle:"Olvidé registrar mi salida al terminar el turno.",estado:"enviada",respuesta:null}); }
-  window.__faltHora=window.__faltHora||"18:30";
+  window.__faltHora=window.__faltHora||Q.get("fh")||"18:30";
   cemepi.asisFaltantes=async(fecha,sede)=>{ const d=fecha||hoy, tol=W.config.tolerancia_min||10, ahora=d<hoy?"24:00":window.__faltHora, v=visibles(), out=[];
     const hm=(h,n)=>{ const t=+h.slice(0,2)*60+ +h.slice(3,5)+n; return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0"); };
     const dw=new Date(d+"T12:00").getDay();
@@ -424,9 +425,16 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
       const bl=(h?.bloques||[]).filter(x=>x.dia===dw), hi=bl.length?bl.map(x=>x.inicio).sort()[0]:null, hf=bl.length?bl.map(x=>x.fin).sort().pop():null;
       const aus=W.incidencias.some(i=>i.colaborador_id===c&&["confirmada","justificada"].includes(i.estado)&&["permiso","vacaciones","incapacidad"].includes(i.tipo)&&d>=i.fecha&&d<=(i.fecha_fin||i.fecha));
       const r=l=>out.push({lista:l,colaborador_id:c,nombre:p[1],sede_id:sid(p[2])});
-      if (!ent&&!aus&&((hi&&ahora>hm(hi,tol))||(!hi&&(sal||movs)))) r("entrada");
-      if (!sal&&!aus&&((hf&&ahora>hm(hf,tol))||(!hf&&ent&&d<hoy))) r("salida");
-      if (!h) r("sin_horario"); }
+      /* 191 (D-P93-2): horario → agenda del archivo de ventas (psicología de base) → cierre (administrativos de base, lunes a sábado) */
+      const cierre=W.config.cierre_faltantes||"21:00", pasado=d<hoy||ahora>=cierre, habil=dw>=1&&dw<=6;
+      const cit=(W.citas||[]).filter(x=>x.per===c&&x.fecha===d&&["confirmada","realizada","inasistencia"].includes(x.estado)).map(x=>x.hora).sort()[0]||null;
+      const rg=hi?"h":h?null:(p[3]==="psicologo_nomina"&&cit)?"a":(["administrativo","direccion"].includes(p[3])&&habil)?"c":null;
+      const ev_ent=rg==="h"?(d<hoy||ahora>hm(hi,tol)):rg==="a"?(d<hoy||ahora>hm(cit,tol)):rg==="c"?pasado:false;
+      const ev_sal=rg==="h"?(d<hoy||ahora>hm(hf,tol)):(rg==="a"||rg==="c"||ent)?pasado:false;
+      if (!ent&&!aus&&(ev_ent||(!rg&&(sal||movs)))) r("entrada");
+      if (!sal&&!aus&&((rg&&ev_sal)||(!rg&&ent&&d<hoy))) r("salida");
+      if (d===hoy&&rg&&!ent&&!aus&&!ev_ent) r("aun_sin_entrada");
+      if (!h&&rg!=="a"&&rg!=="c") r("sin_horario"); }
     window.__faltLlamadas=(window.__faltLlamadas||0)+1;
     return JSON.parse(JSON.stringify(out.sort((a,b)=>(a.lista+a.nombre).localeCompare(b.lista+b.nombre)))); };
 })();

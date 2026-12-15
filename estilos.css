@@ -1011,3 +1011,4 @@ ul.pend.mov-lista li{display:block;border-left-color:var(--accent,#0560BD)}
 .falt-nota{margin:14px 0 0}
 .falt-rev{margin-top:14px}.falt-rev summary{cursor:pointer;font-weight:600}
 @media (max-width:760px){.falt-grid{grid-template-columns:1fr}.falt-campo select,.falt-campo input{min-width:0;width:100%}.falt-campo{flex:1 1 100%}}
+.falt-aun{margin-top:14px}
