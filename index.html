@@ -152,6 +152,8 @@
       <div class="fld"><label for="lgPass">Contraseña</label><input id="lgPass" type="password" autocomplete="current-password" required></div>
       <!-- P90 · Voluntaria e independiente del Aviso de Privacidad: no condiciona «Entrar». Oculta en dispositivos compartidos. -->
       <div class="priv-chk ses-chk" id="lgRecFld"><input type="checkbox" id="lgRec" aria-describedby="lgRecAyuda"><span class="priv-txt"><label for="lgRec">Mantener mi sesión abierta en este dispositivo</label><br><small id="lgRecAyuda" class="hint">Actívala si este dispositivo es de uso personal.</small></span></div>
+      <!-- P91 · Aparece solo después de validar las credenciales, si la cuenta no ha confirmado la versión vigente -->
+      <section class="priv-doc" id="lgPrivDoc" hidden aria-labelledby="lgPrivDocTit"><h2 class="priv-doc-tit" id="lgPrivDocTit">Aviso de Privacidad</h2><p class="hint" id="lgPrivDocVer"></p><div class="priv-doc-txt" id="lgPrivDocTxt" tabindex="0" role="document" aria-label="Texto completo del Aviso de Privacidad"></div></section>
       <div class="priv-chk" id="lgPrivFld" hidden><input type="checkbox" id="lgPriv" aria-label="He leído el Aviso de Privacidad y conozco cómo se tratan mis datos" aria-describedby="lgPrivVerTxt"><span class="priv-txt"><label for="lgPriv">He leído el</label> <button class="link" type="button" id="lgPrivVer" aria-haspopup="dialog">Aviso de Privacidad</button> <label for="lgPriv">y conozco cómo se tratan mis datos.</label></span><span class="sr" id="lgPrivVerTxt">El enlace abre el texto completo sin perder lo que escribiste.</span></div>
       <button class="btn primary" id="lgBtn" type="submit" disabled>Entrar</button>
       <button class="btn" id="lgPrivSalir" type="button" hidden>Salir</button>

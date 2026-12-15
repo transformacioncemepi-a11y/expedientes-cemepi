@@ -240,15 +240,15 @@ function privDialogo(a){
 function privCasilla(a){
   privAviso = a; const f = $("#lgPrivFld"), c = $("#lgPriv"); if (!f) return;
   f.hidden = !a; c.checked = false;
+  /* P91 · el texto completo se muestra en la misma pantalla cuando falta confirmar (modo «solo confirmar») */
+  const d = $("#lgPrivDoc"); if (d){ d.hidden = !a || !$("#lgForm").classList.contains("priv-solo");
+    if (a){ $("#lgPrivDocTit").textContent = a.titulo || "Aviso de Privacidad"; $("#lgPrivDocVer").textContent = "Versión " + (a.version || ""); $("#lgPrivDocTxt").textContent = a.texto || ""; $("#lgPrivDocTxt").scrollTop = 0; } }
   $("#lgPrivVer").onclick = () => privDialogo(privAviso);
   c.onchange = () => { $("#lgBtn").disabled = !!privAviso && !c.checked; };
   $("#lgBtn").disabled = !!a;
 }
-async function privPublico(){
-  try{ const { data, error } = await sb.rpc("privacidad_aviso_publico", { p_audiencia: "personal" });
-    return !error && data?.exigir && data.aviso ? data.aviso : null; }catch{ return null; }
-}
-/* Después de identidad y MFA: true = puede entrar; false = salió. Con sesión abierta y versión ya aceptada, no pregunta. */
+/* Después de identidad y MFA: true = puede entrar; false = salió. Si la cuenta ya confirmó la versión aplicable (constancia de 184,
+   una por cuenta y versión), no pregunta; si falta, muestra el texto completo y la casilla en la misma pantalla (P91). */
 async function verificarPrivacidad(){
   for (;;){
     let e; try{ const r = await sb.rpc("privacidad_estado_personal"); if (r.error) return true; e = r.data; }catch{ return true; }
@@ -259,7 +259,7 @@ async function verificarPrivacidad(){
     }
     /* Otra versión (cambió entre la presentación y el envío, o corresponde a la entidad de su sede): se pide en el mismo formulario */
     mostrar("#lgForm"); privSolo(); privCasilla(e.aviso);
-    aviso(`Antes de entrar, lee y confirma el Aviso de Privacidad que corresponde a tu cuenta (versión ${e.aviso.version}).`);
+    aviso(`Antes de entrar, lee el Aviso de Privacidad que corresponde a tu cuenta (versión ${e.aviso.version}) y confirma que lo leíste. Solo se pide una vez por versión.`);
     const r = await new Promise(res => {
       $("#lgForm").onsubmit = ev => { ev.preventDefault(); if (!$("#lgPriv").checked) return; res(e.aviso.id); };
       $("#lgPrivSalir").onclick = () => res("salir");
@@ -308,7 +308,7 @@ async function esperarAcceso(){
     }
     mostrar("#lgForm"); privFin(); $("#lgBtn").disabled = false; SES.loginPreparar();   /* P90 */
     { const m = SES.motivoTomar(); if (m) aviso(m); }
-    privCasilla(await privPublico());   /* casilla vacía cada vez que se abre el formulario */
+    privCasilla(null);   /* P91 · antes de validar las credenciales no hay casilla: «Entrar» verifica primero si la cuenta ya confirmó la versión vigente */
     await new Promise(resolve => {
       $("#lgForm").onsubmit = async ev => {
         ev.preventDefault(); aviso("");
