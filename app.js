@@ -8904,7 +8904,7 @@ const GUIAS = [
   {t:"Gestionar los reconocimientos Tonalli", si:()=>S.rol==="superusuario"||(S.api?.misRoles||[]).includes("rrhh"), pasos:["Entra a Administración → «Reconocimientos». Lo ven el Superusuario y quien tenga el rol de RR. HH.","Elige el mes arriba. Las tarjetas muestran elegibles sin solicitud (solo Superusuario), solicitados, pendientes, autorizados y entregados.","Superusuario: «Activar» enciende la felicitación y el botón para los psicólogos que superen el 60 % en un mes cerrado; «Pausar» la apaga sin borrar lo registrado.","Superusuario: en cada solicitud pendiente eliges el tipo (carta, constancia, conversación de agradecimiento o invitación a compartir su práctica), escribes si quieres una nota interna y pulsas «Autorizar», o «No procede». La persona recibe un aviso.","Superusuario: si el tipo es carta o constancia, «Descargar carta (Word)» genera el documento con su nombre, sin cifras ni porcentajes. Revísalo, fírmalo y entrégalo en persona.","Cuando lo entregues, pulsa «Registrar entrega». RR. HH. puede registrar entregas de las personas que gestiona, sin ver porcentajes ni notas. Nadie registra la entrega de su propio reconocimiento.","Nunca se entregan dinero, vales, obsequios ni días libres: así el reconocimiento no se vuelve parte del salario (JLAB-0024). Cada paso queda en la bitácora."]},
   {t:"Mi ocupación semanal (horas de atención)", si:()=>S.rol==="psicologo", pasos:["En Inicio aparece la tarjeta «Mi rendimiento semanal» con la semana en curso (lunes a domingo): un marcador de medio arco con tu porcentaje, y abajo tres cuadros: sesiones realizadas, tu meta semanal (personal de base) o tu referencia (independientes) y las horas restantes.","El ícono de gráfica (arriba a la derecha) abre «Detalle y semanas anteriores»: pagos por verificar, últimas 5 semanas y fecha de los datos.","Abre «Simula diferentes horas efectivas de atención» y mueve el control para ver qué porcentaje darían otras horas. Es solo una simulación: no cambia ningún dato y al cerrarla vuelve a tus horas reales.","Cuenta 1 h por cada sesión realizada según EODIN, esté pagada o con pago por verificar. Una sesión de pareja o grupo a la misma hora cuenta una sola vez.","Si eres psicólogo(a) de base, tu meta semanal es tu jornada pactada (tu horario acordado o, si no tienes uno, la jornada acordada de CEMEPI, hasta 46 h). Si en la semana tienes vacaciones, incapacidad, un permiso aprobado o un día de descanso obligatorio, la meta baja en proporción: tus ausencias aprobadas nunca cuentan en contra, y una semana completa de ausencia no cuenta. Si eres independiente no tienes meta: tu referencia son las horas de tu disponibilidad registrada en la app y, si prefieres, puedes elegir una referencia propia en «Últimas semanas», que la reemplaza (opcional; solo tú ves tu porcentaje).","«Por verificar» son sesiones realizadas cuyo pago todavía no aparece en EODIN: ya cuentan en tus horas y se indican aparte. «Sin cobro» son atenciones con precio 0 y quedan fuera del indicador.","No verás importes: solo horas y número de citas. Los datos llegan hasta la fecha de la última importación de EODIN que indica la tarjeta.","Después de cada importación de EODIN puede llegarte un aviso (la campana) con tus horas de la semana. Solo llega si tus horas cambiaron; si no has leído el anterior, se actualiza en lugar de sumarse. Nunca incluye importes.","Es un indicador operativo de ocupación remunerada: no mide todo tu trabajo ni tu calidad profesional y no se usa para descuentos. Si ves un dato que no coincide, avisa a tu sede."]},
   {t:"Leer las notas de un expediente", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["En el menú, entra a Atención → Expedientes.","Arriba de la lista puedes filtrar por sede y terapeuta, o buscar por iniciales, folio o fecha de nacimiento (dd/mm/aaaa). Pulsa el expediente.","Abre la pestaña Notas (el número indica cuántas hay). Las notas aparecen completas, de la más reciente a la más antigua, con la fecha de la sesión, quién la escribió y cuándo. Las estructuradas llevan la etiqueta NOM-004.","Si una nota tiene adendas, aparecen debajo de ella con su fecha y hora. La nota original no cambia.","Debajo de cada nota, «Documentos de esta nota» abre los documentos que se hicieron con ella.","Lo que lees es confidencial: no lo copies a mensajes ni a otros archivos. En notas, mensajes y supervisión usa el folio o las iniciales.","Si ves el aviso «El contenido de las notas clínicas solo lo ven…», tu cuenta no tiene acceso a las notas de ese expediente; lo que sí puedes usar es la pestaña Administrativas."]},
-  {t:"Adjuntar fotografías y documentos a una nota", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Atención → Expedientes → elige el expediente → pestaña Notas → «Agregar nota».","Escribe la nota como siempre. Si quieres, abre «📎 Fotografías y documentos complementarios» (es opcional: la nota se guarda igual sin archivos).","Agrega con «📷 Tomar fotografía» (en el celular abre la cámara), «🖼️ Galería» o «📎 Documentos». También puedes arrastrar archivos o pegarlos con Ctrl/Cmd + V. Se aceptan fotografías (JPG, PNG, HEIC), PDF, Word (.docx), Excel (.xlsx) y texto, hasta 20 MB cada uno.","Antes de subir, la app quita a las fotos los datos de ubicación y del teléfono, y revisa que el archivo sea lo que dice ser. No acepta archivos con macros ni PDF con código.","Si un archivo ya está en el expediente (misma huella), no se vuelve a subir. Si se corta la conexión, pulsa «Reintentar»: lo que escribiste no se pierde.","Puedes escribir una descripción breve, sin nombres (usa iniciales). Antes de guardar puedes «Ver» o «Quitar» cada archivo.","Al pulsar «Guardar nota», los archivos quedan ligados a esa nota y ya no se cambian. Para agregar otros después, usa «Agregar adenda»: también tiene su sección de archivos.","Si subiste algo por error, «Retirar» (solo quien lo subió, el mismo día y con motivo). El original no se borra: se oculta y queda en la bitácora.","Cada vez que alguien abre un archivo queda registrado. Los ven las mismas personas que leen las notas; el personal administrativo no.","Adjuntar un archivo no autoriza a entregarlo a nadie. Estos archivos no se envían a la IA."]},
+  {t:"Adjuntar fotografías y documentos a una nota", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Atención → Expedientes → elige el expediente → pestaña Notas → «Agregar nota».","Escribe la nota como siempre. Si quieres, abre «📎 Fotografías y documentos complementarios» (es opcional: la nota se guarda igual sin archivos).","Agrega con «📷 Tomar fotografía» (en el celular abre la cámara), «🖼️ Galería» o «📎 Documentos». También puedes arrastrar archivos o pegarlos con Ctrl/Cmd + V. Se aceptan fotografías (JPG, PNG, HEIC), PDF, Word (.docx), Excel (.xlsx) y texto, hasta 20 MB cada uno.","Antes de subir, la app quita a las fotos los datos de ubicación y del teléfono, y revisa que el archivo sea lo que dice ser. No acepta archivos con macros ni PDF con código.","Si un archivo ya está en el expediente (misma huella), no se vuelve a subir. Si se corta la conexión, pulsa «Reintentar»: lo que escribiste no se pierde.","Si al guardar un archivo quedó con error, la app te avisa antes: «Cancelar» te deja reintentarlo; si guardas, la nota se guarda sin él y lo agregas después con «Agregar adenda». Revisa que cada archivo diga «listo».","Si no ves la sección de archivos, recarga la app (Cmd/Ctrl + Shift + R o ciérrala y ábrela de nuevo).","Puedes escribir una descripción breve, sin nombres (usa iniciales). Antes de guardar puedes «Ver» o «Quitar» cada archivo.","Al pulsar «Guardar nota», los archivos quedan ligados a esa nota y ya no se cambian. Para agregar otros después, usa «Agregar adenda»: también tiene su sección de archivos.","Si subiste algo por error, «Retirar» (solo quien lo subió, el mismo día y con motivo). El original no se borra: se oculta y queda en la bitácora.","Cada vez que alguien abre un archivo queda registrado. Los ven las mismas personas que leen las notas; el personal administrativo no.","Adjuntar un archivo no autoriza a entregarlo a nadie. Estos archivos no se envían a la IA."]},
   {t:"Quién puede leer las notas clínicas", si:()=>esClinico()||["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Leen y escriben las notas de un expediente el terapeuta asignado, la supervisión clínica de la sede (Coordinación clínica), la cuenta de Administración de la sede, la Dirección (en sus sedes de atención) y el Superusuario. Las notas guardadas no se modifican: se corrigen con una adenda. Cada quien elimina solo las notas que escribió, el mismo día y con motivo.","Lo único que la cuenta de Administración de sede no hace es emitir documentos con la firma del psicólogo: eso le corresponde al terapeuta, la supervisión clínica o la Dirección (decisiones del Director, 02/12 y 03/12/2026).","El personal administrativo ve el expediente (folio, iniciales, terapeuta, documentos y estado), pero no el texto de las notas. En la pestaña Notas verá un aviso.","El nombre completo del consultante (ficha de identidad) lo ven solo el terapeuta asignado, la supervisión clínica, la cuenta de sede y el Superusuario; la Dirección escribe notas sin ver ese nombre.","Si alguien necesita leer las notas por un motivo clínico (por ejemplo, una supervisión), el Superusuario le asigna el rol de Coordinación clínica con vigencia desde Usuarios y permisos.","Estas reglas se aplican en el servidor y protegen la confidencialidad del consultante (decisiones de la Dirección del 30/11, el 02/12 y el 03/12/2026)."]},
   {t:"Revisar los errores de la app", si:()=>S.rol==="superusuario", pasos:["Entra a Administración → Salud integral.","Al final está «Errores de la app (últimos 7 días)»: mensaje, pantalla, versión, cuántas veces ocurrió y a cuántas personas les pasó, sin decir quiénes.","La app reporta sola los errores del navegador. No envía nombres, notas ni datos del consultante, y el servidor borra correos y números largos del mensaje.","Si un error se repite después de publicar una versión, avísale a Claude con el mensaje y la pantalla para corregirlo."]},
   {t:"Invitar a psicólogos que aún no tienen cuenta", si:()=>["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Por el WhatsApp o el correo institucional de tu sede (nunca desde cuentas personales), invita a cada psicóloga o psicólogo que atiende en tu sede y aún no tiene cuenta.","Pídeles entrar a https://cemepi.app, pulsar «Solicita tu cuenta» y escribir su nombre completo como aparece en su cédula: así sus citas de EODIN se vinculan sin errores.","Su cuenta queda pendiente: autorízala desde Usuarios y permisos (cuentas de tu sede).","Después, el Superusuario la concilia en «Pendientes de conciliación» y sus citas, indicadores y avisos de continuidad se atribuyen solos.","No envíes datos de consultantes, folios ni contraseñas en la invitación."]},
@@ -12761,12 +12761,15 @@ const adjTam=n=>n>=1048576?`${(n/1048576).toFixed(1)} MB`:`${Math.max(1,Math.rou
 function adjEstado(expId){
   if (!S.api?.notaArchivos || !expId) return null;
   if (!S.adj || S.adj.exp!==expId){ S.adj={exp:expId, activo:null, lista:null, cola:[]}; adjCargar(expId); }
+  else if (S.adj.activo===false && Date.now()-(S.adj.t||0)>60000){ S.adj.t=Date.now(); adjCargar(expId); }
   return S.adj; }
 async function adjCargar(expId, sinRender){
+  const antes=S.adj?.exp===expId ? S.adj.activo : undefined;
   try{ const [act, lista]=await Promise.all([S.api.notaArchivosActivo(), S.api.notaArchivos(expId)]);
-    if (S.adj?.exp!==expId) return; S.adj.activo=act; S.adj.lista=lista; S.adj.error=null; }
+    if (S.adj?.exp!==expId) return; if (antes===false && act===false) sinRender=true;   /* sigue apagado: no repintar */
+    S.adj.activo=act; S.adj.lista=lista; S.adj.error=null; S.adj.t=Date.now(); }
   catch(e){ if (S.adj?.exp===expId){ S.adj.activo=S.adj.activo||false; S.adj.lista=S.adj.lista||[]; S.adj.error=e?.message||"No se pudieron cargar los archivos."; } }
-  if (!sinRender && S.sel===expId) render(); }
+  if (!sinRender && S.sel===expId) adjPintar(); }
 const adjMios=A=>(A?.lista||[]).filter(a=>a.estado==="borrador" && a.subido_por===S.uid);
 /* Revisa el archivo por su contenido (no por la extensión), quita metadatos de las fotos y calcula su huella */
 async function adjPreparar(file){
@@ -12809,18 +12812,18 @@ async function adjImagenLimpia(file, png){
 async function adjSubirItem(x){
   const A=S.adj; if (!A) return;
   try{
-    if (!x.meta){ x.estado="procesando"; render(); x.meta=await adjPreparar(x.file); x.file=null; x.tipo=x.meta.tipo; x.tam=x.meta.blob.size; }
-    x.estado="subiendo"; render();
+    if (!x.meta){ x.estado="procesando"; adjPintar(); x.meta=await adjPreparar(x.file); x.file=null; x.tipo=x.meta.tipo; x.tam=x.meta.blob.size; }
+    x.estado="subiendo"; adjPintar();
     if (x.id){ const a=(A.lista||[]).find(z=>z.id===x.id); if (a) await S.api.notaArchivoReintentar(a, x.meta.blob); else x.id=null; }
     if (!x.id){ const r=await S.api.notaArchivoSubir(A.exp, x.meta.blob, x.meta); if (r?.duplicado) toast(r.texto); }
     A.cola=A.cola.filter(z=>z!==x);
   }catch(e){ x.estado="error"; x.error=e?.message||"No se pudo subir."; if (e?.id) x.id=e.id; }
-  await adjCargar(A.exp, true); render(); }
+  await adjCargar(A.exp, true); adjPintar(); }
 async function adjAgregar(files){
   const A=S.adj; if (!A?.activo || !files?.length) return;
   if (A.cola.length+files.length>20){ toast("Agrega como máximo 20 archivos a la vez."); return; }
   const xs=[...files].map(file=>({lid:crypto.randomUUID(), file, tam:file.size, estado:"procesando"}));
-  A.cola.push(...xs); render();
+  A.cola.push(...xs); adjPintar();
   for (const x of xs) await adjSubirItem(x); }
 function adjSeccionHtml(expId, destino){
   const A=adjEstado(expId); if (!A || A.activo!==true) return "";
@@ -12832,7 +12835,7 @@ function adjSeccionHtml(expId, destino){
       ${x.estado==="error"?`<span class="status adj-err" role="alert">${esc(x.error)} Lo que escribiste no se perdió.</span>`:`<span class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>${x.estado==="procesando"?"Preparando (se quitan los datos de ubicación)…":"Subiendo…"}</span>`}</div>
       <span class="adj-acc">${x.estado==="error"?`${x.meta?`<button class="btn sm" type="button" data-act="adjReintentar" data-lid="${esc(x.lid)}">Reintentar</button>`:""}<button class="btn sm" type="button" data-act="adjQuitarCola" data-lid="${esc(x.lid)}">Quitar</button>`:""}</span></li>`;
   const filas=[...mios.filter(a=>!enCola.has(a.id)).map(filaB), ...A.cola.map(filaC)];
-  return `<details class="adj"${n||S.adjAbierta?" open":""} data-adj-sec>
+  return `<details class="adj"${n||S.adjAbierta?" open":""} data-adj-sec data-destino="${esc(destino||"nota")}">
     <summary>📎 Fotografías y documentos complementarios <span class="status">(opcional${n?` · ${n} archivo${n===1?"":"s"}`:""})</span></summary>
     <div class="adj-zona" data-adj-drop>
       <p class="status">Arrastra aquí los archivos o pégalos con Ctrl/Cmd + V. Fotografías, PDF, Word, Excel o texto; hasta 20 MB cada uno.</p>
@@ -12859,7 +12862,19 @@ async function adjLigar(notaId){
   const ids=adjMios(A).filter(a=>a.cargado).map(a=>a.id); if (!ids.length) return "";
   try{ await S.api.notaArchivosLigar(notaId, ids); await adjCargar(A.exp, true); return ` con ${ids.length} archivo${ids.length===1?"":"s"}`; }
   catch(e){ await adjCargar(A.exp, true); toast(`La nota se guardó, pero los archivos no se ligaron (${e?.message||"error"}). Siguen en tu borrador: agrégalos con una adenda.`); return ""; } }
+/* Repinta solo la sección de archivos: un render() completo borraría lo que se está escribiendo en la nota (incidencia del 16/12/2026) */
+function adjPintar(){
+  const secs=[...document.querySelectorAll("[data-adj-sec]")];
+  if (!secs.length || !S.adj || S.adj.exp!==S.sel){ render(); return; }
+  for (const d of secs){ const abierta=d.open, html=adjSeccionHtml(S.adj.exp, d.dataset.destino);
+    if (!html){ render(); return; }
+    const t=document.createElement("template"); t.innerHTML=html.trim(); const nuevo=t.content.firstElementChild; if (abierta) nuevo.open=true; d.replaceWith(nuevo); } }
 function adjOcupado(){ return !!S.adj?.cola?.some(x=>x.estado!=="error"); }
+/* Antes de guardar: si un archivo no se subió, avisar en lugar de quitarlo en silencio (incidencia del 15/12/2026) */
+async function adjConfirmarFallidos(){
+  const f=(S.adj?.exp===S.sel ? S.adj.cola : []).filter(x=>x.estado==="error"); if (!f.length) return true;
+  S.adjAbierta=true; document.querySelectorAll("[data-adj-sec]").forEach(d=>d.open=true);   /* sin render(): no borrar lo escrito */
+  return confirmar(`${f.length===1?"Un archivo no se subió":`${f.length} archivos no se subieron`}: ${f.map(x=>`${x.tipo?ADJ_TIPO_TXT[x.tipo]:"archivo"}: ${String(x.error||"error").replace(/\.$/,"")}`).join("; ")}.\n\nSi guardas ahora, la nota se guarda SIN ${f.length===1?"ese archivo":"esos archivos"}. Para no perderlo, pulsa «Cancelar» y luego «Reintentar»; también podrás agregarlo después con una adenda.\n\n¿Guardar sin ${f.length===1?"ese archivo":"esos archivos"}?`); }
 document.addEventListener("change", e=>{ const t=e.target;
   if (t?.matches?.("[data-adj-in]")){ const fs=[...(t.files||[])]; t.value=""; S.adjAbierta=true; adjAgregar(fs); return; }
   if (t?.matches?.("[data-adj-desc]")){ const id=t.dataset.adjDesc, v=t.value.trim(), a=(S.adj?.lista||[]).find(z=>z.id===id);
@@ -13678,6 +13693,7 @@ async function despacharClic(ev){
     if (!fecha){ toast("Indica la fecha de la sesión."); return; }
     if (!revisarSensibles(b,"nota",texto)) return;
     if (adjOcupado()){ toast("Espera a que terminen de subir los archivos (o quítalos) antes de guardar."); return; }
+    if (!(await adjConfirmarFallidos())) return;
     try{ S.dirty=false; const ses=$("#nt-ses")?.value||""; const ref=await S.db.collection("notas").add({pacienteId:S.sel, fecha, texto, creado:Date.now(), autor:S.uid||"", formato:nom?"nom004":"libre", ...(nom?{campos}:{}), ...(ses?{sesionEstado:ses}:{})});
       await S.db.doc("pacientes/"+S.sel).update({actualizado:Date.now()}); S.notaReciente=ref.id; S.notaDocs=ref.id; if ($("#nt-texto")) $("#nt-texto").value="";
       const conArch=await adjLigar(ref.id); S.adjAbierta=false;
@@ -13738,9 +13754,9 @@ async function despacharClic(ev){
     catch(e){ w?.close(); toast(e?.message||"No se pudo abrir el archivo."); } return; }
   if (a==="adjQuitar"){ const x=(S.adj?.lista||[]).find(z=>z.id===b.dataset.id); if (!x) return;
     b.disabled=true; try{ await S.api.notaArchivoDescartar(x); S.adj.cola=S.adj.cola.filter(z=>z.id!==x.id); await adjCargar(S.adj.exp, true); toast("Archivo quitado del borrador."); }
-    catch(e){ toast(e?.message||"No se pudo quitar."); } return render(); }
+    catch(e){ toast(e?.message||"No se pudo quitar."); } return adjPintar(); }
   if (a==="adjQuitarCola"){ const x=S.adj?.cola.find(z=>z.lid===b.dataset.lid); if (!x) return; S.adj.cola=S.adj.cola.filter(z=>z!==x);
-    const r=x.id && (S.adj.lista||[]).find(z=>z.id===x.id); if (r){ try{ await S.api.notaArchivoDescartar(r); }catch{} await adjCargar(S.adj.exp, true); } return render(); }
+    const r=x.id && (S.adj.lista||[]).find(z=>z.id===x.id); if (r){ try{ await S.api.notaArchivoDescartar(r); }catch{} await adjCargar(S.adj.exp, true); } return adjPintar(); }
   if (a==="adjReintentar"){ const x=S.adj?.cola.find(z=>z.lid===b.dataset.lid); if (x) await adjSubirItem(x); return; }
   if (a==="adjRetirar"){ const m=await pedirTexto("Retirar el archivo (10 caracteres o más)\nSolo el mismo día y por quien lo subió (por ejemplo, era de otro expediente). El original no se borra: se oculta y queda en la auditoría. Para aclarar algo, usa una adenda.");
     if (!m) return; try{ await S.api.notaArchivoRetirar(b.dataset.id, m); await adjCargar(S.adj.exp, true); toast("Archivo retirado; el motivo quedó registrado."); }
@@ -13752,6 +13768,7 @@ async function despacharClic(ev){
     if (texto.length<5){ toast("Escribe el contenido de la adenda."); $("#ad-texto")?.focus(); return; }
     if (!revisarSensibles(b,"nota",texto)) return;
     if (adjOcupado()){ toast("Espera a que terminen de subir los archivos (o quítalos) antes de guardar."); return; }
+    if (!(await adjConfirmarFallidos())) return;
     try{ const ref=await S.db.collection("notas").add({pacienteId:S.sel, fecha:today(), texto, creado:Date.now(), autor:S.uid||"", formato:"libre", adendaDe:o.id});
       await S.db.doc("pacientes/"+S.sel).update({actualizado:Date.now()}); S.adendaDe=null; const conArch=await adjLigar(ref.id); S.adjAbierta=false;
       toast(`Adenda guardada${conArch}. La nota original no cambió.`); render(); }
