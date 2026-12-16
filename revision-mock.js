@@ -1563,7 +1563,14 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
   /* P98 · 196 */
   const P98_OFF=new URLSearchParams(location.search).get("p98")==="0", P98_VIEJO=new URLSearchParams(location.search).get("p98")==="viejo";
   P.seg=P.seg||{};
-  cemepi.turnoRegistrar=async(tipo,ref,accion,nota,quien)=>{ if (accion==="relevo"&&(!nota||nota.length<5)) throw new Error("Escribe una nota breve para quien recibe el relevo.");
+  P.apoyo=P.apoyo??(__P("apoyo")!=="0");   /* P99 · 198: &apoyo=0 simula los avisos apagados */
+  cemepi.rendApoyoActivo=async()=>P.apoyo;
+  P.dest=P.dest||[{sede:"Victoria", persona:"s1", nombre:"Supervisora Ficticia Uno"}];
+  const P_PERS=[{id:"s1",nombre:"Supervisora Ficticia Uno",sede:"Victoria",rol:"psicologo"},{id:"s2",nombre:"Supervisora Ficticia Dos",sede:"Lindavista",rol:"psicologo"},{id:"s3",nombre:"Directiva Ficticia",sede:"Lindavista",rol:"direccion"}];
+  cemepi.rendApoyoDestinatarios=async()=>({designados:P.dest, personas:P_PERS});
+  cemepi.rendApoyoDesignar=async(sede,persona,activo)=>{ P.dest=P.dest.filter(x=>!(x.sede===sede&&x.persona===persona)); if (activo) P.dest.push({sede, persona, nombre:(P_PERS.find(x=>x.id===persona)||{}).nombre}); return cemepi.rendApoyoDestinatarios(); };
+  cemepi.rendFijarAvisosApoyo=async v=>{ if (ROL_U!=="superusuario") throw new Error("Solo el Superusuario activa los avisos de apoyo."); return (P.apoyo=!!v); };
+  cemepi.turnoRegistrar=async(tipo,ref,accion,nota,quien)=>{ if (accion==="apoyo"&&!P.apoyo) throw new Error("Los avisos de apoyo todavía no están activos."); if (accion==="apoyo"&&(!nota||nota.length<5)) throw new Error("Escribe brevemente qué apoyo o decisión necesitas."); if (accion==="relevo"&&(!nota||nota.length<5)) throw new Error("Escribe una nota breve para quien recibe el relevo.");
     if (quien&&!/^[A-ZÁÉÍÓÚÑÜ.]{2,12}$/.test(quien)) throw new Error("Escribe solo tus iniciales (por ejemplo, A.M.).");
     P.seg[ref]={accion,en:new Date().toISOString(),quien:quien||null,nota:nota||null}; return {id:"x"}; };
   cemepi.rendArchivosEstado=async()=>({hoy:hace(0), ventas:new Date(Date.now()-(P98_VIEJO?864e5:2*36e5)).toISOString(), ventas_dia:P98_VIEJO?hace(1):hace(0), pagos:new Date(Date.now()-(P98_VIEJO?864e5:2*36e5)).toISOString(), pagos_dia:P98_VIEJO?hace(1):hace(0)});
