@@ -396,6 +396,11 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
     if (d==="aprobada") W.movAj.push({id:"ma"+Date.now(),movimiento_id:c.movimiento_id,colaborador_id:c.colaborador_id,correccion_id:c.id,campo:c.campo,valor_original:c.valor_original,valor_nuevo:c.valor_propuesto,motivo:c.motivo,solicitado_por:c.colaborador_id,aprobado_por:ROL,creado_en:ahora()}); };
   const _ad2=cemepi.asisDatos; cemepi.asisDatos=async(d,h)=>{ const r=await _ad2(d,h), v=visibles(), f=x=>v.includes(x.colaborador_id), c=o=>JSON.parse(JSON.stringify(o));
     r.config.movimientos=!!W.config.movimientos; r.movimientos=c(W.movs.filter(f)); r.movCorrecciones=c(W.movCor.filter(f)); r.movAjustes=c(W.movAj.filter(f)); return r; };
+  /* P97 · ?asislento=1: la consulta general de marcas excede el límite (lo propio llega aparte); ?asislento=2: también falla lo propio */
+  if (Q.get("asislento")){ const _ad3=cemepi.asisDatos; cemepi.asisDatos=async(d,h)=>{ const r=await _ad3(d,h);
+    if (Q.get("asislento")==="2"){ r.marcas=r.marcas.filter(m=>m.colaborador_id!==YO); r.fallosPropios=["marcaciones"]; }
+    else r.marcas=r.marcas.filter(m=>m.colaborador_id===YO);
+    r.fallos=["marcaciones"]; return r; }; }
   /* P93 · 190 (propuesta): registros faltantes. &falt=1 siembra datos ficticios de hoy en Victoria y Lindavista y fija la
      «hora del servidor» de la demo en 18:30. Simula asis_registros_faltantes: independientes fuera siempre (aunque tengan
      horario o marquen); con horario: inicio/fin + tolerancia; sin horario: solo casos seguros; ajustes cuentan como registro;

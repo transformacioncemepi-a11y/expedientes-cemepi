@@ -529,6 +529,16 @@ const cemepi = {
     if (s.id){ await actualizarV("sedes", s.id, row); return; } const { error } = await sb.from("sedes").insert(row); if (error) fallo(error); },
   /* ---------- Módulo 03 · Asistencia y jornadas (todo se valida en la base: RLS + funciones) ---------- */
   async asisDatos(desde, hasta){
+    /* P97: lo propio se pide aparte y filtrado por persona (≈20 ms); la consulta general evalúa el permiso fila por fila
+       y con jefaturas o sedes amplias llegaba al límite de 8 s: si fallaba, «Mi asistencia» quedaba vacía sin avisar. */
+    const yoR = await sb.rpc("mi_colaborador"), yoId = yoR.error ? null : yoR.data;
+    const ini = desde + "T00:00:00-06:00", fin = hasta + "T23:59:59-06:00", vacio = Promise.resolve({ data: [] });
+    const propias = yoId ? Promise.all([
+      sb.from("marcas").select("id,colaborador_id,tipo,momento,sede_id,modalidad,metodo").eq("colaborador_id", yoId).gte("momento", ini).lte("momento", fin).order("momento"),
+      sb.from("marca_ajustes").select("*").eq("colaborador_id", yoId).gte("momento", ini).lte("momento", fin),
+      sb.from("jornada_movimientos").select("id,colaborador_id,entrada_id,tipo,motivo,inicio,fin,cierre,sede_id").eq("colaborador_id", yoId).gte("inicio", ini).lte("inicio", fin).order("inicio"),
+      sb.from("asistencia_solicitudes").select("*").eq("colaborador_id", yoId).order("creado_en", { ascending: false }).limit(100),
+      sb.from("incidencias").select("*").eq("colaborador_id", yoId).gte("fecha", desde).order("fecha", { ascending: false })]) : Promise.all([vacio, vacio, vacio, vacio, vacio]);
     const q = await Promise.all([
       sb.from("asistencia_config").select("clave,valor"),
       sb.rpc("mi_colaborador"),
@@ -554,11 +564,19 @@ const cemepi = {
       sb.from("movimiento_ajustes").select("*").gte("creado_en", desde + "T00:00:00-06:00")]);
     const val = r => r.error ? [] : (r.data ?? []);
     if (q[0].error) fallo(q[0].error);
-    const [cf, yo, ho, ha, jo, ma, aj, so, inc, ac, ca, po, co, re, sd, sx, en, hac, avj, mov, mcor, maj] = q.map(val);
+    const [cf, yo0, ho, ha, jo, ma0, aj0, so0, inc0, ac, ca, po, co, re, sd, sx, en, hac, avj, mov0, mcor, maj] = q.map(val);
+    const pr = await propias, nombres = { 5: "marcaciones", 6: "ajustes", 7: "solicitudes", 8: "incidencias", 13: "equipo", 19: "movimientos" };
+    const fallos = Object.entries(nombres).filter(([i]) => q[i].error).map(([, n]) => n);   /* el equipo pudo fallar; lo propio se avisa aparte */
+    const fallosPropios = ["marcaciones", "ajustes", "movimientos", "solicitudes", "incidencias"].filter((_, i) => pr[i].error);
+    const une = (a, b) => { const m = new Map(a.map(x => [x.id, x])); for (const x of b) m.set(x.id, x); return [...m.values()]; };
+    const porMom = k => (x, y) => String(x[k]).localeCompare(String(y[k]));
+    const yo = yoId || yo0, ma = une(ma0, val(pr[0])).sort(porMom("momento")), aj = une(aj0, val(pr[1])), mov = une(mov0, val(pr[2])).sort(porMom("inicio")),
+          so = une(so0, val(pr[3])).sort((x, y) => String(y.creado_en).localeCompare(String(x.creado_en))), inc = une(inc0, val(pr[4])).sort((x, y) => String(y.fecha).localeCompare(String(x.fecha)));
     const config = Object.fromEntries(cf.map(c => [c.clave, c.valor]));
     let aplica = false; if (yo){ const { data } = await sb.rpc("asis_aplica", { p_col: yo }); aplica = !!data; }
     return { config, yo, aplica, horarios: ho, asignaciones: ha, jornadas: jo, marcas: ma, ajustes: aj, solicitudes: so, incidencias: inc, actividades: ac,
-      categorias: ca, politicas: po, cortes: co, personas: re, sedes: sd, sedeEnt: sx, entidades: en, acordados: hac, avisosJor: avj, movimientos: mov, movCorrecciones: mcor, movAjustes: maj }; },
+      categorias: ca, politicas: po, cortes: co, personas: re, sedes: sd, sedeEnt: sx, entidades: en, acordados: hac, avisosJor: avj, movimientos: mov, movCorrecciones: mcor, movAjustes: maj,
+      fallos, fallosPropios }; },
   async movIniciar(tipo, motivo, clave, cambiar){ const { data, error } = await sb.rpc("mov_iniciar", { p_tipo: tipo, p_motivo: motivo || null, p_clave: clave, p_cambiar: !!cambiar }); if (error) fallo(error); return data; },
   async asisFaltantes(fecha, sede){ const { data, error } = await sb.rpc("asis_registros_faltantes", { p_fecha: fecha || null, p_sede: sede || null }); if (error) fallo(error); return data || []; },
   async movCerrar(id, clave){ const { data, error } = await sb.rpc("mov_cerrar", { p_id: id, p_clave: clave }); if (error) fallo(error); return data; },

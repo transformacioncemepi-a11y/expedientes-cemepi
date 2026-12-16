@@ -4457,6 +4457,8 @@ async function asisCargar(desde, hasta){
 const asisEspera=t=>`<div class="wrap" style="padding-block:24px"><div class="phead">${migas()}<h1>${t}</h1></div><p class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>Cargando…</p></div>`;
 const asisErr=t=>`<div class="wrap" style="padding-block:24px"><div class="phead">${migas()}<h1>${t}</h1></div><div class="banner bad">No se pudo cargar: ${esc(S.asis.error)}</div></div>`;
 const asisPag=(t,d,acc,cuerpo)=>`<div class="wrap" style="padding-block:24px;display:flex;flex-direction:column;gap:16px"><div class="phead">${migas()}<h1>${t}</h1><span style="display:flex;gap:8px;flex-wrap:wrap">${acc||""}</span></div>${d?`<p class="status" style="margin:0">${d}</p>`:""}${cuerpo}</div>`;
+/* P97: si una consulta no respondió, decirlo en lugar de mostrar «Sin registro» (antes un error se veía como lista vacía) */
+const asisFalloHtml=ls=>ls?.length?`<div class="banner bad" role="alert">No se pudieron cargar ${ls.length===1?"tus "+ls[0]:"algunos de tus registros ("+ls.join(", ")+")"}: el servidor tardó demasiado. Tus registros no se perdieron. <button class="btn sm" type="button" data-act="asisRecargar">Reintentar</button></div>`:"";
 const asisApagado=()=>`<div class="banner">El control de asistencia aún no está activado. ${S.rol==="superusuario"?"Actívalo en Asistencia y jornadas → Configuración cuando lo decidas.":"La Dirección lo activará; mientras tanto no se registra nada."}</div>`;
 
 /* =====================================================================================================================
@@ -4688,7 +4690,7 @@ function miAsistenciaHtml(){
       <div class="actions"><button class="btn primary" type="button" data-act="asisEnviarSol">Enviar</button><button class="btn" type="button" data-act="asisCancelar">Cancelar</button></div></section>` : "";
   return asisPag("Mi asistencia",`Registra tu entrada y salida, consulta ${asisConHor()?"tu horario y ":""}tu historial, y pide correcciones. La hora la pone el servidor, no tu dispositivo.`,
     `<button class="btn" type="button" data-act="asisFormSol">Pedir corrección o permiso</button>`,
-    `${asisActivo()?"":asisApagado()}
+    `${asisActivo()?"":asisApagado()}${asisFalloHtml(a.fallosPropios)}
     <section class="note" style="align-items:center;text-align:center"><span class="status">${new Date().toLocaleDateString("es-MX",{timeZone:ASIS_TZ,weekday:"long",day:"numeric",month:"long"})}</span>
       <span><span class="pill ${st.c}">${esc(st.t)}</span>${st.punt?` <span class="pill ${/fuera/i.test(st.punt)?"estado-pendiente":"estado-activo"}">${esc(st.punt)}</span>`:""}</span>
       ${qr?`<div class="banner ok-b">Código QR de sede leído${asisSede(String(qr).split(".")[0])?": "+esc(asisSede(String(qr).split(".")[0]).nombre):""}. Pulsa el botón para registrar.</div>`:""}
@@ -7657,7 +7659,7 @@ function asistenciaHtml(){
   const f={enturno:asisEnTurno,faltantes:asisFaltantesHtml,resumen:asisResumen,registros:asisRegistros,horarios:asisHorarios,calendario:asisCalendario,incidencias:asisIncidencias,solicitudes:asisSolicitudes,vacaciones:asisVacaciones,actividades:asisActividades,cumplimiento:asisCumplimiento,reportes:()=>asisReportes()+asisExportHtml(),qr:asisQr,config:asisConfig,jornada:asisJornada,accidente:asisAccidente}[S.asisTab];
   if (S.asisTab!=="qr") asisQrParar();
   return asisPag("Asistencia y jornadas","Información de las personas que puedes ver. Las diferencias de horario son incidencias por revisar: nunca faltas, sanciones ni descuentos automáticos.","",
-    `${asisActivo()?"":asisApagado()}<div class="tabs" role="tablist">${tabs.map(([k,t])=>`<button class="tab" role="tab" type="button" data-act="asisTab" data-t="${k}" aria-selected="${S.asisTab===k}">${t}</button>`).join("")}</div>${f()}`);
+    `${asisActivo()?"":asisApagado()}${S.asis.fallos?.length?`<div class="banner bad" role="alert">No se pudo cargar parte de la información (${S.asis.fallos.join(", ")}): el servidor tardó demasiado. Lo que falta no significa «sin registro». <button class="btn sm" type="button" data-act="asisRecargar">Reintentar</button></div>`:""}<div class="tabs" role="tablist">${tabs.map(([k,t])=>`<button class="tab" role="tab" type="button" data-act="asisTab" data-t="${k}" aria-selected="${S.asisTab===k}">${t}</button>`).join("")}</div>${f()}`);
 }
 const asisGente=()=>{ const F=S.asisF||{}; return (A().personas||[]).filter(p=>p.colaborador_id!==null&&(!F.sede||p.sede_id===F.sede)); };
 const asisFiltros=(conFecha=true)=>{ const F=S.asisF||{}, fechas=[...Array(14)].map((_,i)=>asisMas(asisHoy(),-i));
@@ -7804,7 +7806,7 @@ function asisConfig(){ const c=A().config, ap=c.aplica||{}, met=c.metodos||{};
       <p class="status" style="margin:0">Una salida autorizada nunca se convierte en falta, y los cambios no se aplican hacia atrás sobre registros ya autorizados.</p></section>`; }
 
 /* ---------- Acciones ---------- */
-const ASIS_ACC=new Set(["faltAct","faltCopia","faltCopiar","faltCopiaCerrar","faltCopiaAct","asisCierre","movIniciar","movCerrar","movSalida","movJuntaMot","movJuntaNo","movCorForm","movCorNo","movCorEnviar","movCorResolver","movTabletListo","movTabletSeguir","asisPostReintentar","asisPostTodos","asisPostCerrar","asisPostInicio","ciPendVer","asisAvisoDocx","haForm","haGuardar","haConfirmar","haResForm","haResolver","haExport","asisJornada","asisEvidVer","vacEd","vacGuardar","miasis","asistencia","asisTab","asisCancelar","asisMarcar","asisFormSol","asisEnviarSol","asisCancelarSol","asisFormAct","asisGuardarAct","asisBorrarAct","asisNuevoHor","asisEditHor","asisGuardarHor","asisFormAsig","asisGuardarAsig","asisTermAsig","asisFormJor","asisGuardarJor","asisDetectar","asisResIncForm","asisResInc","asisResSolForm","asisResSol","asisValAct","asisCorte","asisActivar","asisTol","asisFormPol","asisGuardarPol"]);
+const ASIS_ACC=new Set(["asisRecargar","faltAct","faltCopia","faltCopiar","faltCopiaCerrar","faltCopiaAct","asisCierre","movIniciar","movCerrar","movSalida","movJuntaMot","movJuntaNo","movCorForm","movCorNo","movCorEnviar","movCorResolver","movTabletListo","movTabletSeguir","asisPostReintentar","asisPostTodos","asisPostCerrar","asisPostInicio","ciPendVer","asisAvisoDocx","haForm","haGuardar","haConfirmar","haResForm","haResolver","haExport","asisJornada","asisEvidVer","vacEd","vacGuardar","miasis","asistencia","asisTab","asisCancelar","asisMarcar","asisFormSol","asisEnviarSol","asisCancelarSol","asisFormAct","asisGuardarAct","asisBorrarAct","asisNuevoHor","asisEditHor","asisGuardarHor","asisFormAsig","asisGuardarAsig","asisTermAsig","asisFormJor","asisGuardarJor","asisDetectar","asisResIncForm","asisResInc","asisResSolForm","asisResSol","asisValAct","asisCorte","asisActivar","asisTol","asisFormPol","asisGuardarPol"]);
 function asisErrTxt(e){ const m=e?.message||""; if (/row-level|permission/i.test(m)){ S.api.registrarDenegado?.("Asistencia: "+(S.asisTab||S.view)); return "No tienes autorización para esa acción."; } return m||"No se pudo completar."; }
 /* Aviso de accidente de trabajo (LFT art. 504 fr. V: aviso a la STPS, al Inspector del Trabajo y al Tribunal dentro de las 72 horas).
    Decisión del Director (10/12/2026): formato en la app. Genera un borrador en Word en el navegador y NO guarda nada en el servidor
@@ -7884,6 +7886,7 @@ async function asisAccion(a,b){
   if (a==="faltAct"){ S.falt=null; return render(); }
   if (a==="asisTab"){ S.asisTab=b.dataset.t; S.asisForm=null; S.asisHorEd=null; S.asisResInc=null; S.asisResSol=null; return render(); }
   if (a==="asisCancelar"){ S.haRes=null; S.asisForm=null; S.asisHorEd=null; S.asisResInc=null; S.asisResSol=null; return render(); }
+  if (a==="asisRecargar"){ b.disabled=true; S.asis=null; render(); await asisCargar(S.asisRango?.desde, S.asisRango?.hasta); return; }
   if (a==="asisMarcar"){ const t=b.dataset.t, qr=S.qrPend; b.disabled=true;
     try{ await S.api.registrarMarca(t, qr?"qr":"app", $("#asMod")?.value||"presencial", qr); S.qrPend=null;
       if (t==="entrada"){ S.asisPost={estado:"cargando"}; await asisCargar(); return asisPostCargar(); }   /* P87 · D-P87-1: panel con hora, sede y pendientes */
