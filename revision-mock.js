@@ -1548,7 +1548,7 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
   P.avisos=P.avisos||[{id:"a1",sede:"Lindavista",dia:hace(0),total:2,estado:"pendiente",revisado_en:null},{id:"a2",sede:"Lindavista",dia:hace(7),total:5,estado:"revisado",revisado_en:new Date(Date.now()-5*864e5).toISOString()},{id:"a3",sede:"Victoria",dia:hace(0),total:1,estado:"pendiente",revisado_en:null},{id:"a4",sede:"Lindavista",dia:hace(14),total:3,estado:"resuelto",revisado_en:new Date(Date.now()-12*864e5).toISOString()}];
   cemepi.rendAvisosVencidas=async()=>P.avisos.filter(a=>ROL_U==="superusuario"||a.sede==="Lindavista").map(a=>({...a}));
   cemepi.rendAvisoMarcar=async(id,e)=>{ const a=P.avisos.find(x=>x.id===id); if (a){ a.estado=e; a.revisado_en=e==="pendiente"?null:new Date().toISOString(); } };
-  cemepi.rendSedePendientes=async(sedePed)=>{ const r=await p98Sede(); if (ROL_U!=="direccion") return r;   /* P98 · D-P98-7: Dirección, solo lectura y sin Bosques de Santa Fe */
+  cemepi.rendSedePendientes=async(sedePed)=>{ const r=await p98Sede(); if (ROL_U==="superusuario" && sedePed) return {...r, sede:sedePed}; if (ROL_U!=="direccion") return r;   /* P98 · D-P98-7: Dirección, solo lectura y sin Bosques de Santa Fe */
     const ls=["Lindavista","Victoria"]; if (!sedePed) return {sede:null, solo_lectura:true, sedes:ls};
     if (!ls.includes(sedePed)) throw new Error("Esa sede no está entre las que puedes consultar.");
     const {por_cerrar, recibos, cobranza, cobranza_activa, ...resto}=r; return {...resto, sede:sedePed, solo_lectura:true, sedes:ls}; };
@@ -1559,7 +1559,7 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
     ...(P98_OFF?{}:{hoy:hace(0), archivos:{ventas:new Date(Date.now()-(P98_VIEJO?864e5:2*36e5)).toISOString(), corte:hace(0), pagos:new Date(Date.now()-(P98_VIEJO?864e5:2*36e5)).toISOString()},
       por_confirmar:[{id:"91001",fecha:hace(-1),hora:"10:00",ter:"Psicóloga Ejemplo",seg:P.seg["91001"]||null},{id:"91002",fecha:hace(-1),hora:"17:00",ter:"Psicólogo Ejemplo",seg:P.seg["91002"]||null}],
       por_conciliar:[{k:"aa11#1",venta:"91118",fecha:hace(1),importe:850,metodo:"Transferencia",dias:1,seg:P.seg["aa11#1"]||null},{k:"aa12#1",venta:null,fecha:hace(9),importe:400,metodo:"SPEI",dias:9,seg:P.seg["aa12#1"]||null}],
-      verificadas:[{k:"aa09#1",en:new Date(Date.now()-864e5).toISOString(),venta:"91090",importe:600}]})});
+      verificadas:[], conciliacion_desde:hace(5)})});
   /* P98 · 196 */
   const P98_OFF=new URLSearchParams(location.search).get("p98")==="0", P98_VIEJO=new URLSearchParams(location.search).get("p98")==="viejo";
   P.seg=P.seg||{};

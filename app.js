@@ -8831,11 +8831,12 @@ const GUIAS = [
     "Cuenta de sede: en «Lo que te toca hoy» pulsa «Pendientes de la sede». Arriba verás de qué archivo salen los datos; si los archivos de hoy aún no se cargan, un aviso amarillo lo dice.",
     "Escribe tus iniciales (por ejemplo, A.M.) en «Tus iniciales»: quedan en el registro de cada acción del turno junto con la hora.",
     "«Citas de mañana por confirmar»: son las citas de mañana que el archivo trae como «Confirmada» (así quedan también las solo agendadas). Llama desde el sistema de citas y pulsa «Llamé y la persona confirmó»: la cita queda «Confirmado por la sede» y sale del aviso. Si nadie contesta, pulsa «No contestó»: sigue pendiente.",
-    "«Transferencias por conciliar»: pagos por transferencia sin corte de caja en el archivo de pagos. Revísalos contra el estado de cuenta y pulsa «Ya la concilié» («Confirmado por la sede»). Cuando un archivo posterior trae el corte, aparece en «Verificadas por el sistema». Aquí no se guardan datos bancarios.",
+    "«Transferencias por conciliar»: transferencias, SPEI y depósitos del archivo de pagos desde la fecha de inicio que la sede aún no concilia. Revísalos contra el estado de cuenta y pulsa «Ya la concilié» («Confirmado por la sede»); ese día siguen a la vista y al día siguiente salen de la lista. El «corte» del archivo de EODIN es solo la fecha del pago, así que la conciliación queda registrada en Tonalli. Aquí no se guardan datos bancarios.",
     "Si no alcanzas a terminar, pulsa «Pasar al siguiente turno» y escribe una nota breve (sin nombres de consultantes ni datos bancarios). Quien entra pulsa «Recibo el relevo»; hasta entonces el pendiente sigue a cargo de la sede.",
+    "Superusuario: en Gestión → «Pendientes de las sedes» elige cualquiera de las sedes y consulta su reporte (fecha de los archivos, aviso si están atrasados, confirmaciones, transferencias, verificadas y relevos). Es solo consulta: las acciones las registra la cuenta de sede.",
     "Dirección: en Gestión → «Pendientes de las sedes» elige una de tus sedes permitidas y consulta, solo en lectura, las citas de mañana por confirmar, las transferencias por conciliar, lo verificado y los relevos, con la hora y las iniciales de quien atendió. Dirección no registra: la sede conserva la responsabilidad de su operación. Bosques de Santa Fe aparece solo con autorización individual.",
     "Superusuario: cada mañana sube el archivo de ventas (Actualizar estadísticas — EODIN) y el de pagos (Importar el archivo de pagos). Exporta las ventas incluyendo las citas de mañana. Si no se cargaron, «Lo que te toca hoy» te lo recuerda.",
-    "Superusuario: en «Ingresos y conciliación» verás, por sede, las transferencias por conciliar con sus días sin corte, los pagos por día y método y los días entre la sesión realizada y su pago. Son datos de la sede, nunca para evaluar a una persona."]},
+    "Superusuario: en «Ingresos y conciliación» verás, por sede, las transferencias por conciliar con sus días sin conciliar, los pagos por día y método y los días entre la sesión realizada y su pago. Son datos de la sede, nunca para evaluar a una persona."]},
   {t:"Conceder o quitar acceso a las estadísticas de rendimiento", si:()=>S.rol==="superusuario", pasos:[
     "Entra a Mi espacio → «Estadísticas por sede» y pulsa «Accesos al módulo» (arriba de los filtros).",
     "En «Conceder o denegar» elige a la persona, el acceso («Totales de la sede» o «Totales y resultados individuales»), las sedes (o «Todas las sedes») y, si quieres, la fecha de término. Escribe el motivo y pulsa «Guardar acceso».",
@@ -12097,7 +12098,7 @@ function p55ConcHtml(){
     <p class="status" style="margin:2px 0 0">Actívala cuando el aviso de privacidad para consultantes incluya la finalidad de cobranza (revisión del abogado, JLAB-0017). Las sedes ven solo su sede, por iniciales.</p>`;
   /* P98 · D-P98-6: por sede, nunca por persona ni consultante */
   const PC=D.por_conciliar, PD=D.pagos_dia, CP=D.cita_pago;
-  const tpc=PC==null?"":`<h4 style="margin:12px 0 4px">Transferencias por conciliar (hoy)</h4>${PC.length?tablaHtml(["Sede","Transferencias sin corte","Importe","Más de 7 días","Días de la más antigua"], PC.map(x=>[x.sede+(x.entidad==="BSF"?" (otra entidad)":""), n(x.n).toLocaleString("es-MX"), rdPesos(x.importe), n(x.mas_7).toLocaleString("es-MX"), n(x.dias_max).toLocaleString("es-MX")])):`<p class="status">No hay transferencias sin corte de caja.</p>`}`;
+  const tpc=PC==null?"":`<h4 style="margin:12px 0 4px">Transferencias por conciliar (hoy)</h4>${PC.length?tablaHtml(["Sede","Sin conciliar por la sede","Importe","Más de 7 días","Días de la más antigua"], PC.map(x=>[x.sede+(x.entidad==="BSF"?" (otra entidad)":""), n(x.n).toLocaleString("es-MX"), rdPesos(x.importe), n(x.mas_7).toLocaleString("es-MX"), n(x.dias_max).toLocaleString("es-MX")])):`<p class="status">No hay transferencias por conciliar.</p>`}`;
   const dias=PD?[...new Set(PD.map(x=>x.fecha))].sort().reverse():[], mets=PD?[...new Set(PD.map(x=>x.metodo))].sort():[];
   const tpd=PD==null?"":`<h4 style="margin:12px 0 4px">Pagos por día y método</h4>${PD.length?`<details class="oc-det"><summary>Ver ${dias.length} día${dias.length===1?"":"s"}</summary><div class="rd-tabla-scroll">${tablaHtml(["Día","Sede",...mets], [].concat(...dias.map(d=>[...new Set(PD.filter(x=>x.fecha===d).map(x=>x.sede))].sort().map(se=>[fechaTxt(d), se, ...mets.map(m=>{ const r=PD.find(x=>x.fecha===d&&x.sede===se&&x.metodo===m); return r?`${rdPesos(r.importe)} (${n(r.n)})`:"—"; })]))))}</div></details>`:`<p class="status">Sin pagos en el periodo.</p>`}`;
   const tcp=CP==null?"":`<h4 style="margin:12px 0 4px">Días entre la sesión realizada y su pago</h4>${CP.length?tablaHtml(["Sede","Sesiones pagadas","El mismo día","Promedio de días","Más de 7 días"], CP.map(x=>[x.sede, n(x.n).toLocaleString("es-MX"), n(x.mismo_dia).toLocaleString("es-MX"), String(x.promedio??"—"), n(x.mas_7).toLocaleString("es-MX")])):`<p class="status">Sin sesiones pagadas en el periodo.</p>`}<p class="status" style="margin:4px 0 0">Por sede: sirve para cuidar la operación, nunca para evaluar a una persona.</p>`;
@@ -12151,7 +12152,8 @@ function p98Seg(x){ const g=x.seg; if (!g) return "";
 function p98Archivo(D){ const A=D.archivos; if (!A) return "";
   const dia=t=>t?new Date(t).toLocaleDateString("sv-SE",{timeZone:"America/Mexico_City"}):null, hoy=D.hoy, txt=t=>t?esc(new Date(t).toLocaleString("es-MX",{dateStyle:"short",timeStyle:"short"})):"sin carga";
   const viejo=dia(A.ventas)!==hoy||dia(A.pagos)!==hoy;
-  return `<p class="${viejo?"banner warn":"status"}" style="margin:0 0 10px;display:block">Según el archivo de ventas del ${txt(A.ventas)} y el de pagos del ${txt(A.pagos)}${viejo?" · <b>Los archivos de hoy aún no se cargan:</b> lo que ves puede estar atrasado.":""}</p>`; }
+  const de=(n,t)=>t?`el archivo de ${n} del ${txt(t)}`:`el archivo de ${n} (aún sin carga registrada)`;
+  return `<p class="${viejo?"banner warn":"status"}" style="margin:0 0 10px;display:block">Según ${de("ventas",A.ventas)} y ${de("pagos",A.pagos)}${viejo?" · <b>Los archivos de hoy aún no se cargan:</b> lo que ves puede estar atrasado.":""}</p>`; }
 function p98TurnoHtml(D, lectura){
   if (!("por_confirmar" in D) && !("por_conciliar" in D)) return "";
   const pc=D.por_confirmar||[], tr=D.por_conciliar||[], ve=D.verificadas||[], F=S.p98f||{};
@@ -12164,21 +12166,21 @@ function p98TurnoHtml(D, lectura){
     return `<li class="p98-it"><div class="p98-cab"><b>${esc(x.hora||"—")} · venta ${esc(x.id)}</b>${p98Pill(ok?"sede":"sin")}</div><span class="status">${esc(x.ter||"—")} · ${esc(fechaTxt(x.fecha))}</span>${p98Seg(x)}
       ${ok?"":`<div class="actions">${bt("cita",x.id,"confirmada","Llamé y la persona confirmó",true)}${bt("cita",x.id,"sin_respuesta","No contestó")}${relevoBt("cita",x)}</div>${form(x,"cita")}`}</li>`; };
   const filaTr=x=>{ const ok=x.seg?.accion==="conciliada";
-    return `<li class="p98-it"><div class="p98-cab"><b>${rdPesos(x.importe)} · ${esc(fechaTxt(x.fecha))}${x.venta?` · venta ${esc(x.venta)}`:" · sin venta"}</b>${p98Pill(ok?"sede":"sin")}</div><span class="status">${esc(x.metodo||"Transferencia")} · sin corte de caja · ${Number(x.dias)||0} día${Number(x.dias)===1?"":"s"}</span>${p98Seg(x)}
-      ${ok?`<span class="status">La conciliaste; el archivo de pagos aún no trae el corte. Pasará a «Verificado por el sistema» cuando lo traiga.</span>`:`<div class="actions">${bt("transferencia",x.k,"conciliada","Ya la concilié",true)}${relevoBt("transferencia",x)}</div>${form(x,"transferencia")}`}</li>`; };
+    return `<li class="p98-it"><div class="p98-cab"><b>${rdPesos(x.importe)} · ${esc(fechaTxt(x.fecha))}${x.venta?` · venta ${esc(x.venta)}`:" · sin venta"}</b>${p98Pill(ok?"sede":"sin")}</div><span class="status">${esc(x.metodo||"Transferencia")} · ${Number(x.dias)||0} día${Number(x.dias)===1?"":"s"} sin conciliar</span>${p98Seg(x)}
+      ${ok?`<span class="status">Sale de la lista mañana.</span>`:`<div class="actions">${bt("transferencia",x.k,"conciliada","Ya la concilié",true)}${relevoBt("transferencia",x)}</div>${form(x,"transferencia")}`}</li>`; };
   const abiertas=l=>l.filter(x=>!x.seg||!["confirmada","conciliada"].includes(x.seg.accion)).length;
   if (lectura){ const nada=()=>""; return p98TurnoCuerpo(D, pc, tr, ve, "", nada, nada, abiertas, true); }
   return p98TurnoCuerpo(D, pc, tr, ve, quien, filaCita, filaTr, abiertas, false);
 }
 function p98TurnoCuerpo(D, pc, tr, ve, quien, filaCita, filaTr, abiertas, lectura){
   if (lectura){ filaCita=x=>`<li class="p98-it"><div class="p98-cab"><b>${esc(x.hora||"—")} · venta ${esc(x.id)}</b>${p98Pill(x.seg?.accion==="confirmada"?"sede":"sin")}</div><span class="status">${esc(x.ter||"—")} · ${esc(fechaTxt(x.fecha))}</span>${p98Seg(x)}</li>`;
-    filaTr=x=>`<li class="p98-it"><div class="p98-cab"><b>${rdPesos(x.importe)} · ${esc(fechaTxt(x.fecha))}${x.venta?` · venta ${esc(x.venta)}`:" · sin venta"}</b>${p98Pill(x.seg?.accion==="conciliada"?"sede":"sin")}</div><span class="status">${esc(x.metodo||"Transferencia")} · sin corte de caja · ${Number(x.dias)||0} día${Number(x.dias)===1?"":"s"}</span>${p98Seg(x)}</li>`; }
+    filaTr=x=>`<li class="p98-it"><div class="p98-cab"><b>${rdPesos(x.importe)} · ${esc(fechaTxt(x.fecha))}${x.venta?` · venta ${esc(x.venta)}`:" · sin venta"}</b>${p98Pill(x.seg?.accion==="conciliada"?"sede":"sin")}</div><span class="status">${esc(x.metodo||"Transferencia")} · ${Number(x.dias)||0} día${Number(x.dias)===1?"":"s"} sin conciliar</span>${p98Seg(x)}</li>`; }
   return `${p98Archivo(D)}${quien}
     <section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Citas de mañana por confirmar (${abiertas(pc)} pendiente${abiertas(pc)===1?"":"s"} de ${pc.length})</h3></div>
       <p class="status" style="margin:0 0 6px">Citas de mañana que el archivo trae como «Confirmada» (así quedan también las solo agendadas). Llama desde el sistema de citas y registra aquí el resultado; la cita desaparece del aviso.</p>
       ${pc.length?`<ul class="p98-ls">${pc.map(filaCita).join("")}</ul>`:`<p class="status" style="margin:0">No hay citas de mañana en el archivo.</p>`}</section>
     <section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Transferencias por conciliar (${abiertas(tr)} pendiente${abiertas(tr)===1?"":"s"} de ${tr.length})</h3></div>
-      <p class="status" style="margin:0 0 6px">Pagos por transferencia sin corte de caja en el archivo de pagos. Concílialos contra el estado de cuenta; aquí no se guardan datos bancarios.</p>
+      <p class="status" style="margin:0 0 6px">Transferencias, SPEI y depósitos${D.conciliacion_desde?` desde el ${esc(fechaTxt(D.conciliacion_desde))}`:""} que la sede aún no concilia. Concílialos contra el estado de cuenta; aquí no se guardan datos bancarios.</p>
       ${tr.length?`<ul class="p98-ls">${tr.map(filaTr).join("")}</ul>`:`<p class="status" style="margin:0">No hay transferencias sin corte.</p>`}
       ${ve.length?`<h4 style="margin:10px 0 4px">Verificadas por el sistema (últimos 7 días)</h4><ul class="p98-ls">${ve.map(x=>`<li class="p98-it"><div class="p98-cab"><b>${rdPesos(x.importe)}${x.venta?` · venta ${esc(x.venta)}`:""}</b>${p98Pill("sis")}</div><span class="status">Conciliada por la sede el ${p98Hora(x.en)}; el archivo de pagos ya trae su corte.</span></li>`).join("")}</ul>`:""}</section>`;
 }
@@ -14599,8 +14601,8 @@ render();
        Dirección y personal administrativo solo si tienen permiso en alguna sede (concesión de «rendimiento»). */
     $("#contBtn").hidden = !S.api?.casosLista || !["psicologo","superusuario"].includes(S.rol);
     $("#segcBtn").hidden = !S.api?.casosLista || S.rol!=="admin_sede";
-    $("#pendsedeBtn").hidden = !S.api?.turnoRegistrar || S.rol!=="direccion";   /* P98 · D-P98-7: Dirección consulta en solo lectura sus sedes permitidas */
-    if (S.rol==="direccion"){ VISTA_BTN.pendsede="pendsedeBtn"; VISTA_TXT.pendsede="Pendientes de las sedes"; GRUPO_VISTA.pendsede="Gestión"; }
+    $("#pendsedeBtn").hidden = !S.api?.turnoRegistrar || !["direccion","superusuario"].includes(S.rol);   /* P98 · D-P98-7 (Dirección, sus sedes permitidas) · P99 (Superusuario, las ocho sedes): solo consulta */
+    if (["direccion","superusuario"].includes(S.rol)){ VISTA_BTN.pendsede="pendsedeBtn"; VISTA_TXT.pendsede="Pendientes de las sedes"; GRUPO_VISTA.pendsede="Gestión"; }
     if (S.rol==="admin_sede"){ VISTA_BTN.continuidad="segcBtn"; VISTA_TXT.continuidad="Seguimiento de consultantes"; GRUPO_VISTA.continuidad="Administración"; }
     if (S.api?.casosResumen && ["direccion","administrativo"].includes(S.rol)) S.api.casosResumen().then(r=>{ if (r?.veo_sedes){ $("#contBtn").hidden=false; if (S.view==="inicio") render(); } }).catch(()=>{});
     if (S.rol){ solCargar().catch(()=>{}); notifCargar().catch(()=>{}); setInterval(()=>{ if (!document.hidden) notifCargar().catch(()=>{}); }, 120000); }

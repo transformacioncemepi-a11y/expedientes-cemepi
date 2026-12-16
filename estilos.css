@@ -242,6 +242,8 @@ legend{font:700 12px var(--f-display);text-transform:uppercase;letter-spacing:.0
 /* P98 · Pendientes de la sede: niveles de verificación y lista del turno */
 .p98-sin{background:var(--warn-soft);color:var(--warn)}
 .p98-sede{background:var(--accent-soft,#dbe8f8);color:var(--brand-deep,#044a93)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .p98-sede{background:rgba(120,170,240,.18);color:#a9cbf5}}
+:root[data-theme="dark"] .p98-sede{background:rgba(120,170,240,.18);color:#a9cbf5}
 .p98-sis{background:var(--ok-soft);color:var(--ok)}
 .p98-ls{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .p98-it{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;background:var(--surface,#fff)}
