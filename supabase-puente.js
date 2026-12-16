@@ -1316,6 +1316,9 @@ const cemepi = {
   async rendAvisosVencidas(){ const { data, error } = await sb.from("rend_avisos_vencidas").select("id,sede,dia,total,estado,revisado_en,creado,visto_en").order("dia", { ascending: false }).order("sede").limit(60); if (error) fallo(error); return data || []; },   /* P57 · 138 */
   async rendAvisoMarcar(id, estado){ const { error } = await sb.rpc("rend_aviso_marcar", { p_id: id, p_estado: estado }); if (error) fallo(error); },
   async rendSedePendientes(sede){ const { data, error } = await sb.rpc("rend_sede_pendientes", { p_sede: sede || null }); if (error) fallo(error); return data || {}; },
+  /* P98 · 196: seguimiento del turno (solo la cuenta de sede, su sede) y estado de los archivos del día (Superusuario) */
+  async turnoRegistrar(tipo, ref, accion, nota, quien){ const { data, error } = await sb.rpc("turno_registrar", { p_tipo: tipo, p_ref: ref, p_accion: accion, p_nota: nota || null, p_quien: quien || null }); if (error) fallo(error); return data || {}; },
+  async rendArchivosEstado(){ const { data, error } = await sb.rpc("rend_archivos_estado"); if (error) fallo(error); return data || {}; },
   async rendConciliacion(desde, hasta){ const { data, error } = await sb.rpc("rend_conciliacion", { p_desde: desde, p_hasta: hasta }); if (error) fallo(error); return data || {}; },
   async rendCobranzaSede(activa){ const { error } = await sb.rpc("rend_cobranza_sede", { p_activa: !!activa }); if (error) fallo(error); },
   /* P56 · Fase 2 (132): huella del archivo, tiempos, historial y reversión de la importación más reciente */

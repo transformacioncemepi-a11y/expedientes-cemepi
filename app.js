@@ -1597,12 +1597,16 @@ async function cargarPendientes0(){
       if (r.asignados_sede) pend.push({t:`${r.asignados_sede} caso${r.asignados_sede===1?"":"s"} de continuidad asignado${r.asignados_sede===1?"":"s"} a la sede sin responsable`, d:"Toma la gestión y contacta por la agenda oficial.", act:"continuidad", b:"Atender"});
       if (r.por_hacer) pend.push({t:`${r.por_hacer} acción${r.por_hacer===1?"":"es"} de continuidad para hoy`, d:"Próximas acciones que registraste.", act:"continuidad", b:"Ver"}); }),
     intenta(async()=>{ if (!ES_SEDE()||!S.api.rendSedePendientes) return; const r=await S.api.rendSedePendientes();   /* P55 · solo su sede */
-      const n1=r?.por_cerrar?.length||0, n2=r?.recibos?.length||0, n3=r?.cobranza?.length||0; if (!(n1+n2+n3)) return;
-      pend.push({t:"Pendientes de la sede", d:[n1?`${n1} cita${n1===1?"":"s"} por cerrar`:"", n2?`${n2} recibo${n2===1?"":"s"} por enviar`:"", n3?`${n3} sesi${n3===1?"ón":"ones"} con saldo`:""].filter(Boolean).join(" · ")+".", act:"pendsede", b:"Ver"}); }),
+      const n1=r?.por_cerrar?.length||0, n2=r?.recibos?.length||0, n3=r?.cobranza?.length||0, abierta=x=>!x.seg||["sin_respuesta","relevo","relevo_recibido"].includes(x.seg.accion);
+      const n4=(r?.por_confirmar||[]).filter(abierta).length, n5=(r?.por_conciliar||[]).filter(abierta).length; if (!(n1+n2+n3+n4+n5)) return;   /* P98 · D-P98-4/3 */
+      pend.push({t:"Pendientes de la sede", d:[n4?`${n4} cita${n4===1?"":"s"} de mañana por confirmar`:"", n5?`${n5} transferencia${n5===1?"":"s"} por conciliar`:"", n1?`${n1} cita${n1===1?"":"s"} por cerrar`:"", n2?`${n2} recibo${n2===1?"":"s"} por enviar`:"", n3?`${n3} sesi${n3===1?"ón":"ones"} con saldo`:""].filter(Boolean).join(" · ")+".", act:"pendsede", b:"Ver"}); }),
     intenta(async()=>{ if (S.rol!=="superusuario"||!S.api.rendAvisosVencidas) return; const L=await S.api.rendAvisosVencidas();   /* P57 · 138 */
       const n=L.filter(a=>a.estado==="pendiente").length; if (!n) return;
       pend.push({t:`${n} aviso${n===1?"":"s"} de citas confirmadas con fecha pasada sin revisar`, d:[...new Set(L.filter(a=>a.estado==="pendiente").map(a=>a.sede))].join(" · ")+". Marcar un aviso no cambia ninguna cita.", act:"pendsede", b:"Ver"}); }),
-    intenta(async()=>{ if (S.rol!=="superusuario"||!S.api.rendUltimaImportacion) return;   /* P54 · Etapa 1: importación semanal del archivo de citas */
+    intenta(async()=>{ if (S.rol!=="superusuario"||!S.api.rendUltimaImportacion) return;   /* P98 · D-P98-2: carga diaria de los archivos de ventas y pagos (con 196); sin 196, el aviso semanal de P54 */
+      let a=null; if (S.api.rendArchivosEstado){ try{ a=await S.api.rendArchivosEstado(); }catch(e){ a=null; } }
+      if (a?.hoy){ const falta=[a.ventas_dia!==a.hoy?"ventas":"", a.pagos_dia!==a.hoy?"pagos":""].filter(Boolean); if (!falta.length) return;
+        pend.push({t:`Sube el archivo de ${falta.join(" y el de ")} de hoy`, d:`Para «Pendientes de la sede» (citas de mañana por confirmar y transferencias por conciliar) se acordó cargarlos cada mañana. Último de ventas: ${a.ventas?esc(new Date(a.ventas).toLocaleString("es-MX",{dateStyle:"short",timeStyle:"short"})):"sin carga"}; último de pagos: ${a.pagos?esc(new Date(a.pagos).toLocaleString("es-MX",{dateStyle:"short",timeStyle:"short"})):"sin carga"}`, act:"rendimiento", b:"Importar"}); return; }
       const u=await S.api.rendUltimaImportacion(), dias=u?Math.floor((Date.now()-new Date(u).getTime())/864e5):null;
       if (dias===null||dias>7) pend.push({t:"Importa el archivo de citas de la semana", d:dias===null?"Aún no hay importaciones. Los indicadores de sede y la continuidad se actualizan con el archivo de ventas del sistema de citas.":`La última importación fue hace ${dias} días. Se acordó importar cada semana para que los indicadores y la continuidad no se atrasen.`, act:"rendimiento", b:"Importar"}); }),
     intenta(async()=>{ if (S.rol!=="superusuario") return; const q=p56PorRevisar(); if (!q?.n) return;   /* P56 · decisión del Director: citas pasadas aún «confirmadas» = pendiente de revisar */
@@ -8822,7 +8826,16 @@ const GUIAS = [
     "«Avisos de citas confirmadas con fecha pasada»: al importar el archivo de citas se guarda un aviso por sede y día (solo si las citas pendientes cambiaron) y llega a la campana. Márcalo «En seguimiento» o «Revisado», o «Reabrir». Marcar un aviso no cambia ninguna cita: se cierran en el sistema de citas. El Superusuario ve los avisos de todas las sedes en «Lo que te toca hoy».",
     "«Recibos por enviar»: sesiones realizadas y pagadas cuyo recibo aún no se envía.",
     "«Cobranza»: sesiones realizadas con saldo, por iniciales. Aparece solo cuando la Dirección la activa. Cobra por los medios oficiales de la sede; si conviene dejar constancia, registra una nota administrativa en el expediente, sin datos de contacto.",
-    "Lo corriges en el sistema de citas; la lista se actualiza con la importación semanal."]},
+    "Lo corriges en el sistema de citas; la lista se actualiza con la carga diaria de los archivos de ventas y pagos."]},
+  {t:"Confirmar las citas de mañana, conciliar transferencias y pasar el relevo del turno", si:()=>ES_SEDE()||["superusuario","direccion"].includes(S.rol), pasos:[
+    "Cuenta de sede: en «Lo que te toca hoy» pulsa «Pendientes de la sede». Arriba verás de qué archivo salen los datos; si los archivos de hoy aún no se cargan, un aviso amarillo lo dice.",
+    "Escribe tus iniciales (por ejemplo, A.M.) en «Tus iniciales»: quedan en el registro de cada acción del turno junto con la hora.",
+    "«Citas de mañana por confirmar»: son las citas de mañana que el archivo trae como «Confirmada» (así quedan también las solo agendadas). Llama desde el sistema de citas y pulsa «Llamé y la persona confirmó»: la cita queda «Confirmado por la sede» y sale del aviso. Si nadie contesta, pulsa «No contestó»: sigue pendiente.",
+    "«Transferencias por conciliar»: pagos por transferencia sin corte de caja en el archivo de pagos. Revísalos contra el estado de cuenta y pulsa «Ya la concilié» («Confirmado por la sede»). Cuando un archivo posterior trae el corte, aparece en «Verificadas por el sistema». Aquí no se guardan datos bancarios.",
+    "Si no alcanzas a terminar, pulsa «Pasar al siguiente turno» y escribe una nota breve (sin nombres de consultantes ni datos bancarios). Quien entra pulsa «Recibo el relevo»; hasta entonces el pendiente sigue a cargo de la sede.",
+    "Dirección: en Gestión → «Pendientes de las sedes» elige una de tus sedes permitidas y consulta, solo en lectura, las citas de mañana por confirmar, las transferencias por conciliar, lo verificado y los relevos, con la hora y las iniciales de quien atendió. Dirección no registra: la sede conserva la responsabilidad de su operación. Bosques de Santa Fe aparece solo con autorización individual.",
+    "Superusuario: cada mañana sube el archivo de ventas (Actualizar estadísticas — EODIN) y el de pagos (Importar el archivo de pagos). Exporta las ventas incluyendo las citas de mañana. Si no se cargaron, «Lo que te toca hoy» te lo recuerda.",
+    "Superusuario: en «Ingresos y conciliación» verás, por sede, las transferencias por conciliar con sus días sin corte, los pagos por día y método y los días entre la sesión realizada y su pago. Son datos de la sede, nunca para evaluar a una persona."]},
   {t:"Conceder o quitar acceso a las estadísticas de rendimiento", si:()=>S.rol==="superusuario", pasos:[
     "Entra a Mi espacio → «Estadísticas por sede» y pulsa «Accesos al módulo» (arriba de los filtros).",
     "En «Conceder o denegar» elige a la persona, el acceso («Totales de la sede» o «Totales y resultados individuales»), las sedes (o «Todas las sedes») y, si quieres, la fecha de término. Escribe el motivo y pulsa «Guardar acceso».",
@@ -12015,7 +12028,7 @@ async function rdPendOk(b){
    cuando el Superusuario la activa, la cobranza; «Creado por» no se lee; el archivo de pagos es solo del Superusuario y sus
    observaciones se guardan solo si no parecen traer correo, teléfono ni CURP. Nunca se lee el celular ni el correo del cliente. */
 const P55_FIN=[["Subtotal","subtotal","n"],["Saldo cliente","saldo","n"],["_pagosCount","pagos","i"],["Modificación precio","ajuste","n"],["_reciboEnviado","recibo","b"],["Comisión CEMEPI","com_cemepi","n"],["corte","corte","t"],["Cambio estatus","cambio","d"]];
-const P55_ACC=new Set(["pendsede","p57Marcar","pagGuardar","pagCancelar","concPer","concCob"]);
+const P55_ACC=new Set(["pendsede","p57Marcar","pagGuardar","pagCancelar","concPer","concCob","p98Reg","p98Relevo","p98Cancelar"]);
 function p55Num(x){ const s=String(x??"").replace(/[$,\s]/g,""); if (s==="") return null; const n=Number(s); return Number.isFinite(n)?Math.round(n*100)/100:null; }
 function p55Bool(x){ const s=rdiNz(x); return ["true","1","si","yes","verdadero"].includes(s)?true:["false","0","no","falso"].includes(s)?false:null; }
 function p55Fecha(x){ const s=String(x||"").trim(); let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
@@ -12082,10 +12095,18 @@ function p55ConcHtml(){
       :`<p class="status">Sin pagos importados en el periodo${D.ultimo_pago?` (último pago importado: ${esc(fechaTxt(D.ultimo_pago))})`:""}.</p>`;
   const cob=`<p style="margin:10px 0 0">Cobranza visible para las cuentas de sede: <b>${D.cobranza_sede?"activada":"desactivada"}</b>. <button class="btn sm" type="button" data-act="concCob" data-v="${D.cobranza_sede?"0":"1"}">${D.cobranza_sede?"Desactivar":"Activar"}</button></p>
     <p class="status" style="margin:2px 0 0">Actívala cuando el aviso de privacidad para consultantes incluya la finalidad de cobranza (revisión del abogado, JLAB-0017). Las sedes ven solo su sede, por iniciales.</p>`;
+  /* P98 · D-P98-6: por sede, nunca por persona ni consultante */
+  const PC=D.por_conciliar, PD=D.pagos_dia, CP=D.cita_pago;
+  const tpc=PC==null?"":`<h4 style="margin:12px 0 4px">Transferencias por conciliar (hoy)</h4>${PC.length?tablaHtml(["Sede","Transferencias sin corte","Importe","Más de 7 días","Días de la más antigua"], PC.map(x=>[x.sede+(x.entidad==="BSF"?" (otra entidad)":""), n(x.n).toLocaleString("es-MX"), rdPesos(x.importe), n(x.mas_7).toLocaleString("es-MX"), n(x.dias_max).toLocaleString("es-MX")])):`<p class="status">No hay transferencias sin corte de caja.</p>`}`;
+  const dias=PD?[...new Set(PD.map(x=>x.fecha))].sort().reverse():[], mets=PD?[...new Set(PD.map(x=>x.metodo))].sort():[];
+  const tpd=PD==null?"":`<h4 style="margin:12px 0 4px">Pagos por día y método</h4>${PD.length?`<details class="oc-det"><summary>Ver ${dias.length} día${dias.length===1?"":"s"}</summary><div class="rd-tabla-scroll">${tablaHtml(["Día","Sede",...mets], [].concat(...dias.map(d=>[...new Set(PD.filter(x=>x.fecha===d).map(x=>x.sede))].sort().map(se=>[fechaTxt(d), se, ...mets.map(m=>{ const r=PD.find(x=>x.fecha===d&&x.sede===se&&x.metodo===m); return r?`${rdPesos(r.importe)} (${n(r.n)})`:"—"; })]))))}</div></details>`:`<p class="status">Sin pagos en el periodo.</p>`}`;
+  const tcp=CP==null?"":`<h4 style="margin:12px 0 4px">Días entre la sesión realizada y su pago</h4>${CP.length?tablaHtml(["Sede","Sesiones pagadas","El mismo día","Promedio de días","Más de 7 días"], CP.map(x=>[x.sede, n(x.n).toLocaleString("es-MX"), n(x.mismo_dia).toLocaleString("es-MX"), String(x.promedio??"—"), n(x.mas_7).toLocaleString("es-MX")])):`<p class="status">Sin sesiones pagadas en el periodo.</p>`}<p class="status" style="margin:4px 0 0">Por sede: sirve para cuidar la operación, nunca para evaluar a una persona.</p>`;
   return sec(`<h4 style="margin:8px 0 4px">Ventas (archivo de citas)</h4>${tv}<p class="status" style="margin:4px 0 0">«Con datos de cobro» cuenta las sesiones cuyo archivo traía subtotal, saldo y pagos; las importadas antes de este cambio se completan en la siguiente importación.</p>
-    <h4 style="margin:12px 0 4px">Pagos (archivo de pagos)</h4>${tp}${cob}`);
+    <h4 style="margin:12px 0 4px">Pagos (archivo de pagos)</h4>${tp}${tpc}${tpd}${tcp}${cob}`);
 }
-async function p55SedeCargar(){ try{ const [datos, avisos]=await Promise.all([S.rol==="superusuario"?Promise.resolve({}):S.api.rendSedePendientes(), S.api.rendAvisosVencidas?S.api.rendAvisosVencidas().catch(()=>null):null]);
+async function p55SedeCargar(){ try{ const lec=S.rol==="direccion"||S.rol==="superusuario";   /* P98 · D-P98-7: Dirección y Superusuario eligen la sede (solo lectura) */
+    const pide=lec?(S.psdSede?S.api.rendSedePendientes(S.psdSede).catch(e=>{ if (S.rol==="superusuario") return {}; throw e; }):(S.rol==="direccion"?S.api.rendSedePendientes(null):Promise.resolve({}))):S.api.rendSedePendientes();
+    const [datos, avisos]=await Promise.all([pide, S.api.rendAvisosVencidas&&S.rol!=="direccion"?S.api.rendAvisosVencidas().catch(()=>null):null]);
     S.psd={datos, avisos}; }catch(e){ S.psd={error:e?.message||"No se pudo consultar."}; } if (S.view==="pendsede") render(); }
 /* P57 · 138: avisos guardados de citas confirmadas con fecha pasada (por sede y día; nunca cambian el estado de una cita) */
 const P57_EST={pendiente:"⏳ Pendiente", en_seguimiento:"🔎 En seguimiento", revisado:"✅ Revisado", resuelto:"🌱 Resuelto por la importación"};
@@ -12099,22 +12120,86 @@ function p57AvisosHtml(L){
     ${L.length?`<div class="tbl-wrap"><table><thead><tr>${su?"<th>Sede</th>":""}<th>Día</th><th>Citas</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${filas}</tbody></table></div>`:`<p class="status" style="margin:0">Aún no hay avisos guardados.</p>`}</section>`;
 }
 function p55SedeHtml(){
-  const cab=`<div class="phead">${migas()}<h1>🧾 Pendientes de la sede</h1></div><p class="status" style="margin:-6px 0 14px">Lo que falta cerrar, cobrar o enviar según el archivo del sistema de citas. Sin nombres: solo iniciales. Se corrige en el sistema de citas y esta lista se actualiza con la importación semanal.</p>`;
+  const cab=`<div class="phead">${migas()}<h1>🧾 Pendientes de la sede</h1></div><p class="status" style="margin:-6px 0 14px">Lo que falta cerrar, cobrar o enviar según el archivo del sistema de citas. Sin nombres: solo iniciales. Se corrige en el sistema de citas y esta lista se actualiza con la carga diaria de los archivos.</p>`;
   const P=S.psd; if (!P) return `<div class="wrap" style="padding-block:24px">${cab}${cargandoHtml("Consultando…")}</div>`;
   if (P.error) return `<div class="wrap" style="padding-block:24px">${cab}<p class="banner bad">${esc(P.error)}</p></div>`;
   const D=P.datos||{}, f=x=>esc(fechaTxt(x)), ini=x=>x||"(sin iniciales)";
   const bloque=(t,desc,l,cols,fila)=>`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>${t} (${l.length})</h3></div><p class="status" style="margin:0 0 6px">${desc}</p>${l.length?tablaHtml(cols,l.map(fila)):`<p class="status" style="margin:0">Nada pendiente.</p>`}</section>`;
   const pc=D.por_cerrar||[], rc=D.recibos||[];
-  if (S.rol==="superusuario") return `<div class="wrap" style="padding-block:24px">${cab}${p57AvisosHtml(P.avisos||[])}</div>`;
+  if (S.rol==="superusuario"||S.rol==="direccion"){   /* P98 · D-P98-7: consulta por sede, solo lectura */
+    const ls=S.rol==="superusuario"?[...SEDES]:(D.sedes||[]);
+    const sel=S.api?.turnoRegistrar&&ls.length?`<div class="row" style="gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap"><label for="p98Sede" class="status" style="margin:0">Sede:</label><select id="p98Sede" class="inp" style="max-width:260px"><option value="">Elige una sede…</option>${ls.map(n=>`<option${n===S.psdSede?" selected":""}>${esc(n)}</option>`).join("")}</select></div>`:"";
+    const turno=S.psdSede&&D.sede?`<p class="banner" style="display:block;margin:0 0 10px">Solo lectura: la sede ${esc(D.sede)} registra y conserva la responsabilidad de su operación.</p>${p98TurnoHtml(D, true)}`:(S.rol==="direccion"&&!ls.length?`<p class="status">No tienes sedes para consultar.</p>`:"");
+    return `<div class="wrap" style="padding-block:24px">${cab}${sel}${turno}${S.rol==="superusuario"?p57AvisosHtml(P.avisos||[]):""}</div>`; }
   return `<div class="wrap" style="padding-block:24px">${cab}${D.sede?`<p style="margin:0 0 10px"><b>Sede:</b> ${esc(D.sede)}</p>`:""}
     ${p57AvisosHtml(P.avisos)}
+    ${p98TurnoHtml(D)}
     ${bloque("Citas por cerrar","Citas ya pasadas que siguen «confirmadas»: marca en el sistema de citas si se realizaron, se cancelaron o hubo inasistencia. Mientras tanto no cuentan como sesión.",pc,["Venta","Iniciales","Fecha","Hora","Terapeuta"],x=>[x.id,ini(x.ini),fechaTxt(x.fecha),x.hora||"—",x.ter||"—"])}
     ${bloque("Recibos por enviar","Sesiones realizadas y pagadas cuyo recibo aún no se envía.",rc,["Venta","Iniciales","Fecha","Terapeuta"],x=>[x.id,ini(x.ini),fechaTxt(x.fecha),x.ter||"—"])}
     ${D.cobranza==null?`<section class="note"><div class="note-h"><h3>Cobranza</h3></div><p class="status" style="margin:0">Se mostrará cuando la Dirección la active (antes se revisa el aviso de privacidad para consultantes).</p></section>`
       :bloque("Cobranza","Sesiones realizadas con saldo pendiente. Gestiona el cobro por los medios oficiales de la sede; si conviene dejar constancia, usa una nota administrativa en el expediente (sin datos de contacto).",D.cobranza,["Venta","Iniciales","Fecha","Terapeuta","Saldo"],x=>[x.id,ini(x.ini),fechaTxt(x.fecha),x.ter||"—",rdPesos(x.saldo)])}
   </div>`;
 }
+/* P98 · 196: citas de mañana por confirmar (D-P98-4), transferencias por conciliar (D-P98-3) y relevo de turno, en «Pendientes de la sede»
+   (solo la cuenta de sede, D-P98-5). Niveles: Sin verificar · Confirmado por la sede · Verificado por el sistema. Nunca cambia una cita ni un pago. */
+const P98_NIV={sin:["p98-sin","Sin verificar"], sede:["p98-sede","Confirmado por la sede"], sis:["p98-sis","Verificado por el sistema"]};
+const p98Pill=k=>`<span class="pill ${P98_NIV[k][0]}">${P98_NIV[k][1]}</span>`;
+const p98Hora=t=>t?esc(new Date(t).toLocaleString("es-MX",{weekday:"short",hour:"2-digit",minute:"2-digit"})):"";
+function p98Seg(x){ const g=x.seg; if (!g) return "";
+  const q=g.quien?` · ${esc(g.quien)}`:"", t={confirmada:"Llamé y la persona confirmó", sin_respuesta:"No contestó", conciliada:"Conciliada por la sede", relevo:"Pasada al siguiente turno", relevo_recibido:"Relevo recibido"}[g.accion]||g.accion;
+  return `<span class="status">${t} · ${p98Hora(g.en)}${q}${g.nota?` · «${esc(g.nota)}»`:""}</span>`; }
+function p98Archivo(D){ const A=D.archivos; if (!A) return "";
+  const dia=t=>t?new Date(t).toLocaleDateString("sv-SE",{timeZone:"America/Mexico_City"}):null, hoy=D.hoy, txt=t=>t?esc(new Date(t).toLocaleString("es-MX",{dateStyle:"short",timeStyle:"short"})):"sin carga";
+  const viejo=dia(A.ventas)!==hoy||dia(A.pagos)!==hoy;
+  return `<p class="${viejo?"banner warn":"status"}" style="margin:0 0 10px;display:block">Según el archivo de ventas del ${txt(A.ventas)} y el de pagos del ${txt(A.pagos)}${viejo?" · <b>Los archivos de hoy aún no se cargan:</b> lo que ves puede estar atrasado.":""}</p>`; }
+function p98TurnoHtml(D, lectura){
+  if (!("por_confirmar" in D) && !("por_conciliar" in D)) return "";
+  const pc=D.por_confirmar||[], tr=D.por_conciliar||[], ve=D.verificadas||[], F=S.p98f||{};
+  const quien=`<div class="row" style="gap:8px;align-items:center;margin:0 0 10px;flex-wrap:wrap"><label for="p98Quien" class="status" style="margin:0">Tus iniciales (para el registro del turno):</label><input id="p98Quien" class="inp" style="max-width:110px" maxlength="12" placeholder="A.M." value="${esc(S.p98Quien||"")}" autocomplete="off"></div>`;
+  const form=(x,tipo)=>F.ref===(x.id||x.k)?`<div style="width:100%"><label class="status" for="p98Nota">Nota breve para quien recibe (sin nombres de consultantes ni datos bancarios)</label><textarea id="p98Nota" class="inp" rows="2" maxlength="300"></textarea>
+      <div class="actions"><button class="btn primary sm" type="button" data-act="p98Reg" data-t="${tipo}" data-ref="${esc(x.id||x.k)}" data-a="relevo">Pasar al siguiente turno</button><button class="btn sm" type="button" data-act="p98Cancelar">Cancelar</button></div></div>`:"";
+  const bt=(tipo,ref,a,t,prim)=>`<button class="btn sm${prim?" primary":""}" type="button" data-act="p98Reg" data-t="${tipo}" data-ref="${esc(ref)}" data-a="${a}">${t}</button>`;
+  const relevoBt=(tipo,x)=>x.seg?.accion==="relevo"?bt(tipo,x.id||x.k,"relevo_recibido","Recibo el relevo",true):`<button class="btn sm" type="button" data-act="p98Relevo" data-ref="${esc(x.id||x.k)}">Pasar al siguiente turno</button>`;
+  const filaCita=x=>{ const ok=x.seg?.accion==="confirmada";
+    return `<li class="p98-it"><div class="p98-cab"><b>${esc(x.hora||"—")} · venta ${esc(x.id)}</b>${p98Pill(ok?"sede":"sin")}</div><span class="status">${esc(x.ter||"—")} · ${esc(fechaTxt(x.fecha))}</span>${p98Seg(x)}
+      ${ok?"":`<div class="actions">${bt("cita",x.id,"confirmada","Llamé y la persona confirmó",true)}${bt("cita",x.id,"sin_respuesta","No contestó")}${relevoBt("cita",x)}</div>${form(x,"cita")}`}</li>`; };
+  const filaTr=x=>{ const ok=x.seg?.accion==="conciliada";
+    return `<li class="p98-it"><div class="p98-cab"><b>${rdPesos(x.importe)} · ${esc(fechaTxt(x.fecha))}${x.venta?` · venta ${esc(x.venta)}`:" · sin venta"}</b>${p98Pill(ok?"sede":"sin")}</div><span class="status">${esc(x.metodo||"Transferencia")} · sin corte de caja · ${Number(x.dias)||0} día${Number(x.dias)===1?"":"s"}</span>${p98Seg(x)}
+      ${ok?`<span class="status">La conciliaste; el archivo de pagos aún no trae el corte. Pasará a «Verificado por el sistema» cuando lo traiga.</span>`:`<div class="actions">${bt("transferencia",x.k,"conciliada","Ya la concilié",true)}${relevoBt("transferencia",x)}</div>${form(x,"transferencia")}`}</li>`; };
+  const abiertas=l=>l.filter(x=>!x.seg||!["confirmada","conciliada"].includes(x.seg.accion)).length;
+  if (lectura){ const nada=()=>""; return p98TurnoCuerpo(D, pc, tr, ve, "", nada, nada, abiertas, true); }
+  return p98TurnoCuerpo(D, pc, tr, ve, quien, filaCita, filaTr, abiertas, false);
+}
+function p98TurnoCuerpo(D, pc, tr, ve, quien, filaCita, filaTr, abiertas, lectura){
+  if (lectura){ filaCita=x=>`<li class="p98-it"><div class="p98-cab"><b>${esc(x.hora||"—")} · venta ${esc(x.id)}</b>${p98Pill(x.seg?.accion==="confirmada"?"sede":"sin")}</div><span class="status">${esc(x.ter||"—")} · ${esc(fechaTxt(x.fecha))}</span>${p98Seg(x)}</li>`;
+    filaTr=x=>`<li class="p98-it"><div class="p98-cab"><b>${rdPesos(x.importe)} · ${esc(fechaTxt(x.fecha))}${x.venta?` · venta ${esc(x.venta)}`:" · sin venta"}</b>${p98Pill(x.seg?.accion==="conciliada"?"sede":"sin")}</div><span class="status">${esc(x.metodo||"Transferencia")} · sin corte de caja · ${Number(x.dias)||0} día${Number(x.dias)===1?"":"s"}</span>${p98Seg(x)}</li>`; }
+  return `${p98Archivo(D)}${quien}
+    <section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Citas de mañana por confirmar (${abiertas(pc)} pendiente${abiertas(pc)===1?"":"s"} de ${pc.length})</h3></div>
+      <p class="status" style="margin:0 0 6px">Citas de mañana que el archivo trae como «Confirmada» (así quedan también las solo agendadas). Llama desde el sistema de citas y registra aquí el resultado; la cita desaparece del aviso.</p>
+      ${pc.length?`<ul class="p98-ls">${pc.map(filaCita).join("")}</ul>`:`<p class="status" style="margin:0">No hay citas de mañana en el archivo.</p>`}</section>
+    <section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Transferencias por conciliar (${abiertas(tr)} pendiente${abiertas(tr)===1?"":"s"} de ${tr.length})</h3></div>
+      <p class="status" style="margin:0 0 6px">Pagos por transferencia sin corte de caja en el archivo de pagos. Concílialos contra el estado de cuenta; aquí no se guardan datos bancarios.</p>
+      ${tr.length?`<ul class="p98-ls">${tr.map(filaTr).join("")}</ul>`:`<p class="status" style="margin:0">No hay transferencias sin corte.</p>`}
+      ${ve.length?`<h4 style="margin:10px 0 4px">Verificadas por el sistema (últimos 7 días)</h4><ul class="p98-ls">${ve.map(x=>`<li class="p98-it"><div class="p98-cab"><b>${rdPesos(x.importe)}${x.venta?` · venta ${esc(x.venta)}`:""}</b>${p98Pill("sis")}</div><span class="status">Conciliada por la sede el ${p98Hora(x.en)}; el archivo de pagos ya trae su corte.</span></li>`).join("")}</ul>`:""}</section>`;
+}
+async function p98Accion(a, b){
+  if (a==="p98Relevo"){ S.p98Quien=(document.getElementById("p98Quien")?.value||S.p98Quien||"").trim(); S.p98f={ref:b.dataset.ref}; render(); setTimeout(()=>document.getElementById("p98Nota")?.focus(),30); return; }
+  if (a==="p98Cancelar"){ S.p98f=null; return render(); }
+  if (a==="p98Reg") return p98Registrar(b);
+}
+async function p98Registrar(b){
+  const q=(document.getElementById("p98Quien")?.value||S.p98Quien||"").trim().toUpperCase(); S.p98Quien=q;
+  if (q && !/^[A-ZÁÉÍÓÚÑÜ.]{2,12}$/.test(q)) return toast("Escribe solo tus iniciales (por ejemplo, A.M.).");
+  const ac=b.dataset.a, nota=ac==="relevo"?(document.getElementById("p98Nota")?.value||"").trim():null;
+  if (ac==="relevo" && nota.length<5) return toast("Escribe una nota breve para quien recibe el relevo.");
+  b.disabled=true;
+  try{ await S.api.turnoRegistrar(b.dataset.t, b.dataset.ref, ac, nota, q||null); S.p98f=null;
+    toast({confirmada:"Cita confirmada: ya no aparece en el aviso.", sin_respuesta:"Anotado: la cita sigue pendiente.", conciliada:"Transferencia conciliada por la sede.", relevo:"Pasada al siguiente turno.", relevo_recibido:"Relevo recibido."}[ac]||"Guardado.");
+    return p55SedeCargar(); }
+  catch(e){ b.disabled=false; toast(e?.message||"No se pudo guardar."); }
+}
 async function p55Accion(a, b){
+  if (a.startsWith("p98")) return p98Accion(a, b);
   if (a==="pendsede"){ S.view="pendsede"; S.psd=null; render(); return p55SedeCargar(); }
   if (a==="p57Marcar"){ b.disabled=true; try{ await S.api.rendAvisoMarcar(b.dataset.id, b.dataset.e);
       const x=(S.psd?.avisos||[]).find(v=>v.id===b.dataset.id); if (x){ x.estado=b.dataset.e; x.revisado_en=b.dataset.e==="pendiente"?null:new Date().toISOString(); }
@@ -12134,6 +12219,8 @@ async function p55Accion(a, b){
       toast(`✅ Pagos aplicados con éxito: ${R.pagos.length.toLocaleString("es-MX")} en el archivo y ${c?.ausentes||0} ausentes.`); return p55ConcCargar(); }
     catch(e){ S.pag={...S.pag, guardando:null}; toast(e?.message||"No se pudo guardar. Puedes repetir la importación: no se duplica nada."); return render(); } }
 }
+document.addEventListener("change", e=>{ if (e.target?.id!=="p98Sede") return;   /* P98 · D-P98-7 */
+  S.psdSede=e.target.value||null; S.psd=null; render(); p55SedeCargar(); });
 document.addEventListener("change", async e=>{
   if (e.target?.id!=="rdPagArchivo" || !e.target.files?.[0]) return; const f=e.target.files[0]; S.pag={procesando:true}; render();
   try{ const {cab,filas}=await p56Tabla(f), R=p55Pagos(cab, filas); if (!R.pagos.length) throw new Error("El archivo no tiene pagos válidos.");
@@ -14512,6 +14599,8 @@ render();
        Dirección y personal administrativo solo si tienen permiso en alguna sede (concesión de «rendimiento»). */
     $("#contBtn").hidden = !S.api?.casosLista || !["psicologo","superusuario"].includes(S.rol);
     $("#segcBtn").hidden = !S.api?.casosLista || S.rol!=="admin_sede";
+    $("#pendsedeBtn").hidden = !S.api?.turnoRegistrar || S.rol!=="direccion";   /* P98 · D-P98-7: Dirección consulta en solo lectura sus sedes permitidas */
+    if (S.rol==="direccion"){ VISTA_BTN.pendsede="pendsedeBtn"; VISTA_TXT.pendsede="Pendientes de las sedes"; GRUPO_VISTA.pendsede="Gestión"; }
     if (S.rol==="admin_sede"){ VISTA_BTN.continuidad="segcBtn"; VISTA_TXT.continuidad="Seguimiento de consultantes"; GRUPO_VISTA.continuidad="Administración"; }
     if (S.api?.casosResumen && ["direccion","administrativo"].includes(S.rol)) S.api.casosResumen().then(r=>{ if (r?.veo_sedes){ $("#contBtn").hidden=false; if (S.view==="inicio") render(); } }).catch(()=>{});
     if (S.rol){ solCargar().catch(()=>{}); notifCargar().catch(()=>{}); setInterval(()=>{ if (!document.hidden) notifCargar().catch(()=>{}); }, 120000); }

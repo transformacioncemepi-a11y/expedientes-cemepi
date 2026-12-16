@@ -1548,16 +1548,34 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
   P.avisos=P.avisos||[{id:"a1",sede:"Lindavista",dia:hace(0),total:2,estado:"pendiente",revisado_en:null},{id:"a2",sede:"Lindavista",dia:hace(7),total:5,estado:"revisado",revisado_en:new Date(Date.now()-5*864e5).toISOString()},{id:"a3",sede:"Victoria",dia:hace(0),total:1,estado:"pendiente",revisado_en:null},{id:"a4",sede:"Lindavista",dia:hace(14),total:3,estado:"resuelto",revisado_en:new Date(Date.now()-12*864e5).toISOString()}];
   cemepi.rendAvisosVencidas=async()=>P.avisos.filter(a=>ROL_U==="superusuario"||a.sede==="Lindavista").map(a=>({...a}));
   cemepi.rendAvisoMarcar=async(id,e)=>{ const a=P.avisos.find(x=>x.id===id); if (a){ a.estado=e; a.revisado_en=e==="pendiente"?null:new Date().toISOString(); } };
-  cemepi.rendSedePendientes=async()=>({sede:"Lindavista", cobranza_activa:P.cob,
+  cemepi.rendSedePendientes=async(sedePed)=>{ const r=await p98Sede(); if (ROL_U!=="direccion") return r;   /* P98 · D-P98-7: Dirección, solo lectura y sin Bosques de Santa Fe */
+    const ls=["Lindavista","Victoria"]; if (!sedePed) return {sede:null, solo_lectura:true, sedes:ls};
+    if (!ls.includes(sedePed)) throw new Error("Esa sede no está entre las que puedes consultar.");
+    const {por_cerrar, recibos, cobranza, cobranza_activa, ...resto}=r; return {...resto, sede:sedePed, solo_lectura:true, sedes:ls}; };
+  const p98Sede=async()=>({sede:"Lindavista", cobranza_activa:P.cob,
     por_cerrar:[{id:"90001",ini:"A.B.",fecha:hace(6),hora:"10:00",ter:"Psicóloga Ejemplo"},{id:"90007",ini:"C.D.E.",fecha:hace(3),hora:"17:00",ter:"Psicólogo Ejemplo"}],
     recibos:[{id:"89990",ini:"F.G.",fecha:hace(4),ter:"Psicóloga Ejemplo"}],
-    cobranza:P.cob?[{id:"89970",ini:"H.I.",fecha:hace(9),ter:"Psicólogo Ejemplo",saldo:350}]:null});
+    cobranza:P.cob?[{id:"89970",ini:"H.I.",fecha:hace(9),ter:"Psicólogo Ejemplo",saldo:350}]:null,
+    ...(P98_OFF?{}:{hoy:hace(0), archivos:{ventas:new Date(Date.now()-(P98_VIEJO?864e5:2*36e5)).toISOString(), corte:hace(0), pagos:new Date(Date.now()-(P98_VIEJO?864e5:2*36e5)).toISOString()},
+      por_confirmar:[{id:"91001",fecha:hace(-1),hora:"10:00",ter:"Psicóloga Ejemplo",seg:P.seg["91001"]||null},{id:"91002",fecha:hace(-1),hora:"17:00",ter:"Psicólogo Ejemplo",seg:P.seg["91002"]||null}],
+      por_conciliar:[{k:"aa11#1",venta:"91118",fecha:hace(1),importe:850,metodo:"Transferencia",dias:1,seg:P.seg["aa11#1"]||null},{k:"aa12#1",venta:null,fecha:hace(9),importe:400,metodo:"SPEI",dias:9,seg:P.seg["aa12#1"]||null}],
+      verificadas:[{k:"aa09#1",en:new Date(Date.now()-864e5).toISOString(),venta:"91090",importe:600}]})});
+  /* P98 · 196 */
+  const P98_OFF=new URLSearchParams(location.search).get("p98")==="0", P98_VIEJO=new URLSearchParams(location.search).get("p98")==="viejo";
+  P.seg=P.seg||{};
+  cemepi.turnoRegistrar=async(tipo,ref,accion,nota,quien)=>{ if (accion==="relevo"&&(!nota||nota.length<5)) throw new Error("Escribe una nota breve para quien recibe el relevo.");
+    if (quien&&!/^[A-ZÁÉÍÓÚÑÜ.]{2,12}$/.test(quien)) throw new Error("Escribe solo tus iniciales (por ejemplo, A.M.).");
+    P.seg[ref]={accion,en:new Date().toISOString(),quien:quien||null,nota:nota||null}; return {id:"x"}; };
+  cemepi.rendArchivosEstado=async()=>({hoy:hace(0), ventas:new Date(Date.now()-(P98_VIEJO?864e5:2*36e5)).toISOString(), ventas_dia:P98_VIEJO?hace(1):hace(0), pagos:new Date(Date.now()-(P98_VIEJO?864e5:2*36e5)).toISOString(), pagos_dia:P98_VIEJO?hace(1):hace(0)});
   cemepi.rendConciliacion=async()=>({cobranza_sede:P.cob, ultimo_pago:hace(2),
     ventas:[{sede:"Lindavista",entidad:"S.C.",realizadas:120,con_datos:118,subtotal:72000,ajuste:-3500,comision:28800,comision_cemepi:39700,saldo:2100,sin_pago:5,dias_cierre:1.4},
             {sede:"Victoria",entidad:"S.C.",realizadas:95,con_datos:95,subtotal:57000,ajuste:-1200,comision:22800,comision_cemepi:33000,saldo:900,sin_pago:2,dias_cierre:0.8},
             {sede:"Bosques de Santa Fe",entidad:"BSF",realizadas:30,con_datos:30,subtotal:24000,ajuste:0,comision:9600,comision_cemepi:14400,saldo:0,sin_pago:0,dias_cierre:0.5}],
     pagos:[{sede:"Lindavista",entidad:"S.C.",metodo:"Efectivo",n:60,importe:33000,facturado:5000,sin_venta:1},{sede:"Lindavista",entidad:"S.C.",metodo:"Tarjeta",n:55,importe:34000,facturado:12000,sin_venta:0},
-           {sede:"Bosques de Santa Fe",entidad:"BSF",metodo:"Transferencia",n:30,importe:24000,facturado:24000,sin_venta:0}]});
+           {sede:"Bosques de Santa Fe",entidad:"BSF",metodo:"Transferencia",n:30,importe:24000,facturado:24000,sin_venta:0}],
+    por_conciliar:[{sede:"Lindavista",entidad:"S.C.",n:2,importe:1250,dias_max:9,mas_7:1},{sede:"Bosques de Santa Fe",entidad:"BSF",n:1,importe:800,dias_max:2,mas_7:0}],
+    pagos_dia:[{fecha:hace(1),sede:"Lindavista",metodo:"Efectivo",n:3,importe:1800},{fecha:hace(1),sede:"Lindavista",metodo:"Transferencia",n:2,importe:1250},{fecha:hace(2),sede:"Victoria",metodo:"Tarjeta",n:4,importe:2400}],
+    cita_pago:[{sede:"Lindavista",n:110,mismo_dia:96,promedio:0.6,mas_7:3},{sede:"Victoria",n:93,mismo_dia:90,promedio:0.2,mas_7:0}]});
 })();
 /* P59 F2 (143): eliminar nota con motivo y registro del modo copiar y pegar, imitando las reglas del servidor */
 window.__notaElim=[]; window.__copias=[];
