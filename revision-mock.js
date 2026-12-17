@@ -268,6 +268,14 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
     "CDOC-2027-0002":[{folio:"CDOC-2027-0002",de_estado:null,a_estado:"propuesto",de_ruta:null,a_ruta:"C",motivo:"Clasificación automática",en:"2026-12-17T11:00:00Z"},{folio:"CDOC-2027-0002",de_estado:"propuesto",a_estado:"propuesto",de_ruta:"C",a_ruta:"B",motivo:"Los contratos aún no se firman: solo Reglamento",en:"2026-12-17T11:30:00Z"}]};
   cemepi.cdocLista=async()=>{ if (!["superusuario","direccion"].includes(ROL)) return []; return W.cdoc; };
   cemepi.cdocHistorial=async f=>W.cdocH[f]||[];
+  cemepi.cdocPersonas=async()=>[{id:"f1",nombre:"Colaboradora Ficticia Uno"},{id:"f2",nombre:"Colaborador Ficticio Dos"}];
+  cemepi.cdocRegistrar=async(campo,col,antes,despues)=>{ if (campo==="salario"&&col==="f2") return {ruta:"D",folio:null,motivo:"El contrato de la persona aún no está firmado: el cambio se corrige en el borrador antes de firmar (D-P103-4)."};
+    const n="CDOC-2026-"+String(W.cdoc.length+1).padStart(4,"0"); W.cdoc.unshift({folio:n,ruta:"A",ruta_sugerida:"A",estado:"propuesto",prioritaria:true,relacion:"laboral",campo,colaboradores:col?{nombre:"Colaboradora Ficticia Uno"}:null,
+      dato_anterior:antes?{descripcion:antes}:null,dato_nuevo:{descripcion:despues},documentos:["Contrato individual · cláusula SÉPTIMA (salario)"],materias:["salario"],motivo_ruta:"Cambia la remuneración pactada.",evidencias:[],propuesto_en:new Date().toISOString(),origen:"manual"});
+    W.cdocH[n]=[{folio:n,de_estado:null,a_estado:"propuesto",a_ruta:"A",motivo:"Registro manual",en:new Date().toISOString()}]; return {ruta:"A",folio:n,reutilizado:false}; };
+  cemepi.cdocMover=async(f,e,m,ru,ev)=>{ const x=W.cdoc.find(y=>y.folio===f); if (!x) throw new Error("Folio no encontrado.");
+    (W.cdocH[f]=W.cdocH[f]||[]).push({folio:f,de_estado:x.estado,a_estado:e,de_ruta:x.ruta,a_ruta:ru||x.ruta,motivo:m||(ev?"Evidencia: "+ev[0].ref:null),en:new Date().toISOString()});
+    x.estado=e; if (ru) x.ruta=ru; if (ev) x.evidencias=[...(x.evidencias||[]),...ev]; return true; };
   /* P74 · Tonalli Lex con datos FICTICIOS: solo Superusuario con código (en el simulador, el código es 123456) */
   const lexSU=()=>{ if (ROL!=="superusuario"||!W.mfaOk) throw {message:"Tonalli Lex es exclusivo del Superusuario con código de verificación."}; };
   W.lexP=[{id:"ZZ-1",fecha:"10/12/2026",pregunta:"¿Pregunta ficticia de prueba?",clase:"NB · ejemplo",recomendacion:"Opción ficticia A",estado:"pendiente_decision",respuesta:null}];

@@ -5586,7 +5586,7 @@ async function cdocCargar(){
   render(); }
 const cdocDato=x=>{ if (x==null) return "—"; if (typeof x!=="object") return esc(String(x)); return esc(Object.entries(x).map(([k,v])=>`${k}: ${typeof v==="object"?JSON.stringify(v):v}`).join(" · ")); };
 function cdocHtml(){
-  const C=S.cdoc||{}, env=x=>`<div class="phead">${migas()}<h1>Cambios documentales</h1><span><button class="btn sm" type="button" data-act="cdoc">Actualizar</button></span></div><div class="wrap cdoc" style="padding-block:24px;display:flex;flex-direction:column;gap:14px">${x}</div>`;
+  const C=S.cdoc||{}, env=x=>`<div class="phead">${migas()}<h1>Cambios documentales</h1><span><button class="btn sm primary" type="button" data-act="cdocNuevo">Registrar cambio</button> <button class="btn sm" type="button" data-act="cdoc">Actualizar</button></span></div><div class="wrap cdoc" style="padding-block:24px;display:flex;flex-direction:column;gap:14px">${x}</div>`;
   if (!cdocPuedeVer()) return env(`<div class="banner bad">Esta consulta es para la Dirección, RR. HH. y el Superusuario.</div>`);
   if (C.error && !C.lista) return env(`<div class="banner bad">${esc(C.error)}</div>`);
   if (!C.lista) return env(`<p class="status">Cargando…</p>`);
@@ -5601,7 +5601,7 @@ function cdocHtml(){
       <p class="status" style="margin:0">${esc(x.motivo_ruta)}</p>
       <div><button class="btn sm" type="button" data-act="cdocVer" data-f="${esc(x.folio)}" aria-expanded="${ab}">${ab?"Ocultar detalle":"Ver detalle"}</button></div>
       ${ab?cdocDetalle(x):""}</section>`; };
-  return env(`${tabs}${aviso}${lista.length?lista.map(fila).join(""):`<p class="status">No hay folios en esta vista.</p>`}`);
+  return env(`${C.form?cdocForm():""}${tabs}${aviso}${lista.length?lista.map(fila).join(""):`<p class="status">No hay folios en esta vista.</p>`}`);
 }
 function cdocDetalle(x){
   const H=(S.cdoc.hist||{})[x.folio];
@@ -5612,11 +5612,73 @@ function cdocDetalle(x){
     <tr><th>Ruta sugerida / actual</th><td>${esc(x.ruta_sugerida)} / ${esc(x.ruta)}</td></tr>
     <tr><th>Evidencia</th><td>${ev?`<ul style="margin:0;padding-left:18px">${ev}</ul>`:"Sin evidencia registrada"}</td></tr>
     ${x.archivado_motivo?`<tr><th>Motivo de archivo</th><td>${esc(x.archivado_motivo)}</td></tr>`:""}</tbody></table></div>
+    ${cdocAcciones(x)}
     <h4 style="margin:6px 0 0">Historial</h4>${!H?`<p class="status">Cargando…</p>`:H.length?`<ol style="margin:0;padding-left:20px">${H.map(h=>`<li>${esc(fechaLarga(h.en.slice(0,10)))}: ${esc(CDOC_EST[h.a_estado]||h.a_estado)}${h.de_ruta&&h.de_ruta!==h.a_ruta?` · ruta ${esc(h.de_ruta)} → ${esc(h.a_ruta)}`:""}${h.motivo?` · ${esc(h.motivo)}`:""}</li>`).join("")}</ol>`:`<p class="status">Sin movimientos.</p>`}`; }
+const CDOC_TIPOS=[["horario_permanente","Horario acordado permanente","cambia_totales","Cambia el total semanal, los días o las horas presenciales"],["salario","Salario"],["puesto","Puesto o funciones","afin","Las funciones nuevas son afines a las pactadas"],["sede","Sede","dentro_pactadas","La sede ya está comprendida en lo pactado"],["consultorio","Consultorio","dentro_sede","Es dentro de la misma sede"],["honorarios","Honorarios (independiente)"],["comision","Comisión (independiente)"],["condicion_economica","Otra condición económica"],["entidad","Entidad empleadora"],["config_jornada","Jornada general (todas las personas)"],["procedimiento_registro","Procedimiento de entrada y salida"],["descansos","Descansos y vacaciones generales","contrato_distinto","Algún contrato los pacta distinto"],["sanciones","Disciplina y sanciones"],["otro","Otro (lo revisa Lex)"]];
+const CDOC_GENERALES=["config_jornada","procedimiento_registro","descansos","sanciones"];
+function cdocForm(){
+  const C=S.cdoc, F=C.f_form||{}, t=CDOC_TIPOS.find(x=>x[0]===F.campo)||CDOC_TIPOS[0], gen=CDOC_GENERALES.includes(t[0]);
+  const personas=(C.personas||[]).map(p=>`<option value="${esc(p.id)}" ${F.col===p.id?"selected":""}>${esc(p.nombre)}</option>`).join("");
+  return `<section class="note" aria-labelledby="cdocFT"><div class="note-h"><h3 id="cdocFT">Registrar cambio</h3></div>
+    <p class="status" style="margin:0">El servidor decide la ruta con la matriz aprobada: si la persona es independiente, si su contrato ya está firmado y qué documento se revisa. Si el cambio es operativo, no se crea folio.</p>
+    <label>Tipo de cambio<select id="cdF_campo">${CDOC_TIPOS.map(x=>`<option value="${x[0]}" ${x[0]===t[0]?"selected":""}>${esc(x[1])}</option>`).join("")}</select></label>
+    ${gen?`<p class="status" style="margin:0">Cambio general: no lleva persona.</p>`:`<label>Persona<select id="cdF_col"><option value="">Elige…</option>${personas}</select></label>`}
+    ${t[2]?`<label class="chk"><input type="checkbox" id="cdF_det" ${F.det?"checked":""}> ${esc(t[3])}</label>`:""}
+    <label>Dato anterior (opcional)<input id="cdF_antes" maxlength="300" value="${esc(F.antes||"")}" placeholder="Por ejemplo: 46 h presenciales"></label>
+    <label>Dato nuevo<input id="cdF_despues" maxlength="300" value="${esc(F.despues||"")}" placeholder="Por ejemplo: 42 h presenciales y 4 en línea"></label>
+    <label>Vigencia propuesta (opcional)<input type="date" id="cdF_vig" value="${esc(F.vig||"")}"></label>
+    <label>Nota (opcional)<input id="cdF_nota" maxlength="600" value="${esc(F.nota||"")}"></label>
+    <p class="status" style="margin:0">No escribas teléfonos, correos, domicilios ni datos clínicos.</p>
+    <div><button class="btn sm primary" type="button" data-act="cdocGuardar">Registrar</button> <button class="btn sm" type="button" data-act="cdocCerrar">Cancelar</button></div></section>`;
+}
+function cdocAcciones(x){
+  const su=S.rol==="superusuario", b=(e,t,extra="")=>`<button class="btn sm" type="button" data-act="cdocMover" data-f="${esc(x.folio)}" data-e="${e}" ${extra}>${t}</button>`;
+  const acc=[];
+  if (x.estado==="propuesto") acc.push(b("en_revision","Pasar a revisión"));
+  if (x.estado==="en_revision" && su) acc.push(b("aprobado_formalizar","Aprobar para formalizar"));
+  if (x.estado==="aprobado_formalizar" && su) acc.push(b("formalizado","Registrar formalización"));
+  if (x.estado==="formalizado" && su) acc.push(b("vigente","Marcar vigente"));
+  if (["propuesto","en_revision"].includes(x.estado)) acc.push(`<button class="btn sm" type="button" data-act="cdocRuta" data-f="${esc(x.folio)}">Cambiar ruta</button>`);
+  if (x.estado!=="archivado") acc.push(b("archivado","Archivar"));
+  const ev=x.estado!=="archivado"&&x.estado!=="vigente"?`<div class="cdoc-ev"><label>Evidencia<select id="cdE_${esc(x.folio)}">${Object.entries(CDOC_EV).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("")}</select></label>
+    <button class="btn sm" type="button" data-act="cdocEvid" data-f="${esc(x.folio)}">Agregar evidencia</button></div>`:"";
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">${acc.join("")}</div>${ev}
+    <p class="status" style="margin:0">Solo el Superusuario aprueba, registra la formalización y marca vigente. Un folio prioritario necesita la revisión de Lex antes de aprobarse.</p>`;
+}
+const cdocLeerForm=()=>{ const C=S.cdoc; C.f_form={ campo:$("#cdF_campo")?.value, col:$("#cdF_col")?.value||"", det:!!$("#cdF_det")?.checked,
+  antes:$("#cdF_antes")?.value||"", despues:$("#cdF_despues")?.value||"", vig:$("#cdF_vig")?.value||"", nota:$("#cdF_nota")?.value||"" }; return C.f_form; };
+document.addEventListener("change", e=>{ if (e.target?.id==="cdF_campo" && S.cdoc){ cdocLeerForm(); S.cdoc.f_form.det=false; render(); $("#cdF_campo")?.focus(); } });   /* P103 F2 */
 async function cdocAccion(a, b){
   if (a==="cdoc"){ S.view="cdoc"; S.sel=null; return cdocCargar(); }
   const C=S.cdoc; if (!C) return;
   if (a==="cdocFiltro"){ C.f=b.dataset.f; C.sel=null; return render(); }
+  if (a==="cdocNuevo"){ C.form=true; C.f_form=C.f_form||{campo:"horario_permanente"}; render();
+    if (!C.personas){ try{ C.personas=await S.api.cdocPersonas(); }catch(e){ C.personas=[]; toast(e?.message||"No se pudo cargar la lista de personas."); } render(); }
+    return $("#cdF_campo")?.focus(); }
+  if (a==="cdocCerrar"){ C.form=false; return render(); }
+  if (a==="cdocCampo"){ cdocLeerForm(); C.f_form.det=false; return render(); }
+  if (a==="cdocGuardar"){ const F=cdocLeerForm(), t=CDOC_TIPOS.find(x=>x[0]===F.campo), gen=CDOC_GENERALES.includes(F.campo);
+    if (!gen && !F.col) return toast("Elige a la persona.");
+    if (F.despues.trim().length<2) return toast("Describe el dato nuevo.");
+    try{ const r=await S.api.cdocRegistrar(F.campo, gen?null:F.col, F.antes, F.despues, t?.[2]?{[t[2]]:F.det}:{}, F.vig, F.nota);
+      C.form=false; C.f_form=null;
+      toast(r?.folio?(r.reutilizado?`Ya existía: ${r.folio}.`:`Folio ${r.folio} creado (ruta ${r.ruta}).`):`Sin folio: ${r?.motivo||"cambio operativo."}`);
+      return cdocCargar(); }catch(e){ return toast(e?.message||"No se pudo registrar."); } }
+  if (a==="cdocMover"){ const fo=b.dataset.f, e=b.dataset.e; let m=null;
+    if (e==="archivado"){ m=await pedirTexto("Motivo para archivar (5 caracteres o más)"); if (!m) return; }
+    else if (!(await confirmar(`¿${b.textContent.trim()} el folio ${fo}?`))) return;
+    try{ await S.api.cdocMover(fo, e, m); toast("Listo."); C.hist={...(C.hist||{}), [fo]:undefined}; await cdocCargar(); C.sel=fo; C.hist[fo]=await S.api.cdocHistorial(fo); return render(); }
+    catch(err){ return toast(err?.message||"No se pudo mover el folio."); } }
+  if (a==="cdocRuta"){ const fo=b.dataset.f, x=(C.lista||[]).find(y=>y.folio===fo); if (!x) return;
+    const ru=(await pedirTexto("Ruta nueva: A, B, C o E", ""))?.trim().toUpperCase(); if (!ru) return;
+    if (!["A","B","C","E"].includes(ru)) return toast("La ruta debe ser A, B, C o E.");
+    const m=await pedirTexto("Motivo del cambio de ruta (5 caracteres o más)"); if (!m) return;
+    try{ await S.api.cdocMover(fo, x.estado, m, ru); toast(`Ruta cambiada a ${ru}.`); C.hist={...(C.hist||{}), [fo]:undefined}; await cdocCargar(); C.sel=fo; C.hist[fo]=await S.api.cdocHistorial(fo); return render(); }
+    catch(err){ return toast(err?.message||"No se pudo cambiar la ruta."); } }
+  if (a==="cdocEvid"){ const fo=b.dataset.f, x=(C.lista||[]).find(y=>y.folio===fo), tipo=document.getElementById("cdE_"+fo)?.value; if (!x||!tipo) return;
+    const ref=await pedirTexto(`${CDOC_EV[tipo]}: referencia breve (3 caracteres o más)\nFolio, acuse o nombre del documento. Sin datos personales.`); if (!ref) return;
+    try{ await S.api.cdocMover(fo, x.estado, null, null, [{tipo, ref}]); toast("Evidencia agregada."); C.hist={...(C.hist||{}), [fo]:undefined}; await cdocCargar(); C.sel=fo; C.hist[fo]=await S.api.cdocHistorial(fo); return render(); }
+    catch(err){ return toast(err?.message||"No se pudo agregar la evidencia."); } }
   if (a==="cdocVer"){ const fo=b.dataset.f; C.sel=C.sel===fo?null:fo; render();
     if (C.sel && !(C.hist||{})[fo]){ try{ C.hist={...(C.hist||{}), [fo]:await S.api.cdocHistorial(fo)}; }catch(e){ C.hist={...(C.hist||{}), [fo]:[]}; toast(e?.message||"No se pudo cargar el historial."); } render(); } }
 }
@@ -8741,7 +8803,7 @@ const GUIAS = [
   {t:"Registrar la verificación de apertura y cierre de la sede", si:()=>!$("#recBtn")?.hidden && ["administrativo","superusuario"].includes(S.rol), pasos:["Abre Mi espacio → Espacios y mantenimiento → Apertura y cierre.","Todos los puntos vienen marcados como «bien»: desmarca solo lo que necesita atención y escribe brevemente qué falla.","Pulsa Registrar verificación. Cada punto sin marcar se vuelve una orden de trabajo para la sede.","Se hace una vez por turno (apertura y cierre). Los profesionales independientes no la llenan."]},
   {t:"Dar seguimiento a las órdenes de trabajo de la sede", si:()=>!$("#recBtn")?.hidden && ["admin_sede","superusuario"].includes(S.rol), pasos:["Abre Mi espacio → Espacios y mantenimiento → Órdenes de trabajo.","En cada orden elige el siguiente paso, quién la atiende (área o servicio, sin teléfonos personales) y, cuando ya se revisó, la causa.","Una orden nunca se cierra sola: primero «Resuelta», después la confirma quien reportó (o la sede) y al final se cierra.","Si la causa podría implicar responsabilidad de una persona, elige «Uso inadecuado por acreditar»: queda derivada al procedimiento humano del Módulo 03. La app no genera cobros ni descuentos.","Las revisiones normativas (extintores y verificación ocular) generan sus órdenes solas una semana antes de la fecha; tras un sismo, usa «Revisiones normativas → Generar verificación ocular»."]},
   {t:"Registrar quién tiene cada llave de la sede", si:()=>!$("#recBtn")?.hidden && ["admin_sede","superusuario"].includes(S.rol), pasos:["Abre Mi espacio → Espacios y mantenimiento → Llaves.","Registra la puerta, una descripción sin códigos y el número de copias.","En cada llave elige a la persona y pulsa Registrar entrega; al recibirla de vuelta, pulsa Registrar devolución.","Nunca escribas códigos de alarma, combinaciones ni contraseñas: el sistema los rechaza."]},
-  {t:"Cambios documentales: cuándo un cambio necesita convenio o reforma", si:()=>["superusuario","direccion"].includes(S.rol)||(S.api?.rhNivel||0)>=2, pasos:["Entra a Documentos → Cambios documentales. Ahí aparece un folio CDOC por cada cambio que puede modificar algo pactado o el Reglamento.","Rutas: A = contrato de la persona (o Carta Compromiso si es independiente), B = Reglamento Interior, C = ambos, E = por revisar en CEMEPI Lex. Los ajustes operativos (consultorio dentro de la sede, corrección de marcaciones, permisos) no crean folio.","«Revisión prioritaria» marca los cambios que tocan salario, jornada, descansos, prestaciones, sanciones o derechos: Lex los revisa antes de aprobarlos.","Abre «Ver detalle» para ver el dato anterior y el nuevo, la cláusula o artículo que se revisa, la evidencia y el historial.","Solo el Superusuario autoriza formalizar. Un folio vigente no cambia por sí solo contratos, asistencia, nómina ni descuentos.","No ves a la persona reservada ni a Bosques de Santa Fe salvo autorización."]},
+  {t:"Cambios documentales: cuándo un cambio necesita convenio o reforma", si:()=>["superusuario","direccion"].includes(S.rol)||(S.api?.rhNivel||0)>=2, pasos:["Entra a Documentos → Cambios documentales. Ahí aparece un folio CDOC por cada cambio que puede modificar algo pactado o el Reglamento.","Rutas: A = contrato de la persona (o Carta Compromiso si es independiente), B = Reglamento Interior, C = ambos, E = por revisar en CEMEPI Lex. Los ajustes operativos (consultorio dentro de la sede, corrección de marcaciones, permisos) no crean folio.","«Revisión prioritaria» marca los cambios que tocan salario, jornada, descansos, prestaciones, sanciones o derechos: Lex los revisa antes de aprobarlos.","Abre «Ver detalle» para ver el dato anterior y el nuevo, la cláusula o artículo que se revisa, la evidencia y el historial.","Se crean solos: un horario acordado permanente que cambia el total semanal, los días o las horas presenciales; una asignación en otra sede o con otro puesto; un cambio en la jornada general, la tolerancia, los medios de registro o los días de vacaciones.","Mientras el contrato de la persona no esté firmado, un cambio suyo de jornada, salario, puesto o sede no crea folio: se corrige en el borrador antes de firmar.","Para registrar uno a mano (por ejemplo, un salario): «Registrar cambio», elige el tipo, la persona y describe el dato anterior y el nuevo, sin teléfonos, correos ni datos clínicos. El sistema decide la ruta.","En «Ver detalle»: «Pasar a revisión», «Cambiar ruta» (con motivo), «Agregar evidencia» (convenio, acuse, dictamen de Lex) y «Archivar» (con motivo).","Solo el Superusuario aprueba, registra la formalización y marca vigente. Un folio vigente no cambia por sí solo contratos, asistencia, nómina ni descuentos.","No ves a la persona reservada ni a Bosques de Santa Fe salvo autorización."]},
   {t:"Horario de 42 h presenciales y horas en línea", si:()=>["superusuario","direccion","admin_sede"].includes(S.rol)||S.api?.modalidad==="nomina"||S.rol==="administrativo", pasos:["El acuerdo es de hasta 42 h presenciales por semana; las demás, hasta el máximo semanal del año (46 h en 2027), son en línea con día y hora fijos.","Para registrar un horario: Mi espacio → Asistencia → Horarios acordados → «+ Registrar horario». En cada bloque elige «Presencial» o «En línea».","La app no deja guardar más de 42 h presenciales ni más horas en línea de las que faltan para el máximo semanal.","En tu horario las horas en línea aparecen con «(en línea)». Para trabajarlas, en Registrar mi entrada y salida elige «En línea (remoto)» antes de pulsar Entrada; al terminar registra tu salida igual. No se pide ubicación."]},
   {t:"Asignar consultorios a los horarios", si:()=>!$("#recBtn")?.hidden && ["superusuario","direccion","admin_sede","administrativo"].includes(S.rol), pasos:["Abre Mi espacio → Espacios y mantenimiento → «Consultorios y horarios». Primero registra los consultorios de la sede en la pestaña «Espacios».","La cuenta de sede asigna: en «Asignar consultorio habitual» elige a la persona, un bloque de su horario acordado (o escribe el día y las horas), el consultorio y desde qué fecha. La Dirección y la recepción solo consultan.","El consultorio no forma parte del horario acordado: asignarlo o cambiarlo no cambia la jornada, el contrato ni los derechos de la persona.","«Por revisar esta semana» avisa traslapes, una persona en dos espacios, consultorios en mantenimiento con bloques próximos (con los libres a esa hora) y bloques sin consultorio. Son avisos: no bloquean nada.","Para una reparación o una sustitución, usa «Cambiar ese día»: solo cambia esa fecha y la semana siguiente vuelve al habitual. Escribe el motivo sin datos de consultantes.","«Aprovechamiento de los consultorios» muestra indicadores del espacio, nunca de las personas: «Asignado» es lo capturado, «Inferido» lo deducido del archivo de ventas y «Sin dato» lo que falta. El % de ocupación aparece cuando la Dirección fija las horas de apertura.","Psicología independiente: el consultorio no se asigna como lugar ni horario de trabajo; se consigna como dato de uso del espacio («Consignar para su uso») y se ve con la etiqueta «Uso». Lo que viene de su Carta Compromiso lleva además la etiqueta «Carta» y no se modifica aquí."]},
   {t:"Ver mi consultorio de la semana", si:()=>!$("#recBtn")?.hidden && S.rol==="psicologo", pasos:["Abre Mi espacio → Espacios y mantenimiento → «Mi consultorio».","Ves el consultorio de cada bloque en la semana; usa «Semana siguiente» para ver la próxima.","Si eres psicóloga o psicólogo independiente, el consultorio aparece como «Disponible para tu uso»: es un dato del espacio que CEMEPI pone a tu disposición, no un lugar ni un horario de trabajo asignado. Si no lo usarás, avísale a tu sede.","Si el consultorio no está en condiciones, avísalo en «Reportar». Si necesitas otro, pídelo a tu sede: el consultorio no cambia tu horario ni tu jornada."]},
@@ -13546,7 +13608,7 @@ async function despacharClic(ev){
   if (IMP_ACC.has(a)) return impAccion(a, b);   /* P65 · Impulso CEMEPI */
   if (EDI_ACC.has(a)) return ediAccion(a, b);   /* P66 · Inteligencia editorial */
   if (TLX_ACC.has(a)) return tlxAccion(a, b);   /* P74 · Tonalli Lex */
-  if (a==="cdoc"||a==="cdocVer"||a==="cdocFiltro") return cdocAccion(a, b);   /* P103 F1 */
+  if (a.startsWith("cdoc")) return cdocAccion(a, b);   /* P103 F1–F2 */
   if (REC_ACC.has(a)) return recAccion(a, b);   /* P79 · Módulo 10 */
   if (a==="lectTam"){ localStorage.setItem("lectTam", String(Math.min(LECT_TAM.length-1,Math.max(0,lecturaTamAplicar()+(+b.dataset.d||0))))); lecturaTamAplicar(); return render(); }   /* P76 */
   if (TDC_ACC.has(a)) return tdcAccion(a, b);   /* P75 · Tonalli Docs */

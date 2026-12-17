@@ -822,6 +822,12 @@ const cemepi = {
   /* 203 · Control de cambios documentales (P103 F1, D-P103-3): lectura con RLS; el servidor decide quién ve cada folio */
   async cdocLista(){ const { data, error } = await sb.from("cambios_documentales").select("*, colaboradores(nombre)").order("propuesto_en", { ascending: false }).limit(300);
     if (error) fallo(error); return data || []; },
+  async cdocPersonas(){ const { data, error } = await sb.from("colaboradores").select("id,nombre,estatus").neq("estatus", "baja").order("nombre");
+    if (error) fallo(error); return data || []; },
+  async cdocRegistrar(campo, col, antes, despues, det, vigencia, nota){ const { data, error } = await sb.rpc("cdoc_registrar_manual", { p_campo: campo, p_colaborador: col || null,
+      p_antes: antes || null, p_despues: despues, p_det: det || {}, p_vigencia: vigencia || null, p_nota: nota || null }); if (error) fallo(error); return data; },
+  async cdocMover(folio, estado, motivo, ruta, evidencia){ const { data, error } = await sb.rpc("cdoc_mover", { p_folio: folio, p_estado: estado, p_motivo: motivo || null,
+      p_ruta: ruta || null, p_evidencia: evidencia || null }); if (error) fallo(error); return data; },
   async cdocHistorial(folio){ const { data, error } = await sb.from("cambios_documentales_historial").select("*").eq("folio", folio).order("en");
     if (error) fallo(error); return data || []; },
   /* 169 · Tonalli Lex (P74, D-P74-1/2): todo lo valida el servidor (Superusuario con sesión aal2) */
