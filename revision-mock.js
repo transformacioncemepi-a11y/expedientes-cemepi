@@ -324,7 +324,7 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
   cemepi.validarCorte=async(e,d,h)=>{ if (ROL!=="superusuario") den(); W.cortes.push({id:"k"+Date.now(),entidad_id:e,desde:d,hasta:h,estado:"validado",validado_en:new Date().toISOString()}); };
   cemepi.guardarConfigAsistencia=async(c,v)=>{ if (ROL!=="superusuario") den(); W.config[c]=v; };
   /* 117 · P49 · horario acordado (hasta 46 h), avisos y registro para la autoridad (simulación) */
-  W.config.jornada_acordada=W.config.jornada_acordada||{horas_semana:46}; W.config.aplica.admin_sede=false;
+  W.config.jornada_acordada=W.config.jornada_acordada||{horas_semana:46,presencial_horas:42}; W.config.aplica.admin_sede=false;
   const blq=[{dia:1,inicio:"08:00",fin:"14:00"},{dia:1,inicio:"16:00",fin:"20:00"},{dia:2,inicio:"12:00",fin:"20:00"},{dia:4,inicio:"12:00",fin:"20:00"},{dia:6,inicio:"08:00",fin:"14:00"}];
   W.acordados=W.acordados||[{id:"ha1",colaborador_id:"c4",desde:mas(hoy,-20),hasta:null,bloques:blq,minutos_semana:2160,estado:"vigente",enterado_en:null,motivo:null,respuesta:null,propuesto_en:mas(hoy,-20)},
     {id:"ha2",colaborador_id:"c4",desde:mas(hoy,3),hasta:null,bloques:[...blq,{dia:3,inicio:"09:00",fin:"13:00"}],minutos_semana:2400,estado:"propuesto",enterado_en:null,motivo:"Ajuste por agenda de la sede",respuesta:null,propuesto_en:mas(hoy,-1)}];
