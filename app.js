@@ -1001,12 +1001,12 @@ function renderList(){
   el.innerHTML=grupos.map(s=>{ const g=arr.filter(p=>(p.ficha?.sede||"")===s); if(!g.length) return "";
     return `<div class="grupo"><span>${esc(s||"Sin sede")}</span><b>${g.length}</b></div>${porTerapeuta(g)}`; }).join("");
 }
-const VISTA_TXT={vistacuenta:"Vista por cuenta y perfil",cdoc:"Cambios documentales",recursos:"Espacios y mantenimiento",tdocs:"Tonalli Docs",tlex:"Tonalli Lex",editorial:"Inteligencia editorial",edihoy:"Contenidos CEMEPI de hoy",impulso:"Impulso CEMEPI",reconocimientos:"Reconocimientos Tonalli",inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
+const VISTA_TXT={precorridos:"Recorridos de prueba",vistacuenta:"Vista por cuenta y perfil",cdoc:"Cambios documentales",recursos:"Espacios y mantenimiento",tdocs:"Tonalli Docs",tlex:"Tonalli Lex",editorial:"Inteligencia editorial",edihoy:"Contenidos CEMEPI de hoy",impulso:"Impulso CEMEPI",reconocimientos:"Reconocimientos Tonalli",inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
   reglamento:"Reglamento",contratos:"Contratos",permisos:"Usuarios y permisos",documentacion:"Documentación",ayuda:"Ayuda"};
 /* Estructura de la organización: un solo botón con pestañas (2026-11-22) */
 const ESTR_VISTAS=[["sedes","Sedes"],["entidades","Entidades fiscales"],["areas","Áreas"],["puestos","Puestos y funciones"],["vacantes","Vacantes"]];
-const VISTA_BTN={vistacuenta:"vcBtn",cdoc:"cdocBtn",recursos:"recBtn",tdocs:"tdcBtn",tlex:"tlxBtn",editorial:"ediBtn",edihoy:"ediHoyBtn",impulso:"impBtn",reconocimientos:"isorBtn",inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
-const GRUPO_VISTA={vistacuenta:"Configuración",cdoc:"Documentos",recursos:"Mi espacio",canal:"Mi espacio",exp:"Atención",terapeutas:"Atención",colaboradores:"Personas",organigrama:"Personas",supervision:"Personas",incorporacion:"Desarrollo del personal",asistencia:"Personas",
+const VISTA_BTN={precorridos:"precBtn",vistacuenta:"vcBtn",cdoc:"cdocBtn",recursos:"recBtn",tdocs:"tdcBtn",tlex:"tlxBtn",editorial:"ediBtn",edihoy:"ediHoyBtn",impulso:"impBtn",reconocimientos:"isorBtn",inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
+const GRUPO_VISTA={precorridos:"Gestión",vistacuenta:"Configuración",cdoc:"Documentos",recursos:"Mi espacio",canal:"Mi espacio",exp:"Atención",terapeutas:"Atención",colaboradores:"Personas",organigrama:"Personas",supervision:"Personas",incorporacion:"Desarrollo del personal",asistencia:"Personas",
   docs:"Documentos",contratos:"Documentos",documentacion:"Documentos",reglamento:"Documentos",miasis:"Mi espacio",continuidad:"Mi espacio",miinc:"Mi espacio",miinfo:"Mi espacio",misol:"Mi espacio",rendimiento:"Mi espacio",micalendario:"Mi espacio",comunidad:"Comunidad y desarrollo",raices:"Comunidad y desarrollo",misacuerdos:"Mi espacio",miintegracion:"Comunidad y desarrollo",porleer:"Mi espacio",docreq:"Mi espacio",docrv:"Mi espacio",acuerdos:"Desarrollo del personal",bandejaSol:"Personas",perfprof:"Desarrollo del personal",catalogo:"Desarrollo del personal",
   tablero:"Administración",salud:"Administración",reconocimientos:"Administración",impulso:"Administración",editorial:"Administración",edihoy:"Comunidad y desarrollo",orgresumen:"Administración",indicadores:"Administración",uso:"Administración",
   sedes:"Configuración",entidades:"Configuración",areas:"Configuración",puestos:"Configuración",vacantes:"Configuración",seguridad:"Configuración",usuarios:"Configuración",permisos:"Configuración",
@@ -1385,7 +1385,7 @@ function renderVista(){
   if (S.nuevoExp && (S.view!=="exp" || S.sel!==S.nuevoExp.id)){ S.pacientes.delete(S.nuevoExp.id); S.nuevoExp=null; S.nuevoRef=null; setTimeout(renderList,0); }
   const d=$("#detail"); S.dirty=false; S.stale=false; S.editado=false; marcarNav(); document.body.classList.remove("menu-abierto");
   const p=S.pacientes.get(S.sel);
-  $("#app").classList.toggle("open", !!p || ["vistacuenta","perfil","recursos","reconocimientos","impulso","cdoc","tlex","tdocs","editorial","edihoy","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
+  $("#app").classList.toggle("open", !!p || ["precorridos","vistacuenta","perfil","recursos","reconocimientos","impulso","cdoc","tlex","tdocs","editorial","edihoy","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
   if (S.view==="perfil"){ d.innerHTML=perfilHtml(); activarPad(); return; }
   if (S.view==="terapeutas"){ d.innerHTML=terapeutasHtml(); return; }
   if (S.view==="usuarios"){ d.innerHTML=usuariosHtml(); return; }
@@ -1426,6 +1426,7 @@ function renderVista(){
   if (S.view==="editorial"){ d.innerHTML=ediPanelHtml(); return; }   /* P66 */
   if (S.view==="tlex"){ d.innerHTML=tlxHtml(); return; }   /* P74 */
   if (S.view==="cdoc"){ d.innerHTML=cdocHtml(); return; }   /* P103 F1 */
+  if (S.view==="precorridos"){ d.innerHTML=precHtml(); return; }   /* P106 · 209 */
   if (S.view==="tdocs"){ d.innerHTML=tdcHtml(); return; }   /* P75 */
   if (S.view==="edihoy"){ d.innerHTML=ediHoyHtml(); return; }   /* P66 */
   if (S.view==="porleer"){ d.innerHTML=porLeerHtml(); return; }
@@ -5585,6 +5586,57 @@ async function cdocCargar(){
   catch(e){ S.cdoc={...S.cdoc, cargando:false, error:e?.message||"No se pudieron cargar los cambios documentales."}; }
   render(); }
 const cdocDato=x=>{ if (x==null) return "—"; if (typeof x!=="object") return esc(String(x)); return esc(Object.entries(x).map(([k,v])=>`${k}: ${typeof v==="object"?JSON.stringify(v):v}`).join(" · ")); };
+/* P106 · 209: «Recorridos de prueba». El Superusuario autoriza cada ejecución; la base corre el guion con cuentas y datos ficticios,
+   lo deshace y guarda solo la evidencia por paso. Sin IA ni servicios externos. */
+const PREC_EST={"Pasó":"p98-sede","Falló":"bad","Bloqueado":"p98-sin","Requiere prueba humana":"p98-sin"};
+async function precCargar(){
+  S.prec={...(S.prec||{}), cargando:true, error:null}; render();
+  try{ const [cat, hist]=await Promise.all([S.api.pruebaRecorridos(), S.api.pruebaEjecuciones(20)]); S.prec={...S.prec, cargando:false, cat, hist}; }
+  catch(e){ S.prec={...S.prec, cargando:false, error:e?.message||"No se pudieron cargar los recorridos."}; }
+  render();
+}
+async function precVersion(){ try{ const t=await (await fetch("sw.js",{cache:"no-store"})).text(); return (t.match(/cemepi-v\d+/)||[null])[0]; }catch(e){ return null; } }
+function precPasos(ps){
+  return `<ol class="p98-ls" style="list-style:none;padding:0">${(ps||[]).map(x=>`<li class="p98-it"><div class="p98-cab"><b>${esc(String(x.paso))}. ${esc(x.titulo||"")}</b>${x.estado?`<span class="pill ${PREC_EST[x.estado]||""}">${esc(x.estado)}</span>`:""}</div>
+    <span class="status"><b>Acción:</b> ${esc(x.accion||"—")}</span><span class="status"><b>Esperado:</b> ${esc(x.esperado||"—")}</span>
+    ${x.observado?`<span class="status" style="white-space:pre-line"><b>Observado:</b> ${esc(x.observado)}</span>`:""}</li>`).join("")}</ol>`;
+}
+function precEjec(e){
+  const est={pasó:"Pasó", falló:"Falló", bloqueado:"Bloqueado"}[e.estado]||e.estado;
+  return `<details class="oc-det" style="margin:0 0 8px"><summary>${esc(e.recorrido)} · ${esc(new Date(e.en).toLocaleString("es-MX",{dateStyle:"short",timeStyle:"short"}))} · <b>${esc(est)}</b> · ${esc(e.version_app||"versión sin dato")} · ${Number(e.ms)||0} ms</summary>${precPasos(e.pasos)}</details>`;
+}
+function precHtml(){
+  const P=S.prec||{}, env=x=>`<div class="phead">${migas()}<h1>Recorridos de prueba</h1><span><button class="btn sm" type="button" data-act="precActualizar">Actualizar</button></span></div>${x}`;
+  if (S.rol!=="superusuario") return env(`<div class="banner bad">Los recorridos de prueba son solo para el Superusuario.</div>`);
+  if (P.cargando && !P.cat) return env(`<p class="status">Cargando…</p>`);
+  if (P.error) return env(`<div class="banner bad">${esc(P.error)}</div>`);
+  const ult=k=>(P.hist||[]).find(e=>e.recorrido===k);
+  const tarjeta=r=>{ const u=ult(r.clave), ab=P.sel===r.clave;
+    return `<section class="card" style="margin-bottom:14px"><div class="note-h"><h3>${esc(r.clave)} · ${esc(r.nombre)}</h3></div>
+      <p class="status" style="margin:0 0 6px">${esc(r.proposito)}</p>
+      <p class="status" style="margin:0 0 8px">Última ejecución: ${u?`${esc(new Date(u.en).toLocaleString("es-MX",{dateStyle:"short",timeStyle:"short"}))} · <b>${esc({pasó:"Pasó",falló:"Falló",bloqueado:"Bloqueado"}[u.estado]||u.estado)}</b> · ${esc(u.version_app||"—")}`:"ninguna"}</p>
+      <div class="actions"><button class="btn sm" type="button" data-act="precVer" data-k="${esc(r.clave)}" aria-expanded="${ab}">${ab?"Ocultar pasos":"Ver pasos"}</button></div>
+      ${ab?`${precPasos([...(r.pasos||[]), ...(r.humanos||[]).map(h=>({...h, estado:"Requiere prueba humana"}))])}
+        <label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="precAut-${esc(r.clave)}"> <span>Autorizo ejecutar este recorrido con cuentas y datos ficticios. Todo se deshace al terminar; solo se guarda el resultado.</span></label>
+        <div class="actions"><button class="btn primary sm" type="button" data-act="precEjecutar" data-k="${esc(r.clave)}">Ejecutar</button></div>`:""}
+      ${P.res&&P.res.recorrido===r.clave?`<h4 style="margin:12px 0 4px">Resultado: ${esc({pasó:"Pasó",falló:"Falló",bloqueado:"Bloqueado"}[P.res.estado]||P.res.estado)} · ${Number(P.res.ms)||0} ms · ${esc(P.res.version_app||"—")}</h4>${precPasos(P.res.pasos)}`:""}</section>`; };
+  return env(`<p class="status" style="max-width:80ch">Cada recorrido comprueba un proceso con cuentas y registros ficticios dentro de la base y lo deshace al terminar: no cambia datos reales ni envía avisos. Solo queda la evidencia (versión, hora, quién autorizó y el resultado de cada paso), que se conserva 12 meses. No sustituye el piloto con personas ni la revisión de la pantalla.</p>
+    ${(P.cat||[]).map(tarjeta).join("")}
+    <section class="card"><div class="note-h"><h3>Historial (${(P.hist||[]).length})</h3></div>${(P.hist||[]).length?(P.hist||[]).map(precEjec).join(""):`<p class="status" style="margin:0">Aún no hay ejecuciones.</p>`}</section>`);
+}
+async function precAccion(a, b){
+  const P=S.prec=S.prec||{};
+  if (a==="precorridos"){ S.view="precorridos"; S.sel=null; return precCargar(); }
+  if (a==="precActualizar") return precCargar();
+  if (a==="precVer"){ P.sel=P.sel===b.dataset.k?null:b.dataset.k; return render(); }
+  if (a==="precEjecutar"){ const k=b.dataset.k;
+    if (!document.getElementById("precAut-"+k)?.checked) return toast("Marca la autorización para ejecutar el recorrido.");
+    b.disabled=true; b.textContent="Ejecutando…";
+    try{ P.res=await S.api.pruebaEjecutar(k, true, await precVersion()); P.hist=await S.api.pruebaEjecuciones(20).catch(()=>P.hist); render();
+      toast(`Recorrido ${k}: ${{pasó:"pasó",falló:"falló",bloqueado:"bloqueado"}[P.res?.estado]||"terminado"}.`); }
+    catch(e){ b.disabled=false; b.textContent="Ejecutar"; toast(e?.message||"No se pudo ejecutar el recorrido."); }
+  }
+}
 function cdocHtml(){
   const C=S.cdoc||{}, env=x=>`<div class="phead">${migas()}<h1>Cambios documentales</h1><span><button class="btn sm primary" type="button" data-act="cdocNuevo">Registrar cambio</button> <button class="btn sm" type="button" data-act="cdoc">Actualizar</button></span></div><div class="wrap cdoc" style="padding-block:24px;display:flex;flex-direction:column;gap:14px">${x}</div>`;
   if (!cdocPuedeVer()) return env(`<div class="banner bad">Esta consulta es para la Dirección, RR. HH. y el Superusuario.</div>`);
@@ -8969,6 +9021,7 @@ const GUIAS = [
     "Si eres cuenta de sede o personal administrativo (de cualquier sede), o el Superusuario te designó como Supervisión, recibes solo el aviso: no incluye importes ni folios de venta y no abre los pendientes de la sede. Responde por el canal habitual de tu sede.",
     "Dirección y el Superusuario pueden pulsar el aviso para abrir «Pendientes de las sedes» en la sede que lo pidió (solo consulta).",
     "Los avisos no llevan nombres de consultantes. Los activa o apaga el Superusuario."]},
+  {t:"Recorridos de prueba: comprobar un proceso con datos ficticios", si:()=>S.rol==="superusuario", pasos:["En Gestión → «Recorridos de prueba» elige un recorrido (R1 Pendientes de la sede en Victoria o R2 Cierre de turno en las ocho sedes) y pulsa «Ver pasos» para leer qué hará cada paso.","Marca «Autorizo ejecutar este recorrido…» y pulsa «Ejecutar». La base lo corre con cuentas y registros ficticios y lo deshace al terminar: no cambia datos reales ni envía avisos. Puedes ejecutar uno cada 2 minutos.","Revisa el resultado por paso: Pasó, Falló (con lo esperado y lo obtenido), Bloqueado (por ejemplo, si hay una importación en curso) o Requiere prueba humana (el Excel real de EODIN y la pantalla en el celular). Todo queda en el historial con la versión y la hora, 12 meses.","Úsalo después de cada publicación o cuando algo parezca raro. No sustituye el piloto con personas."]},
   {t:"Totales del turno: efectivo y terminal", si:()=>["superusuario","admin_sede"].includes(S.rol), pasos:["Cuenta de sede: en Pendientes de la sede → «Totales del turno», al cerrar escribe el total de efectivo y el de la terminal del día (0 si no hubo), tus iniciales y pulsa «Declarar totales». Puedes declarar hoy o ayer.","Cuenta lo que hay sin compararlo con el sistema de citas: la sede no ve lo que trae el archivo (conteo a ciegas). Si te equivocas, vuelve a declarar; cuenta el último y queda el historial.","Superusuario: en Gestión → Pendientes de las sedes, «Totales del turno frente a EODIN» compara lo declarado con el archivo de pagos por sede y día. Una diferencia queda «pendiente»: no prueba un error ni una pérdida hasta cotejarla.","Dirección no ve esta comparación. Nunca genera descuentos, sanciones ni adeudos. Bosques de Santa Fe aparece como entidad aparte."]},
   {t:"Conceder o quitar acceso a las estadísticas de rendimiento", si:()=>S.rol==="superusuario", pasos:[
     "Entra a Mi espacio → «Estadísticas por sede» y pulsa «Accesos al módulo» (arriba de los filtros).",
@@ -13651,6 +13704,7 @@ async function despacharClic(ev){
   if (EDI_ACC.has(a)) return ediAccion(a, b);   /* P66 · Inteligencia editorial */
   if (TLX_ACC.has(a)) return tlxAccion(a, b);   /* P74 · Tonalli Lex */
   if (a.startsWith("cdoc")) return cdocAccion(a, b);   /* P103 F1–F2 */
+  if (a==="precorridos"||a.startsWith("prec")) return precAccion(a, b);   /* P106 · 209 */
   if (REC_ACC.has(a)) return recAccion(a, b);   /* P79 · Módulo 10 */
   if (a==="lectTam"){ localStorage.setItem("lectTam", String(Math.min(LECT_TAM.length-1,Math.max(0,lecturaTamAplicar()+(+b.dataset.d||0))))); lecturaTamAplicar(); return render(); }   /* P76 */
   if (TDC_ACC.has(a)) return tdcAccion(a, b);   /* P75 · Tonalli Docs */
@@ -14803,6 +14857,7 @@ render();
     $("#isorBtn").hidden = !S.api?.isorPanel || !(S.rol==="superusuario" || (S.api?.misRoles||[]).includes("rrhh"));   /* P64 · Superusuario y RR. HH. */
     if ($("#impBtn")) $("#impBtn").hidden = !S.api?.impulsoConfig || S.rol!=="superusuario";   /* P65 · solo Superusuario */
     if ($("#ediBtn")) $("#ediBtn").hidden = !S.api?.ediPanel || S.rol!=="superusuario";   /* P66 · solo Superusuario */
+    if ($("#precBtn")) $("#precBtn").hidden = !S.api?.pruebaRecorridos || S.rol!=="superusuario";   /* P106 · 209: solo el Superusuario */
     if ($("#cdocBtn")) $("#cdocBtn").hidden = !S.api?.cdocLista || !cdocPuedeVer();   /* P103 · Superusuario, Dirección y RR. HH.; el servidor filtra cada folio */
     if ($("#tlxBtn")) $("#tlxBtn").hidden = !S.api?.lexResumen || S.rol!=="superusuario";   /* P74 · solo Superusuario; el servidor además exige aal2 */
     if ($("#recBtn")){ $("#recBtn").hidden=true; recVisible().then(v=>{ $("#recBtn").hidden=!v; }); }   /* P79 · solo donde el Superusuario encendió el módulo */

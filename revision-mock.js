@@ -1591,6 +1591,21 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
   const W=window.__p105=window.__p105||{}; W.tot=W.tot||[{fecha:new Date(Date.now()-864e5).toISOString().slice(0,10),efectivo:4250,terminal:9870.5,quien:"A.M.",versiones:1}];
   cemepi.turnoTotalesMios=async()=>W.tot;
   cemepi.turnoTotalesDeclarar=async(f,e,t,q)=>{ const i=W.tot.findIndex(x=>x.fecha===f); const r={fecha:f,efectivo:e,terminal:t,quien:q,versiones:i>=0?W.tot[i].versiones+1:1}; if (i>=0) W.tot[i]=r; else W.tot.unshift(r); return {id:"x",fecha:f}; };
+  /* P106 · 209: recorridos de prueba (ficticio) */
+  const PR=window.__p106=window.__p106||{hist:[]};
+  const PRCAT=[{clave:"R1",nombre:"Pendientes de la sede en Victoria",proposito:"Comprueba el recorrido diario de la cuenta de sede con cuentas y archivos ficticios.",
+     pasos:[{paso:1,titulo:"Importar ventas y pagos",accion:"El Superusuario importa 3 citas y 2 transferencias ficticias",esperado:"Se guardan y ningún registro real cambia"},
+            {paso:2,titulo:"Fecha de los datos",accion:"Abrir Pendientes de la sede",esperado:"Fecha y aviso si están atrasados"},
+            {paso:3,titulo:"Confirmar una cita",accion:"«Llamé y la persona confirmó»",esperado:"Deja de contar como pendiente"}],
+     humanos:[{paso:4,titulo:"Excel real de EODIN",accion:"Cargar los archivos del día",esperado:"Los lee sin errores"}]},
+    {clave:"R2",nombre:"Cierre de turno en las ocho sedes",proposito:"Una cuenta y una cita ficticias por sede.",pasos:[{paso:1,titulo:"Abrir pendientes",accion:"Cada sede abre su lista",esperado:"En menos de 3 s"}],humanos:[]}];
+  cemepi.pruebaRecorridos=async()=>{ if (ROL_U!=="superusuario") throw new Error("Solo el Superusuario consulta los recorridos de prueba."); return PRCAT; };
+  cemepi.pruebaEjecuciones=async()=>PR.hist.slice();
+  cemepi.pruebaEjecutar=async(k,aut,ver)=>{ if (!aut) throw new Error("Marca la autorización para ejecutar el recorrido.");
+    if (PR.hist[0] && Date.now()-new Date(PR.hist[0].en)<12e4) throw new Error("Espera 2 minutos entre ejecuciones.");
+    const c=PRCAT.find(x=>x.clave===k), r={id:"e"+Date.now(), recorrido:k, estado:"pasó", ms:518, version_app:ver, migracion:"209", en:new Date().toISOString(),
+      pasos:[...c.pasos.map(p=>({...p, estado:"Pasó", observado:"✓ "+p.esperado})), ...c.humanos.map(h=>({...h, estado:"Requiere prueba humana", observado:"No lo comprueba la base: "+h.esperado}))]};
+    PR.hist.unshift(r); return r; };
   cemepi.turnoTotalesComparar=async()=>({archivo_pagos:new Date().toISOString().slice(0,10),filas:[
     {sede:"Victoria",fecha:"2026-12-15",entidad:"principal",decl_efectivo:4250,decl_terminal:9870.5,dif_efectivo:0,dif_terminal:0,estado:"coincide",versiones:1},
     {sede:"Reforma",fecha:"2026-12-15",entidad:"principal",decl_efectivo:3100,decl_terminal:5200,dif_efectivo:-200,dif_terminal:0,estado:"diferencia pendiente",versiones:2},
