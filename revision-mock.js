@@ -254,6 +254,20 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
   cemepi.mfaAlta=async n=>{ const f={id:"f"+Date.now(),friendly_name:n,status:"unverified",created_at:new Date().toISOString()}; W.mfa.push(f); return {id:f.id,qr:"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='10' height='10'/></svg>",clave:"ABCD EFGH IJKL"}; };
   cemepi.mfaConfirmar=async(id,c)=>{ if (c!=="123456") throw {message:"bad"}; W.mfa.find(f=>f.id===id).status="verified"; W.mfaOk=true; };
   cemepi.mfaQuitar=async id=>{ W.mfa=W.mfa.filter(f=>f.id!==id); };
+  /* P103 F1 · Cambios documentales con datos FICTICIOS (el servidor filtra por rol; aquí: Superusuario, Dirección y RR. HH.) */
+  W.cdoc=[{folio:"CDOC-2027-0001",ruta:"A",ruta_sugerida:"A",estado:"en_revision",prioritaria:true,relacion:"laboral",campo:"horario_permanente",colaboradores:{nombre:"Colaboradora Ficticia Uno"},
+     motivo_ruta:"Cambio permanente de la jornada pactada de una persona (total semanal, días de descanso o proporción presencial/en línea).",dato_anterior:{horas:"46 presenciales"},dato_nuevo:{horas:"42 presenciales + 4 en línea"},
+     documentos:["Contrato individual · cláusula QUINTA (jornada)","Contrato individual · cláusula SEXTA (descanso)"],evidencia:[],vigencia_propuesta:"2027-01-04",propuesto_en:"2026-12-17T10:00:00Z"},
+    {folio:"CDOC-2027-0002",ruta:"B",ruta_sugerida:"C",estado:"propuesto",prioritaria:true,relacion:"general",campo:"config_jornada",colaboradores:null,
+     motivo_ruta:"Los contratos aún no se firman: solo Reglamento",dato_anterior:{jornada:"46 h"},dato_nuevo:{jornada:"42 presenciales y el resto en línea"},
+     documentos:["Reglamento · artículos 19, 22 y 24"],evidencia:[],vigencia_propuesta:null,propuesto_en:"2026-12-17T11:00:00Z"},
+    {folio:"CDOC-2027-0003",ruta:"A",ruta_sugerida:"A",estado:"vigente",prioritaria:false,relacion:"independiente",campo:"sede",colaboradores:{nombre:"Psic. Persona Ficticia Seis"},
+     motivo_ruta:"Cambia una condición acordada con un profesional independiente: se revisa su instrumento propio (anexo de la Carta Compromiso).",dato_anterior:{sedes:"Victoria"},dato_nuevo:{sedes:"Victoria y Lindavista"},
+     documentos:["Carta Compromiso · compromisos 23 y 30 · anexo de condiciones"],evidencia:[{tipo:"firma_persona",ref:"Firma ficticia F-1",fecha:"2026-12-10"},{tipo:"firma_cemepi",ref:"Firma ficticia F-2",fecha:"2026-12-11"}],vigencia_propuesta:"2026-12-12",propuesto_en:"2026-12-09T10:00:00Z"}];
+  W.cdocH={"CDOC-2027-0001":[{folio:"CDOC-2027-0001",de_estado:null,a_estado:"propuesto",de_ruta:null,a_ruta:"A",motivo:"Clasificación automática",en:"2026-12-17T10:00:00Z"},{folio:"CDOC-2027-0001",de_estado:"propuesto",a_estado:"en_revision",de_ruta:"A",a_ruta:"A",motivo:"Revisión inicial",en:"2026-12-17T12:00:00Z"}],
+    "CDOC-2027-0002":[{folio:"CDOC-2027-0002",de_estado:null,a_estado:"propuesto",de_ruta:null,a_ruta:"C",motivo:"Clasificación automática",en:"2026-12-17T11:00:00Z"},{folio:"CDOC-2027-0002",de_estado:"propuesto",a_estado:"propuesto",de_ruta:"C",a_ruta:"B",motivo:"Los contratos aún no se firman: solo Reglamento",en:"2026-12-17T11:30:00Z"}]};
+  cemepi.cdocLista=async()=>{ if (!["superusuario","direccion"].includes(ROL)) return []; return W.cdoc; };
+  cemepi.cdocHistorial=async f=>W.cdocH[f]||[];
   /* P74 · Tonalli Lex con datos FICTICIOS: solo Superusuario con código (en el simulador, el código es 123456) */
   const lexSU=()=>{ if (ROL!=="superusuario"||!W.mfaOk) throw {message:"Tonalli Lex es exclusivo del Superusuario con código de verificación."}; };
   W.lexP=[{id:"ZZ-1",fecha:"10/12/2026",pregunta:"¿Pregunta ficticia de prueba?",clase:"NB · ejemplo",recomendacion:"Opción ficticia A",estado:"pendiente_decision",respuesta:null}];

@@ -819,6 +819,11 @@ const cemepi = {
   async registrarDenegado(recurso){ await sb.rpc("registrar_denegado", { p_recurso: String(recurso || "").slice(0, 200) }).catch(() => {}); },
   async adminUsuarios(cuerpo){ const { data, error } = await sb.functions.invoke("admin-usuarios", { body: cuerpo });
     if (error){ let m = ""; try{ m = (await error.context?.json?.())?.error || ""; }catch{} fallo({ message: m || error.message }); } if (data?.error) fallo({ message: data.error }); return data; },
+  /* 203 · Control de cambios documentales (P103 F1, D-P103-3): lectura con RLS; el servidor decide quién ve cada folio */
+  async cdocLista(){ const { data, error } = await sb.from("cambios_documentales").select("*, colaboradores(nombre)").order("propuesto_en", { ascending: false }).limit(300);
+    if (error) fallo(error); return data || []; },
+  async cdocHistorial(folio){ const { data, error } = await sb.from("cambios_documentales_historial").select("*").eq("folio", folio).order("en");
+    if (error) fallo(error); return data || []; },
   /* 169 · Tonalli Lex (P74, D-P74-1/2): todo lo valida el servidor (Superusuario con sesión aal2) */
   async lexResumen(){ const { data, error } = await sb.rpc("lex_resumen"); if (error) fallo(error); return data || {}; },
   async lexDatos(){ const [a, b] = await Promise.all([sb.from("lex_items").select("*").order("id"), sb.from("lex_preguntas").select("*").order("id")]);

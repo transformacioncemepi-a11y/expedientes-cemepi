@@ -1086,3 +1086,6 @@ ul.pend.mov-lista li{display:block;border-left-color:var(--accent,#0560BD)}
 .adj-ch{display:inline-flex;gap:4px;flex-wrap:wrap;max-width:100%}
 .adj-ch .btn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:560px){.adj-it{flex-wrap:wrap}.adj-acc{width:100%;justify-content:flex-start}}
+/* P103 · Cambios documentales */
+.cdoc .pill{background:rgba(31,78,121,.1);color:#1f4e79}.cdoc .pill.prio{background:#fde8e6;color:#b42318}
+@media (prefers-color-scheme:dark){.cdoc .pill{background:rgba(140,180,230,.18);color:#cfe0f5}.cdoc .pill.prio{background:rgba(240,113,103,.2);color:#f5b1aa}}
