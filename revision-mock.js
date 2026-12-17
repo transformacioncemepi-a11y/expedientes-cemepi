@@ -1591,13 +1591,14 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
   const W=window.__p105=window.__p105||{}; W.tot=W.tot||[{fecha:new Date(Date.now()-864e5).toISOString().slice(0,10),efectivo:4250,terminal:9870.5,quien:"A.M.",versiones:1}];
   cemepi.turnoTotalesMios=async()=>W.tot;
   cemepi.turnoTotalesDeclarar=async(f,e,t,q)=>{ const i=W.tot.findIndex(x=>x.fecha===f); const r={fecha:f,efectivo:e,terminal:t,quien:q,versiones:i>=0?W.tot[i].versiones+1:1}; if (i>=0) W.tot[i]=r; else W.tot.unshift(r); return {id:"x",fecha:f}; };
-  /* P111 · 210: control de facturación (ficticio; mismo cálculo que el servidor: lunes a viernes 9:00–21:00, sin días de descanso) */
-  const FC=window.__p111=window.__p111||{filas:null, par:{hora_ini:"09:00:00",hora_fin:"21:00:00",plazo_horas:72,dias_escalar:10,dias_tipo:"naturales"}};
+  /* P111 · 210: control de facturación (ficticio; mismo cálculo que el servidor: L–V 9:00–21:00, sáb 8:00–20:00, dom 8:00–16:00, sin días de descanso · D-P111-5) */
+  const FC=window.__p111=window.__p111||{filas:null, par:{plazo_horas:72,dias_escalar:10,dias_tipo:"naturales",horario:[["Lunes","09:00","21:00"],["Martes","09:00","21:00"],["Miércoles","09:00","21:00"],["Jueves","09:00","21:00"],["Viernes","09:00","21:00"],["Sábado","08:00","20:00"],["Domingo","08:00","16:00"]].map(([dia,ini,fin])=>({dia,ini,fin}))}};
   const FDESC=["2026-12-25","2027-01-01","2027-02-01","2027-03-15","2027-05-01","2027-09-16","2027-11-15","2027-12-25"];
   const fIso=d=>d.toLocaleDateString("en-CA",{timeZone:"America/Mexico_City"});
   const fHoras=(a,b)=>{ a=new Date(a); b=new Date(b); if (!(b>a)) return 0; let t=0; const d=new Date(fIso(a)+"T00:00:00-06:00"), fin=fIso(b);
     while (fIso(d)<=fin){ const k=fIso(d), dw=new Date(k+"T12:00:00-06:00").getUTCDay();
-      if (dw>=1&&dw<=5&&!FDESC.includes(k)){ const i=Math.max(+a,+new Date(k+"T09:00:00-06:00")), f=Math.min(+b,+new Date(k+"T21:00:00-06:00")); if (f>i) t+=(f-i)/36e5; }
+      const hh=dw===6?["08","20"]:dw===0?["08","16"]:["09","21"];
+      if (!FDESC.includes(k)){ const i=Math.max(+a,+new Date(k+`T${hh[0]}:00:00-06:00`)), f=Math.min(+b,+new Date(k+`T${hh[1]}:00:00-06:00`)); if (f>i) t+=(f-i)/36e5; }
       d.setDate(d.getDate()+1); } return Math.round(t*100)/100; };
   const fDias=r=>Math.max(0,Math.round((new Date(fIso(new Date())+"T12:00:00")-new Date(fIso(new Date(r))+"T12:00:00"))/864e5));
   const fFila=r=>{ const h=r.datos_completos?fHoras(r.datos_completos,r.enviada||new Date()):null, dd=r.enviada?null:fDias(r.recibida);
