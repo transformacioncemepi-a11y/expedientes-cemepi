@@ -1339,6 +1339,10 @@ const cemepi = {
   async turnoTotalesDeclarar(fecha, efectivo, terminal, quien, nota){ const { data, error } = await sb.rpc("turno_totales_declarar", { p_fecha: fecha, p_efectivo: efectivo,
       p_terminal: terminal, p_quien: quien || null, p_nota: nota || null }); if (error) fallo(error); return data; },
   async turnoTotalesMios(){ const { data, error } = await sb.rpc("turno_totales_mios"); if (error) fallo(error); return data || []; },
+  /* P111 · 210: control de facturación (solo número de venta, fechas, iniciales y casillas; el servidor calcula horas, días y estado) */
+  async facturaLista(sede, dias){ const { data, error } = await sb.rpc("factura_lista", { p_sede: sede || null, p_dias: dias || 45 }); if (error) fallo(error); return data; },
+  async facturaGuardar(p){ const { data, error } = await sb.rpc("factura_guardar", { p }); if (error) fallo(error); return data; },
+  async facturaResumen(lunes){ const { data, error } = await sb.rpc("factura_resumen", { p_lunes: lunes }); if (error) fallo(error); return data || []; },
   /* P106 · 209: recorridos de prueba (solo Superusuario; el servidor decide) */
   async pruebaRecorridos(){ const { data, error } = await sb.rpc("prueba_recorridos"); if (error) fallo(error); return data || []; },
   async pruebaEjecutar(clave, autorizo, version){ const { data, error } = await sb.rpc("prueba_recorrido_ejecutar", { p_clave: clave, p_autorizo: !!autorizo, p_version: version || null }); if (error) fallo(error); return data; },

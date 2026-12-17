@@ -2168,6 +2168,8 @@ async function solAccion(a,b){
   if (a==="notifCerrar"){ $("#dlgNotif").close(); return; }
   if (a==="notifIr"){ const n=(S.notif||[]).find(x=>x.id===b.dataset.id); $("#dlgNotif").close(); if (!n) return;
     if (!n.leida) S.api.marcarLeidas([n.id]).then(notifCargar).catch(()=>{});
+    if (n.vista==="facturas" && ["direccion","superusuario","admin_sede"].includes(S.rol)){   /* P111 · 210: «Escalada a Dirección» → control de facturación de la sede */
+      const sd=SEDES.find(x=>(n.titulo||"").startsWith("Facturación · "+x+":")); if (sd && S.rol!=="admin_sede") S.psdSede=sd; S.view="pendsede"; S.psd=null; render(); return p55SedeCargar(); }
     if (n.vista==="pendsede" && ["direccion","superusuario"].includes(S.rol)){   /* P99 · D-P99-5: aviso «Necesito apoyo» → la sede del aviso */
       const sd=SEDES.find(x=>(n.titulo||"").startsWith(x+" ")); if (sd) S.psdSede=sd; S.view="pendsede"; S.psd=null; render(); return p55SedeCargar(); }
     if (["contratos","reglamento","misacuerdos","acuerdos","documentacion"].includes(n.vista)){   /* avisos de 058, 172–174: abrir su pantalla */
@@ -9022,6 +9024,7 @@ const GUIAS = [
     "Dirección y el Superusuario pueden pulsar el aviso para abrir «Pendientes de las sedes» en la sede que lo pidió (solo consulta).",
     "Los avisos no llevan nombres de consultantes. Los activa o apaga el Superusuario."]},
   {t:"Recorridos de prueba: comprobar un proceso con datos ficticios", si:()=>S.rol==="superusuario", pasos:["En Gestión → «Recorridos de prueba» elige un recorrido (R1 Pendientes de la sede en Victoria o R2 Cierre de turno en las ocho sedes) y pulsa «Ver pasos» para leer qué hará cada paso.","Marca «Autorizo ejecutar este recorrido…» y pulsa «Ejecutar». La base lo corre con cuentas y registros ficticios y lo deshace al terminar: no cambia datos reales ni envía avisos. Puedes ejecutar uno cada 2 minutos.","Revisa el resultado por paso: Pasó, Falló (con lo esperado y lo obtenido), Bloqueado (por ejemplo, si hay una importación en curso) o Requiere prueba humana (el Excel real de EODIN y la pantalla en el celular). Todo queda en el historial con la versión y la hora, 12 meses.","Úsalo después de cada publicación o cuando algo parezca raro. No sustituye el piloto con personas."]},
+  {t:"Facturación: registrar y dar seguimiento a las solicitudes de factura", si:()=>["superusuario","direccion","admin_sede"].includes(S.rol), pasos:["Cuenta de sede: entra a «Pendientes de la sede» y baja hasta «Facturación · control del piloto». Pulsa «Registrar solicitud».","Escribe solo el número de venta de EODIN, cuándo se recibió, el medio y tus iniciales. Nunca nombre, RFC, correo ni importe: esos datos se quedan en EODIN y en el portal de facturación. El botón «Ahora» llena la fecha y hora actuales.","Cuando el cliente complete sus datos fiscales, pulsa «Actualizar» y anota «Datos fiscales completos»: desde ahí corren las 72 horas hábiles (lunes a viernes de 9:00 a 21:00, sin días de descanso obligatorio).","Al enviar la factura, anota «Enviada», tus iniciales y marca la comprobación (venta, RFC y nombre, destinatario y adjuntos). Sin la comprobación no se puede marcar como enviada.","Si el cliente responde (corrección, cancelación u otra), anótalo y, al resolverlo, la fecha de «Respuesta atendida».","Tonalli calcula horas, días y estado. Si una solicitud lleva 10 días sin enviarse pasa a «Escalada a Dirección» y avisa a Dirección (sus sedes) y al Superusuario; Bosques de Santa Fe avisa solo al Superusuario.","Dirección y Superusuario: en Gestión → Pendientes de las sedes eligen una sede para ver su control (solo lectura) y consultan el «Resumen semanal por sede» eligiendo el lunes. Son conteos por sede: nunca sirven para evaluar a una persona.","La plantilla de Excel sigue disponible como respaldo sin conexión, en «Plantilla de Excel (respaldo sin conexión)». Cada cambio queda en el historial y nada se borra."]},
   {t:"Totales del turno: efectivo y terminal", si:()=>["superusuario","admin_sede"].includes(S.rol), pasos:["Cuenta de sede: en Pendientes de la sede → «Totales del turno», al cerrar escribe el total de efectivo y el de la terminal del día (0 si no hubo), tus iniciales y pulsa «Declarar totales». Puedes declarar hoy o ayer.","Cuenta lo que hay sin compararlo con el sistema de citas: la sede no ve lo que trae el archivo (conteo a ciegas). Si te equivocas, vuelve a declarar; cuenta el último y queda el historial.","Superusuario: en Gestión → Pendientes de las sedes, «Totales del turno frente a EODIN» compara lo declarado con el archivo de pagos por sede y día. Una diferencia queda «pendiente»: no prueba un error ni una pérdida hasta cotejarla.","Dirección no ve esta comparación. Nunca genera descuentos, sanciones ni adeudos. Bosques de Santa Fe aparece como entidad aparte."]},
   {t:"Conceder o quitar acceso a las estadísticas de rendimiento", si:()=>S.rol==="superusuario", pasos:[
     "Entra a Mi espacio → «Estadísticas por sede» y pulsa «Accesos al módulo» (arriba de los filtros).",
@@ -12215,7 +12218,7 @@ async function rdPendOk(b){
    cuando el Superusuario la activa, la cobranza; «Creado por» no se lee; el archivo de pagos es solo del Superusuario y sus
    observaciones se guardan solo si no parecen traer correo, teléfono ni CURP. Nunca se lee el celular ni el correo del cliente. */
 const P55_FIN=[["Subtotal","subtotal","n"],["Saldo cliente","saldo","n"],["_pagosCount","pagos","i"],["Modificación precio","ajuste","n"],["_reciboEnviado","recibo","b"],["Comisión CEMEPI","com_cemepi","n"],["corte","corte","t"],["Cambio estatus","cambio","d"]];
-const P55_ACC=new Set(["pendsede","p98Gen","p98GenEnv","p98GenCan","p57Marcar","pagGuardar","pagCancelar","concPer","concCob","p98Reg","p98Relevo","p98Cancelar","p98Apoyo","p98ApoyoSw","p98Dest","p105Declarar"]);
+const P55_ACC=new Set(["p111Nueva","p111Editar","p111Cancelar","p111Ahora","p111Semana","p111Guardar","pendsede","p98Gen","p98GenEnv","p98GenCan","p57Marcar","pagGuardar","pagCancelar","concPer","concCob","p98Reg","p98Relevo","p98Cancelar","p98Apoyo","p98ApoyoSw","p98Dest","p105Declarar"]);
 function p55Num(x){ const s=String(x??"").replace(/[$,\s]/g,""); if (s==="") return null; const n=Number(s); return Number.isFinite(n)?Math.round(n*100)/100:null; }
 function p55Bool(x){ const s=rdiNz(x); return ["true","1","si","yes","verdadero"].includes(s)?true:["false","0","no","falso"].includes(s)?false:null; }
 function p55Fecha(x){ const s=String(x||"").trim(); let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
@@ -12296,6 +12299,7 @@ async function p55SedeCargar(){ try{ const lec=S.rol==="direccion"||S.rol==="sup
     const [datos, avisos]=await Promise.all([pide, S.api.rendAvisosVencidas&&S.rol!=="direccion"?S.api.rendAvisosVencidas().catch(()=>null):null]);
     S.psd={datos, avisos}; if (S.api.rendApoyoActivo) S.p98Apoyo=await S.api.rendApoyoActivo().catch(()=>false);
     if (S.rol==="admin_sede" && S.api.turnoTotalesMios) S.p105Mios=await S.api.turnoTotalesMios().catch(()=>null);   /* P105 · 207 */
+    await p111Cargar();   /* P111 · 210 */
     if (S.rol==="superusuario" && S.api.turnoTotalesComparar){ const h=hoyMx(); S.p105Cmp=await S.api.turnoTotalesComparar(sumarDias(h,-14), h).catch(()=>null); }
     if (S.rol==="superusuario" && S.api.rendApoyoDestinatarios) S.p98Dest=await S.api.rendApoyoDestinatarios().catch(()=>null); }catch(e){ S.psd={error:e?.message||"No se pudo consultar."}; } if (S.view==="pendsede") render(); }
 /* P57 · 138: avisos guardados de citas confirmadas con fecha pasada (por sede y día; nunca cambian el estado de una cita) */
@@ -12309,6 +12313,94 @@ function p57AvisosHtml(L){
     <p class="status" style="margin:0 0 6px">Se guardan al importar el archivo de citas: uno por sede y día, solo si las citas pendientes cambiaron. Cuando una importación ya no trae citas vencidas de la sede, su aviso se marca solo como «Resuelto por la importación». Marcar un aviso no cambia ninguna cita: se cierran en el sistema de citas.</p>
     ${L.length?`<div class="tbl-wrap"><table><thead><tr>${su?"<th>Sede</th>":""}<th>Día</th><th>Citas</th><th>Estado</th><th>Acción</th></tr></thead><tbody>${filas}</tbody></table></div>`:`<p class="status" style="margin:0">Aún no hay avisos guardados.</p>`}</section>`;
 }
+/* P111 · D-P110-1, D-P111-1/2/3 · 210: control de facturación dentro de Tonalli. La cuenta de sede registra solo número de venta,
+   fechas, medio, iniciales y casillas (nunca nombre, RFC, correo ni importe); el servidor calcula horas hábiles (lunes a viernes
+   9:00–21:00, plazo 72 h), días y estado, y a los 10 días sin enviar avisa a Dirección (sus sedes) y al Superusuario.
+   Dirección y Superusuario solo leen. Bosques de Santa Fe va aparte (Dirección sin acceso predeterminado). La plantilla de Excel queda como respaldo. */
+const P111_MEDIOS=["Mostrador","Correo","Teléfono","Mensajería","Otro"], P111_RESP=["No","Corrección","Cancelación","Otra"];
+const P111_EST={"Enviada en plazo":"ok","Abierta en plazo":"","En espera de datos":"","Abierta vencida":"bad","Enviada fuera de plazo":"bad","Escalada a Dirección":"bad"};
+const p111Lunes=(d=0)=>{ const x=new Date(hoyMx()+"T12:00:00"); x.setDate(x.getDate()-((x.getDay()+6)%7)+d*7); return x.toISOString().slice(0,10); };
+const p111Loc=t=>{ if (!t) return ""; const d=new Date(t), z=new Date(d.toLocaleString("en-US",{timeZone:"America/Mexico_City"})); const p=n=>String(n).padStart(2,"0");
+  return `${z.getFullYear()}-${p(z.getMonth()+1)}-${p(z.getDate())}T${p(z.getHours())}:${p(z.getMinutes())}`; };
+const p111Iso=v=>{ if (!v) return null; const d=new Date(v+":00-06:00"); return isNaN(d)?null:d.toISOString(); };   /* México centro, UTC−6 todo el año desde 2022 */
+const p111Txt=t=>t?esc(new Date(t).toLocaleString("es-MX",{timeZone:"America/Mexico_City",dateStyle:"short",timeStyle:"short"})):"—";
+async function p111Cargar(){ if (!S.api?.facturaLista) return;
+  const sede=S.rol==="admin_sede"?null:S.psdSede;
+  S.p111L=sede||S.rol==="admin_sede"?await S.api.facturaLista(sede, 45).catch(e=>({error:e?.message||"No se pudo consultar."})):null;
+  if (["direccion","superusuario"].includes(S.rol) && S.api.facturaResumen){ S.p111Sem=S.p111Sem||p111Lunes(0); S.p111R=await S.api.facturaResumen(S.p111Sem).catch(e=>({error:e?.message})); } }
+function p111ControlHtml(){
+  const L=S.p111L; if (!L) return S.rol==="admin_sede"?cargandoHtml("Consultando…"):"";
+  if (L.error) return `<p class="banner bad">${esc(L.error)}</p>`;
+  const F=L.filas||[], ed=S.p111F, w=L.escribe;
+  const pill=e=>`<span class="pill ${P111_EST[e]??""}">${esc(e)}</span>`;
+  const tabla=F.length?`<div class="tbl-wrap"><table><thead><tr><th>Venta</th><th>Recibida</th><th>Datos completos</th><th>Enviada</th><th>Horas hábiles</th><th>Días sin enviar</th><th>Estado</th><th>Respuesta</th>${w?"<th>Acción</th>":""}</tr></thead><tbody>${F.map(r=>`<tr><td class="mono">${esc(r.venta)}</td><td>${p111Txt(r.recibida)}<br><span class="status">${esc(r.medio)}${r.ini_recibe?" · "+esc(r.ini_recibe):""}</span></td><td>${p111Txt(r.datos_completos)}</td><td>${p111Txt(r.enviada)}${r.ini_envia?`<br><span class="status">${esc(r.ini_envia)}${r.comprobada?" · comprobada":""}</span>`:""}</td><td class="mono">${r.horas==null?"—":Number(r.horas).toLocaleString("es-MX")}</td><td class="mono">${r.dias==null?"—":r.dias}</td><td>${pill(r.estado)}</td><td>${r.respuesta==="No"?"—":esc(r.respuesta)+(r.respuesta_atendida?`<br><span class="status">Atendida ${p111Txt(r.respuesta_atendida)}</span>`:`<br><span class="status">Sin atender</span>`)}</td>${w?`<td><button class="btn sm" type="button" data-act="p111Editar" data-id="${esc(r.id)}">Actualizar</button></td>`:""}</tr>`).join("")}</tbody></table></div>`
+    :`<p class="status" style="margin:0">No hay solicitudes registradas en los últimos 45 días.</p>`;
+  const x=ed?(ed.id?F.find(r=>r.id===ed.id)||{}:{}):null;
+  const dt=(id,lab,v,ayuda)=>`<label style="display:grid;gap:4px;min-width:0">${lab}<span style="display:flex;gap:6px;min-width:0"><input id="${id}" class="inp" type="datetime-local" value="${esc(p111Loc(v))}" style="flex:1 1 auto;min-width:0;width:100%"><button class="btn sm" type="button" data-act="p111Ahora" data-f="${id}" aria-label="${esc(lab)}: ahora">Ahora</button></span>${ayuda?`<span class="status">${ayuda}</span>`:""}</label>`;
+  const ini=(id,lab,v)=>`<label style="display:grid;gap:4px">${lab}<input id="${id}" class="inp" maxlength="12" style="max-width:140px" placeholder="A.M." value="${esc(v||"")}" autocomplete="off"></label>`;
+  const sel=(id,lab,ops,v)=>`<label style="display:grid;gap:4px">${lab}<select id="${id}" class="inp">${ops.map(o=>`<option${o===v?" selected":""}>${esc(o)}</option>`).join("")}</select></label>`;
+  const G="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;align-items:end";
+  const form=x?`<div class="note" style="margin:10px 0;padding:12px"><h4 style="margin:0 0 8px">${x.id?`Actualizar la venta ${esc(x.venta)}`:"Registrar una solicitud de factura"}</h4>
+    <p class="status" style="margin:0 0 8px">Escribe solo el número de venta de EODIN, fechas e iniciales. El nombre, el RFC, el correo y el importe se quedan en EODIN y en el portal de facturación.</p>
+    <div style="${G}">
+      <label style="display:grid;gap:4px">Número de venta<input id="p111V" class="inp mono" maxlength="30" style="max-width:180px" value="${esc(x.venta||"")}"${x.id?" readonly":""} autocomplete="off" inputmode="numeric"></label>
+      ${dt("p111R","Recibida",x.recibida||(x.id?null:new Date().toISOString()))}${sel("p111M","Medio",P111_MEDIOS,x.medio||"Mostrador")}${ini("p111IR","Iniciales de quien recibe",x.ini_recibe)}</div>
+    <div style="${G};margin-top:12px">${dt("p111D","Datos fiscales completos",x.datos_completos,"Desde aquí corren las 72 horas hábiles.")}</div>
+    <div style="${G};margin-top:12px">${dt("p111E","Enviada",x.enviada)}${ini("p111IE","Iniciales de quien envía",x.ini_envia)}
+      <label style="display:flex;gap:8px;align-items:flex-start;grid-column:1/-1"><input id="p111C" type="checkbox" style="margin-top:3px"${x.comprobada?" checked":""}> Comprobé venta, RFC y nombre, destinatario y adjuntos antes de enviar</label></div>
+    <div style="${G};margin-top:12px">${sel("p111Q","¿El cliente respondió?",P111_RESP,x.respuesta||"No")}${dt("p111A","Respuesta atendida",x.respuesta_atendida)}${ini("p111IA","Iniciales de quien atiende",x.ini_atiende)}</div>
+    <div class="actions" style="margin-top:10px"><button class="btn sm primary" type="button" data-act="p111Guardar">Guardar</button><button class="btn sm" type="button" data-act="p111Cancelar">Cancelar</button></div></div>`:"";
+  const P=L.parametros||{};
+  return `${S.rol!=="admin_sede"?`<p class="status" style="margin:0 0 6px"><b>${esc(L.sede)}</b> · solo lectura: la sede registra y conserva la responsabilidad.</p>`:""}
+    <p class="status" style="margin:0 0 8px">Plazo: ${esc(String(P.plazo_horas??72))} horas hábiles (lunes a viernes, ${esc(String(P.hora_ini||"09:00").slice(0,5))} a ${esc(String(P.hora_fin||"21:00").slice(0,5))}, sin días de descanso obligatorio), desde que los datos fiscales están completos hasta el envío. A los ${esc(String(P.dias_escalar??10))} días ${P.dias_tipo==="habiles"?"hábiles":"naturales"} sin enviarse, la solicitud pasa a Dirección y se le avisa.</p>
+    ${w&&!ed?`<p style="margin:0 0 8px"><button class="btn sm primary" type="button" data-act="p111Nueva">Registrar solicitud</button></p>`:""}${form}${tabla}`;
+}
+function p111ResumenHtml(){
+  const R=S.p111R; if (!R||!["direccion","superusuario"].includes(S.rol)) return "";
+  if (R.error) return `<p class="banner bad">${esc(R.error)}</p>`;
+  const n=v=>Number(v||0).toLocaleString("es-MX"), sem=[0,-1,-2,-3].map(d=>p111Lunes(d));
+  return `<h4 style="margin:14px 0 6px">Resumen semanal por sede</h4>
+    <div class="row" style="gap:8px;align-items:center;margin:0 0 8px;flex-wrap:wrap"><label for="p111S" class="status" style="margin:0">Semana del lunes:</label><select id="p111S" class="inp" style="max-width:200px">${sem.map(l=>`<option value="${l}"${l===S.p111Sem?" selected":""}>${esc(fechaTxt(l))}</option>`).join("")}</select><button class="btn sm" type="button" data-act="p111Semana">Ver</button></div>
+    ${R.length?`<div class="tbl-wrap">${tablaHtml(["Sede","Recibidas","Enviadas en plazo","Enviadas fuera","Abiertas en plazo","Abiertas vencidas","En espera de datos","Escaladas a Dirección","Correcciones","Cancelaciones","Respuestas sin atender","Enviadas sin comprobación"],R.map(x=>[x.sede,n(x.recibidas),n(x.enviadas_en_plazo),n(x.enviadas_fuera),n(x.abiertas_en_plazo),n(x.abiertas_vencidas),n(x.en_espera),n(x.escaladas),n(x.correcciones),n(x.cancelaciones),n(x.sin_atender),n(x.sin_comprobacion)]))}</div>`:`<p class="status" style="margin:0">No tienes sedes para consultar.</p>`}
+    <p class="status" style="margin:4px 0 0">Solo conteos por sede: sirve para cuidar la operación, nunca para evaluar a una persona.</p>`;
+}
+function p111FactHtml(){
+  if (!["superusuario","direccion","admin_sede"].includes(S.rol)) return "";
+  const bsf=S.rol==="superusuario"||(S.rol==="admin_sede"&&S.miSede==="Bosques de Santa Fe"), sc=S.rol!=="admin_sede"||S.miSede!=="Bosques de Santa Fe";
+  const a=(f,t)=>`<a class="btn sm" href="./descargas/${f}" download="${f}">⬇️ ${t}</a>`;
+  const app=!!S.api?.facturaLista;
+  const desc=app?`<p class="status" style="margin:0 0 8px">Cada solicitud de factura se registra aquí con el número de venta de EODIN, fechas e iniciales (nunca nombre, RFC, correo ni importe). Tonalli calcula las horas hábiles, los días y el estado, y guarda el historial de cada cambio.</p>`
+    :`<p class="status" style="margin:0 0 8px">Plantilla de Excel para llevar cada solicitud de factura: se escriben solo el número de venta de EODIN, fechas, horas e iniciales (nunca nombre, RFC, correo ni importe). Calcula sola las horas hábiles (lunes a viernes de 9:00 a 21:00, plazo de 72 horas) y marca «Escalada a Dirección» cuando una solicitud lleva 10 días sin enviarse. Se guarda donde la sede resguarda su documentación administrativa.</p>`;
+  const des=`<p style="margin:0;display:flex;gap:8px;flex-wrap:wrap">${sc?a("Facturacion_piloto_SC.xlsx","Plantilla S.C. (7 sedes)"):""}${bsf?a("Facturacion_piloto_BSF.xlsx","Plantilla Bosques de Santa Fe"):""}</p>`;
+  return `<section class="note" style="margin-bottom:14px" aria-labelledby="p111T"><div class="note-h"><h3 id="p111T">Facturación · control del piloto</h3></div>${desc}
+    ${app?`${p111ControlHtml()}${p111ResumenHtml()}<details class="oc-det" style="margin-top:12px"><summary>Plantilla de Excel (respaldo sin conexión)</summary><div style="margin-top:8px">${des}</div></details>`:des}</section>`;
+}
+async function p111Accion(a, b){
+  if (a==="p111Nueva"){ S.p111F={}; return render(); }
+  if (a==="p111Editar"){ S.p111F={id:b.dataset.id}; return render(); }
+  if (a==="p111Cancelar"){ S.p111F=null; return render(); }
+  if (a==="p111Ahora"){ const el=document.getElementById(b.dataset.f); if (el) el.value=p111Loc(new Date().toISOString()); return; }
+  if (a==="p111Semana"){ S.p111Sem=$("#p111S")?.value||p111Lunes(0); b.disabled=true; S.p111R=await S.api.facturaResumen(S.p111Sem).catch(e=>({error:e?.message})); return render(); }
+  if (a==="p111Guardar") return p111Guardar(b);
+}
+async function p111Guardar(b){
+  const v=id=>(document.getElementById(id)?.value||"").trim(), up=id=>v(id).toUpperCase(), okIni=t=>!t||/^[A-ZÁÉÍÓÚÑÜ.]{2,12}$/.test(t);
+  const p={venta:v("p111V"), recibida:p111Iso(v("p111R")), medio:v("p111M"), ini_recibe:up("p111IR"), datos_completos:p111Iso(v("p111D")), enviada:p111Iso(v("p111E")),
+    ini_envia:up("p111IE"), comprobada:!!document.getElementById("p111C")?.checked, respuesta:v("p111Q"), respuesta_atendida:p111Iso(v("p111A")), ini_atiende:up("p111IA")};
+  if (!/^[A-Za-z0-9_#-]{1,30}$/.test(p.venta)) return toast("Escribe solo el número de venta de EODIN (sin nombres).");
+  if (!p.recibida) return toast("Escribe la fecha y hora en que se recibió la solicitud.");
+  if (![p.ini_recibe,p.ini_envia,p.ini_atiende].every(okIni)) return toast("En las iniciales escribe solo letras y puntos (por ejemplo, A.M.).");
+  if (p.enviada && !p.datos_completos) return toast("Para marcarla como enviada, primero anota cuándo se completaron los datos fiscales.");
+  if (p.enviada && p.datos_completos && p.enviada<p.datos_completos) return toast("La fecha de envío no puede ser anterior a la de datos completos.");
+  if (p.enviada && !p.comprobada) return toast("Antes de marcarla como enviada, confirma la comprobación.");
+  if (p.respuesta_atendida && (p.respuesta==="No"||!p.enviada)) return toast("La respuesta atendida necesita una factura enviada y un tipo de respuesta.");
+  if (S.p111F?.id){ p.id=S.p111F.id; delete p.venta; }
+  for (const k of ["ini_recibe","ini_envia","ini_atiende"]) if (!p[k]) delete p[k];
+  if (!p.enviada && !S.p111F?.id) delete p.comprobada;
+  b.disabled=true;
+  try{ const r=await S.api.facturaGuardar(p); S.p111F=null; await p111Cargar(); toast(`Guardado · ${r?.estado||"registrado"}.`); render(); }
+  catch(e){ b.disabled=false; toast(e?.message||"No se pudo guardar."); }
+}
 function p55SedeHtml(){
   const cab=`<div class="phead">${migas()}<h1>🧾 Pendientes de la sede</h1></div><p class="status" style="margin:-6px 0 14px">Lo que falta cerrar, cobrar o enviar según el archivo del sistema de citas. Sin nombres: solo iniciales. Se corrige en el sistema de citas y esta lista se actualiza con la carga diaria de los archivos.</p>`;
   const P=S.psd; if (!P) return `<div class="wrap" style="padding-block:24px">${cab}${cargandoHtml("Consultando…")}</div>`;
@@ -12321,11 +12413,12 @@ function p55SedeHtml(){
     const sel=S.api?.turnoRegistrar&&ls.length?`<div class="row" style="gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap"><label for="p98Sede" class="status" style="margin:0">Sede:</label><select id="p98Sede" class="inp" style="max-width:260px"><option value="">Elige una sede…</option>${ls.map(n=>`<option${n===S.psdSede?" selected":""}>${esc(n)}</option>`).join("")}</select></div>`:"";
     const turno=S.psdSede&&D.sede?`<p class="banner" style="display:block;margin:0 0 10px">Solo lectura: la sede ${esc(D.sede)} registra y conserva la responsabilidad de su operación.</p>${p98TurnoHtml(D, true)}`:(S.rol==="direccion"&&!ls.length?`<p class="status">No tienes sedes para consultar.</p>`:"");
     const sw=S.rol==="superusuario"&&S.api?.rendFijarAvisosApoyo?`<p class="status" style="margin:0 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">Avisos «Necesito apoyo»: <b>${S.p98Apoyo?"activados":"apagados"}</b><button class="btn sm" type="button" data-act="p98ApoyoSw" data-v="${S.p98Apoyo?"0":"1"}">${S.p98Apoyo?"Apagar":"Activar"}</button></p>`:"";
-    return `<div class="wrap" style="padding-block:24px">${cab}${sw}${S.rol==="superusuario"?p98DestHtml()+p105CompararHtml():""}${sel}${turno}${S.rol==="superusuario"?p57AvisosHtml(P.avisos||[]):""}</div>`; }
+    return `<div class="wrap" style="padding-block:24px">${cab}${sw}${S.rol==="superusuario"?p98DestHtml()+p105CompararHtml():""}${sel}${turno}${p111FactHtml()}${S.rol==="superusuario"?p57AvisosHtml(P.avisos||[]):""}</div>`; }
   return `<div class="wrap" style="padding-block:24px">${cab}${D.sede?`<p style="margin:0 0 10px"><b>Sede:</b> ${esc(D.sede)}</p>`:""}
     ${p57AvisosHtml(P.avisos)}
     ${p98TurnoHtml(D)}
     ${p105TotalesHtml()}
+    ${p111FactHtml()}
     ${bloque("Citas por cerrar","Citas ya pasadas que siguen «confirmadas»: marca en el sistema de citas si se realizaron, se cancelaron o hubo inasistencia. Mientras tanto no cuentan como sesión.",pc,["Venta","Iniciales","Fecha","Hora","Terapeuta"],x=>[x.id,ini(x.ini),fechaTxt(x.fecha),x.hora||"—",x.ter||"—"])}
     ${bloque("Recibos por enviar","Sesiones realizadas y pagadas cuyo recibo aún no se envía.",rc,["Venta","Iniciales","Fecha","Terapeuta"],x=>[x.id,ini(x.ini),fechaTxt(x.fecha),x.ter||"—"])}
     ${D.cobranza==null?`<section class="note"><div class="note-h"><h3>Cobranza</h3></div><p class="status" style="margin:0">Se mostrará cuando la Dirección la active (antes se revisa el aviso de privacidad para consultantes).</p></section>`
@@ -12478,6 +12571,7 @@ async function p98Registrar(b){
   catch(e){ b.disabled=false; toast(e?.message||"No se pudo guardar."); }
 }
 async function p55Accion(a, b){
+  if (a.startsWith("p111")) return p111Accion(a, b);
   if (a==="p105Declarar") return p105Declarar(b);
   if (a.startsWith("p98")) return p98Accion(a, b);
   if (a==="pendsede"){ S.view="pendsede"; S.psd=null; render(); return p55SedeCargar(); }

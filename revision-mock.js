@@ -1591,6 +1591,42 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
   const W=window.__p105=window.__p105||{}; W.tot=W.tot||[{fecha:new Date(Date.now()-864e5).toISOString().slice(0,10),efectivo:4250,terminal:9870.5,quien:"A.M.",versiones:1}];
   cemepi.turnoTotalesMios=async()=>W.tot;
   cemepi.turnoTotalesDeclarar=async(f,e,t,q)=>{ const i=W.tot.findIndex(x=>x.fecha===f); const r={fecha:f,efectivo:e,terminal:t,quien:q,versiones:i>=0?W.tot[i].versiones+1:1}; if (i>=0) W.tot[i]=r; else W.tot.unshift(r); return {id:"x",fecha:f}; };
+  /* P111 · 210: control de facturación (ficticio; mismo cálculo que el servidor: lunes a viernes 9:00–21:00, sin días de descanso) */
+  const FC=window.__p111=window.__p111||{filas:null, par:{hora_ini:"09:00:00",hora_fin:"21:00:00",plazo_horas:72,dias_escalar:10,dias_tipo:"naturales"}};
+  const FDESC=["2026-12-25","2027-01-01","2027-02-01","2027-03-15","2027-05-01","2027-09-16","2027-11-15","2027-12-25"];
+  const fIso=d=>d.toLocaleDateString("en-CA",{timeZone:"America/Mexico_City"});
+  const fHoras=(a,b)=>{ a=new Date(a); b=new Date(b); if (!(b>a)) return 0; let t=0; const d=new Date(fIso(a)+"T00:00:00-06:00"), fin=fIso(b);
+    while (fIso(d)<=fin){ const k=fIso(d), dw=new Date(k+"T12:00:00-06:00").getUTCDay();
+      if (dw>=1&&dw<=5&&!FDESC.includes(k)){ const i=Math.max(+a,+new Date(k+"T09:00:00-06:00")), f=Math.min(+b,+new Date(k+"T21:00:00-06:00")); if (f>i) t+=(f-i)/36e5; }
+      d.setDate(d.getDate()+1); } return Math.round(t*100)/100; };
+  const fDias=r=>Math.max(0,Math.round((new Date(fIso(new Date())+"T12:00:00")-new Date(fIso(new Date(r))+"T12:00:00"))/864e5));
+  const fFila=r=>{ const h=r.datos_completos?fHoras(r.datos_completos,r.enviada||new Date()):null, dd=r.enviada?null:fDias(r.recibida);
+    const est=!r.enviada&&dd>=10?"Escalada a Dirección":!r.datos_completos?"En espera de datos":r.enviada?(h<=72?"Enviada en plazo":"Enviada fuera de plazo"):(h<=72?"Abierta en plazo":"Abierta vencida");
+    return {...r, horas:h, dias:dd, estado:est}; };
+  const hAt=(d,h)=>new Date(Date.now()-d*864e5).toISOString().slice(0,10)+`T${h}:00-06:00`;
+  FC.filas=FC.filas||[
+    {id:"f1",sede:"Lindavista",venta:"900101",recibida:hAt(2,"10:00"),medio:"Mostrador",ini_recibe:"A.M.",datos_completos:hAt(2,"10:30"),enviada:null,ini_envia:null,comprobada:null,respuesta:"No",respuesta_atendida:null,ini_atiende:null},
+    {id:"f2",sede:"Lindavista",venta:"900102",recibida:hAt(6,"12:00"),medio:"Correo",ini_recibe:"A.M.",datos_completos:hAt(6,"12:00"),enviada:hAt(4,"18:00"),ini_envia:"C.R.",comprobada:true,respuesta:"Corrección",respuesta_atendida:null,ini_atiende:null},
+    {id:"f3",sede:"Lindavista",venta:"900103",recibida:hAt(3,"16:00"),medio:"Teléfono",ini_recibe:"C.R.",datos_completos:null,enviada:null,ini_envia:null,comprobada:null,respuesta:"No",respuesta_atendida:null,ini_atiende:null},
+    {id:"f4",sede:"Lindavista",venta:"900104",recibida:hAt(12,"11:00"),medio:"Mostrador",ini_recibe:"A.M.",datos_completos:hAt(12,"11:00"),enviada:null,ini_envia:null,comprobada:null,respuesta:"No",respuesta_atendida:null,ini_atiende:null}];
+  const fLee=s=>ROL_U==="superusuario"||(ROL_U==="admin_sede"&&s==="Lindavista")||(ROL_U==="direccion"&&["Lindavista","Victoria"].includes(s));
+  cemepi.facturaLista=async(sede)=>{ const s=sede||(ROL_U==="admin_sede"?"Lindavista":null); if (!s||!fLee(s)) throw new Error("No tienes acceso al control de facturación de esa sede.");
+    return {sede:s, escribe:ROL_U==="admin_sede", parametros:FC.par, filas:FC.filas.filter(r=>r.sede===s).map(fFila).sort((a,b)=>new Date(b.recibida)-new Date(a.recibida))}; };
+  cemepi.facturaGuardar=async p=>{ if (ROL_U!=="admin_sede") throw new Error("Solo la cuenta de sede registra las solicitudes de factura.");
+    if (p.enviada && p.comprobada!==true) throw new Error("Antes de marcar la factura como enviada, confirma la comprobación (venta, RFC y nombre, destinatario y adjuntos).");
+    if (p.enviada && !p.datos_completos) throw new Error("No se puede marcar enviada sin la fecha de datos completos.");
+    if (p.id){ const r=FC.filas.find(x=>x.id===p.id); Object.keys(p).forEach(k=>{ if (k!=="venta") r[k]=p[k]; }); return fFila(r); }
+    if (!/^[A-Za-z0-9_#-]{1,30}$/.test(p.venta||"")) throw new Error("Número de venta no válido.");
+    if (FC.filas.some(x=>x.sede==="Lindavista"&&x.venta===p.venta)) throw new Error("Esa venta ya está registrada en tu sede: ábrela y actualízala.");
+    const r={id:"f"+Date.now(), sede:"Lindavista", respuesta:"No", ...p}; FC.filas.push(r); return fFila(r); };
+  cemepi.facturaResumen=async lunes=>{ if (!["superusuario","direccion"].includes(ROL_U)) throw new Error("Solo Dirección y el Superusuario ven el resumen de todas las sedes.");
+    const ss=ROL_U==="superusuario"?["Atizapán","Bosques de Santa Fe","Calzada de Guadalupe","Insurgentes","Iztacalco","Lindavista","Reforma","Victoria"]:["Lindavista","Victoria"];
+    const a=new Date(lunes+"T00:00:00-06:00"), b=new Date(+a+7*864e5), en=t=>t&&new Date(t)>=a&&new Date(t)<b;
+    return ss.map(s=>{ const L=FC.filas.filter(r=>r.sede===s).map(fFila), c=f=>L.filter(f).length;
+      return {sede:s, recibidas:c(r=>en(r.recibida)), enviadas_en_plazo:c(r=>en(r.enviada)&&r.estado==="Enviada en plazo"), enviadas_fuera:c(r=>en(r.enviada)&&r.estado==="Enviada fuera de plazo"),
+        abiertas_en_plazo:c(r=>r.estado==="Abierta en plazo"), abiertas_vencidas:c(r=>r.estado==="Abierta vencida"), en_espera:c(r=>r.estado==="En espera de datos"), escaladas:c(r=>r.estado==="Escalada a Dirección"),
+        correcciones:c(r=>r.respuesta==="Corrección"&&en(r.respuesta_atendida)), cancelaciones:c(r=>r.respuesta==="Cancelación"&&en(r.respuesta_atendida)),
+        sin_atender:c(r=>r.respuesta!=="No"&&!r.respuesta_atendida), sin_comprobacion:c(r=>r.enviada&&r.comprobada!==true)}; }); };
   /* P106 · 209: recorridos de prueba (ficticio) */
   const PR=window.__p106=window.__p106||{hist:[]};
   const PRCAT=[{clave:"R1",nombre:"Pendientes de la sede en Victoria",proposito:"Comprueba el recorrido diario de la cuenta de sede con cuentas y archivos ficticios.",
