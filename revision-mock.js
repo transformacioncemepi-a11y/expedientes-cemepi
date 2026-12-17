@@ -1565,6 +1565,7 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
   P.seg=P.seg||{};
   P.apoyo=P.apoyo??(__P("apoyo")!=="0");   /* P99 · 198: &apoyo=0 simula los avisos apagados */
   cemepi.rendApoyoActivo=async()=>P.apoyo;
+  cemepi.rendApoyoGeneral=async(n,q)=>{ if (!["admin_sede","administrativo"].includes(ROL_U)) throw new Error("Solo las cuentas de sede y el personal administrativo piden apoyo."); if (!P.apoyo) throw new Error("Los avisos de apoyo todavía no están activos."); return {id:"g1", avisados:12}; };   /* P99 · 199 */
   P.dest=P.dest||[{sede:"Victoria", persona:"s1", nombre:"Supervisora Ficticia Uno"}];
   const P_PERS=[{id:"s1",nombre:"Supervisora Ficticia Uno",sede:"Victoria",rol:"psicologo"},{id:"s2",nombre:"Supervisora Ficticia Dos",sede:"Lindavista",rol:"psicologo"},{id:"s3",nombre:"Directiva Ficticia",sede:"Lindavista",rol:"direccion"}];
   cemepi.rendApoyoDestinatarios=async()=>({designados:P.dest, personas:P_PERS});

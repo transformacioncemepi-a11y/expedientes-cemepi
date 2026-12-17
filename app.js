@@ -2477,7 +2477,7 @@ function inicioHtml(){
     ${suDirHtml()}${vcHtml()}${(regresoRevisar(),regresoHtml())}
     <section class="note" id="pendSec"${S.pend?"":` style="min-height:${pendAltoGuardado()}px"`}><div class="note-h"><h3>Lo que te toca hoy${S.pend?.length?` <span class="pill">${S.pend.length}</span>`:""}${S.pend&&S.pendCargando?` <span class="status" role="status">Actualizando…</span>`:""}</h3>${S.pend?`<button class="btn sm" type="button" data-act="refrescarPend">Actualizar</button>`:""}</div>${S.pend?tuDiaHtml():""}${S.pend?siguienteHtml():""}${pend}</section>${tuSemanaHtml()}${graciasHtml()}
     ${S.view==="inicio"&&!ES_SEDE()?consultaHtml():""}${accSugHtml()}
-    ${miHoyHtml()}
+    ${miHoyHtml()}${p98GenHtml()}
     ${isorHtml()}${ocupacionHtml()}
     ${ciTableroHtml()}${ciSedeHtml()}
     ${proxFechasHtml()}
@@ -8836,15 +8836,20 @@ const GUIAS = [
     "«Citas de mañana por confirmar»: son las citas de mañana que el archivo trae como «Confirmada» (así quedan también las solo agendadas). Llama desde el sistema de citas y pulsa «Llamé y la persona confirmó»: la cita queda «Confirmado por la sede» y sale del aviso. Si nadie contesta, pulsa «No contestó»: sigue pendiente.",
     "«Transferencias por conciliar»: transferencias, SPEI y depósitos del archivo de pagos desde la fecha de inicio que la sede aún no concilia. Revísalos contra el estado de cuenta y pulsa «Ya la concilié» («Confirmado por la sede»); ese día siguen a la vista y al día siguiente salen de la lista. El «corte» del archivo de EODIN es solo la fecha del pago, así que la conciliación queda registrada en Tonalli. Aquí no se guardan datos bancarios.",
     "Si no alcanzas a terminar, pulsa «Pasar al siguiente turno» y escribe una nota breve (sin nombres de consultantes ni datos bancarios). Quien entra pulsa «Recibo el relevo»; hasta entonces el pendiente sigue a cargo de la sede.",
-    "«Necesito apoyo» (cuando el Superusuario lo activa): si necesitas una decisión o ayuda con una cita o una transferencia, pulsa «Necesito apoyo» y escribe brevemente qué necesitas, sin nombres de consultantes ni datos bancarios. Reciben el aviso Supervisión (las personas que el Superusuario designó para tu sede, sin importes), Dirección (si tu sede le está permitida) y el Superusuario. El registro sigue pendiente y a cargo de la sede.",
+    "«Necesito apoyo» (cuando el Superusuario lo activa): si necesitas una decisión o ayuda con una cita o una transferencia, pulsa «Necesito apoyo» y escribe brevemente qué necesitas, sin nombres de consultantes ni datos bancarios. Reciben el aviso las cuentas de sede y el personal administrativo de todas las sedes y la Supervisión designada (sin importes), Dirección (si tu sede le está permitida) y el Superusuario. Los psicólogos no lo reciben. Si no se trata de una cita o transferencia, usa «Necesito apoyo» en tu Inicio. El registro sigue pendiente y a cargo de la sede.",
     "Superusuario: en Gestión → «Pendientes de las sedes» activa o apaga los avisos «Necesito apoyo» y, en «Supervisión que recibe “Necesito apoyo”», designa por sede a quién avisar (la designación no da ningún acceso). Al llegar un aviso, pulsarlo abre la sede que lo pidió.",
     "Superusuario: en Gestión → «Pendientes de las sedes» elige cualquiera de las sedes y consulta su reporte (fecha de los archivos, aviso si están atrasados, confirmaciones, transferencias, verificadas y relevos). Es solo consulta: las acciones las registra la cuenta de sede.",
     "Dirección: en Gestión → «Pendientes de las sedes» elige una de tus sedes permitidas y consulta, solo en lectura, las citas de mañana por confirmar, las transferencias por conciliar, lo verificado y los relevos, con la hora y las iniciales de quien atendió. Dirección no registra: la sede conserva la responsabilidad de su operación. Bosques de Santa Fe aparece solo con autorización individual.",
     "Superusuario: cada mañana sube el archivo de ventas (Actualizar estadísticas — EODIN) y el de pagos (Importar el archivo de pagos). Exporta las ventas incluyendo las citas de mañana. Si no se cargaron, «Lo que te toca hoy» te lo recuerda.",
     "Superusuario: en «Ingresos y conciliación» verás, por sede, las transferencias por conciliar con sus días sin conciliar, los pagos por día y método y los días entre la sesión realizada y su pago. Son datos de la sede, nunca para evaluar a una persona."]},
-  {t:"Avisos «Necesito apoyo» de las sedes (Supervisión)", si:()=>["superusuario","direccion","psicologo","administrativo"].includes(S.rol), pasos:[
+  {t:"Pedir apoyo desde mi Inicio (cuenta de sede y personal administrativo)", si:()=>["admin_sede","administrativo"].includes(S.rol), pasos:[
+    "Cuando el Superusuario activa los avisos, en tu Inicio aparece «¿Necesitas apoyo?». Pulsa «Necesito apoyo».",
+    "Escribe brevemente qué apoyo o decisión necesitas, sin nombres de consultantes, teléfonos, correos ni datos bancarios, y tus iniciales. Pulsa «Enviar solicitud».",
+    "Reciben el aviso las cuentas de sede y el personal administrativo de todas las sedes, la Supervisión designada, Dirección (si tu sede le está permitida) y el Superusuario. Los psicólogos no lo reciben.",
+    "Puedes pedir apoyo general una vez cada 30 minutos. Para una cita de mañana o una transferencia, la cuenta de sede usa «Necesito apoyo» junto a ese pendiente en «Mi día»."]},
+  {t:"Avisos «Necesito apoyo» de las sedes", si:()=>["superusuario","direccion","psicologo","administrativo"].includes(S.rol), pasos:[
     "Cuando una cuenta de sede pide apoyo o una decisión sobre una cita de mañana o una transferencia, recibes un aviso en la campana con la sede, el tipo de pendiente, las iniciales de quien lo pide y su nota.",
-    "Si el Superusuario te designó como Supervisión de una sede, recibes solo el aviso: no incluye importes ni folios de venta y no abre los pendientes de la sede. Responde por el canal habitual de tu sede.",
+    "Si eres cuenta de sede o personal administrativo (de cualquier sede), o el Superusuario te designó como Supervisión, recibes solo el aviso: no incluye importes ni folios de venta y no abre los pendientes de la sede. Responde por el canal habitual de tu sede.",
     "Dirección y el Superusuario pueden pulsar el aviso para abrir «Pendientes de las sedes» en la sede que lo pidió (solo consulta).",
     "Los avisos no llevan nombres de consultantes. Los activa o apaga el Superusuario."]},
   {t:"Conceder o quitar acceso a las estadísticas de rendimiento", si:()=>S.rol==="superusuario", pasos:[
@@ -12039,7 +12044,7 @@ async function rdPendOk(b){
    cuando el Superusuario la activa, la cobranza; «Creado por» no se lee; el archivo de pagos es solo del Superusuario y sus
    observaciones se guardan solo si no parecen traer correo, teléfono ni CURP. Nunca se lee el celular ni el correo del cliente. */
 const P55_FIN=[["Subtotal","subtotal","n"],["Saldo cliente","saldo","n"],["_pagosCount","pagos","i"],["Modificación precio","ajuste","n"],["_reciboEnviado","recibo","b"],["Comisión CEMEPI","com_cemepi","n"],["corte","corte","t"],["Cambio estatus","cambio","d"]];
-const P55_ACC=new Set(["pendsede","p57Marcar","pagGuardar","pagCancelar","concPer","concCob","p98Reg","p98Relevo","p98Cancelar","p98Apoyo","p98ApoyoSw","p98Dest"]);
+const P55_ACC=new Set(["pendsede","p98Gen","p98GenEnv","p98GenCan","p57Marcar","pagGuardar","pagCancelar","concPer","concCob","p98Reg","p98Relevo","p98Cancelar","p98Apoyo","p98ApoyoSw","p98Dest"]);
 function p55Num(x){ const s=String(x??"").replace(/[$,\s]/g,""); if (s==="") return null; const n=Number(s); return Number.isFinite(n)?Math.round(n*100)/100:null; }
 function p55Bool(x){ const s=rdiNz(x); return ["true","1","si","yes","verdadero"].includes(s)?true:["false","0","no","falso"].includes(s)?false:null; }
 function p55Fecha(x){ const s=String(x||"").trim(); let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
@@ -12171,7 +12176,7 @@ function p98TurnoHtml(D, lectura){
   const pc=D.por_confirmar||[], tr=D.por_conciliar||[], ve=D.verificadas||[], F=S.p98f||{};
   const quien=`<div class="row" style="gap:8px;align-items:center;margin:0 0 10px;flex-wrap:wrap"><label for="p98Quien" class="status" style="margin:0">Tus iniciales (para el registro del turno):</label><input id="p98Quien" class="inp" style="max-width:110px" maxlength="12" placeholder="A.M." value="${esc(S.p98Quien||"")}" autocomplete="off"></div>`;
   const form=(x,tipo)=>{ if (F.ref!==(x.id||x.k)) return ""; const ap=F.a==="apoyo";   /* P99 · D-P99-3: misma nota para relevo o apoyo */
-    return `<div style="width:100%"><label class="status" for="p98Nota">${ap?"¿Qué apoyo o decisión necesitas? Lo reciben Supervisión, Dirección y el Superusuario (sin nombres de consultantes ni datos bancarios)":"Nota breve para quien recibe (sin nombres de consultantes ni datos bancarios)"}</label><textarea id="p98Nota" class="inp" rows="2" maxlength="300"></textarea>
+    return `<div style="width:100%"><label class="status" for="p98Nota">${ap?"¿Qué apoyo o decisión necesitas? Lo reciben las cuentas de sede y el personal administrativo de todas las sedes, Supervisión, Dirección y el Superusuario (sin nombres de consultantes ni datos bancarios)":"Nota breve para quien recibe (sin nombres de consultantes ni datos bancarios)"}</label><textarea id="p98Nota" class="inp" rows="2" maxlength="300"></textarea>
       <div class="actions"><button class="btn primary sm" type="button" data-act="p98Reg" data-t="${tipo}" data-ref="${esc(x.id||x.k)}" data-a="${ap?"apoyo":"relevo"}">${ap?"Enviar solicitud de apoyo":"Pasar al siguiente turno"}</button><button class="btn sm" type="button" data-act="p98Cancelar">Cancelar</button></div></div>`; };
   const bt=(tipo,ref,a,t,prim)=>`<button class="btn sm${prim?" primary":""}" type="button" data-act="p98Reg" data-t="${tipo}" data-ref="${esc(ref)}" data-a="${a}">${t}</button>`;
   const relevoBt=(tipo,x)=>x.seg?.accion==="relevo"?bt(tipo,x.id||x.k,"relevo_recibido","Recibo el relevo",true):`<button class="btn sm" type="button" data-act="p98Relevo" data-ref="${esc(x.id||x.k)}">Pasar al siguiente turno</button>`+(S.p98Apoyo?`<button class="btn sm" type="button" data-act="p98Apoyo" data-ref="${esc(x.id||x.k)}">Necesito apoyo</button>`:"");
@@ -12203,7 +12208,30 @@ async function p98Accion(a, b){
   if (a==="p98Cancelar"){ S.p98f=null; return render(); }
   if (a==="p98ApoyoSw") return p98ApoyoSw(b);
   if (a==="p98Dest") return p98Dest(b);
+  if (a==="p98Gen"||a==="p98GenEnv"||a==="p98GenCan") return p98Gen(a, b);
   if (a==="p98Reg") return p98Registrar(b);
+}
+function p98GenHtml(){   /* P99 · D-P99-8: botón general «Necesito apoyo» (cuenta de sede y administrativos); el servidor decide */
+  if (!["admin_sede","administrativo"].includes(S.rol) || !S.api?.rendApoyoGeneral) return "";
+  if (S.p98Gen===undefined){ S.p98Gen=null; S.api.rendApoyoActivo?.().then(v=>{ S.p98Gen=!!v; if (S.view==="inicio"&&!S.sel) render(); }).catch(()=>{ S.p98Gen=false; }); return ""; }
+  if (!S.p98Gen) return "";
+  if (!S.p98GenF) return `<section class="note"><div class="note-h"><h3>¿Necesitas apoyo?</h3><button class="btn sm" type="button" data-act="p98Gen">Necesito apoyo</button></div>
+    <p class="status" style="margin:0">Avisa a las cuentas de sede y al personal administrativo de todas las sedes, a Supervisión, a Dirección y al Superusuario.</p></section>`;
+  return `<section class="note"><div class="note-h"><h3>Necesito apoyo</h3></div>
+    <label class="status" for="p98GenNota">¿Qué apoyo o decisión necesitas? Sin nombres de consultantes, teléfonos, correos ni datos bancarios (máximo 300 caracteres).</label>
+    <textarea class="inp" id="p98GenNota" maxlength="300" rows="3" style="width:100%"></textarea>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><label class="status" for="p98GenQuien">Tus iniciales</label><input class="inp" id="p98GenQuien" maxlength="12" style="max-width:110px" value="${esc(S.p98Quien||"")}" placeholder="A.M.">
+      <button class="btn primary sm" type="button" data-act="p98GenEnv">Enviar solicitud</button><button class="btn sm" type="button" data-act="p98GenCan">Cancelar</button></div></section>`;
+}
+async function p98Gen(a, b){
+  if (a==="p98Gen"){ S.p98GenF=true; render(); setTimeout(()=>document.getElementById("p98GenNota")?.focus(),30); return; }
+  if (a==="p98GenCan"){ S.p98GenF=false; return render(); }
+  const n=(document.getElementById("p98GenNota")?.value||"").trim(), q=(document.getElementById("p98GenQuien")?.value||"").trim();
+  if (n.length<5) return toast("Escribe brevemente qué apoyo o decisión necesitas.");
+  b.disabled=true;
+  try{ const r=await S.api.rendApoyoGeneral(n, q||null); S.p98Quien=q; S.p98GenF=false; render();
+    toast(`Solicitud de apoyo enviada${r?.avisados?` (${r.avisados} aviso${r.avisados===1?"":"s"})`:""}.`); }
+  catch(e){ b.disabled=false; toast(e?.message||"No se pudo enviar la solicitud."); }
 }
 function p98DestHtml(){   /* P99 · D-P99-6: Supervisión designada por sede, solo para avisos (no concede accesos) */
   const D=S.p98Dest; if (!D) return "";
@@ -12214,7 +12242,7 @@ function p98DestHtml(){   /* P99 · D-P99-6: Supervisión designada por sede, so
       <div class="row" style="gap:6px;flex-wrap:wrap"><select class="inp" id="p98D-${esc(sd).replace(/\W/g,"_")}" style="max-width:240px"><option value="">Agregar persona…</option>${ps.filter(x=>!ya.has(x.id)).map(x=>`<option value="${esc(x.id)}">${esc(x.nombre)}${x.sede?` · ${esc(x.sede)}`:""}</option>`).join("")}</select>
       <button class="btn sm" type="button" data-act="p98Dest" data-s="${esc(sd)}" data-v="1">Agregar</button></div></li>`; };
   return `<details class="oc-det" style="margin:0 0 12px"><summary>Supervisión que recibe «Necesito apoyo» (${ds.length} ${ds.length===1?"designación":"designaciones"})</summary>
-    <p class="status" style="margin:6px 0">Elige por sede a quién avisar. La designación solo envía avisos: no da acceso a pendientes, importes ni expedientes. Dirección (sus sedes permitidas) y tú los reciben siempre.</p>
+    <p class="status" style="margin:6px 0">Elige por sede a quién avisar. La designación solo envía avisos: no da acceso a pendientes, importes ni expedientes. Las cuentas de sede y el personal administrativo de todas las sedes, Dirección (sus sedes permitidas) y tú los reciben siempre; aquí se agrega a quien supervisa.</p>
     <ul class="p98-ls">${[...SEDES].map(fila).join("")}</ul></details>`;
 }
 async function p98Dest(b){
@@ -12234,7 +12262,7 @@ async function p98Registrar(b){
   if (ac==="apoyo" && nota.length<5) return toast("Escribe brevemente qué apoyo o decisión necesitas.");
   b.disabled=true;
   try{ await S.api.turnoRegistrar(b.dataset.t, b.dataset.ref, ac, nota, q||null); S.p98f=null;
-    toast({confirmada:"Cita confirmada: ya no aparece en el aviso.", sin_respuesta:"Anotado: la cita sigue pendiente.", conciliada:"Transferencia conciliada por la sede.", relevo:"Pasada al siguiente turno.", relevo_recibido:"Relevo recibido.", apoyo:"Solicitud de apoyo enviada a Supervisión, Dirección y el Superusuario."}[ac]||"Guardado.");
+    toast({confirmada:"Cita confirmada: ya no aparece en el aviso.", sin_respuesta:"Anotado: la cita sigue pendiente.", conciliada:"Transferencia conciliada por la sede.", relevo:"Pasada al siguiente turno.", relevo_recibido:"Relevo recibido.", apoyo:"Solicitud de apoyo enviada a las sedes, Supervisión, Dirección y el Superusuario."}[ac]||"Guardado.");
     return p55SedeCargar(); }
   catch(e){ b.disabled=false; toast(e?.message||"No se pudo guardar."); }
 }

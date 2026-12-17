@@ -1326,6 +1326,7 @@ const cemepi = {
   async rendSedePendientes(sede){ const { data, error } = await sb.rpc("rend_sede_pendientes", { p_sede: sede || null }); if (error) fallo(error); return data || {}; },
   /* P98 · 196: seguimiento del turno (solo la cuenta de sede, su sede) y estado de los archivos del día (Superusuario) */
   async turnoRegistrar(tipo, ref, accion, nota, quien){ const { data, error } = await sb.rpc("turno_registrar", { p_tipo: tipo, p_ref: ref, p_accion: accion, p_nota: nota || null, p_quien: quien || null }); if (error) fallo(error); return data || {}; },
+  async rendApoyoGeneral(nota, quien){ const { data, error } = await sb.rpc("rend_apoyo_general", { p_nota: nota, p_quien: quien }); if (error) fallo(error); return data; },   /* P99 · 199 · D-P99-8 */
   async rendApoyoActivo(){ const { data, error } = await sb.rpc("rend_apoyo_activo"); if (error) fallo(error); return !!data; },   /* P99 · 198 */
   async rendFijarAvisosApoyo(activo){ const { data, error } = await sb.rpc("rend_fijar_avisos_apoyo", { p_activo: !!activo }); if (error) fallo(error); return !!data; },
   async rendApoyoDestinatarios(){ const { data, error } = await sb.rpc("rend_apoyo_destinatarios"); if (error) fallo(error); return data; },   /* P99 · D-P99-6 */
