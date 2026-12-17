@@ -1581,7 +1581,7 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
     ...(P98_OFF?{}:{hoy:hace(0), archivos:{ventas:new Date(Date.now()-(P98_VIEJO?864e5:2*36e5)).toISOString(), corte:hace(0), pagos:new Date(Date.now()-(P98_VIEJO?864e5:2*36e5)).toISOString()},
       por_confirmar:[{id:"91001",fecha:hace(-1),hora:"10:00",ter:"Psicóloga Ejemplo",seg:P.seg["91001"]||null},{id:"91002",fecha:hace(-1),hora:"17:00",ter:"Psicólogo Ejemplo",seg:P.seg["91002"]||null}],
       por_conciliar:[{k:"aa11#1",venta:"91118",fecha:hace(1),importe:850,metodo:"Transferencia",dias:1,seg:P.seg["aa11#1"]||null},{k:"aa12#1",venta:null,fecha:hace(9),importe:400,metodo:"SPEI",dias:9,seg:P.seg["aa12#1"]||null}],
-      verificadas:[], conciliacion_desde:hace(5)})});
+      revisar:ROL_U==="superusuario"?[{k:"aa13#1",venta:"91120",fecha:hace(2),importe:600,metodo:"Transferencia",en:new Date(Date.now()-864e5).toISOString(),quien:"A.M."}]:null, conciliacion_desde:hace(5)})});
   /* P98 · 196 */
   const P98_OFF=new URLSearchParams(location.search).get("p98")==="0", P98_VIEJO=new URLSearchParams(location.search).get("p98")==="viejo";
   P.seg=P.seg||{};

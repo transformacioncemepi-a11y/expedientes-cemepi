@@ -8952,10 +8952,10 @@ const GUIAS = [
     "Escribe tus iniciales (por ejemplo, A.M.) en «Tus iniciales»: quedan en el registro de cada acción del turno junto con la hora.",
     "«Citas de mañana por confirmar»: son las citas de mañana que el archivo trae como «Confirmada» (así quedan también las solo agendadas). Llama desde el sistema de citas y pulsa «Llamé y la persona confirmó»: la cita queda «Confirmado por la sede» y sale del aviso. Si nadie contesta, pulsa «No contestó»: sigue pendiente.",
     "«Transferencias por conciliar»: transferencias, SPEI y depósitos del archivo de pagos desde la fecha de inicio que la sede aún no concilia. Revísalos contra el estado de cuenta y pulsa «Ya la concilié» («Confirmado por la sede»); ese día siguen a la vista y al día siguiente salen de la lista. El «corte» del archivo de EODIN es solo la fecha del pago, así que la conciliación queda registrada en Tonalli. Aquí no se guardan datos bancarios.",
-    "Si no alcanzas a terminar, pulsa «Pasar al siguiente turno» y escribe una nota breve (sin nombres de consultantes ni datos bancarios). Quien entra pulsa «Recibo el relevo»; hasta entonces el pendiente sigue a cargo de la sede.",
+    "Si no alcanzas a terminar, pulsa «Pasar al siguiente turno» y escribe una nota breve (sin nombres de consultantes ni datos bancarios). Quien entra escribe sus propias iniciales y pulsa «Recibo el relevo» (no puede recibirlo quien lo entregó); hasta entonces el pendiente sigue a cargo de la sede.",
     "«Necesito apoyo» (cuando el Superusuario lo activa): si necesitas una decisión o ayuda con una cita o una transferencia, pulsa «Necesito apoyo» y escribe brevemente qué necesitas, sin nombres de consultantes ni datos bancarios. Reciben el aviso las cuentas de sede y el personal administrativo de todas las sedes y la Supervisión designada (sin importes), Dirección (si tu sede le está permitida) y el Superusuario. Los psicólogos no lo reciben. Si no se trata de una cita o transferencia, usa «Necesito apoyo» en tu Inicio. El registro sigue pendiente y a cargo de la sede.",
     "Superusuario: en Gestión → «Pendientes de las sedes» activa o apaga los avisos «Necesito apoyo» y, en «Supervisión que recibe “Necesito apoyo”», designa por sede a quién avisar (la designación no da ningún acceso). Al llegar un aviso, pulsarlo abre la sede que lo pidió.",
-    "Superusuario: en Gestión → «Pendientes de las sedes» elige cualquiera de las sedes y consulta su reporte (fecha de los archivos, aviso si están atrasados, confirmaciones, transferencias, verificadas y relevos). Es solo consulta: las acciones las registra la cuenta de sede.",
+    "Superusuario: en Gestión → «Pendientes de las sedes» elige cualquiera de las sedes y consulta su reporte (fecha de los archivos, aviso si están atrasados, confirmaciones, transferencias y relevos). Solo tú ves «Conciliadas que ya no vienen en el archivo: revisar»: transferencias que la sede concilió y que después se borraron o cancelaron en el sistema de citas; revísalas con la sede, no son un error ni una pérdida. Es solo consulta: las acciones las registra la cuenta de sede.",
     "Dirección: en Gestión → «Pendientes de las sedes» elige una de tus sedes permitidas y consulta, solo en lectura, las citas de mañana por confirmar, las transferencias por conciliar, lo verificado y los relevos, con la hora y las iniciales de quien atendió. Dirección no registra: la sede conserva la responsabilidad de su operación. Bosques de Santa Fe aparece solo con autorización individual.",
     "Superusuario: cada mañana sube el archivo de ventas (Actualizar estadísticas — EODIN) y el de pagos (Importar el archivo de pagos). Exporta las ventas incluyendo las citas de mañana. Si no se cargaron, «Lo que te toca hoy» te lo recuerda.",
     "Superusuario: en «Ingresos y conciliación» verás, por sede, las transferencias por conciliar con sus días sin conciliar, los pagos por día y método y los días entre la sesión realizada y su pago. Son datos de la sede, nunca para evaluar a una persona."]},
@@ -12314,8 +12314,8 @@ async function p105Declarar(b){
   b.disabled=true; try{ await S.api.turnoTotalesDeclarar(f, Number(e), Number(t), q, n); S.p105Mios=await S.api.turnoTotalesMios().catch(()=>S.p105Mios); toast("Totales declarados."); render(); }
   catch(err){ toast(err?.message||"No se pudieron declarar."); } finally{ b.disabled=false; } }
 /* P98 · 196: citas de mañana por confirmar (D-P98-4), transferencias por conciliar (D-P98-3) y relevo de turno, en «Pendientes de la sede»
-   (solo la cuenta de sede, D-P98-5). Niveles: Sin verificar · Confirmado por la sede · Verificado por el sistema. Nunca cambia una cita ni un pago. */
-const P98_NIV={sin:["p98-sin","Sin verificar"], sede:["p98-sede","Confirmado por la sede"], sis:["p98-sis","Verificado por el sistema"]};
+   (solo la cuenta de sede, D-P98-5). Niveles: Sin verificar · Confirmado por la sede (208 · H-P106-1: ya no hay «Verificado por el sistema», D-P99-1). Nunca cambia una cita ni un pago. */
+const P98_NIV={sin:["p98-sin","Sin verificar"], sede:["p98-sede","Confirmado por la sede"]};
 const p98Pill=k=>`<span class="pill ${P98_NIV[k][0]}">${P98_NIV[k][1]}</span>`;
 const p98Hora=t=>t?esc(new Date(t).toLocaleString("es-MX",{weekday:"short",hour:"2-digit",minute:"2-digit"})):"";
 function p98Seg(x){ const g=x.seg; if (!g) return "";
@@ -12328,7 +12328,7 @@ function p98Archivo(D){ const A=D.archivos; if (!A) return "";
   return `<p class="${viejo?"banner warn":"status"}" style="margin:0 0 10px;display:block">Según ${de("ventas",A.ventas)} y ${de("pagos",A.pagos)}${viejo?" · <b>Los archivos de hoy aún no se cargan:</b> lo que ves puede estar atrasado.":""}</p>`; }
 function p98TurnoHtml(D, lectura){
   if (!("por_confirmar" in D) && !("por_conciliar" in D)) return "";
-  const pc=D.por_confirmar||[], tr=D.por_conciliar||[], ve=D.verificadas||[], F=S.p98f||{};
+  const pc=D.por_confirmar||[], tr=D.por_conciliar||[], ve=D.revisar||[], F=S.p98f||{};
   const quien=`<div class="row" style="gap:8px;align-items:center;margin:0 0 10px;flex-wrap:wrap"><label for="p98Quien" class="status" style="margin:0">Tus iniciales (para el registro del turno):</label><input id="p98Quien" class="inp" style="max-width:110px" maxlength="12" placeholder="A.M." value="${esc(S.p98Quien||"")}" autocomplete="off"></div>`;
   const form=(x,tipo)=>{ if (F.ref!==(x.id||x.k)) return ""; const ap=F.a==="apoyo";   /* P99 · D-P99-3: misma nota para relevo o apoyo */
     return `<div style="width:100%"><label class="status" for="p98Nota">${ap?"¿Qué apoyo o decisión necesitas? Lo reciben las cuentas de sede y el personal administrativo de todas las sedes, Supervisión, Dirección y el Superusuario (sin nombres de consultantes ni datos bancarios)":"Nota breve para quien recibe (sin nombres de consultantes ni datos bancarios)"}</label><textarea id="p98Nota" class="inp" rows="2" maxlength="300"></textarea>
@@ -12350,12 +12350,14 @@ function p98TurnoCuerpo(D, pc, tr, ve, quien, filaCita, filaTr, abiertas, lectur
     filaTr=x=>`<li class="p98-it"><div class="p98-cab"><b>${rdPesos(x.importe)} · ${esc(fechaTxt(x.fecha))}${x.venta?` · venta ${esc(x.venta)}`:" · sin venta"}</b>${p98Pill(x.seg?.accion==="conciliada"?"sede":"sin")}</div><span class="status">${esc(x.metodo||"Transferencia")} · ${Number(x.dias)||0} día${Number(x.dias)===1?"":"s"} sin conciliar</span>${p98Seg(x)}</li>`; }
   return `${p98Archivo(D)}${quien}
     <section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Citas de mañana por confirmar (${abiertas(pc)} pendiente${abiertas(pc)===1?"":"s"} de ${pc.length})</h3></div>
-      <p class="status" style="margin:0 0 6px">Citas de mañana que el archivo trae como «Confirmada» (así quedan también las solo agendadas). Llama desde el sistema de citas y registra aquí el resultado; la cita desaparece del aviso.</p>
+      <p class="status" style="margin:0 0 6px">Citas de mañana que el archivo trae como «Confirmada» (así quedan también las solo agendadas). Llama desde el sistema de citas y registra aquí el resultado; la cita queda marcada como confirmada y deja de contar como pendiente.</p>
       ${pc.length?`<ul class="p98-ls">${pc.map(filaCita).join("")}</ul>`:`<p class="status" style="margin:0">No hay citas de mañana en el archivo.</p>`}</section>
     <section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Transferencias por conciliar (${abiertas(tr)} pendiente${abiertas(tr)===1?"":"s"} de ${tr.length})</h3></div>
       <p class="status" style="margin:0 0 6px">Transferencias, SPEI y depósitos${D.conciliacion_desde?` desde el ${esc(fechaTxt(D.conciliacion_desde))}`:""} que la sede aún no concilia. Concílialos contra el estado de cuenta; aquí no se guardan datos bancarios.</p>
       ${tr.length?`<ul class="p98-ls">${tr.map(filaTr).join("")}</ul>`:`<p class="status" style="margin:0">No hay transferencias por conciliar.</p>`}
-      ${ve.length?`<h4 style="margin:10px 0 4px">Verificadas por el sistema (últimos 7 días)</h4><ul class="p98-ls">${ve.map(x=>`<li class="p98-it"><div class="p98-cab"><b>${rdPesos(x.importe)}${x.venta?` · venta ${esc(x.venta)}`:""}</b>${p98Pill("sis")}</div><span class="status">Conciliada por la sede el ${p98Hora(x.en)}; el archivo de pagos ya trae su corte.</span></li>`).join("")}</ul>`:""}</section>`;
+      ${lectura&&ve.length?`<h4 style="margin:10px 0 4px">Conciliadas que ya no vienen en el archivo: revisar (${ve.length})</h4>
+      <p class="status" style="margin:0 0 6px">La sede las concilió y después dejaron de venir en el archivo de pagos (se borraron o cancelaron en el sistema de citas). Es una señal para revisar con la sede, no un error ni una pérdida. Solo tú la ves.</p>
+      <ul class="p98-ls">${ve.map(x=>`<li class="p98-it"><div class="p98-cab"><b>${rdPesos(x.importe)} · ${esc(fechaTxt(x.fecha))}${x.venta?` · venta ${esc(x.venta)}`:""}</b><span class="pill p98-sin">Revisar</span></div><span class="status">${esc(x.metodo||"Transferencia")} · conciliada por la sede el ${p98Hora(x.en)}${x.quien?` · ${esc(x.quien)}`:""}</span></li>`).join("")}</ul>`:""}</section>`;
 }
 async function p98Accion(a, b){
   if (a==="p98Relevo"){ S.p98Quien=(document.getElementById("p98Quien")?.value||S.p98Quien||"").trim(); S.p98f={ref:b.dataset.ref}; render(); setTimeout(()=>document.getElementById("p98Nota")?.focus(),30); return; }
@@ -12413,11 +12415,12 @@ async function p98Registrar(b){
   const q=(document.getElementById("p98Quien")?.value||S.p98Quien||"").trim().toUpperCase(); S.p98Quien=q;
   if (q && !/^[A-ZÁÉÍÓÚÑÜ.]{2,12}$/.test(q)) return toast("Escribe solo tus iniciales (por ejemplo, A.M.).");
   const ac=b.dataset.a, nota=["relevo","apoyo"].includes(ac)?(document.getElementById("p98Nota")?.value||"").trim():null;
+  if (["relevo","relevo_recibido"].includes(ac) && !q) return toast("Escribe tus iniciales para registrar el relevo.");   /* 208 · H-P106-2 */
   if (ac==="relevo" && nota.length<5) return toast("Escribe una nota breve para quien recibe el relevo.");
   if (ac==="apoyo" && nota.length<5) return toast("Escribe brevemente qué apoyo o decisión necesitas.");
   b.disabled=true;
   try{ await S.api.turnoRegistrar(b.dataset.t, b.dataset.ref, ac, nota, q||null); S.p98f=null;
-    toast({confirmada:"Cita confirmada: ya no aparece en el aviso.", sin_respuesta:"Anotado: la cita sigue pendiente.", conciliada:"Transferencia conciliada por la sede.", relevo:"Pasada al siguiente turno.", relevo_recibido:"Relevo recibido.", apoyo:"Solicitud de apoyo enviada a las sedes, Supervisión, Dirección y el Superusuario."}[ac]||"Guardado.");
+    toast({confirmada:"Cita confirmada: deja de contar como pendiente.", sin_respuesta:"Anotado: la cita sigue pendiente.", conciliada:"Transferencia conciliada por la sede.", relevo:"Pasada al siguiente turno.", relevo_recibido:"Relevo recibido.", apoyo:"Solicitud de apoyo enviada a las sedes, Supervisión, Dirección y el Superusuario."}[ac]||"Guardado.");
     return p55SedeCargar(); }
   catch(e){ b.disabled=false; toast(e?.message||"No se pudo guardar."); }
 }
