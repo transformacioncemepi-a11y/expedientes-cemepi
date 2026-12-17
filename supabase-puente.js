@@ -65,6 +65,8 @@ async function catQ(t, f = {}){ const r = await catalogo(t); if (r.error) return
   if (f.principalPrimero) d.sort((a, b) => (b.principal ? 1 : 0) - (a.principal ? 1 : 0));
   return { data: d, error: null }; }
 const SES = window.cemepiSesion;   /* P90 · sesión en este dispositivo (lógica en app.js) */
+/* Enlace de «Olvidé mi contraseña»: se detecta antes de que el cliente limpie la dirección (flujo implícito, #…type=recovery) */
+let RECUPERA = /(^|[#&?])type=recovery(&|$)/.test(location.hash || "");
 const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: fetchCache } });
 
 /* ---------- Avisos de cambio: cada vista se vuelve a consultar al guardar ---------- */
@@ -298,7 +300,7 @@ async function esperarAcceso(){
       if (SES.vencidaAlAbrir(session.user.id)){ window.cemepiSaliendo = true; await sb.auth.signOut({ scope: "local" }).catch(() => {}); window.cemepiSaliendo = false; continue; }
       let p = await leerPerfil(session.user.id);
       if (p?.estado === "invitado"){ await sb.rpc("activar_invitacion"); p = await leerPerfil(session.user.id); }   /* invitación del Superusuario: se activa al primer acceso */
-      if (p?.estado === "activo"){ if (await verificarMfa(p) && await verificarPrivacidad()) return { usuario: session.user, perfil: p }; continue; }
+      if (p?.estado === "activo"){ if (await verificarMfa(p) && await pedirNuevaContrasena() && await verificarPrivacidad()) return { usuario: session.user, perfil: p }; continue; }
       pantallaPendiente(p);
       await new Promise(res => {
         $("#pdRevisar").onclick = () => res();
@@ -386,17 +388,23 @@ async function verificarMfa(perfil){
   });
 }
 
-/* Enlace de recuperación de contraseña: pide la nueva antes de entrar */
+/* Enlace de recuperación de contraseña: pide la nueva antes de entrar, siempre DESPUÉS del código de verificación
+   (antes la pantalla del código tapaba la de contraseña nueva y se entraba sin cambiarla). */
+async function pedirNuevaContrasena(){
+  if (!RECUPERA) return true;
+  mostrar("#lgNueva"); aviso("Escribe tu nueva contraseña para terminar."); $("#lgPass2").value = "";
+  return await new Promise(res => {
+    $("#lgNueva").onsubmit = async ev => { ev.preventDefault();
+      const p = $("#lgPass2").value; if (p.length < 10){ aviso("Usa al menos 10 caracteres."); return; }
+      const { error } = await sb.auth.updateUser({ password: p });
+      if (error){ aviso("No se pudo cambiar la contraseña. Pide un enlace nuevo con «Olvidé mi contraseña»."); return; }
+      RECUPERA = false; $("#lgPass2").value = ""; aviso("Contraseña actualizada.", true); res(true); };
+  });
+}
 sb.auth.onAuthStateChange((evento) => {
   /* P90 · la sesión terminó fuera de esta pestaña (otra pestaña, otro dispositivo o la administración de cuentas) */
   if (evento === "SIGNED_OUT" && window.cemepiSesionActiva && !window.cemepiSaliendo){ window.cemepiSaliendo = true; SES.limpiar("revocada"); location.reload(); return; }
-  if (evento !== "PASSWORD_RECOVERY") return;
-  mostrar("#lgNueva");
-  $("#lgNueva").onsubmit = async ev => { ev.preventDefault();
-    const p = $("#lgPass2").value; if (p.length < 10){ aviso("Usa al menos 10 caracteres."); return; }
-    const { error } = await sb.auth.updateUser({ password: p });
-    if (error){ aviso("No se pudo cambiar la contraseña."); return; }
-    location.replace(location.origin + location.pathname); };
+  if (evento === "PASSWORD_RECOVERY") RECUPERA = true;   /* respaldo por si la dirección no traía la marca */
 });
 
 const { usuario, perfil } = await esperarAcceso();
