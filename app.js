@@ -8969,6 +8969,7 @@ const GUIAS = [
     "Si eres cuenta de sede o personal administrativo (de cualquier sede), o el Superusuario te designó como Supervisión, recibes solo el aviso: no incluye importes ni folios de venta y no abre los pendientes de la sede. Responde por el canal habitual de tu sede.",
     "Dirección y el Superusuario pueden pulsar el aviso para abrir «Pendientes de las sedes» en la sede que lo pidió (solo consulta).",
     "Los avisos no llevan nombres de consultantes. Los activa o apaga el Superusuario."]},
+  {t:"Totales del turno: efectivo y terminal", si:()=>["superusuario","admin_sede"].includes(S.rol), pasos:["Cuenta de sede: en Pendientes de la sede → «Totales del turno», al cerrar escribe el total de efectivo y el de la terminal del día (0 si no hubo), tus iniciales y pulsa «Declarar totales». Puedes declarar hoy o ayer.","Cuenta lo que hay sin compararlo con el sistema de citas: la sede no ve lo que trae el archivo (conteo a ciegas). Si te equivocas, vuelve a declarar; cuenta el último y queda el historial.","Superusuario: en Gestión → Pendientes de las sedes, «Totales del turno frente a EODIN» compara lo declarado con el archivo de pagos por sede y día. Una diferencia queda «pendiente»: no prueba un error ni una pérdida hasta cotejarla.","Dirección no ve esta comparación. Nunca genera descuentos, sanciones ni adeudos. Bosques de Santa Fe aparece como entidad aparte."]},
   {t:"Conceder o quitar acceso a las estadísticas de rendimiento", si:()=>S.rol==="superusuario", pasos:[
     "Entra a Mi espacio → «Estadísticas por sede» y pulsa «Accesos al módulo» (arriba de los filtros).",
     "En «Conceder o denegar» elige a la persona, el acceso («Totales de la sede» o «Totales y resultados individuales»), las sedes (o «Todas las sedes») y, si quieres, la fecha de término. Escribe el motivo y pulsa «Guardar acceso».",
@@ -12161,7 +12162,7 @@ async function rdPendOk(b){
    cuando el Superusuario la activa, la cobranza; «Creado por» no se lee; el archivo de pagos es solo del Superusuario y sus
    observaciones se guardan solo si no parecen traer correo, teléfono ni CURP. Nunca se lee el celular ni el correo del cliente. */
 const P55_FIN=[["Subtotal","subtotal","n"],["Saldo cliente","saldo","n"],["_pagosCount","pagos","i"],["Modificación precio","ajuste","n"],["_reciboEnviado","recibo","b"],["Comisión CEMEPI","com_cemepi","n"],["corte","corte","t"],["Cambio estatus","cambio","d"]];
-const P55_ACC=new Set(["pendsede","p98Gen","p98GenEnv","p98GenCan","p57Marcar","pagGuardar","pagCancelar","concPer","concCob","p98Reg","p98Relevo","p98Cancelar","p98Apoyo","p98ApoyoSw","p98Dest"]);
+const P55_ACC=new Set(["pendsede","p98Gen","p98GenEnv","p98GenCan","p57Marcar","pagGuardar","pagCancelar","concPer","concCob","p98Reg","p98Relevo","p98Cancelar","p98Apoyo","p98ApoyoSw","p98Dest","p105Declarar"]);
 function p55Num(x){ const s=String(x??"").replace(/[$,\s]/g,""); if (s==="") return null; const n=Number(s); return Number.isFinite(n)?Math.round(n*100)/100:null; }
 function p55Bool(x){ const s=rdiNz(x); return ["true","1","si","yes","verdadero"].includes(s)?true:["false","0","no","falso"].includes(s)?false:null; }
 function p55Fecha(x){ const s=String(x||"").trim(); let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
@@ -12241,6 +12242,8 @@ async function p55SedeCargar(){ try{ const lec=S.rol==="direccion"||S.rol==="sup
     const pide=lec?(S.psdSede?S.api.rendSedePendientes(S.psdSede).catch(e=>{ if (S.rol==="superusuario") return {}; throw e; }):(S.rol==="direccion"?S.api.rendSedePendientes(null):Promise.resolve({}))):S.api.rendSedePendientes();
     const [datos, avisos]=await Promise.all([pide, S.api.rendAvisosVencidas&&S.rol!=="direccion"?S.api.rendAvisosVencidas().catch(()=>null):null]);
     S.psd={datos, avisos}; if (S.api.rendApoyoActivo) S.p98Apoyo=await S.api.rendApoyoActivo().catch(()=>false);
+    if (S.rol==="admin_sede" && S.api.turnoTotalesMios) S.p105Mios=await S.api.turnoTotalesMios().catch(()=>null);   /* P105 · 207 */
+    if (S.rol==="superusuario" && S.api.turnoTotalesComparar){ const h=hoyMx(); S.p105Cmp=await S.api.turnoTotalesComparar(sumarDias(h,-14), h).catch(()=>null); }
     if (S.rol==="superusuario" && S.api.rendApoyoDestinatarios) S.p98Dest=await S.api.rendApoyoDestinatarios().catch(()=>null); }catch(e){ S.psd={error:e?.message||"No se pudo consultar."}; } if (S.view==="pendsede") render(); }
 /* P57 · 138: avisos guardados de citas confirmadas con fecha pasada (por sede y día; nunca cambian el estado de una cita) */
 const P57_EST={pendiente:"⏳ Pendiente", en_seguimiento:"🔎 En seguimiento", revisado:"✅ Revisado", resuelto:"🌱 Resuelto por la importación"};
@@ -12265,16 +12268,51 @@ function p55SedeHtml(){
     const sel=S.api?.turnoRegistrar&&ls.length?`<div class="row" style="gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap"><label for="p98Sede" class="status" style="margin:0">Sede:</label><select id="p98Sede" class="inp" style="max-width:260px"><option value="">Elige una sede…</option>${ls.map(n=>`<option${n===S.psdSede?" selected":""}>${esc(n)}</option>`).join("")}</select></div>`:"";
     const turno=S.psdSede&&D.sede?`<p class="banner" style="display:block;margin:0 0 10px">Solo lectura: la sede ${esc(D.sede)} registra y conserva la responsabilidad de su operación.</p>${p98TurnoHtml(D, true)}`:(S.rol==="direccion"&&!ls.length?`<p class="status">No tienes sedes para consultar.</p>`:"");
     const sw=S.rol==="superusuario"&&S.api?.rendFijarAvisosApoyo?`<p class="status" style="margin:0 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">Avisos «Necesito apoyo»: <b>${S.p98Apoyo?"activados":"apagados"}</b><button class="btn sm" type="button" data-act="p98ApoyoSw" data-v="${S.p98Apoyo?"0":"1"}">${S.p98Apoyo?"Apagar":"Activar"}</button></p>`:"";
-    return `<div class="wrap" style="padding-block:24px">${cab}${sw}${S.rol==="superusuario"?p98DestHtml():""}${sel}${turno}${S.rol==="superusuario"?p57AvisosHtml(P.avisos||[]):""}</div>`; }
+    return `<div class="wrap" style="padding-block:24px">${cab}${sw}${S.rol==="superusuario"?p98DestHtml()+p105CompararHtml():""}${sel}${turno}${S.rol==="superusuario"?p57AvisosHtml(P.avisos||[]):""}</div>`; }
   return `<div class="wrap" style="padding-block:24px">${cab}${D.sede?`<p style="margin:0 0 10px"><b>Sede:</b> ${esc(D.sede)}</p>`:""}
     ${p57AvisosHtml(P.avisos)}
     ${p98TurnoHtml(D)}
+    ${p105TotalesHtml()}
     ${bloque("Citas por cerrar","Citas ya pasadas que siguen «confirmadas»: marca en el sistema de citas si se realizaron, se cancelaron o hubo inasistencia. Mientras tanto no cuentan como sesión.",pc,["Venta","Iniciales","Fecha","Hora","Terapeuta"],x=>[x.id,ini(x.ini),fechaTxt(x.fecha),x.hora||"—",x.ter||"—"])}
     ${bloque("Recibos por enviar","Sesiones realizadas y pagadas cuyo recibo aún no se envía.",rc,["Venta","Iniciales","Fecha","Terapeuta"],x=>[x.id,ini(x.ini),fechaTxt(x.fecha),x.ter||"—"])}
     ${D.cobranza==null?`<section class="note"><div class="note-h"><h3>Cobranza</h3></div><p class="status" style="margin:0">Se mostrará cuando la Dirección la active (antes se revisa el aviso de privacidad para consultantes).</p></section>`
       :bloque("Cobranza","Sesiones realizadas con saldo pendiente. Gestiona el cobro por los medios oficiales de la sede; si conviene dejar constancia, usa una nota administrativa en el expediente (sin datos de contacto).",D.cobranza,["Venta","Iniciales","Fecha","Terapeuta","Saldo"],x=>[x.id,ini(x.ini),fechaTxt(x.fecha),x.ter||"—",rdPesos(x.saldo)])}
   </div>`;
 }
+/* P105 · 207 · O1 (D-P105-6): totales del turno declarados por la sede (conteo a ciegas) y comparación con EODIN solo para el Superusuario.
+   Nunca concluye pérdida ni genera descuentos o sanciones: una diferencia queda «pendiente» hasta que una persona autorizada la coteja. */
+const hoyMx=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Mexico_City"});
+const sumarDias=(f,d)=>{ const x=new Date(f+"T12:00:00"); x.setDate(x.getDate()+d); return x.toISOString().slice(0,10); };
+const p105Mx=n=>n==null?"—":"$"+Number(n).toLocaleString("es-MX",{minimumFractionDigits:2,maximumFractionDigits:2});
+function p105TotalesHtml(){
+  if (S.rol!=="admin_sede"||!S.api?.turnoTotalesDeclarar) return "";
+  const h=hoyMx(), ay=sumarDias(h,-1), L=S.p105Mios||[];
+  const lista=L.length?tablaHtml(["Fecha","Efectivo","Terminal","Iniciales","Correcciones"],L.map(x=>[fechaTxt(x.fecha),p105Mx(x.efectivo),p105Mx(x.terminal),x.quien||"—",x.versiones>1?String(x.versiones-1):"—"])):`<p class="status" style="margin:0">Aún no hay totales declarados.</p>`;
+  return `<section class="note" style="margin-bottom:14px" aria-labelledby="p105T"><div class="note-h"><h3 id="p105T">Totales del turno</h3></div>
+    <p class="status" style="margin:0 0 8px">Al cerrar, cuenta el efectivo y suma los cobros de la terminal del día, y escríbelos aquí. Cuenta lo que hay, sin compararlo con el sistema de citas: la Dirección lo coteja después. Si te equivocas, vuelve a declarar; queda el último y el historial.</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <label style="display:grid;gap:4px">Día<select id="p105F" class="inp"><option value="${h}">Hoy</option><option value="${ay}">Ayer</option></select></label>
+      <label style="display:grid;gap:4px">Efectivo<input id="p105E" class="inp" type="number" min="0" step="0.01" inputmode="decimal" style="max-width:150px"></label>
+      <label style="display:grid;gap:4px">Terminal<input id="p105Tm" class="inp" type="number" min="0" step="0.01" inputmode="decimal" style="max-width:150px"></label>
+      <label style="display:grid;gap:4px">Tus iniciales<input id="p105Q" class="inp" maxlength="12" style="max-width:110px" placeholder="A.M."></label>
+      <button class="btn sm primary" type="button" data-act="p105Declarar">Declarar totales</button></div>
+    <label style="display:grid;gap:4px;margin-top:8px">Nota (opcional, sin correos ni teléfonos)<input id="p105N" class="inp" maxlength="300"></label>
+    <h4 style="margin:12px 0 6px">Lo que declaraste (14 días)</h4>${lista}</section>`;
+}
+function p105CompararHtml(){
+  const C=S.p105Cmp; if (!C) return "";
+  const F=(C.filas||[]);
+  const firm=n=>n==null?"—":(n>0?"+":n<0?"−":"")+p105Mx(Math.abs(n));
+  return `<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Totales del turno frente a EODIN (14 días)</h3></div>
+    <p class="status" style="margin:0 0 6px">Lo que cada sede declaró (efectivo y terminal) frente al archivo de pagos. Una diferencia es <b>pendiente</b>: no prueba un error ni una pérdida hasta cotejarla. Bosques de Santa Fe es entidad aparte. Archivo de pagos: ${C.archivo_pagos?esc(fechaTxt(C.archivo_pagos)):"sin cargar"}.</p>
+    ${F.length?tablaHtml(["Sede","Fecha","Efectivo declarado","Dif. efectivo","Terminal declarada","Dif. terminal","Estado"],F.map(x=>[x.sede+(x.entidad==="aparte"?" (aparte)":""),fechaTxt(x.fecha),p105Mx(x.decl_efectivo),firm(x.dif_efectivo),p105Mx(x.decl_terminal),firm(x.dif_terminal),x.estado])):`<p class="status" style="margin:0">Ninguna sede ha declarado totales en estos días.</p>`}</section>`;
+}
+async function p105Declarar(b){
+  const f=$("#p105F")?.value, e=$("#p105E")?.value, t=$("#p105Tm")?.value, q=$("#p105Q")?.value?.trim(), n=$("#p105N")?.value?.trim();
+  if (e===""||t===""||e==null||t==null) return toast("Escribe el efectivo y la terminal (0 si no hubo).");
+  if (!(await confirmar(`¿Declarar efectivo ${p105Mx(e)} y terminal ${p105Mx(t)} del día ${fechaTxt(f)}?`))) return;
+  b.disabled=true; try{ await S.api.turnoTotalesDeclarar(f, Number(e), Number(t), q, n); S.p105Mios=await S.api.turnoTotalesMios().catch(()=>S.p105Mios); toast("Totales declarados."); render(); }
+  catch(err){ toast(err?.message||"No se pudieron declarar."); } finally{ b.disabled=false; } }
 /* P98 · 196: citas de mañana por confirmar (D-P98-4), transferencias por conciliar (D-P98-3) y relevo de turno, en «Pendientes de la sede»
    (solo la cuenta de sede, D-P98-5). Niveles: Sin verificar · Confirmado por la sede · Verificado por el sistema. Nunca cambia una cita ni un pago. */
 const P98_NIV={sin:["p98-sin","Sin verificar"], sede:["p98-sede","Confirmado por la sede"], sis:["p98-sis","Verificado por el sistema"]};
@@ -12384,6 +12422,7 @@ async function p98Registrar(b){
   catch(e){ b.disabled=false; toast(e?.message||"No se pudo guardar."); }
 }
 async function p55Accion(a, b){
+  if (a==="p105Declarar") return p105Declarar(b);
   if (a.startsWith("p98")) return p98Accion(a, b);
   if (a==="pendsede"){ S.view="pendsede"; S.psd=null; render(); return p55SedeCargar(); }
   if (a==="p57Marcar"){ b.disabled=true; try{ await S.api.rendAvisoMarcar(b.dataset.id, b.dataset.e);

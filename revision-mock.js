@@ -1587,6 +1587,14 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
   P.seg=P.seg||{};
   P.apoyo=P.apoyo??(__P("apoyo")!=="0");   /* P99 · 198: &apoyo=0 simula los avisos apagados */
   cemepi.rendApoyoActivo=async()=>P.apoyo;
+  /* P105 · 207: totales del turno (ficticios) */
+  const W=window.__p105=window.__p105||{}; W.tot=W.tot||[{fecha:new Date(Date.now()-864e5).toISOString().slice(0,10),efectivo:4250,terminal:9870.5,quien:"A.M.",versiones:1}];
+  cemepi.turnoTotalesMios=async()=>W.tot;
+  cemepi.turnoTotalesDeclarar=async(f,e,t,q)=>{ const i=W.tot.findIndex(x=>x.fecha===f); const r={fecha:f,efectivo:e,terminal:t,quien:q,versiones:i>=0?W.tot[i].versiones+1:1}; if (i>=0) W.tot[i]=r; else W.tot.unshift(r); return {id:"x",fecha:f}; };
+  cemepi.turnoTotalesComparar=async()=>({archivo_pagos:new Date().toISOString().slice(0,10),filas:[
+    {sede:"Victoria",fecha:"2026-12-15",entidad:"principal",decl_efectivo:4250,decl_terminal:9870.5,dif_efectivo:0,dif_terminal:0,estado:"coincide",versiones:1},
+    {sede:"Reforma",fecha:"2026-12-15",entidad:"principal",decl_efectivo:3100,decl_terminal:5200,dif_efectivo:-200,dif_terminal:0,estado:"diferencia pendiente",versiones:2},
+    {sede:"Bosques de Santa Fe",fecha:"2026-12-15",entidad:"aparte",decl_efectivo:900,decl_terminal:2100,dif_efectivo:null,dif_terminal:null,estado:"falta archivo",versiones:1}]});
   cemepi.rendApoyoGeneral=async(n,q)=>{ if (!["admin_sede","administrativo"].includes(ROL_U)) throw new Error("Solo las cuentas de sede y el personal administrativo piden apoyo."); if (!P.apoyo) throw new Error("Los avisos de apoyo todavía no están activos."); return {id:"g1", avisados:12}; };   /* P99 · 199 */
   P.dest=P.dest||[{sede:"Victoria", persona:"s1", nombre:"Supervisora Ficticia Uno"}];
   const P_PERS=[{id:"s1",nombre:"Supervisora Ficticia Uno",sede:"Victoria",rol:"psicologo"},{id:"s2",nombre:"Supervisora Ficticia Dos",sede:"Lindavista",rol:"psicologo"},{id:"s3",nombre:"Directiva Ficticia",sede:"Lindavista",rol:"direccion"}];

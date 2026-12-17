@@ -1336,6 +1336,10 @@ const cemepi = {
   async rendAvisoMarcar(id, estado){ const { error } = await sb.rpc("rend_aviso_marcar", { p_id: id, p_estado: estado }); if (error) fallo(error); },
   async rendSedePendientes(sede){ const { data, error } = await sb.rpc("rend_sede_pendientes", { p_sede: sede || null }); if (error) fallo(error); return data || {}; },
   /* P98 · 196: seguimiento del turno (solo la cuenta de sede, su sede) y estado de los archivos del día (Superusuario) */
+  async turnoTotalesDeclarar(fecha, efectivo, terminal, quien, nota){ const { data, error } = await sb.rpc("turno_totales_declarar", { p_fecha: fecha, p_efectivo: efectivo,
+      p_terminal: terminal, p_quien: quien || null, p_nota: nota || null }); if (error) fallo(error); return data; },
+  async turnoTotalesMios(){ const { data, error } = await sb.rpc("turno_totales_mios"); if (error) fallo(error); return data || []; },
+  async turnoTotalesComparar(desde, hasta){ const { data, error } = await sb.rpc("turno_totales_comparar", { p_desde: desde, p_hasta: hasta }); if (error) fallo(error); return data; },
   async turnoRegistrar(tipo, ref, accion, nota, quien){ const { data, error } = await sb.rpc("turno_registrar", { p_tipo: tipo, p_ref: ref, p_accion: accion, p_nota: nota || null, p_quien: quien || null }); if (error) fallo(error); return data || {}; },
   async rendApoyoGeneral(nota, quien){ const { data, error } = await sb.rpc("rend_apoyo_general", { p_nota: nota, p_quien: quien }); if (error) fallo(error); return data; },   /* P99 · 199 · D-P99-8 */
   async rendApoyoActivo(){ const { data, error } = await sb.rpc("rend_apoyo_activo"); if (error) fallo(error); return !!data; },   /* P99 · 198 */
