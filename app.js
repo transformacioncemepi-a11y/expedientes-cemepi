@@ -113,10 +113,17 @@ function filtroLocalIa(texto, ini){   /* respaldo sin servidor: solo iniciales y
     t=t.replace(re,()=>{ n++; return MARCA_IA; }); }
   return {texto:t.split(GENERO_IA).join("la persona consultante"), nombre:0, iniciales:n, genero:"la persona consultante"};
 }
+/* P112 (H-P112-1): aviso previo a enviar o copiar hacia Claude */
+const AVISO_IA = `<p class="status" style="margin:6px 0">Antes de enviar a Claude, revisa que las notas y las indicaciones no tengan nombres de otras personas, apodos ni domicilios. Tonalli quita el nombre registrado, las iniciales, el tutor, la fecha de nacimiento, teléfonos, correos y CURP, pero no puede reconocer todo.</p>`;
+const MSG_FILTRO_IA = "No se pudo aplicar el filtro de identidad, así que no se envió ni se copió nada. Intenta de nuevo en un momento.";
 async function prepararParaIa(p, texto){
   const base=omitirIdentificadores(texto); let f=null;
-  try{ if (S.api?.filtrarParaIa && p?.id) f=await S.api.filtrarParaIa(p.id, base.texto); }catch(e){ console.warn(e); }
-  if (!f?.texto) f=filtroLocalIa(base.texto, p?.ficha?.nombre);
+  /* P112 (H-P112-2): si el filtro del servidor no responde, no se envía ni se copia nada. El respaldo local solo queda para
+     el modo sin servidor (sin S.api.filtrarParaIa). */
+  if (S.api?.filtrarParaIa && p?.id){
+    try{ f=await S.api.filtrarParaIa(p.id, base.texto); }catch(e){ console.warn(e); }
+    if (typeof f?.texto!=="string") throw {code:"filtro"};
+  } else f=filtroLocalIa(base.texto, p?.ficha?.nombre);
   return {texto:f.texto, omitidos:base.omitidos, tipos:base.tipos, nombre:+f.nombre||0, genero:f.genero||"la persona consultante"};
 }
 /* La respuesta de la IA: [CONSULTANTE] vuelve a «la consultante», «el consultante» o «la persona consultante» */
@@ -326,7 +333,6 @@ ${t.guia.map(g=>"- "+g).join("\n")}
 
 DATOS DEL EXPEDIENTE
 - Persona consultante: ${GENERO_IA} (nombre e iniciales omitidos; se agregan en el encabezado)
-- Folio: ${c.folio}
 - Edad: ${c.edad!==""?c.edad+" años":PEND}
 - Fecha de primera sesión: ${c.primera?fechaLarga(c.primera):PEND}
 - Notas registradas: ${c.sesiones.length}${c.sesiones.length?`, del ${fechaLarga(c.sesiones[0].fecha)} al ${fechaLarga(c.sesiones[c.sesiones.length-1].fecha)}`:""}${c.notas.length>c.sesiones.length?` (más ${c.notas.length-c.sesiones.length} adenda(s))`:""}
@@ -363,7 +369,7 @@ function promptRevision(g, c){
 
 QUÉ REVISAR
 - fidelidad: todo lo afirmado debe estar en las notas o en los datos del expediente. Señala hechos, sesiones, antecedentes, instrumentos, diagnósticos o intervenciones que no aparecen en las notas, y cualquier información relevante de las notas que se haya omitido para ocultar un riesgo.
-- identidad: folio, edad, fechas, sede y profesional coinciden con los datos del expediente. El cuerpo se refiere a la persona como "${GENERO_IA}" o "la persona atendida", sin nombre ni iniciales (${MARCA_IA} es la persona consultante).
+- identidad: edad, fechas, sede y profesional coinciden con los datos del expediente. El cuerpo se refiere a la persona como "${GENERO_IA}" o "la persona atendida", sin nombre ni iniciales (${MARCA_IA} es la persona consultante).
 - consistencia: sin contradicciones internas ni con las notas.
 - sustento: conclusiones y recomendaciones apoyadas en lo documentado; sin afirmaciones deterministas.
 - niveles: distingue lo que la persona o terceros refieren, lo que el profesional observó y las hipótesis. Una hipótesis o un relato no deben presentarse como hecho ("refiere que…" y no "presenta…"). Sin diagnósticos sin fundamento.
@@ -376,7 +382,6 @@ El encabezado, la tabla de identificación, la firma con cédula y la nota aclar
 
 DATOS DEL EXPEDIENTE
 - Persona consultante: ${GENERO_IA} (nombre e iniciales omitidos)
-- Folio: ${c.folio}
 - Edad: ${c.edad!==""?c.edad+" años":PEND}
 - Fecha de primera sesión: ${c.primera?fechaLarga(c.primera):PEND}
 - Profesional responsable: ${c.prof.startsWith("___")?PEND:c.prof}
@@ -590,7 +595,7 @@ async function revisarCalidad(p){
     const r = JSON.parse(sinMarcaIa(JSON.stringify(r0), prep.genero));
     g.revision = {...normalizarRevision(r), fecha:new Date().toISOString(), por:S.uid||"", firma:firmaContenido(g.contenido)}; g.guardado=false;
     toast(g.revision.veredicto==="listo"?"Revisión lista: Claude no encontró problemas importantes.":`Revisión lista: ${g.revision.hallazgos.length} hallazgo${g.revision.hallazgos.length===1?"":"s"}.`);
-  }catch(e){ if (e?.code!=="cancelled") toast({rate_limited:"Alcanzaste el límite de solicitudes. Espera un momento.",limite_diario:"Alcanzaste el límite diario de uso de Claude que fijó la Dirección. Mañana se renueva.",invalid_json:"La revisión llegó incompleta. Intenta de nuevo.",
+  }catch(e){ if (e?.code!=="cancelled") toast({filtro:MSG_FILTRO_IA,rate_limited:"Alcanzaste el límite de solicitudes. Espera un momento.",limite_diario:"Alcanzaste el límite diario de uso de Claude que fijó la Dirección. Mañana se renueva.",invalid_json:"La revisión llegó incompleta. Intenta de nuevo.",
       session_expired:"Tu sesión expiró. Cierra sesión y vuelve a entrar.",clave_invalida:"La clave de la API de Claude no es válida o no tiene saldo. Avisa a la Dirección.",
       red:"No hubo conexión con el servicio. Revisa tu internet."}[e?.code]||"No se pudo revisar el documento. Intenta de nuevo."); }
   finally{ g.revisando=false; S.ctlRev=null; if (S.gen===g){ render(); $("#revPanel")?.scrollIntoView({block:"center"}); } }
@@ -8868,7 +8873,7 @@ const GUIAS = [
   {t:"No puedo entrar: el botón «Entrar» no responde o aparece un círculo con una diagonal", si:()=>true, pasos:["Si el botón se ve gris y el cursor muestra un círculo con una diagonal, tu contraseña no es el problema: el botón está desactivado y la app ni siquiera la envía.","Lo más común es tener otra pestaña o ventana de cemepi.app abierta. Ciérralas todas y abre solo una.","Si sigue igual, ábrelo en una ventana privada (en Chrome, Cmd + Shift + N en Mac o Ctrl + Shift + N en Windows). Si ahí funciona, borra los datos guardados del sitio cemepi.app o desactiva el bloqueador de anuncios para ese sitio.","Si tampoco funciona, prueba con los datos del celular en lugar del wifi: algunas redes bloquean la conexión de la app.","Si nada funciona, avisa a la Dirección con una captura de pantalla y el nombre de tu equipo y navegador."]},
   {t:"Abrir un expediente", si:()=>esClinico(), pasos:["Pulsa + Nuevo expediente.","Escribe el nombre completo del consultante, como lo usa la persona (con acentos, guiones o un solo apellido), y su fecha de nacimiento. Si la cuenta atiende varias sedes o terapeutas, elige la sede y el terapeuta.","Pulsa «Guardar y generar expediente». El folio aparece solo cuando el servidor confirma el guardado; si se cae la conexión, vuelve a pulsar y recuperarás el mismo folio, sin duplicados.","Si la persona es menor de edad, aparece el recuadro «Es menor de edad»: escribe el nombre completo de su madre, padre o tutor y elige el parentesco. Es obligatorio y se protege igual que el nombre del menor; la IA no lo recibe. Si después hay que corregirlo, usa «Corregir tutor» en la tarjeta de identidad (con motivo).","Si ya tienes un expediente con el mismo nombre y fecha, la app te lo muestra: ábrelo o, si es otra persona, explica cómo lo confirmaste. Nada se fusiona solo.","Al abrir el expediente verás el nombre en el encabezado (cada apertura queda registrada). Desde ahí puedes imprimir el consentimiento y empezar una nota.","El sexo se agrega con «Corregir» en la tarjeta de identidad cuando haga falta. Teléfonos, correos, domicilio y contactos siguen solo en la Hoja administrativa en Word, resguardada aparte.","La Dirección sin función clínica abre expedientes solo con iniciales; el nombre lo captura el equipo clínico de la sede."]},
   {t:"Marcar si la sesión se realizó", si:()=>esClinico(), pasos:["Al escribir una nota, elige en «¿La sesión se realizó?»: Sí, Cancelada, Inasistencia, Reprogramada o «No es una sesión».","El contador «Sesiones realizadas» del encabezado suma solo las notas marcadas «Sesión realizada». Las notas anteriores sin marca aparecen como «por confirmar»."]},
-  {t:"Registrar notas y redactar un documento", si:()=>esClinico() && S.rol!=="admin_sede" || ["superusuario","direccion"].includes(S.rol), pasos:["Abre el expediente y entra a la pestaña Notas; pega o escribe la nota de cada sesión (solo iniciales).","En la pestaña Documentos elige el formato (reporte, carta de proceso, referencia, etc.).","Claude redacta con tus notas. Revisa las advertencias, corrige lo necesario y pulsa Guardar.","Pulsa Revisar documento (Revisión Tonalli, sin IA): atiende primero lo prioritario y los requisitos; si quieres, pulsa también Revisar calidad con Claude.","Pulsa Emitir documento: recibe folio propio (CEMEPI-DOC-AAAA-NNNNN) y queda bloqueado. Descárgalo en Word o PDF para entregarlo; los borradores salen con la leyenda BORRADOR.","Claude nunca recibe el nombre ni las iniciales: antes de enviar o copiar, el servidor los sustituye por [CONSULTANTE] y Claude escribe «la consultante», «el consultante» o «la persona consultante» según el sexo registrado. Si tus notas mencionan el nombre, la app te avisa: en las notas basta «la persona consultante» o las iniciales."]},
+  {t:"Registrar notas y redactar un documento", si:()=>esClinico() && S.rol!=="admin_sede" || ["superusuario","direccion"].includes(S.rol), pasos:["Abre el expediente y entra a la pestaña Notas; pega o escribe la nota de cada sesión (solo iniciales).","En la pestaña Documentos elige el formato (reporte, carta de proceso, referencia, etc.).","Claude redacta con tus notas. Revisa las advertencias, corrige lo necesario y pulsa Guardar.","Pulsa Revisar documento (Revisión Tonalli, sin IA): atiende primero lo prioritario y los requisitos; si quieres, pulsa también Revisar calidad con Claude.","Pulsa Emitir documento: recibe folio propio (CEMEPI-DOC-AAAA-NNNNN) y queda bloqueado. Descárgalo en Word o PDF para entregarlo; los borradores salen con la leyenda BORRADOR.","Claude no recibe el nombre registrado, las iniciales, el nombre del tutor ni la fecha de nacimiento: antes de enviar o copiar, el servidor los sustituye por marcadores y Claude escribe «la consultante», «el consultante» o «la persona consultante» según el sexo registrado. El filtro no reconoce apodos, nombres de otras personas ni domicilios: no los escribas en las notas ni en las indicaciones. Si el filtro no responde, no se envía ni se copia nada; intenta de nuevo en un momento."]},
   {t:"Revisar un documento (Revisión Tonalli) y activar una referencia prioritaria", si:()=>esClinico(), pasos:["En el documento abierto pulsa Revisar documento. La Revisión Tonalli no usa IA ni envía nada: compara el texto con tus notas y con los criterios de CEMEPI.","Los hallazgos van en orden: prioritario de seguridad, requisito antes de emitir, aclaración, recomendación y redacción. «Ir a la sección» te lleva al texto. Nada se corrige solo: tú decides cada cambio.","Que no aparezcan alertas no significa que no haya riesgo ni sustituye tu revisión profesional final.","Si hay peligro inmediato para la vida, llama al 911. La Línea de la Vida (800 911 2000) orienta las 24 horas, pero no sustituye a los servicios de emergencia. CEMEPI no es un servicio de urgencias.","En el expediente pulsa Activar referencia prioritaria: se abre la carta de referencia a Psiquiatría para que la redactes solo con lo registrado, sin inventar datos. Nada bloquea ni retrasa la referencia."]},
   {t:"El año del folio del expediente (año de la primera sesión)", si:()=>esClinico(), pasos:["El folio del expediente tiene la forma CEMEPI-PSI-SEDE-AÑO-NÚMERO, y el año es el de la primera sesión del consultante.","Al abrir un expediente nuevo, el folio lleva el año en curso. Abre el expediente, ve a la ficha y escribe la fecha de Primera sesión; pulsa Guardar.","Si la primera sesión fue en otro año, al guardar el expediente recibe el siguiente folio libre de esa sede en ese año y verás el aviso «Nuevo folio».","El folio anterior se conserva en «Folios anteriores»: el expediente y el portal del consultante se siguen encontrando con él, y los documentos ya emitidos conservan el folio que llevan impreso."]},
   {t:"Preparar una copia sin nombre de un documento para supervisión o docencia", si:()=>esClinico(), pasos:["Abre el expediente y ve a Documentos guardados. En el documento que necesitas pulsa Copia sin nombre.","Elige el uso. Supervisión clínica conserva el folio del expediente, la sede, la edad y las fechas, para vincularla con el caso. Docencia o presentación de casos lo presenta como «Caso A», sin folio, sede ni profesional, con la edad en rango y las fechas solo en mes y año.","La app quita sola el nombre registrado, las iniciales, los correos, los teléfonos y la CURP. Los nombres de terceros, la escuela, el trabajo o un hecho único requieren tu criterio: revisa el texto y marca la casilla de revisión.","Pulsa Descargar copia en Word. La copia lleva el rótulo «No es el documento clínico original», sin firma ni folio de emisión. No se guarda en el expediente y la descarga queda en la bitácora de exportaciones.","Revisa el Word antes de compartirlo. Usa la copia solo para ese fin y elimínala al terminar. El documento original no cambia."]},
@@ -13622,6 +13627,7 @@ function generadorHtml(p, ro){
   if (t.ia && !k && !S.sample){
     const manual = `<div class="fld"><label for="g-ind">${t.sinNotas?"Informe a revisar":"Indicaciones para Claude (opcional)"}</label>
       <textarea id="g-ind" style="min-height:${t.sinNotas?220:90}px" placeholder="${esc(t.ph)}">${esc(g.indicaciones||"")}</textarea></div>
+      ${AVISO_IA}
       <ol class="steps">
         <li><b class="n">1</b><div><b>Copia las instrucciones.</b> Incluyen ${t.sinNotas?"el informe":`tus ${S.notas.length} nota${S.notas.length===1?"":"s"}`} y los criterios de CEMEPI.<br><button class="btn sm primary" type="button" data-act="copiarPrompt" style="margin-top:6px">Copiar instrucciones para Claude</button></div></li>
         <li><b class="n">2</b><div><b>Abre <a href="https://claude.ai/new" target="_blank" rel="noopener">claude.ai</a></b>, pégalas en un chat nuevo y envíalas. Espera a que Claude termine de responder.</div></li>
@@ -13634,6 +13640,7 @@ function generadorHtml(p, ro){
   const pre = t.ia && !k && !g.loading ? `<div class="fld"><label for="g-ind">${t.sinNotas?"Informe a revisar":"Indicaciones para Claude"}</label>
       <textarea id="g-ind" style="min-height:${t.sinNotas?220:90}px" placeholder="${esc(t.ph)}">${esc(g.indicaciones||"")}</textarea></div>
       <p class="status" style="margin:0">${t.sinNotas?"Claude revisará el informe pegado.":`Claude usará tus ${S.notas.length} nota${S.notas.length===1?"":"s"} de este expediente${S.notas.length?"":" (aún no hay notas: el documento saldrá con datos pendientes)"}.`}</p>
+      ${AVISO_IA}
       <div class="actions"><button class="btn primary" type="button" data-act="generar">Redactar con Claude</button></div>` : "";
   const cargando = g.loading ? `<div class="thinking"><span class="dot"></span><div style="flex:1"><b>Claude está redactando el documento…</b><br><span class="status">Puede tardar entre 30 segundos y 2 minutos.</span></div><button class="btn sm" type="button" data-act="stop">Detener</button></div>` : "";
   const editor = k ? `<div class="gen">
@@ -13739,7 +13746,7 @@ async function generar(p){
     g.contenido={destinatario:t.dest||"", secciones:secs, advertencias:Array.isArray(r.advertencias)?r.advertencias.map(String):[]};
     g.fecha=today(); g.lugar=ctxOf(p).lugar;
   }catch(e){
-    const m={not_granted:"Claude no tiene permiso en esta página. Puedes activarlo en los permisos del artefacto.",sampling_disabled:"Claude no está disponible para esta cuenta.",
+    const m={filtro:MSG_FILTRO_IA,not_granted:"Claude no tiene permiso en esta página. Puedes activarlo en los permisos del artefacto.",sampling_disabled:"Claude no está disponible para esta cuenta.",
       rate_limited:"Hiciste muchas solicitudes seguidas o alcanzaste tu límite de uso. Espera un momento e intenta de nuevo.",refused:"Claude no pudo redactar este documento con esas notas. Revisa el contenido e intenta de nuevo.",
       invalid_json:"La respuesta llegó incompleta. Intenta de nuevo.",prompt_too_large:"Las notas son demasiado largas para un solo documento. Usa menos notas o resume las más antiguas.",limite_diario:"Alcanzaste el límite diario de redacciones con Claude que fijó la Dirección. Mañana se renueva; mientras tanto, usa el modo copiar y pegar.",session_expired:"Tu sesión expiró. Cierra sesión y vuelve a entrar.",
       no_configurada:"La redacción automática no está configurada todavía. Usa el modo copiar y pegar.",clave_invalida:"La clave de la API de Claude no es válida o no tiene saldo. Avisa a la Dirección.",
@@ -14055,7 +14062,7 @@ async function despacharClic(ev){
       indicaciones:"Referencia prioritaria: redacta solo con lo registrado en las notas. Incluye las secciones «Medidas adoptadas» y «Limitaciones de la información» (lo que no se exploró o no se corroboró). No inventes datos para completar."};
     render(); return; }
   if (a==="stopRevision"){ S.ctlRev?.abort(); return; }
-  if (a==="copiarRevision"){ const g=leerGen(), prep=await prepararParaIa(p, promptRevision(g, ctxOf(p))); S.generoIa=prep.genero;
+  if (a==="copiarRevision"){ const g=leerGen(); let prep; try{ prep=await prepararParaIa(p, promptRevision(g, ctxOf(p))); }catch(e){ toast(MSG_FILTRO_IA); return; } S.generoIa=prep.genero;
     if (S.api?.iaRegistrarCopia && !S.sample) S.api.iaRegistrarCopia(p.id, prep.omitidos).catch(()=>{});
     await copiar(prep.texto); if (prep.nombre) toast(avisoNombreIa(prep.nombre)); return; }
   if (a==="usarRevision"){ const g=leerGen(), txt=($("#rev-resp")?.value||"").trim(), i=txt.indexOf("{"), j=txt.lastIndexOf("}");
@@ -14067,7 +14074,7 @@ async function despacharClic(ev){
     h.aplicado=true; leerGen(); g.guardado=false; render(); toast("Sugerencia aplicada. Revisa que el párrafo se lea bien."); return; }
   if (a==="copiarPrompt"){ const g=S.gen, t=FORMATOS[g.tipo]; g.indicaciones=$("#g-ind")?.value.trim()||"";
     if (t.sinNotas && !g.indicaciones){ toast("Pega primero el informe que quieres revisar."); return; }
-    const lim=await prepararParaIa(p, promptDe(g.tipo, ctxOf(p), g.indicaciones, g.notaId)); S.generoIa=lim.genero;
+    let lim; try{ lim=await prepararParaIa(p, promptDe(g.tipo, ctxOf(p), g.indicaciones, g.notaId)); }catch(e){ toast(MSG_FILTRO_IA); return; } S.generoIa=lim.genero;
     if (S.api?.iaRegistrarCopia && !S.sample) S.api.iaRegistrarCopia(p.id, lim.omitidos).catch(()=>{});
     await copiar(lim.texto);
     if (lim.omitidos || lim.nombre) toast([lim.omitidos?`Se omitieron ${lim.omitidos} dato(s) identificable(s) (${lim.tipos.join(", ")}). Retíralos de las notas: en el expediente solo van iniciales.`:"", avisoNombreIa(lim.nombre)].filter(Boolean).join(" "));
