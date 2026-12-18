@@ -1345,6 +1345,51 @@ const cemepi = {
   async facturaLista(sede, dias){ const { data, error } = await sb.rpc("factura_lista", { p_sede: sede || null, p_dias: dias || 45 }); if (error) fallo(error); return data; },
   async facturaGuardar(p){ const { data, error } = await sb.rpc("factura_guardar", { p }); if (error) fallo(error); return data; },
   async facturaResumen(lunes){ const { data, error } = await sb.rpc("factura_resumen", { p_lunes: lunes }); if (error) fallo(error); return data || []; },
+  /* P114 · 216: Escuela de Formación (Mi espacio → Capacitación). El servidor decide alcance, versión y avance; la app solo muestra. */
+  async escMiCapacitacion(){ const { data, error } = await sb.rpc("esc_mi_capacitacion"); if (error) fallo(error); return data; },
+  async escCurso(id){ const { data, error } = await sb.rpc("esc_curso", { p_curso: id }); if (error) fallo(error); return data; },
+  async escRegistrar(act, accion){ const { data, error } = await sb.rpc("esc_registrar", { p_actividad: act, p_accion: accion }); if (error) fallo(error); return data; },
+  async escEntregar(act, texto, file){ let ruta = null;
+    if (file){ const tipos = ["application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","image/png","image/jpeg"];
+      if (!tipos.includes(file.type)) fallo({ message: "La práctica se entrega en PDF, Word (.docx), PNG o JPG." });
+      if (file.size > 20 * 1024 * 1024) fallo({ message: "El archivo pesa más de 20 MB." });
+      const { data: u } = await sb.auth.getUser(); const limpio = file.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-80);
+      ruta = `${u.user.id}/${Date.now()}-${limpio}`;
+      const up = await sb.storage.from("formacion-entregas").upload(ruta, file, { contentType: file.type, upsert: false }); if (up.error) fallo(up.error); }
+    const { data, error } = await sb.rpc("esc_entregar", { p_actividad: act, p_texto: texto || null, p_ruta: ruta }); if (error) fallo(error); return data; },
+  async escUrlEntrega(ruta){ const u = await sb.storage.from("formacion-entregas").createSignedUrl(ruta, 120); if (u.error) fallo(u.error); return u.data.signedUrl; },
+  async escRetroalimentar(id, resultado, texto){ const { error } = await sb.rpc("esc_retroalimentar", { p_entrega: id, p_resultado: resultado, p_texto: texto }); if (error) fallo(error); },
+  async escPorRevisar(){ const { data, error } = await sb.rpc("esc_por_revisar"); if (error) fallo(error); return data || []; },
+  async escPedirApoyo(act, nota){ const { data, error } = await sb.rpc("esc_pedir_apoyo", { p_actividad: act || null, p_nota: nota }); if (error) fallo(error); return data; },
+  async escApoyosPendientes(){ const { data, error } = await sb.rpc("esc_apoyos_pendientes"); if (error) fallo(error); return data || []; },
+  async escApoyoAtender(id, respuesta){ const { error } = await sb.rpc("esc_apoyo_atender", { p_apoyo: id, p_respuesta: respuesta }); if (error) fallo(error); },
+  async escEquipo(sede){ const { data, error } = await sb.rpc("esc_equipo", { p_sede: sede }); if (error) fallo(error); return data; },
+  async escGestion(){ const { data, error } = await sb.rpc("esc_gestion"); if (error) fallo(error); return data; },
+  async escVersionDetalle(id){ const { data, error } = await sb.rpc("esc_version_detalle", { p_version: id }); if (error) fallo(error); return data; },
+  async escBorradorGuardar(p){ const { data, error } = await sb.rpc("esc_borrador_guardar", { p }); if (error) fallo(error); return data; },
+  async escVersionNueva(curso, cambios){ const { data, error } = await sb.rpc("esc_version_nueva", { p_curso: curso, p_cambios: cambios || null }); if (error) fallo(error); return data; },
+  async escEnviarRevision(v){ const { error } = await sb.rpc("esc_enviar_revision", { p_version: v }); if (error) fallo(error); },
+  async escRevisar(v, papel, dictamen, comentario){ const { error } = await sb.rpc("esc_revisar", { p_version: v, p_papel: papel, p_dictamen: dictamen, p_comentario: comentario || null }); if (error) fallo(error); },
+  async escPublicar(v){ const { error } = await sb.rpc("esc_publicar", { p_version: v }); if (error) fallo(error); },
+  async escRutaGuardar(p){ const { data, error } = await sb.rpc("esc_ruta_guardar", { p }); if (error) fallo(error); return data; },
+  async escAsignar(ruta, destino, valor, obligatoria, fecha){ const { data, error } = await sb.rpc("esc_asignar", { p_ruta: ruta, p_destino: destino, p_valor: valor, p_obligatoria: !!obligatoria, p_fecha: fecha || null }); if (error) fallo(error); return data; },
+  /* Biblioteca: el original se conserva (sin sustituir); huella SHA-256 calculada en el dispositivo */
+  async escMaterialGuardar(p, file, vtt){
+    const sube = async (f, tipos, max) => { if (!tipos.includes(f.type)) fallo({ message: "Formato no admitido para este material." });
+      if (f.size > max) fallo({ message: `El archivo pesa más de ${Math.round(max / 1048576)} MB.` });
+      const limpio = f.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-80), ruta = `${p.clave}/${Date.now()}-${limpio}`;
+      const up = await sb.storage.from("formacion-materiales").upload(ruta, f, { contentType: f.type, upsert: false }); if (up.error) fallo(up.error); return ruta; };
+    if (file){ const T = { mp4: ["video/mp4"], pdf: ["application/pdf"], docx: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+        pptx: ["application/vnd.openxmlformats-officedocument.presentationml.presentation"] }[p.tipo] || [];
+      p.huella = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()))].map(b => b.toString(16).padStart(2, "0")).join("");
+      p.bytes = file.size; p.ruta = await sube(file, T, 200 * 1048576); }
+    if (vtt) p.ruta_vtt = await sube(vtt, ["text/vtt"], 1048576);
+    const { data, error } = await sb.rpc("esc_material_guardar", { p }); if (error) fallo(error); return data; },
+  /* Abrir: deja bitácora en el servidor y firma la URL por 120 s (YouTube y enlaces se devuelven tal cual) */
+  async escMaterialUrl(id, cual){ const { data, error } = await sb.rpc("esc_material_abrir", { p_material: id, p_cual: cual || "original" }); if (error) fallo(error);
+    if (data.url) return { url: data.url, tipo: data.tipo }; if (data.transcripcion) return { transcripcion: data.transcripcion };
+    if (!data.ruta) fallo({ message: "Este material no tiene esa versión." });
+    const u = await sb.storage.from("formacion-materiales").createSignedUrl(data.ruta, data.tipo === "mp4" && cual !== "pdf" ? 3600 : 120);   /* el video pide partes mientras se reproduce: 1 h */ if (u.error) fallo(u.error); return { url: u.data.signedUrl, tipo: data.tipo }; },
   /* P106 · 209: recorridos de prueba (solo Superusuario; el servidor decide) */
   async pruebaRecorridos(){ const { data, error } = await sb.rpc("prueba_recorridos"); if (error) fallo(error); return data || []; },
   async pruebaEjecutar(clave, autorizo, version){ const { data, error } = await sb.rpc("prueba_recorrido_ejecutar", { p_clave: clave, p_autorizo: !!autorizo, p_version: version || null }); if (error) fallo(error); return data; },

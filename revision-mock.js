@@ -1832,6 +1832,138 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
     async notaArchivoBlob(i){ return blobs[i]||(blobs[i]=await lienzo("Imagen de demostración")); },
     async notaArchivosRespaldo(){ if (ROL!=="superusuario") throw {message:"Solo el Superusuario hace el respaldo de archivos clínicos."}; return NA.filter(a=>a.estado!=="borrador").map(a=>({...a,folio:"CEMEPI-PSI-LIN-2026-0001"})); } });
   window.__adjNA=NA; })();
+/* P114 · 216: Escuela de Formación (ficticio). Emula las reglas del servidor: abrir ≠ completar; la práctica se completa solo con
+   retroalimentación humana «lograda»; repetir no duplica; cada persona termina su versión (D-P114-5); independientes sin obligatoria
+   (D-P114-1); Avance del equipo sin entregas (D-P114-4); revisión clínica + Dirección (D-P114-3). El estado vive en localStorage
+   («escDemo») para comprobar que el avance se conserva al volver a entrar. &adic=formacion | coord_clinica · &escreset=1 reinicia. */
+(()=>{ const ADIC=(__P("adic")||"").split(",").filter(Boolean), YO=ROL_U+(ADIC.length?"+"+ADIC.join("+"):""), K="escDemo";
+  const SEDE=SEDE_U||(ROL_U==="admin_sede"?"Lindavista":(__PERSONA?.sede||"Victoria")), IND=ROL_U==="psicologo"&&__PERSONA?.modalidad==="comision";
+  const GEST=ROL_U==="superusuario"||ADIC.includes("formacion"), COORD=ADIC.includes("coord_clinica");
+  if (__P("escreset")) localStorage.removeItem(K);
+  let st=null; const guarda=()=>localStorage.setItem(K, JSON.stringify(st)), cl=x=>JSON.parse(JSON.stringify(x)), ahora=()=>new Date().toISOString();
+  const err=m=>{ throw {message:m}; };
+  async function carga(){ if (st) return st; try{ st=JSON.parse(localStorage.getItem(K)||"null"); }catch{ st=null; } if (st) return st;
+    const d=await (await fetch("escuela.json")).json(), cursos={};
+    for (const r of d.rutas) for (const c of r.cursos) if (!cursos[c.clave]) cursos[c.clave]={id:c.clave,clave:c.clave,titulo:c.titulo,area:r.area,
+      versiones:[{id:c.clave+"@1",version:1,estado:"publicada",autor:"superusuario",etapas:c.etapas.map(e=>({...e,actividades:e.actividades.map(a=>({...a,id:a.clave+"@1"}))}))}]};
+    st={cursos, mats:d.biblioteca.map(m=>({...m,id:m.clave})), rutas:d.rutas.map(r=>({id:r.clave,clave:r.clave,titulo:r.titulo,area:r.area,descripcion:r.descripcion,cursos:r.cursos.map(c=>c.clave),
+      asig:[{id:"as-"+r.clave,destino:"rol",valor:r.area==="clinica"?"psicologo":"administrativo",obligatoria:true}].concat(r.area==="clinica"?[]:[{id:"as2-"+r.clave,destino:"rol",valor:"admin_sede",obligatoria:true}])})),
+      ev:{}, ins:{}, ent:[], revs:{}, apoyos:[], bit:[]};
+    /* Una entrega ficticia de otra persona para que la Coordinación clínica tenga algo que revisar */
+    st.ent.push({id:"en-demo",u:"otra-psi",act:"ACT-PSI-03-02@1",intento:1,texto:"Nota ficticia de primera entrevista del caso DEMO-0001 (entrega de demostración de otra persona, iniciales P.F.).",archivo:null,fecha:ahora(),retro:[],ini:"P.F."});
+    guarda(); return st; }
+  const ver=id=>{ for (const c of Object.values(st.cursos)) { const v=c.versiones.find(x=>x.id===id); if (v) return [c,v]; } return [null,null]; };
+  const actDe=id=>{ for (const c of Object.values(st.cursos)) for (const v of c.versiones) for (const e of v.etapas) { const a=e.actividades.find(x=>x.id===id); if (a) return {c,v,e,a}; } return {}; };
+  const roles=u=>{ const [r,...ad]=u.split("+"); return [r,...ad]; };
+  const aplica=(u,a)=>!a.aplica_a||!a.aplica_a.length||a.aplica_a.includes("todos")||roles(u).some(r=>a.aplica_a.includes(r));
+  const practicaPrevia=a=>{ const {v}=actDe(a.id); let p=null; for (const e of v.etapas) for (const x of e.actividades){ if (x.id===a.id) return p; if (x.tipo==="practica") p=x; } return p; };
+  const hecho=(u,a)=>a.tipo==="practica"?!!st.ev[u+"|"+a.id+"|retroalimentado"]:a.tipo==="retroalimentacion"?!!(practicaPrevia(a)&&st.ev[u+"|"+practicaPrevia(a).id+"|retroalimentado"]):!!st.ev[u+"|"+a.id+"|revisado"];
+  const verPara=(u,c)=>{ const mias=c.versiones.filter(v=>st.ins[u+"|"+v.id]).sort((x,y)=>(!!st.ins[u+"|"+x.id].terminada)-(!!st.ins[u+"|"+y.id].terminada)||y.version-x.version);
+    return mias[0]||c.versiones.find(v=>v.estado==="publicada"); };
+  const avance=(u,v)=>{ const L=[]; v.etapas.forEach(e=>e.actividades.forEach(a=>{ if (aplica(u,a)) L.push({a,e,h:hecho(u,a,e)}); })); const req=L.filter(x=>x.a.requerida), h=req.filter(x=>x.h).length, p=L.find(x=>!x.h);
+    return {requeridas:req.length,hechas:h,pct:req.length?Math.round(100*h/req.length):0,proxima:p?{id:p.a.id,titulo:p.a.titulo,tipo:p.a.tipo}:null}; };
+  const asignadas=u=>{ const r=roles(u)[0]; return st.rutas.filter(x=>x.asig.some(s=>(s.destino==="rol"&&roles(u).includes(s.valor))||(s.destino==="sede"&&s.valor===SEDE)))
+    .map(x=>({ruta:x,obl:!IND&&x.asig.some(s=>s.obligatoria&&((s.destino==="rol"&&roles(u).includes(s.valor))||s.destino==="sede"))})); };
+  const resumen=(u,c)=>{ const v=verPara(u,c); return {id:c.id,clave:c.clave,titulo:c.titulo,area:c.area,version:v.version,version_id:v.id,iniciado:!!st.ins[u+"|"+v.id],
+    terminado:!!st.ins[u+"|"+v.id]?.terminada,hay_version_nueva:c.versiones.some(n=>n.estado==="publicada"&&n.version>v.version),avance:avance(u,v)}; };
+  const matVis=m=>GEST||!m.sedes||m.sedes.includes(SEDE);
+  const termina=(u,v)=>{ const av=avance(u,v); if (av.requeridas&&av.hechas===av.requeridas&&st.ins[u+"|"+v.id]&&!st.ins[u+"|"+v.id].terminada) st.ins[u+"|"+v.id].terminada=ahora(); return av; };
+  const reviso=en=>{ if (en.u===YO) return false; const {c}=actDe(en.act); if (ROL_U==="superusuario") return true; return c.area==="clinica"?COORD:ADIC.includes("formacion"); };
+  Object.assign(cemepi,{
+    async escMiCapacitacion(){ await carga(); const A=asignadas(YO), enR=new Set(A.flatMap(x=>x.ruta.cursos));
+      return {independiente:IND, puede:{gestionar:GEST,revisar_cursos:GEST||ROL_U==="direccion"||COORD,retroalimentar:ROL_U==="superusuario"||COORD||ADIC.includes("formacion"),
+          equipo:["superusuario","direccion","admin_sede"].includes(ROL_U)||ADIC.includes("formacion"),mi_sede:SEDE},
+        rutas:A.map(({ruta,obl})=>({id:ruta.id,clave:ruta.clave,titulo:ruta.titulo,area:ruta.area,descripcion:ruta.descripcion,obligatoria:obl,cursos:ruta.cursos.map(k=>resumen(YO,st.cursos[k]))})),
+        optativos:Object.values(st.cursos).filter(c=>c.optativo&&!enR.has(c.clave)&&c.versiones.some(v=>v.estado==="publicada"&&v.etapas.some(e=>e.actividades.some(x=>aplica(YO,x))))).map(c=>resumen(YO,c)),
+        historial:Object.entries(st.ins).filter(([k])=>k.startsWith(YO+"|")).map(([k,i])=>{ const [c,v]=ver(k.split("|")[1]); return {curso:c.titulo,version:v.version,iniciada:i.iniciada,terminada:i.terminada}; }),
+        mis_apoyos:st.apoyos.filter(x=>x.u===YO).slice(-10).reverse().map(x=>({id:x.id,nota:x.nota,creado:x.creado,respuesta:x.respuesta||null,atendido_en:x.atendido_en||null,actividad:x.act?(actDe(x.act).a||{}).titulo:null}))}; },
+    async escCurso(id){ await carga(); const c=st.cursos[id]; if (!c) err("Curso no encontrado."); const v=verPara(YO,c); if (!v) err("El curso no tiene una versión publicada.");
+      return {id:c.id,titulo:c.titulo,area:c.area,version:v.version,avance:avance(YO,v),etapas:v.etapas.map(e=>({id:e.orden,orden:e.orden,titulo:e.titulo,descripcion:e.descripcion,
+        actividades:e.actividades.filter(a=>aplica(YO,a)).map(a=>{ const mk=a.material?.clave||(a.material?.titulo||"").split(" · ")[0], m=st.mats.find(x=>x.clave===mk);
+          return {...cl(a),material:a.material&&a.material.tipo!=="ninguno"?{id:m?.id||a.id,tipo:a.material.tipo,titulo:a.material.titulo,subtitulos:true,transcripcion:true,vista_pdf:["docx","pptx"].includes(a.material.tipo),demo:true,restringido:m&&!matVis(m)}:null,
+            acciones:["inicio","revisado","entregado","retroalimentado"].filter(k=>st.ev[YO+"|"+a.id+"|"+k]),completa:hecho(YO,a,e),
+            entregas:st.ent.filter(n=>n.u===YO&&n.act===a.id).map(n=>({id:n.id,intento:n.intento,entregada_en:n.fecha,texto:n.texto,archivo:!!n.archivo,retro:n.retro.length?n.retro:null}))}; })}))}; },
+    async escRegistrar(act, accion){ await carga(); const {v,a,e}=actDe(act); if (!a) err("Actividad no encontrada.");
+      if (accion==="revisado"&&["practica","retroalimentacion"].includes(a.tipo)) err("Una práctica se completa con la retroalimentación de quien la revisa, no al confirmarla.");
+      if (!aplica(YO,a)) err("Esta actividad no aplica a tu puesto.");
+      if (verPara(YO,st.cursos[Object.keys(st.cursos).find(k=>st.cursos[k].versiones.includes(v))])!==v) err("Esta actividad no pertenece a tu versión del curso.");
+      st.ins[YO+"|"+v.id]=st.ins[YO+"|"+v.id]||{iniciada:ahora(),terminada:null};
+      const k=YO+"|"+act+"|"+accion, nuevo=!st.ev[k]; st.ev[k]=st.ev[k]||ahora(); if (accion==="revisado") st.ev[YO+"|"+act+"|inicio"]=st.ev[YO+"|"+act+"|inicio"]||ahora();
+      const av=termina(YO,v); guarda(); return {nuevo,avance:av}; },
+    async escEntregar(act, texto, file){ await carga(); const {v,a}=actDe(act); if (!a||a.tipo!=="practica") err("Solo se entregan prácticas.");
+      if (!texto&&!file) err("Escribe tu práctica o adjunta un archivo."); if (st.ev[YO+"|"+act+"|retroalimentado"]) err("Esta práctica ya fue retroalimentada como lograda.");
+      st.ins[YO+"|"+v.id]=st.ins[YO+"|"+v.id]||{iniciada:ahora(),terminada:null};
+      const n=st.ent.filter(x=>x.u===YO&&x.act===act).length+1, id="en-"+Date.now(); st.ent.push({id,u:YO,act,intento:n,texto:texto||null,archivo:file?file.name:null,fecha:ahora(),retro:[],ini:"Persona del simulador ("+ROL_U+")"});
+      for (const k of ["inicio","entregado"]) st.ev[YO+"|"+act+"|"+k]=st.ev[YO+"|"+act+"|"+k]||ahora(); guarda(); return {id,intento:n}; },
+    async escUrlEntrega(){ return "doc-ficticio.pdf"; },
+    async escRetroalimentar(id, resultado, texto){ await carga(); const en=st.ent.find(x=>x.id===id); if (!en||!reviso(en)) err("No tienes autorización para revisar esta entrega.");
+      if ((texto||"").trim().length<5) err("Escribe la retroalimentación.");
+      en.retro.push({resultado,texto,creado:ahora()}); if (resultado==="lograda"){ st.ev[en.u+"|"+en.act+"|retroalimentado"]=ahora(); const {v}=actDe(en.act); termina(en.u,v); } guarda(); },
+    async escPorRevisar(){ await carga(); return st.ent.filter(en=>reviso(en)&&!st.ev[en.u+"|"+en.act+"|retroalimentado"]).map(en=>{ const {c,a}=actDe(en.act);
+      return {id:en.id,actividad:a.titulo,curso:c.titulo,area:c.area,intento:en.intento,entregada_en:en.fecha,texto:en.texto,archivo:en.archivo,persona:en.ini,retro:en.retro.length?en.retro:null}; }); },
+    async escPedirApoyo(act, nota){ await carga(); if ((nota||"").trim().length<5) err("Escribe brevemente qué apoyo necesitas."); const id="ap-"+Date.now(); st.apoyos.push({id,u:YO,act,nota,creado:ahora()}); guarda(); return id; },
+    /* P115: Formación (o el Superusuario) lee y responde las solicitudes de apoyo */
+    async escApoyosPendientes(){ await carga(); if (!GEST) err("Solo Formación o el Superusuario atienden las solicitudes de apoyo.");
+      return st.apoyos.filter(x=>!x.atendido_en&&x.u!==YO).map(x=>{ const r=x.act?actDe(x.act):{}; return {id:x.id,persona:x.u.startsWith("psicologo")?"P.D.":"A.D.",sede:"Victoria",actividad:r.a?.titulo||null,curso:r.c?.titulo||null,nota:x.nota,creado:x.creado}; }); },
+    async escApoyoAtender(id, respuesta){ await carga(); if (!GEST) err("Solo Formación o el Superusuario atienden las solicitudes de apoyo.");
+      const x=st.apoyos.find(y=>y.id===id); if (!x||x.u===YO) err("Solicitud no disponible."); if (x.atendido_en) err("Esta solicitud ya fue atendida.");
+      if ((respuesta||"").trim().length<5) err("Escribe la respuesta (al menos 5 caracteres)."); x.atendido_en=ahora(); x.respuesta=respuesta.trim(); guarda(); },
+    async escEquipo(sede){ await carga();
+      if (!(ROL_U==="superusuario"||(ROL_U==="admin_sede"&&sede===SEDE)||((ROL_U==="direccion"||ADIC.includes("formacion"))&&sede!=="Bosques de Santa Fe"))) err("No tienes acceso al avance de esa sede.");
+      const c1=st.cursos["CUR-PSI-01"], c2=st.cursos["CUR-ADM-01"], cur=(c,h,r,t)=>({curso:c.titulo,version:1,iniciada:"2026-12-10T16:00:00Z",terminada:t?"2026-12-16T18:00:00Z":null,avance:{requeridas:r,hechas:h,pct:Math.round(100*h/r)}});
+      const P=[{id:"p1",nombre:"Persona Ficticia A",rol:"psicologo",independiente:false,cursos:[cur(c1,3,6)],asignadas:1,apoyos_abiertos:0},
+        {id:"p2",nombre:"Persona Ficticia B",rol:"psicologo",independiente:true,cursos:[],asignadas:1,apoyos_abiertos:0},
+        {id:"p3",nombre:"Persona Ficticia C",rol:"administrativo",independiente:false,cursos:[cur(c2,5,5,true)],asignadas:1,apoyos_abiertos:1}];
+      if (ROL_U==="superusuario") P.push({id:"p4",nombre:"Persona Reservada Ficticia",rol:"direccion",independiente:false,cursos:[],asignadas:0,apoyos_abiertos:0,reservada:true});
+      return {sede,personas:P}; },
+    async escGestion(){ await carga(); if (!GEST&&ROL_U!=="direccion"&&!COORD) err("Sin acceso a la gestión de cursos.");
+      return {gestiono:GEST,materiales:GEST?cl(st.mats):null,cursos:Object.values(st.cursos).map(c=>({id:c.id,clave:c.clave,titulo:c.titulo,area:c.area,
+        versiones:c.versiones.map(v=>({id:v.id,version:v.version,estado:v.estado,autor_soy_yo:v.autor===YO,revisiones:st.revs[v.id]||[],etapas:v.etapas.length}))})),
+        rutas:GEST?st.rutas.map(r=>({id:r.id,clave:r.clave,titulo:r.titulo,area:r.area,activa:true,cursos:r.cursos,asignaciones:r.asig})):[]}; },
+    async escVersionDetalle(id){ await carga(); const [c,v]=ver(id); if (!v) err("Versión no encontrada.");
+      if (!(GEST||((ROL_U==="direccion"||COORD)&&v.estado!=="borrador"))) err("Sin acceso a esta versión.");
+      return {id:v.id,version:v.version,estado:v.estado,autor_soy_yo:v.autor===YO,curso:{id:c.id,clave:c.clave,titulo:c.titulo,area:c.area},
+        etapas:v.etapas.map(e=>({orden:e.orden,titulo:e.titulo,descripcion:e.descripcion,actividades:e.actividades.map(a=>({...cl(a),material:a.material?.clave||null}))}))}; },
+    async escBorradorGuardar(p){ await carga(); if (!GEST) err("Solo Formación o el Superusuario editan cursos."); let c=st.cursos[p.clave];
+      if (!c) c=st.cursos[p.clave]={id:p.clave,clave:p.clave,titulo:p.titulo,area:p.area,versiones:[]};
+      let v=c.versiones.find(x=>x.estado==="borrador"); if (!v){ if (c.versiones.some(x=>x.estado==="en_revision")) err("Hay una versión en revisión; espera el dictamen.");
+        v={id:p.clave+"@"+(c.versiones.length+1),version:c.versiones.length+1,estado:"borrador",autor:YO}; c.versiones.push(v); }
+      v.etapas=(p.etapas||[]).map((e,i)=>({orden:i+1,titulo:e.titulo,descripcion:e.descripcion,actividades:(e.actividades||[]).map((a,j)=>({...a,orden:j+1,id:(a.clave||("ACT-"+i+"-"+j))+"@"+v.version,
+        material:a.material?{clave:a.material,...(st.mats.find(m=>m.clave===a.material)||{tipo:"ninguno"})}:null}))})); guarda(); return v.id; },
+    async escVersionNueva(curso){ await carga(); if (!GEST) err("Solo Formación o el Superusuario editan cursos."); const c=st.cursos[curso];
+      if (c.versiones.some(x=>["borrador","en_revision"].includes(x.estado))) err("Ya hay una versión en preparación.");
+      const pub=c.versiones.find(x=>x.estado==="publicada"), n=c.versiones.length+1, v={id:curso+"@"+n,version:n,estado:"borrador",autor:YO,
+        etapas:cl(pub.etapas).map(e=>({...e,actividades:e.actividades.map(a=>({...a,id:a.id.split("@")[0]+"@"+n}))}))}; c.versiones.push(v); guarda(); return v.id; },
+    async escEnviarRevision(id){ await carga(); if (!GEST) err("Solo Formación o el Superusuario envían a revisión."); const [,v]=ver(id); if (v.estado!=="borrador") err("Solo se envía a revisión un borrador.");
+      v.estado="en_revision"; v.enviada=ahora(); guarda(); },
+    async escRevisar(id, papel, dictamen, com){ await carga(); const [,v]=ver(id); if (v.estado!=="en_revision") err("La versión no está en revisión.");
+      if (v.autor===YO) err("Quien escribió la versión no la dictamina."); if (papel==="clinica"&&!COORD) err("El dictamen clínico corresponde a Coordinación clínica.");
+      if (papel==="direccion"&&!["direccion","superusuario"].includes(ROL_U)) err("El visto bueno corresponde a Dirección.");
+      if (dictamen==="cambios"&&(com||"").trim().length<5) err("Indica qué cambios se requieren.");
+      (st.revs[id]=st.revs[id]||[]).push({papel,dictamen,comentario:com||null,creado:ahora()}); if (dictamen==="cambios") v.estado="borrador"; guarda(); },
+    async escPublicar(id){ await carga(); if (!GEST) err("Solo Formación o el Superusuario publican."); const [c,v]=ver(id); if (v.estado!=="en_revision") err("Solo se publica una versión revisada.");
+      const R=(st.revs[id]||[]).filter(r=>r.dictamen==="aprobada"&&r.creado>=v.enviada);
+      if (c.area==="clinica"&&!(R.some(r=>r.papel==="clinica")&&R.some(r=>r.papel==="direccion"))) err("Un curso clínico necesita el dictamen de Coordinación clínica y el visto bueno de Dirección.");
+      if (!R.length) err("La versión necesita un dictamen favorable antes de publicarse.");
+      c.versiones.forEach(x=>{ if (x.estado==="publicada") x.estado="reemplazada"; }); v.estado="publicada"; guarda(); },
+    async escRutaGuardar(p){ await carga(); if (!GEST) err("Solo Formación o el Superusuario arman rutas."); let r=st.rutas.find(x=>x.clave===p.clave);
+      if (!r){ r={id:p.clave,clave:p.clave,asig:[]}; st.rutas.push(r); } Object.assign(r,{titulo:p.titulo,area:p.area,descripcion:p.descripcion,cursos:p.cursos}); guarda(); return r.id; },
+    async escAsignar(ruta, destino, valor, obligatoria){ await carga(); if (!GEST) err("Solo Formación o el Superusuario asignan rutas.");
+      if (destino==="sede"&&ROL_U!=="superusuario"&&valor==="Bosques de Santa Fe") err("Sede fuera de tu alcance.");
+      st.rutas.find(r=>r.id===ruta).asig.push({id:"as-"+Date.now(),destino,valor,obligatoria:!!obligatoria}); guarda(); return "ok"; },
+    async escMaterialGuardar(p, file){ await carga(); if (!GEST) err("Solo Formación o el Superusuario administran la biblioteca.");
+      if (!/^[A-Z0-9-]{3,30}$/.test(p.clave||"")) err("La clave lleva solo mayúsculas, números y guiones (3 a 30).");
+      if (st.mats.some(m=>m.clave===p.clave)) err("Ya existe un material con esa clave.");
+      if (p.tipo==="youtube"&&!/^https:\/\/(www\.)?(youtube\.com|youtube-nocookie\.com|youtu\.be)\//.test(p.url||"")) err("El enlace de YouTube no es válido.");
+      if (["mp4","pdf","docx","pptx"].includes(p.tipo)&&!file) err("Adjunta el archivo.");
+      if (file&&file.size>200*1048576) err("El archivo pesa más de 200 MB.");
+      st.mats.push({...p,id:p.clave,bytes:file?.size||null}); guarda(); return p.clave; },
+    async escMaterialUrl(id, cual){ await carga(); const m=st.mats.find(x=>x.id===id);
+      if (m&&!matVis(m)) err("Material no disponible para tu sede.");
+      if (cual==="transcripcion") return {transcripcion:"Transcripción ficticia de demostración. En la app real se muestra el texto capturado por Formación."};
+      if (m?.url) return {url:m.url,tipo:m.tipo}; return {url:"doc-ficticio.pdf",tipo:m?.tipo||"pdf",demo:true}; }
+  });
+})();
 if (typeof window.__vcPreparar==="function") window.__vcPreparar();   /* P83 · vista por cuenta y perfil: configura antes de que la app lea S.api */
 
 /* P92 · tablet compartida: cerrar la sesión tras la confirmación (en la app real lo hace el puente) */

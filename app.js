@@ -1006,12 +1006,12 @@ function renderList(){
   el.innerHTML=grupos.map(s=>{ const g=arr.filter(p=>(p.ficha?.sede||"")===s); if(!g.length) return "";
     return `<div class="grupo"><span>${esc(s||"Sin sede")}</span><b>${g.length}</b></div>${porTerapeuta(g)}`; }).join("");
 }
-const VISTA_TXT={precorridos:"Recorridos de prueba",vistacuenta:"Vista por cuenta y perfil",cdoc:"Cambios documentales",recursos:"Espacios y mantenimiento",tdocs:"Tonalli Docs",tlex:"Tonalli Lex",editorial:"Inteligencia editorial",edihoy:"Contenidos CEMEPI de hoy",impulso:"Impulso CEMEPI",reconocimientos:"Reconocimientos Tonalli",inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
+const VISTA_TXT={capacitacion:"Capacitación",precorridos:"Recorridos de prueba",vistacuenta:"Vista por cuenta y perfil",cdoc:"Cambios documentales",recursos:"Espacios y mantenimiento",tdocs:"Tonalli Docs",tlex:"Tonalli Lex",editorial:"Inteligencia editorial",edihoy:"Contenidos CEMEPI de hoy",impulso:"Impulso CEMEPI",reconocimientos:"Reconocimientos Tonalli",inicio:"Inicio",canal:"Canal confidencial",continuidad:"Continuidad terapéutica",rendimiento:"Mis resultados",porleer:"Por leer y confirmar",docreq:"Documentos de los establecimientos",docrv:"Documentos para verificación",salud:"Salud integral",exp:"Expediente",perfil:"Mi perfil",terapeutas:"Terapeutas",usuarios:"Usuarios y permisos",seguridad:"Usuarios y permisos",orgresumen:"Resumen organizacional",indicadores:"Indicadores",organigrama:"Organigrama",colaboradores:"Colaboradores",supervision:"Supervisión",sedes:"Sedes",entidades:"Entidades fiscales",areas:"Áreas",puestos:"Puestos y funciones",vacantes:"Vacantes",uso:"Tiempo de uso",tablero:"Tablero",miasis:"Mi asistencia",asistencia:"Asistencia y jornadas",docs:"Documentos y firmas",incorporacion:"Incorporación",miinc:"Mi proceso de contratación",miinfo:"Mi información",misol:"Mis solicitudes",micalendario:"Mi calendario",comunidad:"Comunidad",raices:"Cultura organizacional",misacuerdos:"Mis acuerdos y compromisos",miintegracion:"Mi integración y desarrollo",acuerdos:"Acuerdos y documentos",perfprof:"Perfiles profesionales",catalogo:"Perfiles de puesto y competencias",bandejaSol:"Bandeja de solicitudes",
   reglamento:"Reglamento",contratos:"Contratos",permisos:"Usuarios y permisos",documentacion:"Documentación",ayuda:"Ayuda"};
 /* Estructura de la organización: un solo botón con pestañas (2026-11-22) */
 const ESTR_VISTAS=[["sedes","Sedes"],["entidades","Entidades fiscales"],["areas","Áreas"],["puestos","Puestos y funciones"],["vacantes","Vacantes"]];
-const VISTA_BTN={precorridos:"precBtn",vistacuenta:"vcBtn",cdoc:"cdocBtn",recursos:"recBtn",tdocs:"tdcBtn",tlex:"tlxBtn",editorial:"ediBtn",edihoy:"ediHoyBtn",impulso:"impBtn",reconocimientos:"isorBtn",inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
-const GRUPO_VISTA={precorridos:"Gestión",vistacuenta:"Configuración",cdoc:"Documentos",recursos:"Mi espacio",canal:"Mi espacio",exp:"Atención",terapeutas:"Atención",colaboradores:"Personas",organigrama:"Personas",supervision:"Personas",incorporacion:"Desarrollo del personal",asistencia:"Personas",
+const VISTA_BTN={capacitacion:"capBtn",precorridos:"precBtn",vistacuenta:"vcBtn",cdoc:"cdocBtn",recursos:"recBtn",tdocs:"tdcBtn",tlex:"tlxBtn",editorial:"ediBtn",edihoy:"ediHoyBtn",impulso:"impBtn",reconocimientos:"isorBtn",inicio:"iniBtn",canal:"canalBtn",continuidad:"contBtn",rendimiento:"rendBtn",salud:"saludBtn",terapeutas:"terBtn",contratos:"ctrBtn",documentacion:"docpBtn",reglamento:"regBtn",usuarios:"segBtn",permisos:"segBtn",seguridad:"segBtn",orgresumen:"resBtn",indicadores:"indBtn",organigrama:"ogBtn",colaboradores:"colBtn",supervision:"supBtn",sedes:"sedBtn",entidades:"sedBtn",areas:"sedBtn",puestos:"sedBtn",vacantes:"sedBtn",uso:"usoBtn",tablero:"tabBtn",miasis:"masBtn",asistencia:"asjBtn",docs:"docsBtn",incorporacion:"incBtn",miinc:"miincBtn",miinfo:"miinfBtn",misol:"misolBtn",bandejaSol:"bsolBtn",perfprof:"ppBtn",catalogo:"catBtn",micalendario:"micalBtn",comunidad:"comuBtn",raices:"raiBtn",misacuerdos:"misacuBtn",miintegracion:"manBtn",acuerdos:"acuBtn",ayuda:"ayudaBtn",perfil:"perfilBtn"};
+const GRUPO_VISTA={capacitacion:"Mi espacio",precorridos:"Gestión",vistacuenta:"Configuración",cdoc:"Documentos",recursos:"Mi espacio",canal:"Mi espacio",exp:"Atención",terapeutas:"Atención",colaboradores:"Personas",organigrama:"Personas",supervision:"Personas",incorporacion:"Desarrollo del personal",asistencia:"Personas",
   docs:"Documentos",contratos:"Documentos",documentacion:"Documentos",reglamento:"Documentos",miasis:"Mi espacio",continuidad:"Mi espacio",miinc:"Mi espacio",miinfo:"Mi espacio",misol:"Mi espacio",rendimiento:"Mi espacio",micalendario:"Mi espacio",comunidad:"Comunidad y desarrollo",raices:"Comunidad y desarrollo",misacuerdos:"Mi espacio",miintegracion:"Comunidad y desarrollo",porleer:"Mi espacio",docreq:"Mi espacio",docrv:"Mi espacio",acuerdos:"Desarrollo del personal",bandejaSol:"Personas",perfprof:"Desarrollo del personal",catalogo:"Desarrollo del personal",
   tablero:"Administración",salud:"Administración",reconocimientos:"Administración",impulso:"Administración",editorial:"Administración",edihoy:"Comunidad y desarrollo",orgresumen:"Administración",indicadores:"Administración",uso:"Administración",
   sedes:"Configuración",entidades:"Configuración",areas:"Configuración",puestos:"Configuración",vacantes:"Configuración",seguridad:"Configuración",usuarios:"Configuración",permisos:"Configuración",
@@ -1390,7 +1390,7 @@ function renderVista(){
   if (S.nuevoExp && (S.view!=="exp" || S.sel!==S.nuevoExp.id)){ S.pacientes.delete(S.nuevoExp.id); S.nuevoExp=null; S.nuevoRef=null; setTimeout(renderList,0); }
   const d=$("#detail"); S.dirty=false; S.stale=false; S.editado=false; marcarNav(); document.body.classList.remove("menu-abierto");
   const p=S.pacientes.get(S.sel);
-  $("#app").classList.toggle("open", !!p || ["precorridos","vistacuenta","perfil","recursos","reconocimientos","impulso","cdoc","tlex","tdocs","editorial","edihoy","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
+  $("#app").classList.toggle("open", !!p || ["capacitacion","precorridos","vistacuenta","perfil","recursos","reconocimientos","impulso","cdoc","tlex","tdocs","editorial","edihoy","rendimiento","pendsede","continuidad","canal","miinfo","misol","bandejaSol","perfprof","catalogo","micalendario","comunidad","raices","misacuerdos","miintegracion","acuerdos","terapeutas","usuarios","sedes","entidades","areas","puestos","vacantes","colaboradores","supervision","organigrama","seguridad","orgresumen","indicadores","uso","reglamento","contratos","permisos","documentacion","ayuda","tablero","salud","porleer","docreq","docrv","miasis","asistencia","docs","incorporacion","miinc"].includes(S.view) || (S.view==="inicio" && !S.movLista));
   if (S.view==="perfil"){ d.innerHTML=perfilHtml(); activarPad(); return; }
   if (S.view==="terapeutas"){ d.innerHTML=terapeutasHtml(); return; }
   if (S.view==="usuarios"){ d.innerHTML=usuariosHtml(); return; }
@@ -1403,6 +1403,7 @@ function renderVista(){
   if (S.view==="miasis"){ d.innerHTML=miAsistenciaHtml(); return; }
   if (S.view==="miinfo"){ d.innerHTML=miInfoHtml(); return; }
   if (S.view==="rendimiento"){ d.innerHTML=rdHtml(); return; }
+  if (S.view==="capacitacion"){ d.innerHTML=escHtml(); return; }   /* P114 · Escuela de Formación */
   if (S.view==="pendsede"){ d.innerHTML=p55SedeHtml(); return; }   /* P55 */   /* P30 · demo */
   if (S.view==="canal"){ d.innerHTML=canalHtml(); return; }
   if (S.view==="misol"){ d.innerHTML=misSolHtml(); return; }
@@ -2173,6 +2174,7 @@ async function solAccion(a,b){
   if (a==="notifCerrar"){ $("#dlgNotif").close(); return; }
   if (a==="notifIr"){ const n=(S.notif||[]).find(x=>x.id===b.dataset.id); $("#dlgNotif").close(); if (!n) return;
     if (!n.leida) S.api.marcarLeidas([n.id]).then(notifCargar).catch(()=>{});
+    if (n.vista==="capacitacion"){ S.view="capacitacion"; S.escTab="mi"; S.escC=null; S.esc=null; render(); return escCargar(); }   /* P114 · 216 */
     if (n.vista==="facturas" && ["direccion","superusuario","admin_sede"].includes(S.rol)){   /* P111 · 210: «Escalada a Dirección» → control de facturación de la sede */
       const sd=SEDES.find(x=>(n.titulo||"").startsWith("Facturación · "+x+":")); if (sd && S.rol!=="admin_sede") S.psdSede=sd; S.view="pendsede"; S.psd=null; render(); return p55SedeCargar(); }
     if (n.vista==="pendsede" && ["direccion","superusuario"].includes(S.rol)){   /* P99 · D-P99-5: aviso «Necesito apoyo» → la sede del aviso */
@@ -8854,7 +8856,307 @@ async function respaldoDocp(b){
   finally{ b.disabled=false; b.textContent=txt; }
 }
 /* ---------- Ayuda: qué puede hacer cada rol y guías paso a paso ---------- */
+/* =====================================================================
+   P114 · 216 · Escuela de Formación CEMEPI (Mi espacio → Capacitación)
+   Ruta → Curso → (Versión) → Etapa → Actividad. El servidor decide versión, alcance y avance; la app solo muestra y registra.
+   Reglas visibles: abrir un material registra el inicio y no completa; «Confirmo…» completa video, lectura, caso, simulación y
+   lista; una práctica se completa solo con la retroalimentación humana. Sin rankings, rachas, puntos ni sanciones (D-P114-1 a 7).
+   ===================================================================== */
+const ESC_REPRODUCTOR_INTERNO=false;   /* La CSP actual (media-src = 'self', frame-src 'none') no permite reproducir dentro de Tonalli: se abre en pestaña nueva. Ver D-P114-8. */
+const ESC_TIPO={video:"Video",lectura:"Lectura",caso:"Caso simulado",practica:"Práctica",retroalimentacion:"Retroalimentación",simulacion:"Simulación",lista:"Lista de verificación",confirmacion:"Confirmación"};
+const ESC_CONFIRMA={video:"Confirmo que revisé el video",lectura:"Confirmo que leí el material",caso:"Terminé de revisar el caso y sus preguntas guía",confirmacion:"Lo confirmo"};
+const ESC_AREA={clinica:"Clínica",administrativa:"Administrativa",liderazgo:"Liderazgo",cultura:"Cultura organizacional",tonalli:"Uso de Tonalli"};
+const ESC_EST={borrador:"Borrador",en_revision:"En revisión",publicada:"Publicada",reemplazada:"Reemplazada (historial)"};
+const ESC_ACC=new Set(["capacitacion","escApoyoResp","escPerAbrir","escPerCargar","escPerCerrar","escPerAsignar","escTab","escCurso","escVolver","escAbrir","escTrans","escConfirmar","escSimIni","escSimOp","escSimFin","escLista","escEntregar","escApoyo","escApoyoEnviar",
+  "escRetro","escRevVer","escEq","escGVer","escGNueva","escGEnviar","escGPublicar","escGDictamen","escGCurso","escEdAdd","escEdMov","escEdDel","escEdGuardar","escEdCancelar",
+  "escMatNuevo","escMatGuardar","escAsignar","escRutaNueva","escRutaGuardar","escContinuar"]);
+const escPct=a=>`<span style="display:flex;gap:8px;align-items:center;min-width:0"><progress max="${a?.requeridas||1}" value="${a?.hechas||0}" aria-label="Avance: ${a?.hechas||0} de ${a?.requeridas||0} actividades requeridas" style="flex:1 1 120px;min-width:80px;max-width:220px"></progress><span class="status" style="white-space:nowrap">${a?.hechas||0} de ${a?.requeridas||0}</span></span>`;
+async function escCargar(){ if (!S.api?.escMiCapacitacion) return;
+  try{ S.esc=await S.api.escMiCapacitacion(); }catch(e){ const m=String(e?.message||"");
+    /* P115: si la Escuela aún no está instalada o quedó suspendida (reversión nivel 1), un aviso claro en lugar del error técnico */
+    S.esc={error:/does not exist|permission denied|PGRST202|Could not find the function/i.test(m)?"La Escuela de Formación no está disponible por ahora. Tu avance, si ya tenías, se conserva.":(m||"No se pudo consultar tu capacitación.")}; }
+  if (S.view==="capacitacion") render(); }
+function escHtml(){
+  const cab=`<div class="phead">${migas()}<h1 id="escH" tabindex="-1">🎓 Capacitación</h1></div>
+    <p class="status" style="margin:-6px 0 12px">Escuela de Formación CEMEPI: tus rutas y cursos, a tu ritmo. Tu avance es tuyo: no hay puntos, comparaciones ni sanciones.</p>`;
+  const E=S.esc; if (!E) return `<div class="wrap" style="padding-block:24px">${cab}${cargandoHtml("Consultando tu capacitación…")}</div>`;
+  if (E.error) return `<div class="wrap" style="padding-block:24px">${cab}<p class="banner bad">${esc(E.error)}</p></div>`;
+  const P=E.puede||{}, T=[["mi","Mi capacitación"],...(P.retroalimentar?[["revisar","Prácticas por retroalimentar"]]:[]),...(P.gestionar||P.revisar_cursos?[["gestion","Gestión de cursos"]]:[]),...(P.equipo?[["equipo","Avance del equipo"]]:[])];
+  const t=T.some(x=>x[0]===S.escTab)?S.escTab:"mi";
+  const tabs=T.length>1?`<div class="tabs" role="tablist" aria-label="Capacitación" style="margin-bottom:12px">${T.map(([k,x])=>`<button class="tab" role="tab" type="button" data-act="escTab" data-t="${k}" aria-selected="${t===k}">${x}</button>`).join("")}</div>`:"";
+  const cuerpo=t==="revisar"?escRevisarHtml():t==="gestion"?escGestionHtml():t==="equipo"?escEquipoHtml():S.escC?escCursoHtml():escMiHtml();
+  return `<div class="wrap" style="padding-block:24px">${cab}${tabs}${cuerpo}</div>`;
+}
+/* ---------- Mi capacitación ---------- */
+function escProxima(){ const E=S.esc, L=[...(E.rutas||[]).flatMap(r=>r.cursos||[]), ...(E.optativos||[]).filter(c=>c.iniciado)];
+  return L.find(c=>c.iniciado&&!c.terminado&&c.avance?.proxima)||L.find(c=>!c.terminado&&c.avance?.proxima)||null; }
+function escMiHtml(){
+  const E=S.esc, px=escProxima(), ind=E.independiente;
+  const fila=c=>`<li style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e5e5e5)">
+      <span style="min-width:0"><b>${esc(c.titulo)}</b> <span class="status">· versión ${esc(String(c.version))}${c.terminado?" · terminado":""}</span>${c.hay_version_nueva?`<br><span class="status">Hay una versión más reciente; conservas la que iniciaste y tu evidencia.</span>`:""}${escPct(c.avance)}</span>
+      <button class="btn sm${c.iniciado&&!c.terminado?" primary":""}" type="button" data-act="escCurso" data-id="${esc(c.id)}" aria-label="${esc((c.terminado?"Revisar ":c.iniciado?"Continuar ":"Comenzar ")+c.titulo)}">${c.terminado?"Revisar":c.iniciado?"Continuar":"Comenzar"}</button></li>`;
+  const sigue=px?`<section class="note" style="margin-bottom:14px" aria-labelledby="escPx"><div class="note-h"><h3 id="escPx">Tu próxima actividad</h3></div>
+      <p style="margin:0 0 8px"><b>${esc(px.avance.proxima.titulo)}</b> <span class="status">· ${esc(ESC_TIPO[px.avance.proxima.tipo]||"")} · ${esc(px.titulo)}</span></p>
+      <button class="btn primary" type="button" data-act="escContinuar" data-id="${esc(px.id)}" data-a="${esc(px.avance.proxima.id)}">Continuar</button></section>`
+    :`<p class="banner" style="margin-bottom:14px">No tienes actividades pendientes. Puedes revisar tus cursos o elegir uno optativo.</p>`;
+  const rutas=(E.rutas||[]).length?(E.rutas||[]).map(r=>`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>${esc(r.titulo)}</h3>
+      <span class="pill ${r.obligatoria?"":"ok"}">${r.obligatoria?"Asignada a tu puesto":ind?"Recomendada · sin plazo ni obligación":"Recomendada"}</span></div>
+      ${r.descripcion?`<p class="status" style="margin:0 0 6px">${esc(r.descripcion)}</p>`:""}<ul style="list-style:none;margin:0;padding:0">${(r.cursos||[]).map(fila).join("")}</ul></section>`).join("")
+    :`<p class="status">Aún no tienes rutas asignadas.</p>`;
+  const opt=(E.optativos||[]).length?`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Cursos optativos</h3></div><ul style="list-style:none;margin:0;padding:0">${E.optativos.map(fila).join("")}</ul></section>`:"";
+  const H=E.historial||[];
+  const hist=`<details class="oc-det"><summary>Mi historial (${H.length})</summary>${H.length?tablaHtml(["Curso","Versión","Iniciado","Terminado"],H.map(h=>[h.curso,String(h.version),fechaTxt(h.iniciada),h.terminada?fechaTxt(h.terminada):"En curso"])):`<p class="status">Todavía no inicias ningún curso.</p>`}</details>`;
+  /* Mejora P114-M1: la formación que ya existía (manual de bienvenida, plan de capacitación de la incorporación) se enlaza aquí, sin duplicarla */
+  const otros=[["manBtn","miintegracion","Manual de Bienvenida y documentos formativos","Mi integración y desarrollo"],["miincBtn","miinc","Plan de capacitación de tu incorporación","Mi proceso de contratación"]].filter(([id])=>$("#"+id)&&!$("#"+id).hidden);
+  const tam=otros.length?`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>También es parte de tu formación</h3></div><ul style="margin:0;padding-left:18px">${otros.map(([,act,t,d])=>`<li style="margin:4px 0">${esc(t)} <button class="btn sm" type="button" data-act="${act}">Ir a ${esc(d)}</button></li>`).join("")}</ul></section>`:"";
+  const MA=E.mis_apoyos||[], misAp=MA.length?`<details class="oc-det"${MA.some(x=>x.respuesta)?" open":""}><summary>Mis solicitudes de apoyo (${MA.length})</summary><ul class="pend" style="margin-top:8px">${MA.map(x=>`<li style="display:block"><span class="status">${esc(fechaTxt(x.creado))}${x.actividad?` · ${esc(x.actividad)}`:""}</span><br>${esc(x.nota)}<br>${x.respuesta?`<b>Respuesta:</b> ${esc(x.respuesta)}`:`<span class="pill">Pendiente</span>`}</li>`).join("")}</ul></details>`:"";
+  return `${ind?`<p class="status" style="margin:0 0 10px">Como profesional independiente, la formación es una oferta: eliges si la tomas y cuándo. No hay plazos ni consecuencias.</p>`:""}${sigue}${rutas}${opt}${tam}${misAp}${hist}`;
+}
+function escEstado(a){ if (a.completa) return ["Completada","ok"]; if (a.tipo==="practica"&&a.acciones?.includes("entregado")) return ["Entregada · espera retroalimentación",""];
+  if (a.acciones?.includes("inicio")) return ["Iniciada",""]; return ["Pendiente",""]; }
+function escCursoHtml(){
+  const C=S.escC; if (C.error) return `<p><button class="btn sm" type="button" data-act="escVolver">← Mis cursos</button></p><p class="banner bad">${esc(C.error)}</p>`;
+  const act=a=>{ const [et,cl]=escEstado(a), id=esc(a.id), m=a.material, sim=S.escSim?.act===a.id?S.escSim:null;
+    const mat=m?`<p style="margin:6px 0;display:flex;gap:6px;flex-wrap:wrap">${m.restringido?`<span class="status">Material restringido a otras sedes.</span>`:`<button class="btn sm" type="button" data-act="escAbrir" data-id="${id}" data-m="${esc(m.id)}">${m.tipo==="mp4"||m.tipo==="youtube"?"▶ Ver video":m.tipo==="enlace"?"Abrir enlace":"Abrir "+esc(m.tipo.toUpperCase())}</button>${m.vista_pdf?`<button class="btn sm" type="button" data-act="escAbrir" data-id="${id}" data-m="${esc(m.id)}" data-c="pdf">Ver en PDF</button>`:""}${m.transcripcion?`<button class="btn sm" type="button" data-act="escTrans" data-id="${id}" data-m="${esc(m.id)}">Transcripción</button>`:""}`}<span class="status" style="align-self:center">${esc(m.titulo||"")}${m.subtitulos?" · con subtítulos":""}</span></p>
+      ${S.escVer?.act===a.id?`<div class="note" style="margin:6px 0;padding:10px" role="region" aria-label="Material abierto">${S.escVer.html}</div>`:""}`:"";
+    const C1=a.contenido||{};
+    const caso=a.tipo==="caso"&&C1.niveles?`<details class="oc-det" open><summary>Caso simulado (ficticio)</summary>${(C1.intro||[]).map(x=>`<p class="status" style="margin:4px 0">${esc(x)}</p>`).join("")}${tablaHtml(["Nivel","Información"],C1.niveles)}
+      <h5 style="margin:8px 0 4px">Preguntas guía</h5><ol style="margin:0;padding-left:20px">${(C1.preguntas||[]).map(q=>`<li>${esc(q)}</li>`).join("")}</ol></details>`:"";
+    const lista=a.tipo==="lista"&&C1.items?`<fieldset style="border:0;padding:0;margin:6px 0"><legend class="status">Marca cada punto</legend>${C1.items.map((x,i)=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0"><input type="checkbox" class="escLi" data-a="${id}" data-i="${i}"${a.completa||S.escLi?.[a.id]?.[i]?" checked":""}${a.completa?" disabled":""}> <span>${esc(x)}</span></label>`).join("")}</fieldset>`:"";
+    const simu=a.tipo==="simulacion"&&C1.pasos?(sim?escSimHtml(a,sim):`<p class="status" style="margin:6px 0">${esc(C1.escenario||"")}</p>${a.completa?"":`<button class="btn sm" type="button" data-act="escSimIni" data-id="${id}">${a.acciones?.includes("inicio")?"Repetir la simulación":"Comenzar la simulación"}</button>`}`):"";
+    const ent=a.tipo==="practica"?`${(a.entregas||[]).map(e=>`<div class="note" style="margin:6px 0;padding:8px"><b>Entrega ${e.intento}</b> <span class="status">· ${esc(fechaTxt(e.entregada_en))}${e.archivo?" · con archivo":""}</span>${e.texto?`<p style="margin:4px 0;white-space:pre-wrap">${esc(e.texto)}</p>`:""}
+        ${(e.retro||[]).map(r=>`<p style="margin:4px 0"><span class="pill ${r.resultado==="lograda"?"ok":""}">${r.resultado==="lograda"?"Lograda":"Requiere ajuste"}</span> ${esc(r.texto)}</p>`).join("")||`<p class="status" style="margin:4px 0">Sin retroalimentación todavía.</p>`}</div>`).join("")}
+      ${a.completa?"":`<label style="display:grid;gap:4px;margin-top:6px">Tu práctica (solo con el caso ficticio; nunca datos de una persona consultante real)<textarea id="escTx-${id}" class="inp" rows="6" maxlength="20000"></textarea></label>
+        <label style="display:grid;gap:4px;margin-top:6px">Archivo opcional (PDF, Word, PNG o JPG; 20 MB)<input id="escFi-${id}" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg"></label>
+        <p style="margin:6px 0 0"><button class="btn sm primary" type="button" data-act="escEntregar" data-id="${id}">Entregar práctica</button> <span class="status">Entregar no completa la actividad: se completa con la retroalimentación de quien revisa.</span></p>`}`:"";
+    const retro=a.tipo==="retroalimentacion"?`<p class="status" style="margin:6px 0">${a.completa?"Tu práctica fue retroalimentada como lograda. Puedes leerla en la práctica de esta etapa.":"Se completa cuando quien revisa tu práctica la valora como lograda. Si pide ajustes, entrega de nuevo."}</p>`:"";
+    const confirma=!a.completa&&ESC_CONFIRMA[a.tipo]?`<button class="btn sm primary" type="button" data-act="escConfirmar" data-id="${id}">${ESC_CONFIRMA[a.tipo]}</button>`
+      :!a.completa&&a.tipo==="lista"?`<button class="btn sm primary" type="button" data-act="escLista" data-id="${id}" data-n="${(C1.items||[]).length}">Registrar lista completa</button>`:"";
+    const apoyo=S.escAp===a.id?`<div style="margin-top:6px"><label style="display:grid;gap:4px">¿Qué apoyo necesitas?<textarea id="escApTx" class="inp" rows="2" maxlength="1000"></textarea></label><p style="margin:4px 0 0"><button class="btn sm" type="button" data-act="escApoyoEnviar" data-id="${id}">Enviar</button> <button class="btn sm" type="button" data-act="escApoyo">Cancelar</button></p></div>`
+      :`<button class="btn sm" type="button" data-act="escApoyo" data-id="${id}">Pedir apoyo</button>`;
+    return `<article id="escA-${id}" class="note" style="margin:8px 0;padding:10px" aria-labelledby="escT-${id}">
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap"><h4 id="escT-${id}" style="margin:0">${esc(a.titulo)}</h4><span class="pill ${cl}">${et}</span></div>
+      <p class="status" style="margin:2px 0 6px">${esc(ESC_TIPO[a.tipo]||a.tipo)}${a.minutos?` · ${a.minutos} min`:""} · ${a.requerida?"requerida":"optativa"}</p>
+      <p style="margin:0 0 4px"><b>Qué tienes que hacer:</b> ${esc(a.instrucciones)}</p><p style="margin:0 0 6px"><b>Cómo se completa:</b> ${esc(a.criterio)}</p>
+      ${mat}${caso}${lista}${simu}${ent}${retro}<p style="margin:8px 0 0;display:flex;gap:6px;flex-wrap:wrap">${a.completa?`<span class="status">✓ Completada</span>`:confirma}${apoyo}</p></article>`; };
+  return `<p><button class="btn sm" type="button" data-act="escVolver">← Mis cursos</button></p>
+    <section aria-labelledby="escCT"><h2 id="escCT" tabindex="-1" style="margin:0 0 4px">${esc(C.titulo)}</h2>
+    <p class="status" style="margin:0 0 8px">${esc(ESC_AREA[C.area]||"")} · versión ${esc(String(C.version))}</p>${escPct(C.avance)}
+    ${(C.etapas||[]).map(e=>`<h3 style="margin:16px 0 4px">Etapa ${e.orden} · ${esc(e.titulo)}</h3>${e.descripcion?`<p class="status" style="margin:0 0 4px">${esc(e.descripcion)}</p>`:""}${(e.actividades||[]).map(act).join("")}`).join("")}</section>`;
+}
+function escSimHtml(a,sim){ const P=a.contenido.pasos, k=sim.i;
+  if (k>=P.length) return `<p class="banner" style="margin:6px 0">Terminaste las ${P.length} decisiones. Sin puntaje: lo importante es lo que explican las opciones.</p><button class="btn sm primary" type="button" data-act="escSimFin" data-id="${esc(a.id)}">Registrar simulación terminada</button>`;
+  const p=P[k], el=sim.el;
+  return `<fieldset style="border:0;padding:0;margin:6px 0"><legend><b>${esc(p.p)}</b> <span class="status">(${k+1} de ${P.length})</span></legend>
+    ${p.op.map((o,i)=>`<button class="btn sm" type="button" style="display:block;width:100%;text-align:left;margin:4px 0;white-space:normal${el===i?";outline:2px solid currentColor;outline-offset:1px":""}" data-act="escSimOp" data-id="${esc(a.id)}" data-i="${i}" aria-pressed="${el===i}">${esc(o.t)}</button>`).join("")}
+    ${el!=null?`<p role="status" style="margin:6px 0"><span class="pill ${p.op[el].ok?"ok":""}">${p.op[el].ok?"Adecuada":"Conviene revisar"}</span> ${esc(p.op[el].fb.replace(/^(Adecuada|Conviene revisar)[.:]?\s*/,""))}</p><button class="btn sm primary" type="button" data-act="escSimOp" data-id="${esc(a.id)}" data-sig="1">Siguiente</button>`:""}</fieldset>`; }
+/* ---------- Prácticas por retroalimentar (solo quien está autorizado) ---------- */
+function escRevisarHtml(){ const R=S.escRev; if (!R) return cargandoHtml("Consultando…"); if (R.error) return `<p class="banner bad">${esc(R.error)}</p>`;
+  return `<p class="status" style="margin:0 0 8px">Solo ves las prácticas que te corresponde revisar. Retroalimenta conductas observables, nunca creencias ni vida privada.</p>
+    ${R.length?R.map(e=>`<article class="note" style="margin:8px 0;padding:10px"><h4 style="margin:0">${esc(e.actividad)}</h4><p class="status" style="margin:2px 0 6px">${esc(e.curso)} · ${esc(e.persona||"")} · entrega ${e.intento} · ${esc(fechaTxt(e.entregada_en))}</p>
+      ${e.texto?`<p style="white-space:pre-wrap;margin:0 0 6px">${esc(e.texto)}</p>`:""}${e.archivo?`<p><button class="btn sm" type="button" data-act="escRevVer" data-r="${esc(e.archivo)}">Abrir archivo</button></p>`:""}
+      <label style="display:grid;gap:4px">Retroalimentación<textarea id="escRt-${esc(e.id)}" class="inp" rows="4" maxlength="8000"></textarea></label>
+      <p style="margin:6px 0 0;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm primary" type="button" data-act="escRetro" data-id="${esc(e.id)}" data-r="lograda">Registrar como lograda</button><button class="btn sm" type="button" data-act="escRetro" data-id="${esc(e.id)}" data-r="requiere_ajuste">Requiere ajuste</button></p></article>`).join("")
+      :`<p class="status">No tienes prácticas por retroalimentar.</p>`}`; }
+/* ---------- Avance del equipo (D-P114-4: sin entregas ni retroalimentación) ---------- */
+function escEquipoHtml(){ const P=S.esc.puede||{}, fija=S.rol==="admin_sede", sede=fija?P.mi_sede:(S.escEqSede||"");
+  const sel=fija?`<p class="status" style="margin:0 0 8px"><b>${esc(sede||"")}</b></p>`:`<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px"><label for="escEqS">Sede</label><select id="escEqS" class="inp" style="max-width:240px"><option value="">Elige una sede</option>${SEDES.map(s=>`<option${s===sede?" selected":""}>${esc(s)}</option>`).join("")}</select><button class="btn sm" type="button" data-act="escEq">Ver</button></div>`;
+  const Q=S.escEq; let t="";
+  if (Q?.error) t=`<p class="banner bad">${esc(Q.error)}</p>`; else if (Q===0) t=cargandoHtml("Consultando…");
+  else if (Q) t=Q.personas?.length?`<div class="tbl-wrap"><table><thead><tr><th>Persona</th><th>Cursos y avance</th><th>Rutas</th><th>Apoyos abiertos</th></tr></thead><tbody>${Q.personas.map(p=>`<tr><td>${esc(p.nombre)}<br><span class="status">${esc(ROL_TXT[p.rol]||p.rol)}${p.independiente?" · independiente (formación recomendada)":""}${p.reservada?" · reservada":""}</span></td>
+      <td>${(p.cursos||[]).length?p.cursos.map(c=>`<div>${esc(c.curso)} <span class="status">v${c.version}${c.terminada?" · terminado":""}</span>${escPct(c.avance)}</div>`).join(""):`<span class="status">Sin iniciar</span>`}</td><td class="mono">${p.asignadas}</td><td class="mono">${p.apoyos_abiertos}</td></tr>`).join("")}</tbody></table></div>`
+      :`<p class="status">No hay personas en esta sede dentro de tu alcance.</p>`;
+  return `<p class="status" style="margin:0 0 8px">Para acompañar, no para evaluar: ves etapas y actividades completadas, nunca prácticas ni retroalimentación. Sin comparaciones entre personas.</p>${sel}${t}`; }
+/* ---------- Gestión de cursos ---------- */
+function escGestionHtml(){ const G=S.escG; if (!G) return cargandoHtml("Consultando…"); if (G.error) return `<p class="banner bad">${esc(G.error)}</p>`;
+  if (S.escEd) return escEditorHtml();
+  if (S.escVD) return escVersionHtml();
+  const gest=G.gestiono, ver=v=>`<span class="pill ${v.estado==="publicada"?"ok":v.estado==="en_revision"?"":""}">v${v.version} · ${ESC_EST[v.estado]||v.estado}</span>`;
+  const acc=(c,v)=>[`<button class="btn sm" type="button" data-act="escGVer" data-v="${esc(v.id)}">Ver</button>`,
+      gest&&v.estado==="borrador"?`<button class="btn sm" type="button" data-act="escGVer" data-v="${esc(v.id)}" data-e="1">Editar</button><button class="btn sm" type="button" data-act="escGEnviar" data-v="${esc(v.id)}">Enviar a revisión</button>`:"",
+      gest&&v.estado==="en_revision"?`<button class="btn sm primary" type="button" data-act="escGPublicar" data-v="${esc(v.id)}">Publicar</button>`:"",
+      gest&&v.estado==="publicada"&&!c.versiones.some(x=>["borrador","en_revision"].includes(x.estado))?`<button class="btn sm" type="button" data-act="escGNueva" data-c="${esc(c.id)}">Nueva versión</button>`:""].join("");
+  const cursos=`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Cursos</h3>${gest?`<button class="btn sm" type="button" data-act="escGCurso">Nuevo curso</button>`:""}</div>
+    <p class="status" style="margin:0 0 6px">Borrador → revisión → publicada. Los cursos clínicos se publican con el dictamen de la supervisión clínica y el visto bueno de Dirección; quien escribe no dictamina. Una versión publicada no se edita: se crea otra y cada persona termina la que inició.</p>
+    ${G.cursos.length?`<div class="tbl-wrap"><table><thead><tr><th>Curso</th><th>Área</th><th>Versiones</th></tr></thead><tbody>${G.cursos.map(c=>`<tr><td><b>${esc(c.titulo)}</b><br><span class="mono status">${esc(c.clave)}</span></td><td>${esc(ESC_AREA[c.area]||c.area)}</td>
+      <td>${c.versiones.map(v=>`<div style="margin:4px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${ver(v)}${(v.revisiones||[]).map(r=>`<span class="status">${r.papel==="clinica"?"Clínica":r.papel==="direccion"?"Dirección":"Gestión"}: ${r.dictamen==="aprobada"?"aprobada":"pide cambios"}</span>`).join(" ")}${acc(c,v)}</div>`).join("")}</td></tr>`).join("")}</tbody></table></div>`:`<p class="status">Aún no hay cursos.</p>`}</section>`;
+  if (!gest) return cursos;
+  const M=G.materiales||[];
+  const mats=`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Biblioteca de materiales (${M.length})</h3><button class="btn sm" type="button" data-act="escMatNuevo">Agregar material</button></div>
+    <p class="status" style="margin:0 0 6px">MP4, YouTube, PDF, Word, PowerPoint y enlaces institucionales. Un material se reutiliza en varios cursos; el original se conserva. Solo materiales con derechos de uso y sin datos de personas consultantes.</p>
+    ${S.escMat?escMatFormHtml():""}${M.length?tablaHtml(["Clave","Tipo","Título","Sedes"],M.map(m=>[m.clave,m.tipo,m.titulo,m.sedes?.length?m.sedes.join(", "):"Todas"])):""}</section>`;
+  const rutas=`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Rutas y asignaciones</h3><button class="btn sm" type="button" data-act="escRutaNueva">Nueva ruta</button></div>
+    ${S.escRuta?escRutaFormHtml():""}
+    ${(G.rutas||[]).map(r=>`<div style="padding:8px 0;border-top:1px solid var(--line,#e5e5e5)"><b>${esc(r.titulo)}</b> <span class="mono status">${esc(r.clave)}</span><br><span class="status">Cursos: ${esc((r.cursos||[]).map(k=>G.cursos.find(c=>c.id===k||c.clave===k)?.titulo||k).join(" → "))}</span>
+      <br><span class="status">Asignada a: ${(r.asignaciones||[]).map(a=>`${a.destino==="rol"?(ROL_TXT[a.valor]||a.valor):a.destino==="sede"?"sede "+a.valor:"una persona"}${a.obligatoria?" (asignada al puesto)":" (recomendada)"}`).join(" · ")||"nadie"}</span>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:end;margin-top:6px"><label style="display:grid;gap:2px">Asignar a<select id="escAD-${esc(r.id)}" class="inp"><option value="rol">Un rol</option><option value="sede">Una sede</option></select></label>
+        <label style="display:grid;gap:2px">Valor<select id="escAV-${esc(r.id)}" class="inp">${["psicologo","administrativo","admin_sede","direccion"].map(x=>`<option value="${x}">${esc(ROL_TXT[x]||x)}</option>`).join("")}${SEDES.map(s=>`<option value="${esc(s)}">Sede ${esc(s)}</option>`).join("")}</select></label>
+        <label style="display:flex;gap:6px;align-items:center"><input id="escAO-${esc(r.id)}" type="checkbox"> Asignada al puesto (personal de base)</label>
+        <button class="btn sm" type="button" data-act="escAsignar" data-r="${esc(r.id)}">Asignar</button>
+        <button class="btn sm" type="button" data-act="escPerAbrir" data-r="${esc(r.id)}">Asignar a personas…</button></div>${S.escPer?.ruta===r.id?escPerHtml():""}</div>`).join("")}
+    <p class="status" style="margin:6px 0 0">A las personas independientes la ruta siempre les aparece como recomendada, sin plazos ni obligación (D-P114-1). Asignar a un rol alcanza a todas las sedes; para un piloto usa «Asignar a personas…».</p></section>`;
+  /* P115: solicitudes de apoyo por atender (D-P114-11) */
+  const A=S.escApP, apo=gest?`<section class="note" style="margin-bottom:14px"><div class="note-h"><h3>Solicitudes de apoyo${Array.isArray(A)&&A.length?` (${A.length})`:""}</h3></div>
+    ${!A?cargandoHtml("Consultando…"):A.error?`<p class="banner bad">${esc(A.error)}</p>`:A.length?A.map(x=>`<article style="padding:8px 0;border-top:1px solid var(--line,#e5e5e5)"><p class="status" style="margin:0">${esc(x.persona||"")} · ${esc(x.sede||"")} · ${esc(fechaTxt(x.creado))}${x.curso?` · ${esc(x.curso)}`:""}${x.actividad?` · ${esc(x.actividad)}`:""}</p>
+      <p style="margin:4px 0;white-space:pre-wrap">${esc(x.nota)}</p>
+      <label style="display:grid;gap:4px">Respuesta<textarea id="escApR-${esc(x.id)}" class="inp" rows="3" maxlength="1000"></textarea></label>
+      <p style="margin:6px 0 0"><button class="btn sm primary" type="button" data-act="escApoyoResp" data-id="${esc(x.id)}">Responder y cerrar</button></p></article>`).join("")
+      :`<p class="status" style="margin:0">No hay solicitudes pendientes. Para pedir formación nueva, el personal usa «Necesito formación en…» (Perfil profesional) o «Necesito apoyo» con el área Capacitación; llega a la Bandeja de solicitudes.</p>`}</section>`:"";
+  return apo+cursos+mats+rutas; }
+/* P115: asignar una ruta a personas concretas (piloto acotado). Lista de esc_equipo: respeta sede permitida y persona reservada */
+function escPerHtml(){ const P=S.escPer, L=Array.isArray(P.lista)?P.lista:null;
+  return `<div class="note" style="margin:8px 0;padding:10px"><div class="row" style="gap:6px;flex-wrap:wrap;align-items:end"><label style="display:grid;gap:2px">Sede<select id="escPerSede" class="inp">${SEDES.map(x=>`<option${x===P.sede?" selected":""}>${esc(x)}</option>`).join("")}</select></label>
+    <button class="btn sm" type="button" data-act="escPerCargar">Ver personas</button><button class="btn sm" type="button" data-act="escPerCerrar">Cerrar</button></div>
+    ${P.lista?.error?`<p class="banner bad">${esc(P.lista.error)}</p>`:L?(L.length?`<ul style="list-style:none;margin:8px 0 0;padding:0">${L.map(x=>`<li style="margin:4px 0"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="escPerSel" value="${esc(x.id)}"> ${esc(x.nombre||"")} <span class="status">· ${esc(ROL_TXT[x.rol]||x.rol)}${x.independiente?" · independiente: solo recomendada":""}</span></label></li>`).join("")}</ul>
+      <label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input id="escPerObl" type="checkbox"> Asignada al puesto (personal de base)</label>
+      <p style="margin:6px 0 0"><button class="btn sm primary" type="button" data-act="escPerAsignar">Asignar a las seleccionadas</button></p>`:`<p class="status">Sin personas en esa sede.</p>`):P.cargando?cargandoHtml("Consultando…"):""}</div>`; }
+function escMatFormHtml(){ return `<div class="note" style="margin:8px 0;padding:10px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px">
+    <label style="display:grid;gap:4px">Clave<input id="escMK" class="inp mono" maxlength="30" placeholder="MAT-PSI-04" autocomplete="off"></label>
+    <label style="display:grid;gap:4px">Tipo<select id="escMT" class="inp">${["mp4","youtube","pdf","docx","pptx","enlace"].map(x=>`<option>${x}</option>`).join("")}</select></label>
+    <label style="display:grid;gap:4px">Título<input id="escMN" class="inp" maxlength="160"></label>
+    <label style="display:grid;gap:4px">Archivo (MP4, PDF, Word, PowerPoint)<input id="escMF" type="file" accept=".mp4,.pdf,.docx,.pptx"></label>
+    <label style="display:grid;gap:4px">Subtítulos WebVTT (opcional)<input id="escMV" type="file" accept=".vtt"></label>
+    <label style="display:grid;gap:4px">Enlace (YouTube o institucional, https)<input id="escMU" class="inp" type="url" placeholder="https://"></label>
+    <label style="display:grid;gap:4px;grid-column:1/-1">Transcripción (opcional)<textarea id="escMX" class="inp" rows="3" maxlength="60000"></textarea></label>
+    <label style="display:grid;gap:4px">Restringir a sedes (opcional)<select id="escMS" class="inp" multiple size="4">${SEDES.map(s=>`<option>${esc(s)}</option>`).join("")}</select></label></div>
+    <p style="margin:8px 0 0"><button class="btn sm primary" type="button" data-act="escMatGuardar">Guardar material</button> <button class="btn sm" type="button" data-act="escMatNuevo">Cancelar</button></p></div>`; }
+function escRutaFormHtml(){ const G=S.escG; return `<div class="note" style="margin:8px 0;padding:10px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px">
+    <label style="display:grid;gap:4px">Clave<input id="escRK" class="inp mono" maxlength="30" placeholder="RUTA-ADM-02"></label><label style="display:grid;gap:4px">Título<input id="escRN" class="inp" maxlength="160"></label>
+    <label style="display:grid;gap:4px">Área<select id="escRA" class="inp">${Object.entries(ESC_AREA).map(([k,x])=>`<option value="${k}">${esc(x)}</option>`).join("")}</select></label>
+    <label style="display:grid;gap:4px">Cursos (en orden)<select id="escRC" class="inp" multiple size="4">${G.cursos.map(c=>`<option value="${esc(c.clave)}">${esc(c.titulo)}</option>`).join("")}</select></label></div>
+    <p style="margin:8px 0 0"><button class="btn sm primary" type="button" data-act="escRutaGuardar">Guardar ruta</button> <button class="btn sm" type="button" data-act="escRutaNueva">Cancelar</button></p></div>`; }
+function escVersionHtml(){ const V=S.escVD, G=S.escG, rev=V.estado==="en_revision"&&!V.autor_soy_yo;
+  const papeles=[...(V.curso.area==="clinica"?[["clinica","Dictamen clínico (Coordinación clínica)"]]:[]),["direccion","Visto bueno de Dirección"],...(G.gestiono&&V.curso.area!=="clinica"?[["gestion","Dictamen de Formación"]]:[])];
+  return `<p><button class="btn sm" type="button" data-act="escGVer">← Cursos</button></p><h3 style="margin:0">${esc(V.curso.titulo)} · v${V.version}</h3><p class="status">${esc(ESC_EST[V.estado]||V.estado)} · ${esc(ESC_AREA[V.curso.area]||"")}</p>
+    ${(V.etapas||[]).map(e=>`<h4 style="margin:12px 0 4px">Etapa ${e.orden} · ${esc(e.titulo)}</h4><ol style="margin:0;padding-left:20px">${(e.actividades||[]).map(a=>`<li style="margin:4px 0"><b>${esc(a.titulo)}</b> <span class="status">· ${esc(ESC_TIPO[a.tipo]||a.tipo)} · ${a.requerida?"requerida":"optativa"}${a.aplica_a?.length?" · "+esc(a.aplica_a.join(", ")):""}${a.material?" · "+esc(a.material):""}</span><br><span class="status">Qué hacer: ${esc(a.instrucciones)} · Cómo se completa: ${esc(a.criterio)}</span></li>`).join("")}</ol>`).join("")}
+    ${rev?`<div class="note" style="margin-top:12px;padding:10px"><label style="display:grid;gap:4px">Comentario del dictamen<textarea id="escDc" class="inp" rows="3" maxlength="2000"></textarea></label>
+      <label style="display:grid;gap:4px;margin-top:6px">Dictamino como<select id="escDp" class="inp">${papeles.map(([k,x])=>`<option value="${k}">${esc(x)}</option>`).join("")}</select></label>
+      <p style="margin:6px 0 0;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm primary" type="button" data-act="escGDictamen" data-v="${esc(V.id)}" data-d="aprobada">Aprobar</button><button class="btn sm" type="button" data-act="escGDictamen" data-v="${esc(V.id)}" data-d="cambios">Pedir cambios</button></p></div>`
+      :V.estado==="en_revision"?`<p class="status">Escribiste esta versión: la dictaminan otras personas.</p>`:""}`; }
+/* Editor de borradores: ordenar etapas y actividades, definir qué hacer y cómo se completa */
+function escEditorHtml(){ const D=S.escEd, mats=(S.escG.materiales||[]);
+  const sel=(id,ops,v)=>`<select id="${id}" class="inp">${ops.map(([k,x])=>`<option value="${esc(k)}"${k===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`;
+  const acts=(e,i)=>(e.actividades||[]).map((a,j)=>`<div class="note" style="margin:6px 0;padding:8px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px">
+      <label style="display:grid;gap:2px">Tipo${sel(`escEaT-${i}-${j}`,Object.entries(ESC_TIPO),a.tipo)}</label><label style="display:grid;gap:2px">Título<input id="escEaN-${i}-${j}" class="inp" maxlength="160" value="${esc(a.titulo||"")}"></label>
+      <label style="display:grid;gap:2px">Aplica a${sel(`escEaR-${i}-${j}`,[["","Todos"],["psicologo","Psicología"],["administrativo","Administrativo"],["admin_sede","Cuenta de sede"]],(a.aplica_a||[])[0]||"")}</label>
+      <label style="display:grid;gap:2px">Material${sel(`escEaM-${i}-${j}`,[["","Sin material"],...mats.map(m=>[m.clave,m.clave+" · "+m.titulo])],a.material||"")}</label>
+      <label style="display:grid;gap:2px">Minutos<input id="escEaD-${i}-${j}" class="inp" type="number" min="1" max="600" value="${esc(String(a.minutos||""))}"></label>
+      <label style="display:flex;gap:6px;align-items:center"><input id="escEaQ-${i}-${j}" type="checkbox"${a.requerida!==false?" checked":""}> Requerida</label>
+      <label style="display:grid;gap:2px;grid-column:1/-1">Qué tiene que hacer la persona<textarea id="escEaI-${i}-${j}" class="inp" rows="2" maxlength="4000">${esc(a.instrucciones||"")}</textarea></label>
+      <label style="display:grid;gap:2px;grid-column:1/-1">Cómo se completa<textarea id="escEaC-${i}-${j}" class="inp" rows="2" maxlength="1000">${esc(a.criterio||"")}</textarea></label></div>
+      <p style="margin:4px 0 0;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="escEdMov" data-i="${i}" data-j="${j}" data-d="-1" aria-label="Subir actividad ${j+1}">↑</button><button class="btn sm" type="button" data-act="escEdMov" data-i="${i}" data-j="${j}" data-d="1" aria-label="Bajar actividad ${j+1}">↓</button><button class="btn sm" type="button" data-act="escEdDel" data-i="${i}" data-j="${j}">Quitar actividad</button></p></div>`).join("");
+  return `<p><button class="btn sm" type="button" data-act="escEdCancelar">← Cursos (sin guardar)</button></p><h3 style="margin:0 0 8px">${D.nuevo?"Nuevo curso":"Editar borrador"} · ${esc(D.curso.titulo||"")}</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px"><label style="display:grid;gap:4px">Clave<input id="escEcK" class="inp mono" maxlength="30" value="${esc(D.curso.clave||"")}"${D.nuevo?"":" readonly"}></label>
+      <label style="display:grid;gap:4px">Título<input id="escEcN" class="inp" maxlength="160" value="${esc(D.curso.titulo||"")}"></label><label style="display:grid;gap:4px">Área${sel("escEcA",Object.entries(ESC_AREA),D.curso.area||"clinica")}</label></div>
+    ${D.etapas.map((e,i)=>`<section class="note" style="margin:10px 0;padding:10px" aria-label="Etapa ${i+1}"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:end"><label style="display:grid;gap:2px;flex:1 1 220px">Etapa ${i+1}<input id="escEeN-${i}" class="inp" maxlength="160" value="${esc(e.titulo||"")}"></label>
+      <button class="btn sm" type="button" data-act="escEdMov" data-i="${i}" data-d="-1" aria-label="Subir etapa ${i+1}">↑</button><button class="btn sm" type="button" data-act="escEdMov" data-i="${i}" data-d="1" aria-label="Bajar etapa ${i+1}">↓</button><button class="btn sm" type="button" data-act="escEdDel" data-i="${i}">Quitar etapa</button></div>
+      ${acts(e,i)}<button class="btn sm" type="button" data-act="escEdAdd" data-i="${i}">Agregar actividad</button></section>`).join("")}
+    <p style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="escEdAdd">Agregar etapa</button><button class="btn sm primary" type="button" data-act="escEdGuardar">Guardar borrador</button></p>`; }
+function escEdLeer(){ const D=S.escEd, v=id=>document.getElementById(id); if (!D) return;
+  if (v("escEcK")) D.curso={...D.curso,clave:v("escEcK").value.trim().toUpperCase(),titulo:v("escEcN").value.trim(),area:v("escEcA").value};
+  D.etapas.forEach((e,i)=>{ if (v(`escEeN-${i}`)) e.titulo=v(`escEeN-${i}`).value.trim();
+    (e.actividades||[]).forEach((a,j)=>{ const g=k=>v(`escEa${k}-${i}-${j}`); if (!g("T")) return;
+      Object.assign(a,{tipo:g("T").value,titulo:g("N").value.trim(),aplica_a:g("R").value?[g("R").value]:null,material:g("M").value||null,minutos:Number(g("D").value)||null,requerida:g("Q").checked,instrucciones:g("I").value.trim(),criterio:g("C").value.trim()}); }); }); }
+async function escAccion(a, b){
+  const re=async()=>{ render(); }, err=e=>toast(e?.message||"No se pudo completar.");
+  if (a==="capacitacion"){ S.view="capacitacion"; S.escTab="mi"; S.escC=null; S.esc=null; render(); return escCargar(); }
+  if (a==="escApoyoResp"){ const t=($("#escApR-"+b.dataset.id)?.value||"").trim(); if (t.length<5) return toast("Escribe la respuesta (al menos 5 caracteres).");
+    b.disabled=true; try{ await S.api.escApoyoAtender(b.dataset.id, t); toast("Respuesta enviada: la persona la verá en Mi capacitación."); S.escApP=await S.api.escApoyosPendientes(); render(); }catch(e){ b.disabled=false; err(e); } return; }
+  if (a==="escTab"){ S.escTab=b.dataset.t; S.escEd=null; S.escVD=null;
+    if (S.escTab==="revisar"){ S.escRev=null; render(); S.escRev=await S.api.escPorRevisar().catch(e=>({error:e?.message})); }
+    if (S.escTab==="gestion"){ S.escG=null; S.escApP=null; render(); S.escG=await S.api.escGestion().catch(e=>({error:e?.message}));
+      if (S.escG?.gestiono&&S.api.escApoyosPendientes) S.escApP=await S.api.escApoyosPendientes().catch(e=>({error:e?.message})); }
+    if (S.escTab==="equipo"&&S.rol==="admin_sede"){ S.escEq=0; render(); S.escEq=await S.api.escEquipo(S.esc.puede.mi_sede).catch(e=>({error:e?.message})); }
+    return re(); }
+  if (a==="escCurso"||a==="escContinuar"){ S.escC={titulo:"…",etapas:[]}; S.escVer=null; S.escSim=null; S.escAp=null;
+    try{ S.escC=await S.api.escCurso(b.dataset.id); }catch(e){ S.escC={error:e?.message||"No se pudo abrir el curso."}; }
+    render(); const ir=b.dataset.a?`#escA-${CSS.escape(b.dataset.a)}`:"#escCT"; setTimeout(()=>{ const el=$(ir); if (!el) return; el.setAttribute("tabindex","-1"); el.scrollIntoView({block:"start"}); el.focus({preventScroll:true}); },30); return; }
+  if (a==="escVolver"){ S.escC=null; S.esc=null; render(); await escCargar(); return setTimeout(()=>$("#escH")?.focus(),30); }
+  const recargaCurso=async(id)=>{ try{ S.escC=await S.api.escCurso(S.escC.id); }catch(e){ err(e); } render(); if (id) setTimeout(()=>{ const el=$(`#escA-${CSS.escape(id)}`); el?.setAttribute("tabindex","-1"); el?.focus(); },30); };
+  if (a==="escAbrir"){ const id=b.dataset.id, cual=b.dataset.c||"original";
+    const w=ESC_REPRODUCTOR_INTERNO?null:window.open("", "_blank");   /* se abre antes de esperar al servidor para que el navegador no la bloquee */
+    try{ await S.api.escRegistrar(id, "inicio"); const r=await S.api.escMaterialUrl(b.dataset.m, cual);
+      if (r.demo||ESC_REPRODUCTOR_INTERNO){ w?.close();
+        S.escVer={act:id,html:r.demo?`<p style="margin:0">🎬 <b>Material ficticio de demostración.</b> En Tonalli el ${r.tipo==="mp4"?"video":"archivo"} se abre aquí o en una pestaña nueva con un enlace temporal y privado.</p><p class="status" style="margin:4px 0 0">Abrir el material registró el inicio de la actividad; no la completa.</p>`
+          :r.tipo==="mp4"?`<video controls playsinline preload="metadata" style="width:100%;max-height:60vh" src="${esc(r.url)}"></video>`:`<a href="${esc(r.url)}" target="_blank" rel="noopener">Abrir</a>`}; }
+      else if (w){ w.opener=null; w.location.href=r.url; toast("Se abrió en una pestaña nueva. Al terminar, vuelve y confirma la actividad."); }
+      else window.location.assign(r.url);
+    }catch(e){ w?.close(); return err(e); }
+    return recargaCurso(id); }
+  if (a==="escTrans"){ try{ const r=await S.api.escMaterialUrl(b.dataset.m, "transcripcion"); S.escVer={act:b.dataset.id,html:`<h5 style="margin:0 0 4px">Transcripción</h5><p style="white-space:pre-wrap;margin:0">${esc(r.transcripcion||"Sin transcripción.")}</p>`}; render(); }catch(e){ err(e); } return; }
+  if (a==="escConfirmar"||a==="escSimFin"){ b.disabled=true; try{ const r=await S.api.escRegistrar(b.dataset.id, "revisado"); S.escSim=null; toast(r?.nuevo===false?"Ya estaba registrada; tu avance no cambia.":"Actividad completada."); }catch(e){ b.disabled=false; return err(e); } return recargaCurso(b.dataset.id); }
+  if (a==="escLista"){ const n=Number(b.dataset.n), m=[...document.querySelectorAll(`.escLi[data-a="${CSS.escape(b.dataset.id)}"]`)].filter(x=>x.checked).length;
+    if (m<n) return toast(`Marca los ${n} puntos para registrar la lista (llevas ${m}).`);
+    b.disabled=true; try{ await S.api.escRegistrar(b.dataset.id, "revisado"); toast("Lista registrada."); }catch(e){ b.disabled=false; return err(e); } return recargaCurso(b.dataset.id); }
+  if (a==="escSimIni"){ try{ await S.api.escRegistrar(b.dataset.id, "inicio"); }catch(e){ return err(e); } S.escSim={act:b.dataset.id,i:0,el:null}; return recargaCurso(b.dataset.id); }
+  if (a==="escSimOp"){ const s=S.escSim; if (!s) return; if (b.dataset.sig){ s.i++; s.el=null; } else s.el=Number(b.dataset.i); render(); return setTimeout(()=>$(`#escA-${CSS.escape(s.act)} [role=status], #escA-${CSS.escape(s.act)} legend`)?.setAttribute("tabindex","-1"),0); }
+  if (a==="escEntregar"){ const id=b.dataset.id, tx=($(`#escTx-${CSS.escape(id)}`)?.value||"").trim(), f=$(`#escFi-${CSS.escape(id)}`)?.files?.[0]||null;
+    if (!tx&&!f) return toast("Escribe tu práctica o adjunta un archivo.");
+    if (!(await confirmar("¿Entregar la práctica? Queda registrada y la recibe quien tiene autorización para retroalimentarla. Confirma que usaste solo el caso ficticio."))) return;
+    b.disabled=true; try{ const r=await S.api.escEntregar(id, tx, f); toast(`Entrega ${r?.intento||""} registrada. Se completa con la retroalimentación.`); }catch(e){ b.disabled=false; return err(e); } return recargaCurso(id); }
+  if (a==="escApoyo"){ S.escAp=b.dataset.id||null; render(); return setTimeout(()=>$("#escApTx")?.focus(),30); }
+  if (a==="escApoyoEnviar"){ const t=($("#escApTx")?.value||"").trim(); if (t.length<5) return toast("Escribe brevemente qué apoyo necesitas.");
+    try{ await S.api.escPedirApoyo(b.dataset.id, t); S.escAp=null; toast("Solicitud enviada a Formación. Te responderán por tus avisos."); render(); }catch(e){ err(e); } return; }
+  if (a==="escRetro"){ const t=($(`#escRt-${CSS.escape(b.dataset.id)}`)?.value||"").trim(); if (t.length<5) return toast("Escribe la retroalimentación (conductas observables).");
+    b.disabled=true; try{ await S.api.escRetroalimentar(b.dataset.id, b.dataset.r, t); toast(b.dataset.r==="lograda"?"Registrada como lograda: la práctica se completa para la persona.":"Registrada: la persona puede entregar de nuevo."); S.escRev=await S.api.escPorRevisar(); render(); }catch(e){ b.disabled=false; err(e); } return; }
+  if (a==="escRevVer"){ const w=window.open("","_blank"); try{ const u=await S.api.escUrlEntrega(b.dataset.r); if (w){ w.opener=null; w.location.href=u; } }catch(e){ w?.close(); err(e); } return; }
+  if (a==="escEq"){ S.escEqSede=$("#escEqS")?.value||""; if (!S.escEqSede) return toast("Elige una sede."); S.escEq=0; render(); S.escEq=await S.api.escEquipo(S.escEqSede).catch(e=>({error:e?.message})); return re(); }
+  const recargaG=async()=>{ S.escG=await S.api.escGestion().catch(e=>({error:e?.message})); S.esc=await S.api.escMiCapacitacion().catch(()=>S.esc); render(); };
+  if (a==="escGVer"){ if (!b.dataset.v){ S.escVD=null; return re(); }
+    try{ const V=await S.api.escVersionDetalle(b.dataset.v);
+      if (b.dataset.e){ S.escEd={curso:V.curso,etapas:V.etapas.map(e=>({titulo:e.titulo,descripcion:e.descripcion,actividades:e.actividades.map(x=>({...x}))}))}; S.escVD=null; } else S.escVD=V; render(); }catch(e){ err(e); } return; }
+  if (a==="escGCurso"){ S.escEd={nuevo:true,curso:{clave:"",titulo:"",area:"clinica"},etapas:[{titulo:"",actividades:[]}]}; return re(); }
+  if (a==="escEdCancelar"){ S.escEd=null; return re(); }
+  if (a==="escEdAdd"){ escEdLeer(); const D=S.escEd; if (b.dataset.i!=null) D.etapas[Number(b.dataset.i)].actividades.push({tipo:"lectura",requerida:true}); else D.etapas.push({titulo:"",actividades:[]}); return re(); }
+  if (a==="escEdMov"||a==="escEdDel"){ escEdLeer(); const D=S.escEd, i=Number(b.dataset.i), j=b.dataset.j!=null?Number(b.dataset.j):null, L=j==null?D.etapas:D.etapas[i].actividades, k=j==null?i:j;
+    if (a==="escEdDel") L.splice(k,1); else { const d=Number(b.dataset.d), n=k+d; if (n<0||n>=L.length) return; [L[k],L[n]]=[L[n],L[k]]; } return re(); }
+  if (a==="escEdGuardar"){ escEdLeer(); const D=S.escEd;
+    if (!/^[A-Z0-9-]{3,30}$/.test(D.curso.clave||"")) return toast("La clave lleva solo mayúsculas, números y guiones (por ejemplo, CUR-ADM-02).");
+    if ((D.curso.titulo||"").length<3) return toast("Escribe el título del curso.");
+    const falta=D.etapas.flatMap((e,i)=>[(e.titulo||"").length<3?`la etapa ${i+1} no tiene título`:null,...(e.actividades||[]).map((x,j)=>(x.titulo||"").length<3||(x.instrucciones||"").length<5||(x.criterio||"").length<5?`a la actividad ${j+1} de la etapa ${i+1} le falta título, qué hacer o cómo se completa`:null)]).filter(Boolean);
+    if (falta.length) return toast("Revisa: "+falta[0]+".");
+    b.disabled=true; try{ await S.api.escBorradorGuardar({clave:D.curso.clave,titulo:D.curso.titulo,area:D.curso.area,descripcion:D.curso.descripcion||null,
+        etapas:D.etapas.map((e,i)=>({orden:i+1,titulo:e.titulo,descripcion:e.descripcion||null,actividades:(e.actividades||[]).map((x,j)=>({orden:j+1,tipo:x.tipo,titulo:x.titulo,instrucciones:x.instrucciones,criterio:x.criterio,requerida:x.requerida!==false,aplica_a:x.aplica_a||null,minutos:x.minutos||null,material:x.material||null,contenido:x.contenido||null}))}))});
+      S.escEd=null; toast("Borrador guardado. Cuando esté listo, envíalo a revisión."); return recargaG(); }catch(e){ b.disabled=false; return err(e); } }
+  if (a==="escGNueva"){ if (!(await confirmar("¿Crear una versión nueva a partir de la publicada? Quien ya cursó o está cursando conserva su versión y su evidencia."))) return;
+    try{ await S.api.escVersionNueva(b.dataset.c, null); toast("Versión nueva en borrador."); return recargaG(); }catch(e){ return err(e); } }
+  if (a==="escGEnviar"){ try{ await S.api.escEnviarRevision(b.dataset.v); toast("Enviada a revisión. Se avisó a quienes dictaminan."); return recargaG(); }catch(e){ return err(e); } }
+  if (a==="escGPublicar"){ if (!(await confirmar("¿Publicar esta versión? La anterior queda en el historial y quien la inició la termina."))) return;
+    try{ await S.api.escPublicar(b.dataset.v); toast("Versión publicada."); return recargaG(); }catch(e){ return err(e); } }
+  if (a==="escGDictamen"){ const c=($("#escDc")?.value||"").trim(), p=$("#escDp")?.value;
+    if (b.dataset.d==="cambios"&&c.length<5) return toast("Indica qué cambios se requieren.");
+    try{ await S.api.escRevisar(b.dataset.v, p, b.dataset.d, c); toast(b.dataset.d==="aprobada"?"Dictamen registrado.":"Cambios solicitados: la versión vuelve a borrador."); S.escVD=null; return recargaG(); }catch(e){ return err(e); } }
+  if (a==="escMatNuevo"){ S.escMat=!S.escMat; return re(); }
+  if (a==="escMatGuardar"){ const v=id=>($(`#${id}`)?.value||"").trim(), f=$("#escMF")?.files?.[0]||null, vtt=$("#escMV")?.files?.[0]||null;
+    const p={clave:v("escMK").toUpperCase(),tipo:v("escMT"),titulo:v("escMN"),url:v("escMU")||null,transcripcion:v("escMX")||null,sedes:[...($("#escMS")?.selectedOptions||[])].map(o=>o.value)};
+    if (!p.sedes.length) delete p.sedes; if (p.titulo.length<3) return toast("Escribe el título del material.");
+    if (["youtube","enlace"].includes(p.tipo)&&!/^https:\/\//.test(p.url||"")) return toast("Escribe el enlace completo (https://…).");
+    if (!["youtube","enlace"].includes(p.tipo)) delete p.url;
+    b.disabled=true; try{ await S.api.escMaterialGuardar(p, ["youtube","enlace"].includes(p.tipo)?null:f, vtt); S.escMat=false; toast("Material guardado en la biblioteca."); return recargaG(); }catch(e){ b.disabled=false; return err(e); } }
+  if (a==="escRutaNueva"){ S.escRuta=!S.escRuta; return re(); }
+  if (a==="escRutaGuardar"){ const v=id=>($(`#${id}`)?.value||"").trim(), p={clave:v("escRK").toUpperCase(),titulo:v("escRN"),area:v("escRA"),cursos:[...($("#escRC")?.selectedOptions||[])].map(o=>o.value)};
+    if (!/^[A-Z0-9-]{3,30}$/.test(p.clave)||p.titulo.length<3||!p.cursos.length) return toast("Escribe clave, título y elige al menos un curso.");
+    try{ await S.api.escRutaGuardar(p); S.escRuta=false; toast("Ruta guardada."); return recargaG(); }catch(e){ return err(e); } }
+  if (a==="escPerAbrir"){ S.escPer={ruta:b.dataset.r, sede:S.escPer?.sede||"Victoria"}; return render(); }
+  if (a==="escPerCerrar"){ S.escPer=null; return render(); }
+  if (a==="escPerCargar"){ const P=S.escPer; P.sede=$("#escPerSede")?.value||P.sede; P.lista=null; P.cargando=true; render();
+    try{ const r=await S.api.escEquipo(P.sede); P.lista=(r?.personas||[]).map(x=>({id:x.id,nombre:x.nombre,rol:x.rol,independiente:x.independiente})); }catch(e){ P.lista={error:e?.message||"No se pudo consultar."}; }
+    P.cargando=false; return render(); }
+  if (a==="escPerAsignar"){ const P=S.escPer, ids=[...document.querySelectorAll(".escPerSel:checked")].map(x=>x.value), o=!!$("#escPerObl")?.checked;
+    if (!ids.length) return toast("Elige al menos una persona.");
+    if (!(await confirmar(`¿Asignar esta ruta a ${ids.length} persona(s) de ${P.sede}${o?" como asignada al puesto":" como recomendada"}? Cada una recibirá un aviso. A las personas independientes siempre les aparece como recomendada.`))) return;
+    b.disabled=true; let n=0; try{ for (const id of ids){ await S.api.escAsignar(P.ruta, "persona", id, o); n++; } toast(`Ruta asignada a ${n} persona(s).`); S.escPer=null; }catch(e){ b.disabled=false; err(e); } return recargaG(); }
+  if (a==="escAsignar"){ const r=b.dataset.r, d=$(`#escAD-${CSS.escape(r)}`)?.value, val=$(`#escAV-${CSS.escape(r)}`)?.value, o=$(`#escAO-${CSS.escape(r)}`)?.checked;
+    if ((d==="sede")!==SEDES.includes(val)) return toast(d==="sede"?"Elige una sede en «Valor».":"Elige un rol en «Valor».");
+    if (!(await confirmar(`¿Asignar esta ruta a ${d==="sede"?"la sede "+val:(ROL_TXT[val]||val)}${o?" como asignada al puesto":" como recomendada"}? Se avisará a cada persona.`))) return;
+    try{ await S.api.escAsignar(r, d, val, o); toast("Ruta asignada. Las personas reciben un aviso."); return recargaG(); }catch(e){ return err(e); } }
+}
+
 const GUIAS = [
+  {t:"Capacitación: avanzar en un curso y retomar donde te quedaste", si:()=>!$("#capBtn")?.hidden, pasos:["Abre Mi espacio → Capacitación. Arriba ves «Tu próxima actividad»: pulsa Continuar para ir directo a ella.","Cada actividad dice qué tienes que hacer y cómo se completa. Abrir un video o un documento solo registra que empezaste; se completa al pulsar «Confirmo que revisé…».","Una práctica se entrega con texto o archivo (solo con el caso ficticio) y queda «Entregada». Se completa cuando quien tiene autorización la retroalimenta como lograda; si pide ajustes, entrega de nuevo.","Repetir una confirmación no suma dos veces. Tu avance se guarda en el servidor: puedes salir y volver desde el celular o la computadora.","Si algo no funciona o no lo entiendes, pulsa «Pedir apoyo» en la actividad: le llega a Formación con el contexto de esa actividad. Para pedir una formación nueva que no está en tus rutas, usa «Necesito formación en…» (Mi información → Perfil profesional) o Mis solicitudes → «Necesito apoyo» con el área Capacitación: llega a la bandeja de solicitudes.","Si eres profesional independiente, las rutas te aparecen como recomendadas: sin plazos ni obligación. No hay puntos, comparaciones ni sanciones."]},
+  {t:"Capacitación: retroalimentar una práctica", si:()=>!!S.esc?.puede?.retroalimentar, pasos:["Abre Mi espacio → Capacitación → Prácticas por retroalimentar. Solo ves las que te corresponden: las clínicas, a Coordinación clínica de la sede; las demás, a Formación.","Lee la entrega (y el archivo, si lo hay) y escribe una retroalimentación sobre conductas observables, nunca sobre creencias ni vida privada.","Pulsa «Registrar como lograda» para completar la práctica de la persona, o «Requiere ajuste» para que pueda entregar de nuevo. La retroalimentación no se borra."]},
+  {t:"Capacitación: crear, revisar y publicar cursos", si:()=>!!S.esc?.puede?.revisar_cursos, pasos:["Abre Mi espacio → Capacitación → Gestión de cursos (Superusuario y rol Formación).","Biblioteca: agrega el material (MP4, YouTube, PDF, Word, PowerPoint o enlace) con su clave; puedes restringirlo a sedes y agregar subtítulos o transcripción. Un material se reutiliza en varios cursos.","Nuevo curso: escribe sus etapas y actividades; en cada una indica qué tiene que hacer la persona y cómo se completa. Ordénalas con ↑ y ↓ y guarda el borrador.","Envíalo a revisión. Un curso clínico necesita el dictamen de Coordinación clínica y el visto bueno de Dirección; quien lo escribió no lo dictamina. Después pulsa Publicar.","Para cambiar un curso publicado crea una versión nueva: quien ya lo inició termina su versión y conserva su evidencia.","En Rutas y asignaciones arma la ruta con sus cursos y asígnala por rol o por sede. «Asignada al puesto» aplica solo al personal de base; a independientes siempre les aparece como recomendada."]},
+  {t:"Capacitación: consultar el avance del equipo", si:()=>!!S.esc?.puede?.equipo, pasos:["Abre Mi espacio → Capacitación → Avance del equipo y elige la sede (la cuenta de sede ve la suya).","Ves por persona los cursos iniciados, cuántas actividades requeridas lleva y si pidió apoyo. No ves prácticas ni retroalimentación.","Úsalo para acompañar y ofrecer tiempo o apoyo, nunca para comparar, evaluar ni sancionar."]},
   {t:"Tu día en Tonalli: accesos, «En consulta» y cierre de jornada", si:()=>true, pasos:["En tu inicio, cada pendiente dice de qué módulo viene («Viene de: …»). Abrirlo no lo resuelve: desaparece cuando lo atiendes en su módulo.","La primera vez verás «Accesos sugeridos para empezar». Pulsa «Fijar como favoritos» para tenerlos en el menú, o «No, gracias». Después los cambias con ☆ en cada pantalla.","Si vas a dar consulta, elige hasta qué hora en «¿Estás en consulta?» y pulsa «Estoy en consulta». Los avisos informativos esperan; lo que cambia tu trabajo (una reasignación, una firma, una solicitud que te piden revisar) sí llega. Al terminar recibes un solo resumen.","La campana separa «Cambia tu trabajo» de «Informativo». El punto de la campana se enciende solo con lo que cambia tu trabajo. Si tienes avisos informativos, a partir de la 1 de la tarde ves un resumen de media jornada (una vez al día).","Al registrar tu salida ves «Tu día en Tonalli»: lo que resolviste, lo que enviaste a otra persona y lo que queda para después, con tus borradores. Lo que queda no es una falta.","Si vuelves después de 5 días o más sin entrar desde ese dispositivo, verás «Te damos la bienvenida de vuelta» con lo que requiere tu acción, lo que cambió y los informativos agrupados. Lo que llegó en tu ausencia no cuenta como retraso tuyo."]},
   {t:"Microguías: aprender en la pantalla real", si:()=>true, pasos:["Algunas pantallas (Organigrama, Mi información, Mis solicitudes y, para la cuenta de sede, Usuarios y permisos) muestran una microguía de hasta 3 acciones la primera vez.","La práctica usa datos ficticios (por ejemplo, «Sede de práctica») y no se guarda nada.","Pulsa «Ya lo sé» si no la necesitas, o «Recordármelo después» para verla otro día.","En Ayuda, la sección «Microguías y tus hitos» muestra las que completaste. Solo tú las ves: no hay puntos, rachas ni comparaciones, y no se usan para evaluar."]},
   {t:"Qué ves después de registrar tu entrada", si:()=>!esIndepCuenta(), pasos:["En Mi espacio → Mi asistencia pulsa Registrar entrada (o confirma en tu celular el código QR de la recepción).","Cuando el servidor guarda tu entrada, ves la hora, la sede y hasta tres pendientes, en este orden: vencido, para hoy, esta semana y cuando puedas. Las tareas van antes que los avisos.","Pulsa el botón del primer pendiente para ir directo a su módulo. Abrirlo no lo marca como resuelto: desaparece cuando lo atiendes en su módulo.","«Ver todos mis pendientes» muestra la lista completa; «Ir a mi inicio» te lleva a «Lo que te toca hoy», con los mismos pendientes.","Si no tienes pendientes, verás «Entrada registrada. Estás al día». Si la lista no carga, tu entrada ya quedó guardada: pulsa Reintentar.","Las tarjetas no muestran nombres de consultantes, datos clínicos ni contactos. Si registras dos veces, no se crea otra entrada ni se duplican pendientes."]},
@@ -13793,6 +14095,7 @@ async function despacharClic(ev){
   if (a==="usuarios"){ S.view="usuarios"; S.usrEdit=null; S.usuarios=null; render(); return cargarAdmin("usuarios"); }
   if (ORG_ACCIONES.has(a)) return orgAccion(a, b);   /* Módulo 01 · Organización */
   if (MI_ACC.has(a)) return miAccion(a, b);
+  if (ESC_ACC.has(a)) return escAccion(a, b);   /* P114 · Escuela de Formación */
   if (P55_ACC.has(a)) return p55Accion(a, b);   /* P55 · pagos, conciliación y pendientes de la sede */
   if (RD_ACC.has(a)) return rdAccion(a, b);   /* P30 · Mis resultados (demo) */
   if (COM_ACC.has(a)) return comAccion(a, b);   /* Módulo 06 · Calendario y comunidad */
@@ -14979,6 +15282,7 @@ render();
     $("#regBtn").hidden = esIndepCuenta();
     $("#miinfBtn").hidden = !S.rol || S.rol==="admin_sede";   /* Módulo 06 · Mi espacio */
     $("#misolBtn").hidden = !S.rol || S.rol==="admin_sede";
+    $("#capBtn").hidden = !S.rol || !S.api?.escMiCapacitacion;   /* P114 · 216: cada cuenta ve su capacitación; las pestañas dependen de su alcance */
     $("#canalBtn").hidden = !S.rol || S.rol==="admin_sede";   /* Módulo 14: lo usa cada persona desde su cuenta */
     /* P30–P31: «Mis resultados» solo para quien tiene cifras (o el equipo, o el Superusuario que importa) */
     $("#rendBtn").hidden = true;
