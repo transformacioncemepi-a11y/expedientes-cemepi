@@ -1224,6 +1224,8 @@ const cemepi = {
   async ciEnlaceRevocar(id){ const { error } = await sb.rpc("ci_enlace_revocar", { p_enlace: id }); if (error) fallo(error); },
   async ciFirmarProfesional(ci, sha, contrasena, firma){ const { data, error } = await sb.rpc("ci_firmar_profesional", { p_ci: ci, p_sha256: sha, p_acepto: true, p_contrasena: contrasena, p_firma: firma.src, p_w: firma.w, p_h: firma.h }); if (error) fallo(error); return data; },
   async ciIdentidad(ci){ const { data, error } = await sb.rpc("ci_identidad", { p_ci: ci }); if (error) fallo(error); return data; },
+  /* 215: registra la descarga del PDF o la entrega de la copia (sin contenido). Si la función aún no existe, no se registra y no falla. */
+  async ciRegistrarDescarga(ci, tipo){ const { error } = await sb.rpc("ci_registrar_descarga", { p_ci: ci, p_tipo: tipo }); if (error && error.code !== "PGRST202") fallo(error); },
   async ciCancelar(ci){ const { error } = await sb.rpc("ci_cancelar", { p_ci: ci }); if (error) fallo(error); },
   async ciTablero(sede){ const { data, error } = await sb.rpc("ci_tablero", { p_sede: sede || null });
     if (error){ if (error.code === "PGRST202") throw Object.assign(new Error("P61 no disponible"), { sinP61: true }); fallo(error); } return data || []; },

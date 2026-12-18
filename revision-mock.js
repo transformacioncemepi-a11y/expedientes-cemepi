@@ -92,6 +92,7 @@ const cemepi = { rol:ROL, sede:SEDEP, async docsPersonal(uid){ const a=__docp.fi
   async ciEnlaceRevocar(id){ return window.CI_SIM.enlaceRevocar(id); },
   async ciFirmarProfesional(ci,sha,pw,f){ return window.CI_SIM.firmarProfesional(ci,sha,pw,f); },
   async ciIdentidad(ci){ return window.CI_SIM.identidad(ci, ["superusuario","admin_sede","psicologo"].includes(ROL)); },
+  async ciRegistrarDescarga(ci, tipo){ (window.CI_SIM.descargas ||= []).push({ ci, tipo, en: new Date().toISOString() }); },
   async ciCancelar(ci){ return window.CI_SIM.cancelar(ci); },
   async ciTablero(sede){ const xs=[...SEM.pacientes].map(([id,r])=>({ id, folio:r.folio, iniciales:r.ficha?.nombre, sede:r.ficha?.sede, profesional:(SEM.terapeutas||[]).find(([i])=>i===r.ficha?.terapeutaId)?.[1]?.nombre||"Psic. Prueba Ficticia" }))
     .filter(x=>!sede||x.sede===sede); const r=await window.CI_SIM.tablero(xs);

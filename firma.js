@@ -158,6 +158,7 @@ function pantallaCopia(){
 }
 /* Copia del consultante: vista imprimible (Guardar como PDF del propio teléfono). Sin enlaces públicos permanentes. */
 function imprimir(){
+  rpc("ci_copia_vista", { p_token: token, p_fecha_nac: cred.fnac, p_codigo: cred.codigo }).catch(() => {});   /* 215: registra que la copia se abrió (sin contenido); si falla, la copia se muestra igual */
   const firmas = doc.firmas.map(f => `<li>${esc(ROL[f.rol] || f.rol)}${f.orden > 1 ? " " + f.orden : ""}: ${f.metodo === "alternativa" ? "manifestó su consentimiento sin trazo, en presencia de un colaborador" : "firmó electrónicamente"} el ${esc(new Date(f.firmado_en).toLocaleString("es-MX"))}</li>`).join("");
   app.innerHTML = `<div class="card"><h2>${esc(doc.titulo)}</h2><p class="status">Folio ${esc(doc.folio_ci)} · Iniciales ${esc(doc.iniciales)} · Sede ${esc(doc.sede)}</p>
     <div class="texto">${textoHtml(doc)}</div><h3>Firmas registradas</h3><ul class="firmantes">${firmas || "<li>Sin firmas</li>"}</ul>
