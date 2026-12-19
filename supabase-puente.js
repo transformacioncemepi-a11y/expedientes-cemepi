@@ -1374,7 +1374,7 @@ const cemepi = {
   async escRutaGuardar(p){ const { data, error } = await sb.rpc("esc_ruta_guardar", { p }); if (error) fallo(error); return data; },
   async escAsignar(ruta, destino, valor, obligatoria, fecha){ const { data, error } = await sb.rpc("esc_asignar", { p_ruta: ruta, p_destino: destino, p_valor: valor, p_obligatoria: !!obligatoria, p_fecha: fecha || null }); if (error) fallo(error); return data; },
   /* Biblioteca: el original se conserva (sin sustituir); huella SHA-256 calculada en el dispositivo */
-  async escMaterialGuardar(p, file, vtt){
+  async escMaterialGuardar(p, file, vtt, pdf){
     const sube = async (f, tipos, max) => { if (!tipos.includes(f.type)) fallo({ message: "Formato no admitido para este material." });
       if (f.size > max) fallo({ message: `El archivo pesa más de ${Math.round(max / 1048576)} MB.` });
       const limpio = f.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-80), ruta = `${p.clave}/${Date.now()}-${limpio}`;
@@ -1383,11 +1383,24 @@ const cemepi = {
         pptx: ["application/vnd.openxmlformats-officedocument.presentationml.presentation"] }[p.tipo] || [];
       p.huella = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()))].map(b => b.toString(16).padStart(2, "0")).join("");
       p.bytes = file.size; p.ruta = await sube(file, T, 200 * 1048576); }
+    if (pdf) p.ruta_pdf = await sube(pdf, ["application/pdf"], 200 * 1048576);   /* P117 · versión para leer en pantalla de Word y PowerPoint */
     if (vtt) p.ruta_vtt = await sube(vtt, ["text/vtt"], 1048576);
     const { data, error } = await sb.rpc("esc_material_guardar", { p }); if (error) fallo(error); return data; },
+  /* P117 · 218: lectura comprobada, descarga al completar y ajustes de la biblioteca */
+  async escLecturaAvanzar(act, partes){ const { data, error } = await sb.rpc("esc_lectura_avanzar", { p_actividad: act, p_partes: partes || [] }); if (error) fallo(error); return data; },
+  async escLecturaTranscripcion(act, fin){ const { data, error } = await sb.rpc("esc_lectura_transcripcion", { p_actividad: act, p_fin: !!fin }); if (error) fallo(error); return data; },
+  async escComprensionResponder(act, resp){ const { data, error } = await sb.rpc("esc_comprension_responder", { p_actividad: act, p_respuestas: resp }); if (error) fallo(error); return data; },
+  async escMaterialDescargar(id){ const { data, error } = await sb.rpc("esc_material_descargar", { p_material: id }); if (error) fallo(error);
+    const u = await sb.storage.from("formacion-materiales").createSignedUrl(data.ruta, 120, { download: data.nombre }); if (u.error) fallo(u.error); return { url: u.data.signedUrl, nombre: data.nombre }; },
+  async escMaterialAjustar(id, p){ const { error } = await sb.rpc("esc_material_ajustar", { p_material: id, p }); if (error) fallo(error); },
+  async escMaterialLecturas(id){ const { data, error } = await sb.rpc("esc_material_lecturas", { p_material: id }); if (error) fallo(error); return data || []; },
+  async escAsignacionRetirar(id){ const { error } = await sb.rpc("esc_asignacion_retirar", { p_asignacion: id }); if (error) fallo(error); },
   /* Abrir: deja bitácora en el servidor y firma la URL por 120 s (YouTube y enlaces se devuelven tal cual) */
   async escMaterialUrl(id, cual){ const { data, error } = await sb.rpc("esc_material_abrir", { p_material: id, p_cual: cual || "original" }); if (error) fallo(error);
     if (data.url) return { url: data.url, tipo: data.tipo }; if (data.transcripcion) return { transcripcion: data.transcripcion };
+    /* P116 · 217: video en un proveedor autorizado. La función «video-token» vuelve a validar el acceso con la sesión y firma el enlace */
+    if (data.alojamiento === "proveedor") { const r = await sb.functions.invoke("video-token", { body: { material: id } });
+      if (r.error || !r.data?.url) fallo({ message: "El video no está disponible por ahora. Tu avance se conserva; intenta más tarde o pide apoyo." }); return { url: r.data.url, tipo: "mp4" }; }
     if (!data.ruta) fallo({ message: "Este material no tiene esa versión." });
     const u = await sb.storage.from("formacion-materiales").createSignedUrl(data.ruta, data.tipo === "mp4" && cual !== "pdf" ? 3600 : 120);   /* el video pide partes mientras se reproduce: 1 h */ if (u.error) fallo(u.error); return { url: u.data.signedUrl, tipo: data.tipo }; },
   /* P106 · 209: recorridos de prueba (solo Superusuario; el servidor decide) */

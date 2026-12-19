@@ -1836,7 +1836,7 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
    retroalimentación humana «lograda»; repetir no duplica; cada persona termina su versión (D-P114-5); independientes sin obligatoria
    (D-P114-1); Avance del equipo sin entregas (D-P114-4); revisión clínica + Dirección (D-P114-3). El estado vive en localStorage
    («escDemo») para comprobar que el avance se conserva al volver a entrar. &adic=formacion | coord_clinica · &escreset=1 reinicia. */
-(()=>{ const ADIC=(__P("adic")||"").split(",").filter(Boolean), YO=ROL_U+(ADIC.length?"+"+ADIC.join("+"):""), K="escDemo";
+(()=>{ const ADIC=(__P("adic")||"").split(",").filter(Boolean), YO=ROL_U+(ADIC.length?"+"+ADIC.join("+"):""), K="escDemo2", PAGS=3;
   const SEDE=SEDE_U||(ROL_U==="admin_sede"?"Lindavista":(__PERSONA?.sede||"Victoria")), IND=ROL_U==="psicologo"&&__PERSONA?.modalidad==="comision";
   const GEST=ROL_U==="superusuario"||ADIC.includes("formacion"), COORD=ADIC.includes("coord_clinica");
   if (__P("escreset")) localStorage.removeItem(K);
@@ -1846,12 +1846,21 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
     const d=await (await fetch("escuela.json")).json(), cursos={};
     for (const r of d.rutas) for (const c of r.cursos) if (!cursos[c.clave]) cursos[c.clave]={id:c.clave,clave:c.clave,titulo:c.titulo,area:r.area,
       versiones:[{id:c.clave+"@1",version:1,estado:"publicada",autor:"superusuario",etapas:c.etapas.map(e=>({...e,actividades:e.actividades.map(a=>({...a,id:a.clave+"@1"}))}))}]};
-    st={cursos, mats:d.biblioteca.map(m=>({...m,id:m.clave})), rutas:d.rutas.map(r=>({id:r.clave,clave:r.clave,titulo:r.titulo,area:r.area,descripcion:r.descripcion,cursos:r.cursos.map(c=>c.clave),
+    /* P117 · 218: preguntas ficticias en cada video o lectura con material */
+    for (const c of Object.values(cursos)) for (const v of c.versiones) for (const e of v.etapas) for (const a of e.actividades) if (["video","lectura"].includes(a.tipo)&&a.material&&a.material.tipo!=="ninguno")
+      a.contenido={...(a.contenido||{}),comprension:[{p:"Pregunta ficticia 1: ¿qué se protege primero?",op:["La confidencialidad","La rapidez"],ok:0},{p:"Pregunta ficticia 2: ¿qué se registra?",op:["Suposiciones","Opiniones","Hechos documentados"],ok:2},{p:"Pregunta ficticia 3: si hay duda, ¿qué haces?",op:["Adivinar","Pedir apoyo"],ok:1}]};
+    st={cursos, lec:{}, mats:d.biblioteca.map((m,i)=>({...m,id:m.clave,paginas:["pdf","docx","pptx"].includes(m.tipo)&&i!==1?PAGS:undefined,segundos:m.tipo==="mp4"?40:undefined})), rutas:d.rutas.map(r=>({id:r.clave,clave:r.clave,titulo:r.titulo,area:r.area,descripcion:r.descripcion,cursos:r.cursos.map(c=>c.clave),
       asig:[{id:"as-"+r.clave,destino:"rol",valor:r.area==="clinica"?"psicologo":"administrativo",obligatoria:true}].concat(r.area==="clinica"?[]:[{id:"as2-"+r.clave,destino:"rol",valor:"admin_sede",obligatoria:true}])})),
       ev:{}, ins:{}, ent:[], revs:{}, apoyos:[], bit:[]};
     /* Una entrega ficticia de otra persona para que la Coordinación clínica tenga algo que revisar */
     st.ent.push({id:"en-demo",u:"otra-psi",act:"ACT-PSI-03-02@1",intento:1,texto:"Nota ficticia de primera entrevista del caso DEMO-0001 (entrega de demostración de otra persona, iniciales P.F.).",archivo:null,fecha:ahora(),retro:[],ini:"P.F."});
     guarda(); return st; }
+  const matDe=a=>{ const k=a?.material?.clave||(a?.material?.titulo||"").split(" · ")[0]; return st.mats.find(x=>x.clave===k); };
+  const partesDe=m=>!m?null:m.tipo==="mp4"?(m.segundos?20:null):["pdf","docx","pptx"].includes(m.tipo)?m.paginas||PAGS:null;
+  const lecDe=(u,a)=>{ if (!a.material||a.material.tipo==="ninguno"||!["video","lectura","caso","confirmacion"].includes(a.tipo)) return null; st.lec=st.lec||{}; const l=st.lec[u+"|"+a.id]||{partes:[]}, t=partesDe(matDe(a)), q=(a.contenido?.comprension||[]).length;
+    return {total:t,partes:l.partes,recorrido:t==null||!!l.rec,preguntas:q,comprension:!q||!!l.comp}; };
+  const lecAbre=act=>{ const {a}=actDe(act); if (!a) err("Actividad no encontrada."); if (!lecDe(YO,a)) err("Esta actividad no lleva comprobación de lectura."); st.ev[YO+"|"+act+"|inicio"]=st.ev[YO+"|"+act+"|inicio"]||ahora(); const {v}=actDe(act); st.ins[YO+"|"+v.id]=st.ins[YO+"|"+v.id]||{iniciada:ahora(),terminada:null};
+    return [a, st.lec[YO+"|"+act]=st.lec[YO+"|"+act]||{partes:[],t:Date.now()}]; };
   const ver=id=>{ for (const c of Object.values(st.cursos)) { const v=c.versiones.find(x=>x.id===id); if (v) return [c,v]; } return [null,null]; };
   const actDe=id=>{ for (const c of Object.values(st.cursos)) for (const v of c.versiones) for (const e of v.etapas) { const a=e.actividades.find(x=>x.id===id); if (a) return {c,v,e,a}; } return {}; };
   const roles=u=>{ const [r,...ad]=u.split("+"); return [r,...ad]; };
@@ -1862,8 +1871,8 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
     return mias[0]||c.versiones.find(v=>v.estado==="publicada"); };
   const avance=(u,v)=>{ const L=[]; v.etapas.forEach(e=>e.actividades.forEach(a=>{ if (aplica(u,a)) L.push({a,e,h:hecho(u,a,e)}); })); const req=L.filter(x=>x.a.requerida), h=req.filter(x=>x.h).length, p=L.find(x=>!x.h);
     return {requeridas:req.length,hechas:h,pct:req.length?Math.round(100*h/req.length):0,proxima:p?{id:p.a.id,titulo:p.a.titulo,tipo:p.a.tipo}:null}; };
-  const asignadas=u=>{ const r=roles(u)[0]; return st.rutas.filter(x=>x.asig.some(s=>(s.destino==="rol"&&roles(u).includes(s.valor))||(s.destino==="sede"&&s.valor===SEDE)))
-    .map(x=>({ruta:x,obl:!IND&&x.asig.some(s=>s.obligatoria&&((s.destino==="rol"&&roles(u).includes(s.valor))||s.destino==="sede"))})); };
+  const asignadas=u=>{ const r=roles(u)[0]; return st.rutas.filter(x=>x.asig.some(s=>(s.destino==="rol"&&roles(u).includes(s.valor))||(s.destino==="sede"&&s.valor===SEDE)||(s.destino==="organizacion"&&ROL_U!=="admin_sede")))
+    .map(x=>({ruta:x,obl:!IND&&x.asig.some(s=>s.obligatoria&&((s.destino==="rol"&&roles(u).includes(s.valor))||s.destino==="sede"||s.destino==="organizacion"))})); };
   const resumen=(u,c)=>{ const v=verPara(u,c); return {id:c.id,clave:c.clave,titulo:c.titulo,area:c.area,version:v.version,version_id:v.id,iniciado:!!st.ins[u+"|"+v.id],
     terminado:!!st.ins[u+"|"+v.id]?.terminada,hay_version_nueva:c.versiones.some(n=>n.estado==="publicada"&&n.version>v.version),avance:avance(u,v)}; };
   const matVis=m=>GEST||!m.sedes||m.sedes.includes(SEDE);
@@ -1880,16 +1889,31 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
     async escCurso(id){ await carga(); const c=st.cursos[id]; if (!c) err("Curso no encontrado."); const v=verPara(YO,c); if (!v) err("El curso no tiene una versión publicada.");
       return {id:c.id,titulo:c.titulo,area:c.area,version:v.version,avance:avance(YO,v),etapas:v.etapas.map(e=>({id:e.orden,orden:e.orden,titulo:e.titulo,descripcion:e.descripcion,
         actividades:e.actividades.filter(a=>aplica(YO,a)).map(a=>{ const mk=a.material?.clave||(a.material?.titulo||"").split(" · ")[0], m=st.mats.find(x=>x.clave===mk);
-          return {...cl(a),material:a.material&&a.material.tipo!=="ninguno"?{id:m?.id||a.id,tipo:a.material.tipo,titulo:a.material.titulo,subtitulos:true,transcripcion:true,vista_pdf:["docx","pptx"].includes(a.material.tipo),demo:true,restringido:m&&!matVis(m)}:null,
+          const pub=cl(a); if (pub.contenido?.comprension) pub.contenido.comprension=pub.contenido.comprension.map(({p,op})=>({p,op}));
+          return {...pub,lectura:lecDe(YO,a),material:a.material&&a.material.tipo!=="ninguno"?{id:m?.id||a.id,tipo:a.material.tipo,titulo:a.material.titulo,subtitulos:true,transcripcion:true,vista_pdf:["docx","pptx"].includes(a.material.tipo),demo:true,descargable:!!m?.descargable,restringido:m&&!matVis(m)}:null,
             acciones:["inicio","revisado","entregado","retroalimentado"].filter(k=>st.ev[YO+"|"+a.id+"|"+k]),completa:hecho(YO,a,e),
             entregas:st.ent.filter(n=>n.u===YO&&n.act===a.id).map(n=>({id:n.id,intento:n.intento,entregada_en:n.fecha,texto:n.texto,archivo:!!n.archivo,retro:n.retro.length?n.retro:null}))}; })}))}; },
     async escRegistrar(act, accion){ await carga(); const {v,a,e}=actDe(act); if (!a) err("Actividad no encontrada.");
       if (accion==="revisado"&&["practica","retroalimentacion"].includes(a.tipo)) err("Una práctica se completa con la retroalimentación de quien la revisa, no al confirmarla.");
       if (!aplica(YO,a)) err("Esta actividad no aplica a tu puesto.");
+      if (accion==="revisado"&&!hecho(YO,a)){ const l=lecDe(YO,a); if (l&&!l.recorrido) err("Falta recorrer el material completo. Tu avance está guardado."); if (l&&!l.comprension) err("Faltan las preguntas de comprensión."); }
       if (verPara(YO,st.cursos[Object.keys(st.cursos).find(k=>st.cursos[k].versiones.includes(v))])!==v) err("Esta actividad no pertenece a tu versión del curso.");
       st.ins[YO+"|"+v.id]=st.ins[YO+"|"+v.id]||{iniciada:ahora(),terminada:null};
       const k=YO+"|"+act+"|"+accion, nuevo=!st.ev[k]; st.ev[k]=st.ev[k]||ahora(); if (accion==="revisado") st.ev[YO+"|"+act+"|inicio"]=st.ev[YO+"|"+act+"|inicio"]||ahora();
       const av=termina(YO,v); guarda(); return {nuevo,avance:av}; },
+    async escLecturaAvanzar(act, partes){ await carga(); const [a,l]=lecAbre(act), m=matDe(a), t=partesDe(m); if (t==null) err("El recorrido de este material no se puede medir.");
+      const n=[...new Set(partes||[])].filter(x=>x>=1&&x<=t&&!l.partes.includes(x)); if (n.length&&!l.rec){ if (Date.now()-l.t<(m?.tipo==="mp4"?m.segundos/40:4)*n.length*900) err("El avance fue demasiado rápido y esa parte no se registró. Vuelve a verla.");
+        l.partes=[...l.partes,...n].sort((x,y)=>x-y); l.t=Date.now(); if (l.partes.length>=(m?.tipo==="mp4"?18:t)) l.rec=ahora(); } guarda(); return lecDe(YO,a); },
+    async escLecturaTranscripcion(act, fin){ await carga(); const [a,l]=lecAbre(act); if (!fin) l.tr=l.tr||Date.now(); else { if (!l.tr||Date.now()-l.tr<2000) err("Lee la transcripción completa antes de registrarla."); l.rec=l.rec||ahora(); } guarda(); return lecDe(YO,a); },
+    async escComprensionResponder(act, R){ await carga(); const [a,l]=lecAbre(act); if (!lecDe(YO,a).recorrido) err("Primero recorre el material completo.");
+      const mal=a.contenido.comprension.map((q,i)=>q.ok===R[i]?0:i+1).filter(Boolean); if (!mal.length) l.comp=l.comp||ahora(); guarda(); return {logrado:!mal.length,revisar:mal}; },
+    async escMaterialDescargar(id){ await carga(); const m=st.mats.find(x=>x.id===id); if (!m?.descargable) err("Este material se consulta en Tonalli; su descarga no está autorizada."); return {url:"doc-ficticio.pdf",nombre:id.toLowerCase()+".pdf"}; },
+    async escMaterialAjustar(id, p){ await carga(); if (!GEST) err("Solo Formación o el Superusuario administran la biblioteca."); const m=st.mats.find(x=>x.id===id);
+      if (p.descargable!=null&&!!m.descargable!==p.descargable&&ROL_U!=="superusuario") err("Solo el Superusuario autoriza la descarga.");
+      if (p.sedes) m.sedes=p.sedes.length?p.sedes:null; if (p.descargable!=null) m.descargable=p.descargable; m.paginas=m.paginas||p.paginas; m.segundos=m.segundos||p.segundos; guarda(); },
+    async escMaterialLecturas(id){ await carga(); if (!GEST&&ROL_U!=="direccion") err("Sin acceso a este registro."); return [{nombre:"Persona Ficticia A",sede:"Victoria",rol:"psicologo",independiente:false,estado:"completado",completado_en:"2026-12-16T18:00:00Z"},
+      {nombre:"Persona Ficticia B",sede:"Victoria",rol:"psicologo",independiente:true,estado:"sin_abrir"},{nombre:"Persona Ficticia C",sede:"Lindavista",rol:"administrativo",independiente:false,estado:"en_curso"}]; },
+    async escAsignacionRetirar(id){ await carga(); for (const r of st.rutas){ const a=r.asig.find(x=>x.id===id); if (a){ if (a.destino==="organizacion"&&ROL_U!=="superusuario") err("Solo el Superusuario retira esta asignación."); r.asig=r.asig.filter(x=>x!==a); } } guarda(); },
     async escEntregar(act, texto, file){ await carga(); const {v,a}=actDe(act); if (!a||a.tipo!=="practica") err("Solo se entregan prácticas.");
       if (!texto&&!file) err("Escribe tu práctica o adjunta un archivo."); if (st.ev[YO+"|"+act+"|retroalimentado"]) err("Esta práctica ya fue retroalimentada como lograda.");
       st.ins[YO+"|"+v.id]=st.ins[YO+"|"+v.id]||{iniciada:ahora(),terminada:null};
@@ -1935,6 +1959,7 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
       const pub=c.versiones.find(x=>x.estado==="publicada"), n=c.versiones.length+1, v={id:curso+"@"+n,version:n,estado:"borrador",autor:YO,
         etapas:cl(pub.etapas).map(e=>({...e,actividades:e.actividades.map(a=>({...a,id:a.id.split("@")[0]+"@"+n}))}))}; c.versiones.push(v); guarda(); return v.id; },
     async escEnviarRevision(id){ await carga(); if (!GEST) err("Solo Formación o el Superusuario envían a revisión."); const [,v]=ver(id); if (v.estado!=="borrador") err("Solo se envía a revisión un borrador.");
+      for (const e of v.etapas) for (const a of e.actividades) if (["video","lectura"].includes(a.tipo)&&a.material&&a.material.tipo!=="ninguno"&&(a.contenido?.comprension||[]).length<3) err(`A «${a.titulo}» le faltan preguntas de comprensión (mínimo 3).`);
       v.estado="en_revision"; v.enviada=ahora(); guarda(); },
     async escRevisar(id, papel, dictamen, com){ await carga(); const [,v]=ver(id); if (v.estado!=="en_revision") err("La versión no está en revisión.");
       if (v.autor===YO) err("Quien escribió la versión no la dictamina."); if (papel==="clinica"&&!COORD) err("El dictamen clínico corresponde a Coordinación clínica.");
@@ -1949,6 +1974,7 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
     async escRutaGuardar(p){ await carga(); if (!GEST) err("Solo Formación o el Superusuario arman rutas."); let r=st.rutas.find(x=>x.clave===p.clave);
       if (!r){ r={id:p.clave,clave:p.clave,asig:[]}; st.rutas.push(r); } Object.assign(r,{titulo:p.titulo,area:p.area,descripcion:p.descripcion,cursos:p.cursos}); guarda(); return r.id; },
     async escAsignar(ruta, destino, valor, obligatoria){ await carga(); if (!GEST) err("Solo Formación o el Superusuario asignan rutas.");
+      if (destino==="organizacion"){ if (ROL_U!=="superusuario") err("Solo el Superusuario asigna a las ocho sedes."); if (st.rutas.find(r=>r.id===ruta).asig.some(a=>a.destino==="organizacion")) err("Esta ruta ya está asignada a las ocho sedes."); }
       if (destino==="sede"&&ROL_U!=="superusuario"&&valor==="Bosques de Santa Fe") err("Sede fuera de tu alcance.");
       st.rutas.find(r=>r.id===ruta).asig.push({id:"as-"+Date.now(),destino,valor,obligatoria:!!obligatoria}); guarda(); return "ok"; },
     async escMaterialGuardar(p, file){ await carga(); if (!GEST) err("Solo Formación o el Superusuario administran la biblioteca.");
@@ -1961,7 +1987,9 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
     async escMaterialUrl(id, cual){ await carga(); const m=st.mats.find(x=>x.id===id);
       if (m&&!matVis(m)) err("Material no disponible para tu sede.");
       if (cual==="transcripcion") return {transcripcion:"Transcripción ficticia de demostración. En la app real se muestra el texto capturado por Formación."};
-      if (m?.url) return {url:m.url,tipo:m.tipo}; return {url:"doc-ficticio.pdf",tipo:m?.tipo||"pdf",demo:true}; }
+      if (cual==="vtt") err("Sin subtítulos en la demostración.");
+      if (m?.url) return {url:m.url,tipo:m.tipo}; if (m?.tipo==="mp4") return {url:"video-ficticio.mp4",tipo:"mp4"};   /* el video no existe en el simulador: se copia a mano para probar */
+      return ["pdf","docx","pptx"].includes(m?.tipo)?{url:"doc-lectura.pdf",tipo:m.tipo}:{url:"doc-ficticio.pdf",tipo:m?.tipo||"enlace",demo:true}; }
   });
 })();
 if (typeof window.__vcPreparar==="function") window.__vcPreparar();   /* P83 · vista por cuenta y perfil: configura antes de que la app lea S.api */
