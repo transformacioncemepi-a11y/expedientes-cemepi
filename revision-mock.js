@@ -1190,6 +1190,9 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
 (()=>{ const v=__P("vista"); if (!v) return; let k=0; const t=setInterval(()=>{ const b=document.querySelector(`[data-act="${v}"]`);
   if ((b && !b.hidden) || ++k>80){ clearInterval(t); b?.click(); } }, 250); })();
 
+/* P117 · Capturas: &clics=escCurso,escAbrir pulsa en orden el primer botón visible de cada acción (solo simulador) */
+(()=>{ const L=(__P("clics")||"").split(",").filter(Boolean); if (!L.length) return; let k=0; const t=setInterval(()=>{ const b=[...document.querySelectorAll(`main [data-act="${L[0]}"]`)].find(x=>x.offsetParent!==null);
+  if (b){ b.click(); L.shift(); } if (!L.length||++k>40) clearInterval(t); }, 500); })();
 /* P86 · Capturas paso a paso (solo simulador): &captura=1 oculta el recorrido de bienvenida y los avisos flotantes;
    &pest=Texto pulsa esa pestaña; &marca=Texto resalta (borde naranja) el elemento visible más corto que empieza con ese texto. */
 (()=>{ if (__P("captura")!=="1") return; const vis=e=>e&&e.offsetParent!==null;
@@ -1199,7 +1202,7 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
   if (__P("menu")==="1") setTimeout(()=>document.querySelector('[aria-label="Abrir menú"]')?.click(), 4000);
   setTimeout(()=>{ window.scrollTo(0,0); const m=__P("marca"); if (!m) return;
     const e=[...document.querySelectorAll("main *")].filter(x=>vis(x)&&x.innerText&&x.innerText.trim().startsWith(m)).sort((a,b)=>a.innerText.length-b.innerText.length)[0];
-    if (e){ e.classList.add("marcaP86"); const r=e.getBoundingClientRect(); if (r.bottom>innerHeight-40) window.scrollBy(0,r.top-innerHeight*0.35); } }, 4800); })();
+    if (e){ (__P("clics")?e.closest("ul")||e:e).classList.add("marcaP86"); const r=e.getBoundingClientRect(); if (__P("clics")) e.closest("article,section")?.scrollIntoView({block:"center"}); else if (r.bottom>innerHeight-40) window.scrollBy(0,r.top-innerHeight*0.35); } }, __P("clics")?7000:4800); })();
 
 /* Demo publicado: barra para regresar a la página anterior y cambiar de vista (perfil). Localmente, con ?barra=1. Solo simulador. */
 (()=>{ if ((/^(localhost|127\.)/.test(location.hostname) && !__P("barra")) || __P("vc")==="1") return;   /* P83: en la vista por cuenta no se cambia de perfil desde aquí */
@@ -1876,13 +1879,16 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
   const resumen=(u,c)=>{ const v=verPara(u,c); return {id:c.id,clave:c.clave,titulo:c.titulo,area:c.area,version:v.version,version_id:v.id,iniciado:!!st.ins[u+"|"+v.id],
     terminado:!!st.ins[u+"|"+v.id]?.terminada,hay_version_nueva:c.versiones.some(n=>n.estado==="publicada"&&n.version>v.version),avance:avance(u,v)}; };
   const matVis=m=>GEST||!m.sedes||m.sedes.includes(SEDE);
+  /* 219 · H-P117-3: quien dictamina abre los materiales de una versión en revisión (no su autora; Bosques solo con acceso) */
+  const dictamino=m=>Object.values(st.cursos).some(c=>c.versiones.some(v=>v.estado==="en_revision"&&v.autor!==YO&&(ROL_U==="superusuario"||ROL_U==="direccion"||(COORD&&c.area==="clinica"))
+    &&(v.etapas||[]).some(e=>e.actividades.some(a=>matDe(a)?.clave===m.clave))))&&(!m.sedes||m.sedes.includes(SEDE)||m.sedes.some(x=>x!=="Bosques de Santa Fe"));
   const termina=(u,v)=>{ const av=avance(u,v); if (av.requeridas&&av.hechas===av.requeridas&&st.ins[u+"|"+v.id]&&!st.ins[u+"|"+v.id].terminada) st.ins[u+"|"+v.id].terminada=ahora(); return av; };
   const reviso=en=>{ if (en.u===YO) return false; const {c}=actDe(en.act); if (ROL_U==="superusuario") return true; return c.area==="clinica"?COORD:ADIC.includes("formacion"); };
   Object.assign(cemepi,{
     async escMiCapacitacion(){ await carga(); const A=asignadas(YO), enR=new Set(A.flatMap(x=>x.ruta.cursos));
       return {independiente:IND, puede:{gestionar:GEST,revisar_cursos:GEST||ROL_U==="direccion"||COORD,retroalimentar:ROL_U==="superusuario"||COORD||ADIC.includes("formacion"),
           equipo:["superusuario","direccion","admin_sede"].includes(ROL_U)||ADIC.includes("formacion"),mi_sede:SEDE},
-        rutas:A.map(({ruta,obl})=>({id:ruta.id,clave:ruta.clave,titulo:ruta.titulo,area:ruta.area,descripcion:ruta.descripcion,obligatoria:obl,cursos:ruta.cursos.map(k=>resumen(YO,st.cursos[k]))})),
+        rutas:A.map(({ruta,obl})=>({id:ruta.id,clave:ruta.clave,titulo:ruta.titulo,area:ruta.area,descripcion:__P("captura")==="1"?String(ruta.descripcion||"").split(" Contenido ficticio")[0]:ruta.descripcion,obligatoria:obl,cursos:ruta.cursos.map(k=>resumen(YO,st.cursos[k]))})),
         optativos:Object.values(st.cursos).filter(c=>c.optativo&&!enR.has(c.clave)&&c.versiones.some(v=>v.estado==="publicada"&&v.etapas.some(e=>e.actividades.some(x=>aplica(YO,x))))).map(c=>resumen(YO,c)),
         historial:Object.entries(st.ins).filter(([k])=>k.startsWith(YO+"|")).map(([k,i])=>{ const [c,v]=ver(k.split("|")[1]); return {curso:c.titulo,version:v.version,iniciada:i.iniciada,terminada:i.terminada}; }),
         mis_apoyos:st.apoyos.filter(x=>x.u===YO).slice(-10).reverse().map(x=>({id:x.id,nota:x.nota,creado:x.creado,respuesta:x.respuesta||null,atendido_en:x.atendido_en||null,actividad:x.act?(actDe(x.act).a||{}).titulo:null}))}; },
@@ -1947,7 +1953,7 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
     async escVersionDetalle(id){ await carga(); const [c,v]=ver(id); if (!v) err("Versión no encontrada.");
       if (!(GEST||((ROL_U==="direccion"||COORD)&&v.estado!=="borrador"))) err("Sin acceso a esta versión.");
       return {id:v.id,version:v.version,estado:v.estado,autor_soy_yo:v.autor===YO,curso:{id:c.id,clave:c.clave,titulo:c.titulo,area:c.area},
-        etapas:v.etapas.map(e=>({orden:e.orden,titulo:e.titulo,descripcion:e.descripcion,actividades:e.actividades.map(a=>({...cl(a),material:a.material?.clave||null}))}))}; },
+        etapas:v.etapas.map(e=>({orden:e.orden,titulo:e.titulo,descripcion:e.descripcion,actividades:e.actividades.map(a=>({...cl(a),material:a.material?.clave||null,mat:(M=>M&&(matVis(M)||dictamino(M))?{id:M.id,clave:M.clave,titulo:M.titulo,tipo:M.tipo,paginas:M.paginas,segundos:M.segundos}:null)(matDe(a))}))}))}; },
     async escBorradorGuardar(p){ await carga(); if (!GEST) err("Solo Formación o el Superusuario editan cursos."); let c=st.cursos[p.clave];
       if (!c) c=st.cursos[p.clave]={id:p.clave,clave:p.clave,titulo:p.titulo,area:p.area,versiones:[]};
       let v=c.versiones.find(x=>x.estado==="borrador"); if (!v){ if (c.versiones.some(x=>x.estado==="en_revision")) err("Hay una versión en revisión; espera el dictamen.");
@@ -1985,7 +1991,7 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
       if (file&&file.size>200*1048576) err("El archivo pesa más de 200 MB.");
       st.mats.push({...p,id:p.clave,bytes:file?.size||null}); guarda(); return p.clave; },
     async escMaterialUrl(id, cual){ await carga(); const m=st.mats.find(x=>x.id===id);
-      if (m&&!matVis(m)) err("Material no disponible para tu sede.");
+      if (m&&!matVis(m)&&!dictamino(m)) err("Material no disponible para tu sede.");
       if (cual==="transcripcion") return {transcripcion:"Transcripción ficticia de demostración. En la app real se muestra el texto capturado por Formación."};
       if (cual==="vtt") err("Sin subtítulos en la demostración.");
       if (m?.url) return {url:m.url,tipo:m.tipo}; if (m?.tipo==="mp4") return {url:"video-ficticio.mp4",tipo:"mp4"};   /* el video no existe en el simulador: se copia a mano para probar */
