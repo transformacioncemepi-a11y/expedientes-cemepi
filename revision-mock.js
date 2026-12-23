@@ -1841,7 +1841,7 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
    («escDemo») para comprobar que el avance se conserva al volver a entrar. &adic=formacion | coord_clinica · &escreset=1 reinicia. */
 (()=>{ const ADIC=(__P("adic")||"").split(",").filter(Boolean), YO=ROL_U+(ADIC.length?"+"+ADIC.join("+"):""), K="escDemo2", PAGS=3;
   const SEDE=SEDE_U||(ROL_U==="admin_sede"?"Lindavista":(__PERSONA?.sede||"Victoria")), IND=ROL_U==="psicologo"&&__PERSONA?.modalidad==="comision";
-  const GEST=ROL_U==="superusuario"||ADIC.includes("formacion"), COORD=ADIC.includes("coord_clinica");
+  const GEST=ROL_U==="superusuario"||ADIC.includes("formacion"), COORD=ADIC.includes("coord_clinica")||(__P("perm")||"").split(",").includes("revision_clinica");   /* 220 */
   if (__P("escreset")) localStorage.removeItem(K);
   let st=null; const guarda=()=>localStorage.setItem(K, JSON.stringify(st)), cl=x=>JSON.parse(JSON.stringify(x)), ahora=()=>new Date().toISOString();
   const err=m=>{ throw {message:m}; };
