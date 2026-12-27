@@ -9572,6 +9572,7 @@ const GUIAS = [
   {t:"Instalar la app en mi celular o computadora", si:()=>true, pasos:["Android (Chrome): abre la app, pulsa Instalar app en el menú (o en el menú ⋮ del navegador, Instalar aplicación) y confirma.","iPhone o iPad (Safari): abre la app, pulsa el botón Compartir (cuadro con flecha) y elige Agregar a pantalla de inicio.","Computadora (Chrome o Edge): pulsa Instalar app o el ícono de instalar en la barra de direcciones.","La app instalada abre en su propia ventana con el ícono de CEMEPI. Tus datos siguen en el servidor seguro: no se guardan en el teléfono. Si pierdes el dispositivo, cambia tu contraseña en Mi perfil."]},
   {t:"Consultar o proponer palabras en náhuatl", si:()=>!!S.rol, pasos:["Entra a Comunidad y desarrollo → Cultura organizacional → «Palabras (diccionario vivo)».","Cada palabra muestra su significado en español, su variante, sus fuentes y sus cautelas. Solo las aprobadas aparecen en la app, siempre junto al nombre en español.","Para proponer una, pulsa «+ Proponer una palabra» e indica su fuente (diccionario, investigación o una persona hablante). No inventes traducciones ni palabras compuestas.","La Dirección la verifica, la aprueba o la retira; cada cambio queda en el historial."]},
   {t:"Explorar la cultura organizacional", si:()=>!!S.rol, pasos:["Entra a Comunidad y desarrollo → Cultura organizacional.","En «Comunalidad CEMEPI» están los cuatro principios y lo que lo comunitario nunca justifica (trabajo sin pago, renuncia de derechos, subordinación ideológica, abusos).","En «Categorías culturales» cada concepto dice de qué pueblo y época viene, qué dicen las fuentes y cómo lo adapta CEMEPI.","Es lectura voluntaria: nadie es evaluado por estos contenidos."]},
+  {t:"Leer los cuentos para conversar", si:()=>!!S.rol&&cueVisibles().length>0, pasos:["Entra a Comunidad y desarrollo → Cultura organizacional → pestaña «Cuentos».","Pulsa «Leer» en el que quieras y, si se te antoja, platícalo con alguien.","Cada día se abre un cuento nuevo, hasta completar diez, y los anteriores se quedan disponibles. Léelos a tu ritmo: no hay que ir al día.","Es lectura voluntaria: no se registra quién los lee ni se usa para evaluar.","Superusuario: ves también los que aún no se abren, marcados con su fecha."]},
   {t:"Leer «CEMEPI somos nosotros»", si:()=>!!S.rol, pasos:["Entra a Comunidad y desarrollo → Cultura organizacional → pestaña «CEMEPI somos nosotros».","Recorre los apartados con el índice y consulta versiones anteriores. La descarga en PDF está reservada al personal directivo.","Al terminar pulsa «Confirmo que leí este documento». Confirmar la lectura no es aceptar un contrato ni se usa para evaluarte.","Superusuario: «Editar documento» permite modificar, agregar o quitar apartados en cualquier momento; al guardar se publica como versión nueva y la anterior queda en el historial.","Para compartir una reflexión, duda o propuesta usa «Compartir una reflexión, duda o propuesta» (Mis solicitudes)."]},
   {t:"Administrar documentos de cultura y acuerdos", si:()=>["superusuario","direccion"].includes(S.rol)||(S.api?.misRoles||[]).includes("rrhh"), pasos:["Entra a Desarrollo del personal → Acuerdos y documentos y elige el documento (o pulsa «+ Nuevo documento»).","En «Contenido y versiones» sube un archivo Word, Markdown o PDF: se convierte en un borrador que puedes previsualizar y editar (también agregar apartados).","Cultura: pulsa «Publicar»; en «Lecturas y alcance» solicita la confirmación de lectura y consulta el alcance por sede y rol. Acuerdos que se firman: revisión jurídica y aprobación antes de usarse.","Una versión publicada no se edita: los cambios crean una versión nueva y la anterior queda en el historial."]},
   {t:"Leer y aceptar mi Carta Compromiso", si:()=>S.rol==="psicologo"&&S.api?.modalidad==="comision", pasos:["Entra a Mi espacio → Mis acuerdos y compromisos → «Mi Carta Compromiso»: diez pasos con tu avance a la vista.","Confirma tus datos (nombre, cédula, domicilio e identificación ya registrada; no se pide RFC). Si un dato registrado tiene un error, pide su corrección en Mis solicitudes.","En «Mis bloques de colaboración» selecciona los bloques en los que propones colaborar y, si lo necesitas, una flexibilidad de hasta 60 minutos al inicio o al término (no en ambos). Envíala: queda pendiente de autorización.","Cuando la valoren, revisa tu anexo individual (incluidas las contrapropuestas) y acéptalo o regrésalo con comentarios.","Lee la Carta completa; si tienes dudas, pulsa «Tengo una duda o necesito solicitar una aclaración». Marca tú mismo cada declaración y tu consentimiento electrónico; después firma en Documentos → Documentación → Mis firmas pendientes.","Para cambiar tus bloques después, usa «Solicitud de modificación de bloques de colaboración». La formación previa (etapas 1 a 5) está en su propia pestaña."]},
@@ -9737,7 +9738,7 @@ async function lexAccion(a,b){
 /* Raíces y comunidad (FASE 04, 2026-11-25): espacio de exploración cultural, fuera de las pantallas operativas.
    Datos generados desde conocimiento/cultura/cultura.json (propuesta por validar). Se distinguen fuentes (D/I/C) y adaptación de CEMEPI. */
 /* RAICES: se movió a contenidos.js (H-007) */
-const RAI_ACC=new Set(["raices","raiTab","raiBuscar"]);
+const RAI_ACC=new Set(["raices","raiTab","raiBuscar","cueVer","cueLista"]);
 /* ===== Documentos de cultura organizacional (motor contractual, categoría «cultura»): lectura, versiones, PDF y confirmación ===== */
 const culDocs=()=>(ACU()?.plantillas||[]).filter(p=>p.categoria==="cultura");
 /* Descarga del PDF: solo personal directivo (decisión del Director, 2026-11-25); la lectura sigue abierta a toda la comunidad */
@@ -10965,9 +10966,29 @@ async function acuAccion(a,b){
   }catch(e){ toast(e?.message||"No se pudo completar la acción."); }
 }
 const RAI_EV={D:["Documentado","estado-activo"],I:["Interpretación académica",""],C:["Interpretación discutida","estado-pendiente"],A:["Adaptación CEMEPI",""]};
+/* P120 · Cuentos para conversar (D-P120-3): uno diario desde CUENTOS_INICIO. Lectura voluntaria: no se guarda quién abre ni quién lee.
+   Antes de su fecha solo los ve el Superusuario, como vista previa. */
+const cueFecha=i=>{ const d=new Date(CUENTOS_INICIO+"T12:00:00"); d.setDate(d.getDate()+i); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const cueAbierto=i=>cueFecha(i)<=today();
+const cueVisibles=()=>CUENTOS.map((c,i)=>({c,i,ab:cueAbierto(i)})).filter(x=>x.ab||S.rol==="superusuario");
+const cuentosHtml=()=>{
+  const v=cueVisibles(), sel=v.find(x=>x.c.id===S.cueId);
+  if (sel){ const k=v.indexOf(sel), ant=v[k-1], sig=v[k+1];
+    return `<article class="card" aria-labelledby="cueTit"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="cueLista">← Todos los cuentos</button> ${lecturaCtl()}</div>
+      <p class="status" style="margin:14px 0 0">${esc(sel.c.tema)}${sel.ab?"":` · <span class="pill estado-pendiente">Vista previa: se abre el ${fechaTxt(cueFecha(sel.i))}</span>`}</p>
+      <h2 id="cueTit" tabindex="-1" style="margin:2px 0 14px">${esc(sel.c.t)}</h2>
+      <div class="lectura">${sel.c.p.map(x=>`<p>${esc(x).replace(/\*([^*]+)\*/g,"<em>$1</em>")}</p>`).join("")}</div>
+      ${ant||sig?`<div class="actions">${ant?`<button class="btn" type="button" data-act="cueVer" data-id="${ant.c.id}">← ${esc(ant.c.t)}</button>`:""}${sig?`<button class="btn" type="button" data-act="cueVer" data-id="${sig.c.id}">${esc(sig.c.t)} →</button>`:""}</div>`:""}
+      <p class="status" style="margin:12px 0 0">Cuento de ficción. Cualquier parecido con una persona es coincidencia.</p></article>`; }
+  const prox=CUENTOS.findIndex((_,i)=>!cueAbierto(i));
+  return `<section class="card"><h2 style="margin:0">Cuentos para conversar</h2>
+    <p style="margin:6px 0 12px;max-width:75ch">Historias breves para leer con calma y, si se antoja, platicarlas con alguien. No se registra quién las lee.</p>
+    <ul class="pend avisos">${v.map(({c,i,ab})=>`<li><div><b>${esc(c.t)}</b><br><span class="status">${esc(c.tema)}</span>${ab?"":`<br><span class="pill estado-pendiente">Se abre el ${fechaTxt(cueFecha(i))}</span>`}</div><button class="btn sm" type="button" data-act="cueVer" data-id="${c.id}" aria-label="Leer ${esc(c.t)}">Leer</button></li>`).join("")}</ul>
+    ${prox>=0?`<p class="status" style="margin:12px 0 0">Próximo cuento: ${fechaTxt(cueFecha(prox))}.</p>`:""}</section>`;
+};
 function raicesHtml(){
-  const t=S.raiTab||"somos", R=RAICES;
-  const tabs=[["somos","CEMEPI somos nosotros"],["comunalidad","Comunalidad CEMEPI"],["categorias","Categorías culturales"],["palabras","Palabras (diccionario vivo)"],["tonalli","El nombre Tonalli"],["respeto","Uso respetuoso"]];
+  const t=S.raiTab==="cuentos"&&!cueVisibles().length?"somos":S.raiTab||"somos", R=RAICES;
+  const tabs=[["somos","CEMEPI somos nosotros"],...(cueVisibles().length?[["cuentos","Cuentos"]]:[]),["comunalidad","Comunalidad CEMEPI"],["categorias","Categorías culturales"],["palabras","Palabras (diccionario vivo)"],["tonalli","El nombre Tonalli"],["respeto","Uso respetuoso"]];
   let cuerpo="";
   if (t==="comunalidad") cuerpo=`<section class="card"><p style="margin:0;max-width:80ch">Nos inspiramos en la <b>comunalidad</b>, una forma de vida que pensadores indígenas de Oaxaca —Floriberto Díaz (mixe) y Jaime Martínez Luna (zapoteco)— describieron desde su experiencia. CEMEPI no es una comunidad indígena: tomamos su enseñanza con respeto y la traducimos a nuestra vida organizacional.</p>
       <div style="display:grid;gap:10px;margin-top:12px">${R.prin.map(([l,x])=>`<div class="note" style="margin:0"><b>${esc(l)}</b><p style="margin:4px 0 0">${esc(x)}</p></div>`).join("")}</div></section>
@@ -10980,6 +11001,7 @@ function raicesHtml(){
         <p style="margin:6px 0 0"><span class="status">De dónde viene:</span> ${esc(o)}</p><p style="margin:6px 0 0">${esc(si)}</p>
         <p class="status" style="margin:6px 0 0">Fuentes: ${f.map(esc).join(" · ")}${co?` · <b>En discusión:</b> ${esc(co)}`:""}</p>
         <p style="margin:6px 0 0"><b>En CEMEPI (propuesta):</b> ${esc(ce)}</p>${cu?`<p class="status" style="margin:6px 0 0"><b>Cuidado:</b> ${esc(cu)}</p>`:""}</details>`).join("")||`<p class="status">Sin resultados.</p>`}</section>`; }
+  if (t==="cuentos") cuerpo=cuentosHtml();
   if (t==="palabras") cuerpo=lexPalabrasHtml();
   if (t==="somos") cuerpo=culDocHtml();
   if (t==="tonalli"){ const c=R.cat.find(x=>x[0]==="tonalli");
@@ -10993,12 +11015,14 @@ function raicesHtml(){
       <li>Nunca registramos ni suponemos la identidad étnica de colaboradores o consultantes; solo se anota si la persona lo pide y si sirve para su atención.</li>
       <li>Las interpretaciones contemporáneas de la «toltequidad» se respetan como expresiones de identidad, pero no se citan como historia comprobada.</li></ul></section>`;
   return `<div class="wrap" style="padding-block:24px;display:flex;flex-direction:column;gap:12px"><div class="phead">${migas()}<h1>Cultura organizacional</h1></div>
-    ${t==="somos"?`<p class="status" style="margin:0;max-width:80ch">Nuestra cultura, sus principios y sus fundamentos, para todas las personas de CEMEPI. Se observan en comportamientos, nunca en creencias ni en la vida privada.</p>`:`<p class="status" style="margin:0;max-width:80ch">Un espacio para explorar, con calma, las raíces culturales que inspiran a CEMEPI. Es lectura voluntaria: nadie es evaluado por estos contenidos.</p>`}
+    ${t==="cuentos"?"":t==="somos"?`<p class="status" style="margin:0;max-width:80ch">Nuestra cultura, sus principios y sus fundamentos, para todas las personas de CEMEPI. Se observan en comportamientos, nunca en creencias ni en la vida privada.</p>`:`<p class="status" style="margin:0;max-width:80ch">Un espacio para explorar, con calma, las raíces culturales que inspiran a CEMEPI. Es lectura voluntaria: nadie es evaluado por estos contenidos.</p>`}
     <div class="tabs" role="tablist" aria-label="Cultura organizacional">${tabs.map(([k,x])=>`<button class="tab" role="tab" type="button" data-act="raiTab" data-t="${k}" aria-selected="${t===k}">${x}</button>`).join("")}</div>${cuerpo}</div>`;
 }
 function raiAccion(a,b){
   if (a==="raices"){ S.view="raices"; return render(); }
-  if (a==="raiTab"){ S.raiTab=b.dataset.t; return render(); }
+  if (a==="raiTab"){ S.raiTab=b.dataset.t; S.cueId=null; return render(); }
+  if (a==="cueVer"){ S.cueId=Number(b.dataset.id); render(); const h=$("#cueTit"); if (h){ h.focus({preventScroll:true}); h.scrollIntoView({block:"center"}); } return; }
+  if (a==="cueLista"){ const id=S.cueId; S.cueId=null; render(); return $(`[data-act="cueVer"][data-id="${id}"]`)?.focus(); }
   if (a==="raiBuscar"){ S.raiQ=($("#raiQ")?.value||"").trim(); return render(); }
 }
 /* Cultura organizacional (FASE 02, 2026-11-25): principios de la Dirección; definiciones operativas en conocimiento/VALORES_Y_PRINCIPIOS.md (propuesta) */
