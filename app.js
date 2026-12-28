@@ -9364,6 +9364,7 @@ const GUIAS = [
   {t:"Subir mi documentación", si:()=>S.rol!=="superusuario", pasos:["Entra a Documentación.","Elige el tipo de documento (INE, CURP, comprobante de domicilio, cédula, título, curso, diplomado…). En cursos y diplomados escribe la descripción.","Selecciona el PDF (máximo 10 MB) y pulsa Subir PDF.","Las etiquetas Falta / ✓ te indican qué documentos obligatorios te faltan."]},
   {t:"Registrar los datos de la patrona o patrón de una entidad (Bosques de Santa Fe)", si:()=>S.rol==="superusuario", pasos:["Entra a Organización → pestaña «Entidades fiscales» y abre «CEMEPI Bosques de Santa Fe (persona física)» → Editar.","Captura razón social o nombre fiscal, RFC, régimen y domicilio fiscal, y el representante legal si está confirmado. Son datos protegidos: solo los ve quien tiene permiso de información sensible.","El registro patronal ante el IMSS no va ahí: se escribe al crear su Reglamento (Reglamento → «Reglamento por entidad») y en cada contrato, en los datos del empleador."]},
   {t:"Registrar los datos ante el IMSS y compararlos con el contrato", si:()=>["superusuario","direccion"].includes(S.rol)||tengo("contratos"), pasos:["Entra a Contratos y abre el contrato de la persona.","En «Datos ante el IMSS» pulsa «Registrar datos del IMSS» y captura lo que dice el aviso de alta: fecha de alta, salario diario, registro patronal, RFC y razón social del patrón.","La app compara con el contrato. Si no coincide y el contrato aún no tiene firmas, pulsa «Copiar al contrato».","Si el contrato ya tiene firma, no se modifica: la diferencia se corrige con un convenio modificatorio firmado por ambas partes.","Nadie registra sus propios datos. La Dirección no ve Bosques de Santa Fe; el Superusuario ve las 8 sedes."]},
+  {t:"Lineamientos de vacaciones y salud de Bosques de Santa Fe", si:()=>S.rol==="superusuario", pasos:["Bosques de Santa Fe tiene su propia edición de las guías «Cuidarnos también es parte de nuestro compromiso» y «Descansar también es cuidarnos». Solo la ven su personal, su cuenta de sede y tú.","Para revisarlas: Mi integración y desarrollo → Formación. Las de Bosques lo dicen en su descripción.","Para publicarlas: Desarrollo del personal → Acuerdos y documentos, elige la que termina en «Bosques de Santa Fe» y apruébala en «Contenido y versiones». Antes confirma la conformidad de la patrona y la revisión del abogado.","Mientras no la apruebes, Bosques sigue viendo la guía general. Al aprobarla, la suya la sustituye y cada persona registra de nuevo su lectura."]},
   {t:"Reglamento de Bosques de Santa Fe (otra entidad)", si:()=>S.rol==="superusuario", pasos:["Entra a Reglamento y abre «Reglamento por entidad».","Elige la entidad, escribe su registro patronal ante el IMSS y pulsa «Crear versión». Se copia el mismo texto con la razón social y el RFC de sus datos fiscales.","La versión nace pendiente de firma de la Comisión Mixta y de depósito ante el CFCRL; actualiza la leyenda cuando se deposite.","El personal de esa entidad ve solo su versión; la Dirección no la ve."]},
   {t:"Confirmar que recibí el reglamento", si:()=>!esIndepCuenta(), pasos:["Entra a Reglamento y léelo (tiene índice y buscador).","Pulsa Confirmo que lo recibí y lo leí. Queda registrada la fecha y hora."]},
   {t:"Autorizar una cuenta", si:()=>gestionaCuentas(), pasos:["Entra a Configuración → Usuarios y permisos → Altas y datos de cuentas. En Solicitudes pendientes aparece cada persona que pidió su cuenta.","Verifica que el nombre y la cédula correspondan a personal real.","Revisa el rol y la sede, y pulsa Autorizar (o Rechazar)."]},
@@ -10011,7 +10012,7 @@ function manAvanceHtml(){
   const m=MAN(); if (!m) { manCargar(); return `<p class="est-carga" role="status"><span class="spin" aria-hidden="true"></span>Cargando…</p>`; } if (!m.ok) return `<section class="card"><p class="status" style="margin:0">Disponible cuando se apliquen las migraciones 069–070.</p></section>`;
   const pl=acuPl(), esBien=!pl||pl.clave==="manual_bienvenida_psicologos", fd=esBien?null:FORM().find(d=>d.plantilla.id===pl.id);
   const v=esBien?manPublicada():formPublicada(fd); if (!v) return `<section class="card"><p style="margin:0">Publica primero una versión en «Contenido y versiones».</p></section>`;
-  const dest=esBien?"psicologos":(formMeta(v).destinatarios||"psicologos"), aplica=p=>formDestAplica(dest,p.rol,p.modalidad);
+  const dest=esBien?"psicologos":(formMeta(v).destinatarios||"psicologos"), aplica=p=>formDestAplica(dest,p.rol,p.modalidad)&&(esBien||(pl.entidad_id?p.sede===RD_BSF:!(p.sede===RD_BSF&&formPropia(fd))));
   const tot=manUnidades(v).length, avis=m.avisos.find(a=>a.version_id===v.id);
   const filas=m.psicologos.filter(p=>p.estado==="activo"&&aplica(p)).map(p=>{ const r=m.avance.filter(a=>a.perfil_id===p.id&&a.version_id===v.id).length, rc=m.reconocimientos.find(x=>x.perfil_id===p.id&&x.version_id===v.id), cs=m.cuaderno.filter(c=>c.perfil_id===p.id&&c.compartida);
     const f=m.cols.find(c=>c.perfil_id===p.id)?.fecha_incorporacion, dia=f?Math.floor((Date.now()-new Date(f+"T12:00:00"))/864e5)+1:null;
@@ -10022,7 +10023,7 @@ function manAvanceHtml(){
     :[["Personas a quienes aplica",filas.length],["Recorrido iniciado",ini],["Lecturas registradas",conc]];
   return `<div class="kpis">${kp.map(([n,x])=>`<div class="kpi"><span>${n}</span><b>${x}</b></div>`).join("")}</div>
     <p class="status" style="margin:4px 0 0">${esBien?"Para identificar necesidades de apoyo, no para calificar. Las reflexiones privadas no se muestran; solo lo que cada persona decide compartir. La integración también es responsabilidad de administración, coordinación, supervisión y Dirección."
-      :`Para saber quién ya conoce los lineamientos y a quién acompañar, no para calificar ni para decidir medidas. Aplica a: ${FORM_DEST[dest]?FORM_DEST[dest]:dest==="todos"?"todo el equipo":"psicólogos"}. Las prácticas no se registran.`}</p>
+      :`Para saber quién ya conoce los lineamientos y a quién acompañar, no para calificar ni para decidir medidas. Aplica a: ${FORM_DEST[dest]?FORM_DEST[dest]:dest==="todos"?"todo el equipo":"psicólogos"}${pl.entidad_id?", solo de Bosques de Santa Fe":""}. Las prácticas no se registran.`}</p>
     <section class="card">${avis?`<p class="status" style="margin:0">Aviso de la versión ${v.version} enviado el ${fechaTxt(avis.enviado_en)} a ${avis.destinatarios} ${esBien?"psicólogos":"personas"}.</p>`:(ACU()?.configuro?`<div class="actions" style="justify-content:flex-start"><button class="btn sm primary" type="button" data-act="manAvisar" data-id="${v.id}">${esBien?"Avisar a los psicólogos":"Avisar a las personas a quienes aplica"} de la versión ${v.version}</button></div>`:"")}
       <div class="tbl-wrap" style="margin-top:8px"><table class="tbl"><thead><tr><th>${esBien?"Psicólogo(a)":"Persona"}</th><th>Sede</th>${esBien?"<th>Ruta de integración</th>":""}<th>Unidades</th><th>${esBien?"Reconocimiento":"Lectura registrada"}</th>${esBien?"<th>Compartido</th>":""}</tr></thead><tbody>
       ${filas.map(x=>`<tr><td class="sens">${esc(x.p.nombre||"")}</td><td>${esc(x.p.sede||"—")}</td>${esBien?`<td>${seg(x.dia)}</td>`:""}<td>${x.r} de ${tot}</td><td>${x.rc?fechaTxt(x.rc.reconocido_en):"—"}</td>
@@ -10032,7 +10033,7 @@ function manAvanceHtml(){
       <li><b>Coordinación y supervisión clínica:</b> primeras sesiones acompañadas, revisión del encuadre y primera supervisión (semana 2); seguimiento clínico a 30, 60 y 90 días.</li>
       <li><b>RR. HH.:</b> plan de incorporación, persona de acompañamiento y atención de solicitudes de apoyo.</li>
       <li><b>Dirección:</b> revisión conjunta del día 30, propuestas y acuerdos de acompañamiento.</li></ul>
-      <p class="status" style="margin:6px 0 0">Tareas, reuniones y acompañante de cada persona: Desarrollo del personal → Incorporación. Solicitudes de acompañamiento: Bandeja de solicitudes (tipo «Necesito apoyo»).</p></section>`:`<section class="card"><p class="status" style="margin:0">${pl.clave==="lineamientos_salud_equipo"?"Las solicitudes de permiso o de incapacidad se atienden en la Bandeja de solicitudes; los justificantes adjuntos tienen acceso restringido y no deben contener diagnósticos. La app no decide si una ausencia es injustificada ni aplica descuentos o medidas."
+      <p class="status" style="margin:6px 0 0">Tareas, reuniones y acompañante de cada persona: Desarrollo del personal → Incorporación. Solicitudes de acompañamiento: Bandeja de solicitudes (tipo «Necesito apoyo»).</p></section>`:`<section class="card"><p class="status" style="margin:0">${formBase(fd)==="lineamientos_salud_equipo"?"Las solicitudes de permiso o de incapacidad se atienden en la Bandeja de solicitudes; los justificantes adjuntos tienen acceso restringido y no deben contener diagnósticos. La app no decide si una ausencia es injustificada ni aplica descuentos o medidas."
       :"Las solicitudes se revisan de forma individual en Asistencia y jornadas, por una persona. La app no autoriza, rechaza ni condiciona solicitudes por haber registrado o no esta lectura."}</p></section>`}`;
 }
 async function manAccion(a,b){
@@ -10065,6 +10066,11 @@ async function manAccion(a,b){
    ==================================================================================== */
 const FORM=()=>(MAN()?.formacion||[]);
 const formPublicada=d=>(d?.versiones||[]).find(v=>v.estado==="aprobada");
+/* 223 · Guías de una sola entidad (Bosques de Santa Fe): la base decide quién las recibe. «reemplaza» = clave de la guía general a la que
+   sustituyen para esa entidad ya aprobadas; así nadie ve dos versiones. El Superusuario ve ambas para gestionarlas. */
+const formBase=d=>d?.plantilla?.reemplaza||d?.plantilla?.clave;
+const formPropia=d=>!d?.plantilla?.entidad_id&&FORM().some(o=>o.plantilla.entidad_id&&o.plantilla.reemplaza===d?.plantilla?.clave&&formPublicada(o));
+const FORMV=()=>S.rol==="superusuario"?FORM():FORM().filter(d=>!formPropia(d));
 const formVersion=d=>formPublicada(d)||(["superusuario","direccion"].includes(S.rol)?[...(d?.versiones||[])].reverse().find(v=>v.estado==="borrador"):null);
 const formMeta=v=>v?.contenido?.formacion||{};
 /* Público de cada documento (misma regla que man_aplica en la base, 078/081) */
@@ -10077,11 +10083,11 @@ function formAplica(v){ return ["superusuario","direccion"].includes(S.rol)||for
 /* Decisión del Director (27/11/2026): las cuentas de sede CONSULTAN los lineamientos de salud para orientar al personal de su sede.
    No son destinatarias: no registran avance ni lectura, no reciben el aviso y no cuentan en el avance de integración. */
 const FORM_CONSULTA_SEDE=["lineamientos_salud_equipo"];
-const formSoloConsulta=d=>S.rol==="admin_sede"&&FORM_CONSULTA_SEDE.includes(d?.plantilla?.clave);
-const formDocs=()=>FORM().map(d=>({d,v:formVersion(d)})).filter(x=>x.v&&(formAplica(x.v)||(formSoloConsulta(x.d)&&x.v.estado==="aprobada")));
-const formSalud=()=>formDocs().find(x=>x.d.plantilla.clave==="lineamientos_salud_equipo");
+const formSoloConsulta=d=>S.rol==="admin_sede"&&FORM_CONSULTA_SEDE.includes(formBase(d));
+const formDocs=()=>FORMV().map(d=>({d,v:formVersion(d)})).filter(x=>x.v&&(formAplica(x.v)||(formSoloConsulta(x.d)&&x.v.estado==="aprobada")));
+const formSalud=()=>formDocs().find(x=>formBase(x.d)==="lineamientos_salud_equipo");
 /* Lo que no aplica (p. ej., independientes ante lineamientos de nómina): solo su nota, para orientar sin imponer reglas laborales */
-const formNoAplica=()=>S.rol!=="psicologo"?[]:FORM().map(d=>({d,v:formPublicada(d)})).filter(x=>x.v&&!formAplica(x.v)&&formMeta(x.v).nota_independientes);   /* la nota es para independientes */
+const formNoAplica=()=>S.rol!=="psicologo"?[]:FORMV().map(d=>({d,v:formPublicada(d)})).filter(x=>x.v&&!formAplica(x.v)&&formMeta(x.v).nota_independientes);   /* la nota es para independientes */
 
 function formTablaHtml(t){
   return `<section class="note" style="margin-top:8px"><div class="note-h"><h3>${esc(t.titulo)}</h3><span class="status">Documento, pág. ${t.pagina}</span></div>
@@ -10103,7 +10109,7 @@ function formLectorHtml(d,v){
       <button class="btn sm" type="button" data-act="formVolver">← Formación</button></div>
     <div role="progressbar" aria-label="Avance del recorrido" aria-valuemin="0" aria-valuemax="${us.length}" aria-valuenow="${rev.size}" aria-valuetext="${rev.size} de ${us.length} unidades" style="height:6px;background:var(--line);border-radius:4px;margin-top:8px"><div style="height:6px;width:${pct}%;background:var(--accent,#0560BD);border-radius:4px"></div></div>
     <p class="status" style="margin:6px 0 0">Conocer → Comprender → Aplicar: lee cada unidad, resuelve las prácticas y, cuando lo necesites, encontrarás la guía en Mi asistencia y en Ayuda.</p></section>`;
-  const borr=pub?"":`<div class="banner">Vista previa de la versión ${v.version} en borrador: el personal todavía no la ve. Aplica a: ${esc({...FORM_DEST,psicologos:"psicólogos",todos:"todo el equipo"}[meta.destinatarios||"psicologos"])}.</div>`;
+  const borr=pub?"":`<div class="banner">Vista previa de la versión ${v.version} en borrador: el personal todavía no la ve. Aplica a: ${esc({...FORM_DEST,psicologos:"psicólogos",todos:"todo el equipo"}[meta.destinatarios||"psicologos"])}${d.plantilla.entidad_id?", solo de Bosques de Santa Fe":""}.</div>`;
   const sel=`<div class="fld"><label for="formUnidadSel">Unidad</label><select id="formUnidadSel" data-form="1">${us.map(x=>`<option value="${x.unidad}" ${x===u?"selected":""}>${rev.has(x.unidad)?"✓ ":""}${esc(x.titulo)}</option>`).join("")}</select></div>`;
   const guia=(u.guia||[]).length?`<section class="card"><h3 style="margin:0">Guía de decisiones</h3><p class="status" style="margin:4px 0 0">Qué hacer, a quién avisar y qué documentación entregar. Lo resuelve una persona; la app no decide.</p>
       ${u.guia.map(g=>`<details style="margin-top:8px"><summary><b>${esc(g.t)}</b></summary><p style="margin:6px 0 0"><b>Qué hacer:</b> ${esc(g.que)}</p><p style="margin:4px 0 0"><b>A quién avisar:</b> ${esc(g.quien)}</p><p style="margin:4px 0 0"><b>Documentación:</b> ${esc(g.doc)}</p>
@@ -10113,7 +10119,7 @@ function formLectorHtml(d,v){
   const ori=meta.original, com=ori?(S.formCom||[]).find(c=>c.titulo===ori.titulo):null;
   if (ori&&S.formCom===undefined&&S.api?.misComunicados){ S.formCom=null; S.api.misComunicados().then(l=>{ S.formCom=l||[]; render(); }).catch(()=>{ S.formCom=[]; }); }
   const orig=ori?`<section class="note"><p style="margin:0"><b>Documento original:</b> «${esc(ori.titulo)}» · ${esc(ori.fecha||"")} · ${ori.paginas||""} páginas. Cada cita de esta experiencia indica su página.</p>
-      ${com?`<div class="actions" style="justify-content:flex-start"><button class="btn sm" type="button" data-act="comunidad">Abrir el comunicado original (${esc(com.folio||"PDF")})</button></div>`:`<p class="status" style="margin:4px 0 0">El PDF original lo resguardan Dirección General y RR. HH.; cuando se publique como comunicado aparecerá en Comunidad.</p>`}</section>`:"";
+      ${com?`<div class="actions" style="justify-content:flex-start"><button class="btn sm" type="button" data-act="comunidad">Abrir el comunicado original (${esc(com.folio||"PDF")})</button></div>`:`<p class="status" style="margin:4px 0 0">${esc(ori.resguardo||"El PDF original lo resguardan Dirección General y RR. HH.; cuando se publique como comunicado aparecerá en Comunidad.")}</p>`}</section>`:"";
   const conf=formSoloConsulta(d)?"":rec?`<section class="card"><p style="margin:0"><span class="pill estado-activo">Lectura registrada</span> el ${fechaTxt(rec.reconocido_en)} · versión ${v.version} · ${rec.unidades_revisadas} de ${rec.unidades_total} unidades.</p><p class="status" style="margin:6px 0 0">${esc(meta.nota_confirmacion||"")}</p></section>`
     :(rev.size===us.length&&pub?`<section class="card"><h3 style="margin:0">Confirmación de lectura</h3>${Object.entries(meta.textos_declaraciones||{}).map(([k,t])=>`<label style="display:flex;gap:6px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="fdc_${k}"> ${esc(t)}</label>`).join("")}
       <p class="status" style="margin:6px 0 0">${esc(meta.nota_confirmacion||"")} No es una firma ni una certificación profesional.</p><div class="actions" style="justify-content:flex-start"><button class="btn primary" type="button" data-act="formReconocer" data-v="${v.id}">Registrar mi lectura</button></div></section>`:"");
@@ -10192,7 +10198,7 @@ function formDiciembreHtml(d,h){
 function ayudaSaludHtml(){
   if (!MAN()){ manCargar(); return ""; }
   const salud="lineamientos_salud_equipo", ya=new Set();
-  const una=(d,v,na)=>{ const m=formMeta(v), tit=m.ayuda_titulo||(d.plantilla.clave===salud?"Salud, consultas médicas e incapacidades":(m.titulo||d.plantilla.nombre)), id="ayuda_"+d.plantilla.clave.replace(/[^a-z0-9_]/g,"");
+  const una=(d,v,na)=>{ const m=formMeta(v), tit=(d.plantilla.entidad_id&&S.rol==="superusuario"?"Bosques de Santa Fe · ":"")+(m.ayuda_titulo||(formBase(d)===salud?"Salud, consultas médicas e incapacidades":(m.titulo||d.plantilla.nombre))), id="ayuda_"+d.plantilla.clave.replace(/[^a-z0-9_]/g,"");
     if (na) return `<section class="note" id="${id}"><div class="note-h"><h3>${esc(tit)}</h3></div><p style="margin:0">${esc(m.nota_independientes)}</p></section>`;
     const us=manUnidades(v), guia=us.flatMap(u=>u.guia||[]), tablas=[...new Map(us.flatMap(u=>u.tablas||[]).map(t=>[t.titulo,t])).values()];
     return `<section class="note" id="${id}"><div class="note-h"><h3>${esc(tit)}</h3>${v.estado!=="aprobada"?`<span class="status">Vista previa (borrador)</span>`:""}</div>

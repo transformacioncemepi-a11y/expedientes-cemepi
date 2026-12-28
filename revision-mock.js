@@ -1060,12 +1060,19 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
   const save=()=>{ try{ localStorage.setItem("manX", JSON.stringify(Y)); }catch{} };
   /* Documentos formativos (P26, P27): [id de plantilla, id de versión, archivo] */
   const FDOCS=[["pll","vl1","lineamientos.json"],["plv","vv1","vacaciones.json"]], FL={};
+  /* 223 · Guías solo de Bosques: ?bosques=1 = la persona es de Bosques; &guiabsf=borrador = todavía sin aprobar */
+  const BDOCS=[["plb1","vb1","salud_bosques.json","lineamientos_salud_equipo"],["plb2","vb2","vacaciones_bosques.json","lineamientos_vacaciones_flexibles"]], esBSF=__P("bosques")==="1", BL=[];
+  const veBSF=ROL==="superusuario"||esBSF, bEst=__P("guiabsf")==="borrador"?"borrador":"aprobada";
+  const conBSF=()=>{ Y.fpl=Y.fpl.filter(q=>!q.entidad_id); Y.vs=Y.vs.filter(v=>!BDOCS.some(b=>b[1]===v.id)); if (!veBSF) return;   /* como la RLS: a los demás no les llega */
+    BL.forEach(([pid,vid,L,re])=>{ Y.fpl.push({id:pid,...L.plantilla,estado:"activa",entidad_id:"e2",reemplaza:re}); Y.vs.push({id:vid,plantilla_id:pid,version:1,estado:bEst,contenido:L.version.contenido,fuente:L.version.fuente,resumen_cambios:L.version.resumen}); }); };
   const conLin=()=>{ Y.fpl=Y.fpl||(Y.pll?[Y.pll]:[]); delete Y.pll; let cambio=false;
     FDOCS.forEach(([pid,vid,f])=>{ const L=FL[f]; if (!L||Y.fpl.some(q=>q.id===pid)) return; cambio=true;
       Y.fpl.push({id:pid,clave:L.plantilla.clave,nombre:L.plantilla.nombre,subtitulo:L.plantilla.subtitulo,categoria:"manual",modalidad:"nomina",estado:"activa"});
       Y.vs.push({id:vid,plantilla_id:pid,version:1,estado:"aprobada",contenido:L.version.contenido,fuente:L.version.fuente,resumen_cambios:L.version.resumen});   /* como en producción (publicadas 2026-11-26) */
-      if (vid==="vv1") ["v01","v02"].forEach(u=>Y.avance.push({perfil_id:uidY,version_id:vid,unidad:u,revisada_en:now()})); }); if (cambio) save(); };   /* avance a medias para la tarea T6 de las pruebas P28 */
-  async function base(){ if (!J) J=await (await fetch("manual.json")).json(); for (const [,,f] of FDOCS) if (!FL[f]) FL[f]=await (await fetch(f)).json(); if (Y){ conLin(); return; } try{ const g=localStorage.getItem("manX"); if (g){ Y=JSON.parse(g); conLin(); return; } }catch{}
+      if (vid==="vv1") ["v01","v02"].forEach(u=>Y.avance.push({perfil_id:uidY,version_id:vid,unidad:u,revisada_en:now()})); }); if (cambio) save(); conBSF(); };   /* avance a medias para la tarea T6 de las pruebas P28 */
+  async function base(){ if (!J) J=await (await fetch("manual.json")).json(); for (const [,,f] of FDOCS) if (!FL[f]) FL[f]=await (await fetch(f)).json();
+    if (!BL.length) for (const [pid,vid,f,re] of BDOCS){ try{ const r=await fetch(f); if (r.ok){ const L=await r.json(); if (!BL.some(b=>b[0]===pid)) BL.push([pid,vid,L,re]); } }catch{} }
+    if (Y){ conLin(); return; } try{ const g=localStorage.getItem("manX"); if (g){ Y=JSON.parse(g); conLin(); return; } }catch{}
     Y={pl:{id:"plm",clave:J.plantilla.clave,nombre:J.plantilla.nombre,subtitulo:J.plantilla.subtitulo,categoria:"manual",modalidad:"cualquiera",estado:"activa"},
       vs:[{id:"vm1",plantilla_id:"plm",version:1,estado:"aprobada",contenido:J.version.contenido,fuente:J.version.fuente,resumen_cambios:J.version.resumen}],
       avance:["u01","u02"].map(u=>({perfil_id:uidY,version_id:"vm1",unidad:u,revisada_en:now()})),cuaderno:[],rec:[],avisos:[]}; save(); conLin(); }
