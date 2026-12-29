@@ -118,7 +118,7 @@ const MANUALES = {
     "Si una autoridad solicita información, avisa a la Dirección antes de entregar nada."]},
    {t:"Mi espacio: contrato, documentación y reglamento", p:[
     "Psicólogo base: en «Mi contrato» pulsa «Comenzar mi contrato», captura tus datos y beneficiarios y guarda. La Dirección registra tu fecha de alta y salario; después firmas tú y al final firma CEMEPI. Psicólogo independiente: no tienes contrato individual de trabajo.",
-    "En «Mis documentos» sube en PDF tus documentos obligatorios (identificación, CURP, comprobante de domicilio, constancia fiscal, cédula y título). Las etiquetas «Falta» y «✓» te guían. El comprobante de domicilio debe tener menos de 3 meses.",
+    "En «Mis documentos» sube en PDF tus documentos obligatorios (identificación, CURP, acta de nacimiento, comprobante de domicilio, constancia fiscal, cédula y título). Las etiquetas «Falta» y «✓» te guían. El comprobante de domicilio debe tener menos de 3 meses.",
     "En «Reglamento» léelo y pulsa «Confirmo que lo recibí y lo leí»."]},
    {t:"Reglas de privacidad", p:[
     "Del consultante solo se registran iniciales y fecha de nacimiento.",
@@ -171,7 +171,7 @@ const MANUALES = {
     "Puedes descargar tu contrato en Word. Si cambian tus datos, las firmas se anulan y se vuelve a firmar."]},
    {t:"Mis documentos", p:[
     "Entra a «Mis documentos», elige el tipo de documento y sube el PDF (máximo 10 MB). En cursos y diplomados escribe la descripción.",
-    "Las etiquetas «Falta» y «✓» te indican qué documentos obligatorios te faltan: identificación, CURP, comprobante de domicilio, constancia de situación fiscal y comprobante de estudios.",
+    "Las etiquetas «Falta» y «✓» te indican qué documentos obligatorios te faltan: identificación, CURP, acta de nacimiento, comprobante de domicilio, constancia de situación fiscal y comprobante de estudios.",
     "El comprobante de domicilio debe tener menos de 3 meses; la app te avisará cuando haya que renovarlo.",
     "Si eliminas un documento, pasa a la papelera y la Dirección puede restaurarlo durante 30 días. Un documento ya verificado no lo puedes borrar."]},
    {t:"Reglamento Interior de Trabajo", p:[
