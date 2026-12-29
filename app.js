@@ -51,6 +51,10 @@ const S = { db:null, user:null, uid:null, canWrite:true, sample:null, pacientes:
 window.__cemepiVista = () => (S.sel && S.view==="exp") ? "expediente" : (S.view || "inicio");
 /* Directorio de terapeutas (compartido en la app): nombre completo, cédula y sede. uid enlaza la ficha con una cuenta de claude.ai, si la tiene. */
 const terOrden = () => [...S.terapeutas.values()].sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||"","es"));
+/* 28/12/2026 (Director): la cuenta de sede solo elige entre los psicólogos de su sede. Quien ya no tiene acceso no se ofrece para asignar;
+   «actual» conserva al terapeuta ya asignado para que guardar otros datos no lo borre. Las demás cuentas, sin cambio. */
+const terDeMiSede = () => ES_SEDE() ? terOrden().filter(t=>(t.sede||"")===S.miSede) : terOrden();
+const terElegibles = actual => ES_SEDE() ? terOrden().filter(t=>t.id===actual || ((t.sede||"")===S.miSede && t.activo!==false)) : terOrden();
 const miTerapeuta = () => S.uid ? [...S.terapeutas.values()].find(t=>t.uid===S.uid) : null;
 const terEtiqueta = t => t ? `${t.nombre||"Sin nombre"}${t.cedula?` · Céd. ${t.cedula}`:""}${t.activo===false?" · histórico (sin acceso)":""}` : "Sin terapeuta asignado";
 
@@ -984,7 +988,7 @@ function renderList(){
   $("#sedeF").innerHTML = opts.map(([v,l])=>`<option value="${esc(v)}"${v===S.sedeF?" selected":""}>${esc(l)}</option>`).join("");
   /* Selector de terapeuta: los de la sede elegida, más "Mis expedientes" si la cuenta está enlazada */
   const mio=miTerapeuta(), enSede=p=>S.sedeF==="todas"||(p.ficha?.sede||"")===S.sedeF;
-  const tersSede=terOrden().filter(t=>S.sedeF==="todas"||(t.sede||"")===S.sedeF||todos.some(p=>enSede(p)&&p.ficha?.terapeutaId===t.id));
+  const tersSede=terDeMiSede().filter(t=>ES_SEDE() ? t.activo!==false||todos.some(p=>p.ficha?.terapeutaId===t.id) : S.sedeF==="todas"||(t.sede||"")===S.sedeF||todos.some(p=>enSede(p)&&p.ficha?.terapeutaId===t.id));
   const terOpts=[["todos","Todos los terapeutas"], ...(mio?[["mios",`Mis expedientes (${mio.nombre})`]]:[]), ...tersSede.map(t=>[t.id,terEtiqueta(t)]), ["sin","Sin terapeuta asignado"]];
   if (!terOpts.some(([v])=>v===S.terF)) S.terF="todos";
   $("#terF").innerHTML = terOpts.map(([v,l])=>`<option value="${esc(v)}"${v===S.terF?" selected":""}>${esc(l)}</option>`).join("");
@@ -2581,9 +2585,9 @@ function terapeutasHtml(){
       </div>
       <div class="actions"><button class="btn primary" type="button" data-act="saveTer">Guardar terapeuta</button><button class="btn" type="button" data-act="cancelTer">Cancelar</button></div>
     </form>` : "";
-  const otras=[...new Set(terOrden().map(t=>t.sede||""))].filter(s=>s&&!SEDES.includes(s));
+  const otras=[...new Set(terDeMiSede().map(t=>t.sede||""))].filter(s=>s&&!SEDES.includes(s));
   const secciones=[...SEDES,...otras,""].map(s=>{
-    const ts=terOrden().filter(t=>(t.sede||"")===s); if(!ts.length) return "";
+    const ts=terDeMiSede().filter(t=>(t.sede||"")===s); if(!ts.length) return "";
     return `<section class="doc-sec"><h3 class="sec-h">${esc(s||"Sin sede")}${SEDE_COD[s]?` · ${SEDE_COD[s]}`:""}</h3><div class="fmt-grid">${ts.map(t=>`<article class="fmt">
         <div class="fmt-h"><b>${esc(t.nombre||"Sin nombre")}</b>${t.id===mio?.id?`<span class="pill p-activo">Eres tú</span>`:""}</div>
         <p>Cédula profesional: <b class="mono">${esc(t.cedula||"—")}</b><br>Expedientes asignados: <b>${cuenta(t.id)}</b>${S.esDireccion?`<br>Cuenta: <b>${esc(t.uid?(S.cuentas?.get(t.uid)?.email||"vinculada"):"sin cuenta")}</b>`:""}</p>
@@ -13634,7 +13638,7 @@ function altaHtml(p){
         </fieldset>
         <div class="fld"><label for="al-sede">Sede</label><select id="al-sede">${ES_SEDE()?"":`<option value="">Elige…</option>`}${sedesOpc.map(s=>`<option value="${s}"${s===f.sede?" selected":""}>${s}</option>`).join("")}</select></div>
         <div class="fld" style="grid-column:1/-1"><label for="al-ter">Terapeuta</label><select id="al-ter"><option value="">${ter?"Sin asignar":"Elige…"}</option>
-          ${terOrden().map(t=>`<option value="${esc(t.id)}"${t.id===f.terapeutaId?" selected":""}>${esc(terEtiqueta(t))}${t.sede?` (${esc(t.sede)})`:""}</option>`).join("")}</select></div>
+          ${terElegibles(f.terapeutaId).map(t=>`<option value="${esc(t.id)}"${t.id===f.terapeutaId?" selected":""}>${esc(terEtiqueta(t))}${t.sede?` (${esc(t.sede)})`:""}</option>`).join("")}</select></div>
       </form>
       ${a.coinc?`<div class="banner" role="alert" style="display:block;margin-top:10px"><b>Ya tienes un expediente con el mismo nombre y fecha de nacimiento: <span class="mono">${esc(a.coinc.folio||"")}</span>.</b> Es solo un indicio; no se fusiona nada.
         <div class="fld" style="margin-top:8px"><label for="al-homonimo">Si es otra persona, explica cómo lo confirmaste (10 caracteres o más)</label><input id="al-homonimo" type="text" maxlength="300" placeholder="Ej. Homónima: otra fecha de primera consulta y otro domicilio en la Hoja administrativa."></div>
@@ -13670,7 +13674,7 @@ function expedienteHtml(p){
           <div class="fld"><label for="fi-primera">Primera sesión</label><input id="fi-primera" data-k="primeraSesion" type="date" value="${esc(f.primeraSesion||"")}"${ro?" disabled":""}></div>
           <div class="fld"><label for="fi-sede">Sede</label><select id="fi-sede" data-k="sede"${ro?" disabled":""}>${ES_SEDE()?"":`<option value="">Sin sede</option>`}${sedesOpc.map(s=>`<option value="${s}"${s===f.sede?" selected":""}>${s} (${SEDE_COD[s]})</option>`).join("")}</select></div>
           <div class="fld" style="grid-column:span 2"><label for="fi-ter">Terapeuta</label><select id="fi-ter" data-k="terapeutaId"${ro?" disabled":""}><option value="">Sin asignar</option>
-            ${[...terOrden().filter(t=>(t.sede||"")===(f.sede||"")), ...terOrden().filter(t=>(t.sede||"")!==(f.sede||""))].map(t=>`<option value="${esc(t.id)}"${t.id===f.terapeutaId?" selected":""}>${esc(terEtiqueta(t))}${t.sede&&t.sede!==f.sede?` (${esc(t.sede)})`:""}</option>`).join("")}</select></div>
+            ${[...terElegibles(f.terapeutaId).filter(t=>(t.sede||"")===(f.sede||"")), ...terElegibles(f.terapeutaId).filter(t=>(t.sede||"")!==(f.sede||""))].map(t=>`<option value="${esc(t.id)}"${t.id===f.terapeutaId?" selected":""}>${esc(terEtiqueta(t))}${t.sede&&t.sede!==f.sede?` (${esc(t.sede)})`:""}</option>`).join("")}</select></div>
           ${ro?"":`<div class="fld"><button class="btn primary" type="button" data-act="save">Guardar datos</button></div>`}
         </form>
         <div class="actions" style="border-top:0;padding-top:0"><span class="status">Si escribes un nombre completo se convierte en iniciales al guardar. El folio lleva la clave de la sede (${esc(codSede(f.sede))}) y el año de la primera sesión; si cambias la sede o la primera sesión es de otro año, el folio se actualiza al guardar y el anterior queda registrado.</span><span class="spacer"></span>
@@ -14926,7 +14930,7 @@ function gBuscar(q){
   document.querySelectorAll("#side .nav-i:not(.nav-mini)").forEach(b=>{ if (!b.hidden && norm(b.textContent).includes(n)) add("Secciones", b.textContent.trim(), b.closest(".nav-g")?.getAttribute("aria-label")||"", ()=>b.click()); });
   if (!ES_EMPLEADO()) [...S.pacientes.values()].filter(p=>coincide(p,q.trim())).slice(0,8).forEach(p=>{ const f=p.ficha||{};
     add("Expedientes", `${f.nombre||"Sin iniciales"} · ${p.folio}`, [f.sede, f.terapeutaId?terEtiqueta(S.terapeutas.get(f.terapeutaId)):"Sin terapeuta"].filter(Boolean).join(" · "), ()=>select(p.id), true); });
-  if (!ES_EMPLEADO()) [...S.terapeutas.values()].filter(t=>norm(t.nombre+" "+(t.cedula||"")).includes(n)).slice(0,5)
+  if (!ES_EMPLEADO()) terDeMiSede().filter(t=>norm(t.nombre+" "+(t.cedula||"")).includes(n)).slice(0,5)
     .forEach(t=>add("Terapeutas", t.nombre, [t.sede, t.cedula?"Céd. "+t.cedula:""].filter(Boolean).join(" · "), ()=>$("#terBtn").click()));
   if (gestionaCuentas()) (S.usuarios||[]).filter(u=>norm([u.nombre,u.email,u.cedula].join(" ")).includes(n)).slice(0,5)
     .forEach(u=>add("Personas", u.nombre||u.email, [u.rol==="psicologo"&&u.modalidad?MOD_TXT[u.modalidad]:ROL_TXT[u.rol], u.sede, EST_TXT[u.estado]].filter(Boolean).join(" · "),
