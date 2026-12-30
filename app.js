@@ -1588,7 +1588,7 @@ async function cargarPendientes0(){
       const n=(p.per||[]).reduce((a,x)=>a+(x.declaradas||0),0), nv=(p.lista||[]).filter(x=>x.perfil_id===S.uid&&x.estado==="no_verificada").length;
       if (n) pend.push({t:`${n} competencia${n===1?"":"s"} profesional${n===1?"":"es"} por verificar`, d:"Cotéjalas con el documento original. Verificar no habilita la atención de casos.", act:"perfprof", b:"Revisar"});
       if (nv) pend.push({t:`${nv} competencia${nv===1?"":"s"} de tu perfil profesional necesita${nv===1?"":"n"} respaldo`, d:"Revisa qué falta en Mi información → Perfil profesional.", act:"ppMiPerfil", b:"Ver"}); }),
-    intenta(async()=>{ catBoton(); if ($("#catBtn")?.hidden&&S.api.catDatos) await catCargar(); }),
+    intenta(async()=>{ catBoton(); if (!$("#catBtn")?.hidden) return; if (S.api.catAcompana){ S.catVe=await S.api.catAcompana(); catBoton(); } else if (S.api.catDatos) await catCargar(); }),
     intenta(async()=>{ if (!S.api.desPendientes) return; const d=await S.api.desPendientes(); if (!d) return;   /* Módulo 08 · F3 */
       if (d.vencidas) pend.push({t:`${d.vencidas} acción${d.vencidas===1?"":"es"} de tu plan de desarrollo con revisión vencida`, d:"Coméntalas con tu jefatura o con quien te acompaña.", act:"desMio", b:"Ver"});
       else if (d.mias) pend.push({t:`${d.mias} revisión${d.mias===1?"":"es"} de tu plan de desarrollo esta semana`, d:"Registra tu avance antes de la conversación.", act:"desMio", b:"Ver"});
@@ -1636,13 +1636,13 @@ async function cargarPendientes0(){
       if (j.propuestas) pend.push({t:`${j.propuestas} propuesta${j.propuestas===1?"":"s"} de horario por revisar`, d:"Acéptala o explica por qué no.", act:"asisJornada", b:"Revisar"});
       if (j.sobre_maximo||j.siete_dias) pend.push({t:"Avisos de jornada en tu equipo", d:[j.sobre_maximo?`${j.sobre_maximo} arriba del máximo semanal`:"", j.siete_dias?`${j.siete_dias} con 7 días seguidos`:""].filter(Boolean).join(" · ")+". Son informativos.", act:"asisJornada", b:"Ver"}); }),
     intenta(async()=>{ await lexCargar(); }),
-    intenta(async()=>{ await acuCargar(); const a=ACU(); if (!a?.ok) return;
+    intenta(async()=>{ await (S.acuProm=acuCargar()); const a=ACU(); if (!a?.ok) return;
       const n=a.acuerdos.filter(x=>x.colaborador_id===a.yo&&["disponible_lectura","pendiente_firma_psicologo"].includes(x.estado)).length;
       /* E2 · I-2: los acuerdos por leer van en la tarjeta «Por leer y confirmar» */ void n; }),
-    intenta(async()=>{ await manCargar(); const m=MAN(), v=manPublicada(); if (!m?.ok||!v||S.rol!=="psicologo") return;
+    intenta(async()=>{ await (S.manProm=manCargar()); const m=MAN(), v=manPublicada(); if (!m?.ok||!v||S.rol!=="psicologo") return;
       const tot=manUnidades(v).length, r=manMisRevisadas(v).size; if (manReconocido(v)) return;
       pend.push({t:r?`Tu bienvenida a CEMEPI: ${r} de ${tot} unidades`:"Te damos la bienvenida a CEMEPI", d:r?"Continúa a tu ritmo; no es un examen.":"Conoce el manual, tu Cuaderno del Terapeuta y tu ruta de integración.", act:"miintegracion", b:r?"Continuar":"Comenzar"}); }),
-    intenta(async()=>{ const it=(await porLeerCargar()).filter(x=>x.o!=="Manual de Bienvenida"); if (!it.length) return;   /* la bienvenida tiene su propia tarjeta */
+    intenta(async()=>{ const it=(await porLeerCargar(true)).filter(x=>x.o!=="Manual de Bienvenida"); if (!it.length) return;   /* la bienvenida tiene su propia tarjeta */
       const tipos=[...new Set(it.map(x=>x.o))].join(", ");
       pend.push({t:`Tienes ${it.length} lectura${it.length===1?"":"s"} por confirmar`, d:`${tipos}. Todo en un solo lugar.`, act:"porleer", b:"Ver"}); }),
     intenta(async()=>{ if (!S.api.acuRpc||!["admin_sede","administrativo"].includes(S.rol)) return;   /* 121 · permiso de verificación */
@@ -4468,9 +4468,21 @@ function asisEstadoDia(col,f){
   if (!s||s.momento<e.momento) return {t:f===asisHoy()?"En jornada (según registro)":"Salida no registrada",c:f===asisHoy()?"estado-activo":"estado-pendiente",punt,e};
   return {t:"Salida registrada",c:"estado-activo",punt,e,s};
 }
+/* INC-016 · Paso 2 (28/12/2026): al entrar solo se pide lo propio (tarjeta «Hoy», mis solicitudes y si supervisa a alguien).
+   Lo del equipo se pide al abrir Mi asistencia o Asistencia y jornadas. Si ya hay datos completos, lo ligero no los pisa. */
+async function asisLigera(){
+  if (!S.api?.asisPropio || ["miasis","asistencia"].includes(S.view)) return asisCargar();
+  const h=asisHoy(); let r=null; try{ r=await S.api.asisPropio(asisMas(h,-13),h); }catch{ return; }
+  if (S.asis || S.asisPidiendo) return;
+  S.asis={...r, parcial:true}; const b=$("#asjBtn"); if (b) b.hidden=!asisSupervisa();
+  if (S.view==="inicio" && !S.sel) render();
+}
+const asisFalta=()=>{ if (S.asis && !S.asis.parcial) return false; if (S.asis?.parcial && !S.asisPidiendo) setTimeout(()=>{ if (S.asis?.parcial && !S.asisPidiendo) asisCargar().catch(()=>{}); },0); return true; };
 async function asisCargar(desde, hasta){
+  S.asisPidiendo=(S.asisPidiendo||0)+1;
   const h=asisHoy(); S.asisRango={desde:desde||asisMas(h,-13), hasta:hasta||h};
   try{ S.asis=await S.api.asisDatos(S.asisRango.desde,S.asisRango.hasta); }catch(e){ S.asis={error:e?.message||"No se pudo cargar."}; }
+  finally{ S.asisPidiendo--; }
   S.falt=null; /* P93: se vuelve a pedir al registrar o corregir una marcación */
   if (["miasis","asistencia"].includes(S.view)) render();
   const b=$("#asjBtn"); if (b&&S.asis&&!S.asis.error) b.hidden=!asisSupervisa();
@@ -4698,7 +4710,7 @@ function asisFilaHist(col,f){
 /* ---------- Mi asistencia ---------- */
 function miAsistenciaHtml(){
   if (S.asisPost) return asisPostHtml();   /* P87 · D-P87-1 */
-  if (!S.asis) return asisEspera("Mi asistencia"); if (S.asis.error) return asisErr("Mi asistencia");
+  if (asisFalta()) return asisEspera("Mi asistencia"); if (S.asis.error) return asisErr("Mi asistencia");
   const a=A(), yo=a.yo, hoy=asisHoy();
   if (!yo) return asisPag("Mi asistencia","",`<div class="banner">Tu cuenta aún no está en el directorio de colaboradores. Pide a la Dirección que te agregue en Personas → Colaboradores.</div>`);
   const actividadesHtml=`<section class="note"><div class="note-h"><h3>Mis actividades complementarias</h3>${S.asisForm==="act"?"":`<button class="btn sm" type="button" data-act="asisFormAct">+ Registrar actividad</button>`}</div>
@@ -6761,7 +6773,7 @@ async function catCargar(){
 }
 function catBoton(){ const b=$("#catBtn"); if (!b) return;
   const ver=["superusuario","direccion","admin_sede"].includes(S.rol)||(S.api?.misRoles||[]).some(r=>["rrhh","coord_clinica","auditor"].includes(r))
-    ||(S.perm&&["supervision_clinica","revision_clinica"].some(p=>[...S.perm].includes(p)))||!!(C()&&(C().edito||catACargo().length));
+    ||(S.perm&&["supervision_clinica","revision_clinica"].some(p=>[...S.perm].includes(p)))||!!(C()&&!C().error?(C().edito||catACargo().length):S.catVe);
   if (b.hidden!==!ver) b.hidden=!ver; }
 /* Personas cuyo perfil real puedo consultar: yo, a quien acompaño (jefe directo o supervisión clínica) y, si gestiono, quienes la base me deja ver */
 function catACargo(){ const c=C(); if (!c?.yo) return []; const hoy=isoDia(new Date());
@@ -7889,7 +7901,7 @@ function asisExportHtml(){
 /* ---------- Asistencia y jornadas (supervisión) ---------- */
 const ASIS_TABS=[["resumen","Resumen"],["enturno","En turno"],["faltantes","Registros faltantes"],["registros","Entradas y salidas"],["jornada","Horarios acordados y avisos"],["horarios","Horarios y turnos"],["calendario","Calendario laboral"],["incidencias","Incidencias"],["solicitudes","Permisos y solicitudes"],["vacaciones","Vacaciones y cobertura"],["actividades","Actividades complementarias"],["cumplimiento","Cumplimiento de jornada"],["reportes","Reportes y corte"],["qr","QR de sede"],["accidente","Aviso de accidente"],["config","Configuración"]];
 function asistenciaHtml(){
-  if (!S.asis) return asisEspera("Asistencia y jornadas"); if (S.asis.error) return asisErr("Asistencia y jornadas");
+  if (asisFalta()) return asisEspera("Asistencia y jornadas"); if (S.asis.error) return asisErr("Asistencia y jornadas");
   const tabs=ASIS_TABS.filter(([k])=>k!=="config"||S.rol==="superusuario").filter(([k])=>asisConHor()||!["horarios","calendario","cumplimiento"].includes(k)).filter(([k])=>k!=="qr"||S.rol==="superusuario"||S.rol==="admin_sede"||(S.api?.asisNivel||0)>=2).filter(([k])=>k!=="accidente"||asisPuedeAviso());
   if (!tabs.some(t=>t[0]===S.asisTab)) S.asisTab="resumen";
   const f={enturno:asisEnTurno,faltantes:asisFaltantesHtml,resumen:asisResumen,registros:asisRegistros,horarios:asisHorarios,calendario:asisCalendario,incidencias:asisIncidencias,solicitudes:asisSolicitudes,vacaciones:asisVacaciones,actividades:asisActividades,cumplimiento:asisCumplimiento,reportes:()=>asisReportes()+asisExportHtml(),qr:asisQr,config:asisConfig,jornada:asisJornada,accidente:asisAccidente}[S.asisTab];
@@ -9364,7 +9376,7 @@ const GUIAS = [
   {t:"Preparar un documento para que lo emita el terapeuta", si:()=>ES_SEDE(), pasos:["Abre el expediente, entra a Documentos y elige el formato.","Llena o corrige el texto y pulsa Guardar en el expediente.","El terapeuta asignado lo verá como «Preparado por otra cuenta · por validar», lo revisa y lo emite. Emitir equivale a su firma, por eso tu cuenta no tiene ese botón."]},
   {t:"Gestionar los consentimientos de mi sede (personal administrativo)", si:()=>S.rol==="administrativo"&&S.ciCfg?.administrativos_gestionan==="true", pasos:["Aparece en tu Inicio como «Consentimientos de mi sede» cuando la Dirección lo activa. Ves solo el folio, las iniciales, el profesional y el estado de los expedientes de tu sede.","Usa «Por atender» o «Todos» y busca por folio o iniciales. Pulsa «Gestionar consentimiento».","Pulsa «✍️ Consentimiento informado» → «Preparar consentimiento». Elige el servicio, la modalidad y la plantilla que te indicó el profesional (las dudas clínicas se remiten al profesional).","Según lo acordado: «Firmar en este dispositivo» (tablet), «🔗 Generar enlace para firma» → «Generar enlace» → «Código QR» (el código de 6 dígitos se da de viva voz) o «🖨️ Descargar para firma en papel». En el formato en papel el nombre queda en blanco: lo escribe la persona a mano.","El profesional firma al final; tú no firmas por nadie. Con «← Consentimientos de mi sede» vuelves a la lista.","No ves notas, documentos ni la ficha de identidad. Antes de pedir otra firma, revisa si ya hay un original en papel en el expediente físico."]},
   {t:"Aprobar plantillas de consentimiento y activar la firma", si:()=>S.rol==="superusuario", pasos:["Solo el Superusuario. En Gestión → Inicio, abre «Control de consentimientos informados» y pulsa ⚙️ Plantillas y activación.","En Plantillas verás cada formato con su versión y su estado (Borrador, Aprobada o Retirada). Pulsa «Ver texto completo» para leerlo con sus firmantes y su fundamento.","Para autorizar: marca las plantillas (o la casilla de arriba para todas), escribe quién hizo la revisión clínica y jurídica (si está pendiente, dilo así) y pulsa Aprobar las seleccionadas; pulsa otra vez para confirmar. Desde ese momento el equipo puede usarlas.","Una plantilla aprobada ya no se modifica. Si hay correcciones, se carga una versión nueva y se aprueba aquí; la anterior queda retirada y los consentimientos ya firmados conservan la versión con que se firmaron. Si la corrección es de fondo, marca que los firmados con la versión anterior deben actualizarse.","En Activación: «Firma electrónica en uso real» enciende el enlace con código, el QR y la firma en la tablet para todo el equipo (apagada, solo el Superusuario genera enlaces de prueba). «El personal administrativo de la sede gestiona consentimientos» es opcional. También puedes fijar la vigencia sugerida del enlace.","Cada aprobación y cada cambio de interruptor queda en la auditoría con quién y cuándo."]},
-  {t:"Preparar y firmar el consentimiento informado", si:()=>esClinico(), pasos:["Abre el expediente. En la barra «Consentimiento informado» pulsa Preparar consentimiento: el sistema sugiere la plantilla según la edad y el servicio (adulto, madre-padre-tutor del menor, pareja o familiar, grupal, evaluación; en línea se agrega sola si la modalidad lo es). Puedes elegir otra en «Plantilla» si está justificado. Solo aparecen plantillas aprobadas por la Dirección. Ninguna plantilla pide testigos.","Si faltan datos indispensables (por ejemplo la fecha de nacimiento), el sistema lo indica: complétalos antes de seguir.","En persona: pulsa Firmar en este dispositivo. Tu sesión se cierra en ese equipo y se abre solo el documento. Entrega el dispositivo: la persona lee, marca que leyó y firma. Si hay otro firmante (madre, padre o tutor, asentimiento del menor u otro participante), se lo pasa. Al terminar pulsa Devolver el dispositivo al colaborador y vuelve a iniciar sesión.","Con enlace y código QR (en persona o en línea): pulsa Generar enlace para firma y luego Código QR. En la sede, la persona escanea el QR con su propio celular. En terapia en línea, muéstrale el QR en la videollamada o envíale el enlace por un canal institucional. Dale el código de 6 dígitos de viva voz o por otro medio (nunca junto con el enlace por escrito). La persona escribe su fecha de nacimiento y el código, lee y firma. El enlace vence en 72 horas y sirve una sola vez.","Si el enlace venció sin firma: el terapeuta asignado o la cuenta de sede abre el mismo consentimiento y pulsa otra vez Generar enlace para firma. El enlace nuevo queda en el mismo consentimiento (mismo folio y mismo texto) y el anterior se anula; no prepares otro consentimiento. Antes de enviarlo, confirma con la persona el medio por el que lo recibirá.","El terapeuta asignado firma al final con Firmar como profesional (pide su contraseña). El consentimiento queda Firmado solo cuando firmaron todos los obligatorios.","Con Consultar estado e historial ves quién falta, los enlaces activos y las dudas registradas. Lo firmado no se modifica: si la persona retira su consentimiento usa Registrar revocación; si nadie ha firmado puedes Cancelar.","En papel: pulsa «Descargar para firma en papel». El formato trae el nombre del consultante y, si es menor, el de su madre, padre o tutor tomado de la ficha; cada persona firma a mano en la sede y el original se resguarda en el expediente físico. En el sistema sigue «pendiente» hasta que exista el registro de la firma en papel.","Usa Descargar documento o Entregar copia al consultante; cada descarga y cada copia entregada quedan en el historial del consentimiento (quién y cuándo, sin el contenido). El tablero «Control de consentimientos informados» de Inicio muestra lo pendiente con solo folio, iniciales y estado."]},
+  {t:"Preparar y firmar el consentimiento informado", si:()=>esClinico(), pasos:["Abre el expediente. En la barra «Consentimiento informado» pulsa Preparar consentimiento: el sistema sugiere la plantilla según la edad y el servicio (adulto, madre-padre-tutor del menor, pareja o familiar, grupal, evaluación; en línea se agrega sola si la modalidad lo es). Puedes elegir otra en «Plantilla» si está justificado. Solo aparecen plantillas aprobadas por la Dirección. Ninguna plantilla pide testigos.","Las condiciones administrativas ya vienen escritas y son las mismas para todos: sesión semanal o cada 15 días de 50 a 60 minutos, horario según disponibilidad, cancelaciones con 24 horas de anticipación y comunicación solo por los canales oficiales. Cámbialas solo si acordaste algo distinto o para agregar los honorarios.","Si faltan datos indispensables (por ejemplo la fecha de nacimiento), el sistema lo indica: complétalos antes de seguir.","En persona: pulsa Firmar en este dispositivo. Tu sesión se cierra en ese equipo y se abre solo el documento. Entrega el dispositivo: la persona lee, marca que leyó y firma. Si hay otro firmante (madre, padre o tutor, asentimiento del menor u otro participante), se lo pasa. Al terminar pulsa Devolver el dispositivo al colaborador y vuelve a iniciar sesión.","Con enlace y código QR (en persona o en línea): pulsa Generar enlace para firma y luego Código QR. En la sede, la persona escanea el QR con su propio celular. En terapia en línea, muéstrale el QR en la videollamada o envíale el enlace por un canal institucional. Dale el código de 6 dígitos de viva voz o por otro medio (nunca junto con el enlace por escrito). La persona escribe su fecha de nacimiento y el código, lee y firma. El enlace vence en 72 horas y sirve una sola vez.","Si el enlace venció sin firma: el terapeuta asignado o la cuenta de sede abre el mismo consentimiento y pulsa otra vez Generar enlace para firma. El enlace nuevo queda en el mismo consentimiento (mismo folio y mismo texto) y el anterior se anula; no prepares otro consentimiento. Antes de enviarlo, confirma con la persona el medio por el que lo recibirá.","El terapeuta asignado firma al final con Firmar como profesional (pide su contraseña). El consentimiento queda Firmado solo cuando firmaron todos los obligatorios.","Con Consultar estado e historial ves quién falta, los enlaces activos y las dudas registradas. Lo firmado no se modifica: si la persona retira su consentimiento usa Registrar revocación; si nadie ha firmado puedes Cancelar.","En papel: pulsa «Descargar para firma en papel». El formato trae el nombre del consultante y, si es menor, el de su madre, padre o tutor tomado de la ficha; cada persona firma a mano en la sede y el original se resguarda en el expediente físico. En el sistema sigue «pendiente» hasta que exista el registro de la firma en papel.","Usa Descargar documento o Entregar copia al consultante; cada descarga y cada copia entregada quedan en el historial del consentimiento (quién y cuándo, sin el contenido). El tablero «Control de consentimientos informados» de Inicio muestra lo pendiente con solo folio, iniciales y estado."]},
   {t:"Corregir o anular un documento emitido", si:()=>esClinico(), pasos:["Abre el documento emitido. Ya no se puede editar ni borrar.","Para corregirlo pulsa Crear nueva versión: se crea un borrador con el mismo texto. Corrígelo y emítelo; la versión anterior queda marcada como reemplazada.","Si el documento ya no es válido, pulsa Anular y escribe el motivo. Se conserva en el expediente y, si estaba en el portal del consultante, se retira."]},
   {t:"Compartir un reporte con el consultante", si:()=>esClinico(), pasos:["Emite primero el reporte o la evaluación (botón Emitir documento): solo se comparten documentos emitidos.","En Documentos, junto al reporte o evaluación emitidos, pulsa Compartir con el consultante.","En Portal del consultante pulsa Generar código de acceso y anótalo: no se vuelve a mostrar.","Entrega el código en persona. El consultante entra en la página de consulta con folio, fecha de nacimiento y código.","Puedes retirar el reporte o revocar el código cuando quieras. Con menores de edad, verifica antes la representación legal."]},
   {t:"Firmar mi contrato", si:()=>tieneContrato(), pasos:["Entra a Mi contrato y pulsa Comenzar mi contrato.","Captura tus datos y beneficiarios y pulsa Guardar mis datos.","La Dirección registra tu fecha de alta ante el IMSS y tu salario.","Guarda tu firma en Mi perfil y pulsa Firmar mi contrato. Al final firma el representante legal de CEMEPI.","Con las dos firmas, pulsa «Descargar PDF con constancia»: es tu ejemplar, con la fecha y la huella de cada firma. La fecha de firma puede ser distinta de tu fecha de alta.","Un contrato firmado por ambas partes ya no se modifica: los cambios se hacen con un convenio modificatorio. Si notas un error antes de que firme CEMEPI, puedes retirar tu firma para corregirlo.","También puedes descargarlo en Word."]},
@@ -13262,7 +13274,8 @@ function usoHtml(){
 }
 /* E2 · I-2 (P25): una sola bandeja «Por leer y confirmar» que reúne comunicados con acuse, documentos de cultura,
    acuerdos y el Manual de Bienvenida. No mueve datos: cada lectura se confirma donde vive. */
-async function porLeerCargar(){
+async function porLeerCargar(entrada){   /* entrada=true (INC-016): espera las cargas que Inicio ya pidió, en vez de repetirlas */
+  if (entrada) await Promise.all([S.acuProm, S.manProm]).catch(()=>{});
   const it=[];
   try{ const l=S.api?.misComunicados?await S.api.misComunicados():[]; l.filter(x=>x.requiere_acuse&&!x.leido_en).forEach(x=>it.push({o:"Comunicado",t:x.titulo||"Comunicado",f:x.publicado_en||x.creado_en,act:"comunidad",b:"Leer y confirmar"})); }catch{}
   try{ if (!ACU()) await acuCargar(); const a=ACU(); if (a?.ok){
@@ -13273,7 +13286,7 @@ async function porLeerCargar(){
       .forEach(x=>it.push({o:"Acuerdo profesional",t:(a.plantillas.find(p=>p.id===a.versiones.find(v=>v.id===x.plantilla_version_id)?.plantilla_id)?.nombre)||"Carta Compromiso",f:x.publicado_en,act:"misacuerdos",b:x.estado==="disponible_lectura"?"Leer":"Firmar"})); } }catch{}
   try{ if (!MAN()) await manCargar(); formDocs().filter(x=>x.v.estado==="aprobada"&&formLeAplica(x.v)&&!manReconocido(x.v)).forEach(x=>{ const us=manUnidades(x.v), r=manMisRevisadas(x.v).size;
       it.push({o:"Formación",t:`${formMeta(x.v).titulo||x.d.plantilla.nombre} (${r} de ${us.length} unidades)`,f:x.v.creado_en,act:"formAbrir",p:x.d.plantilla.id,b:r?"Continuar":"Comenzar"}); }); }catch{}
-  try{ if (S.rol==="psicologo"){ await manCargar(); const v=manPublicada(); if (v&&!manReconocido(v)){ const us=manUnidades(v), r=manMisRevisadas(v).size;
+  try{ if (S.rol==="psicologo"){ if (!(entrada&&MAN())) await manCargar(); const v=manPublicada(); if (v&&!manReconocido(v)){ const us=manUnidades(v), r=manMisRevisadas(v).size;
       it.push({o:"Manual de Bienvenida",t:`Reconocimiento de lectura (${r} de ${us.length} unidades)`,f:v.creado_en,act:"miintegracion",b:r?"Continuar":"Comenzar"}); } } }catch{}
   S.porLeer=it; if (S.view==="porleer") render(); return it;
 }
@@ -14025,7 +14038,7 @@ function consentHtml(p, ro){
     ${S.ciRevocar?`<div class="fld" style="margin-top:8px"><label for="ci-motivo">Motivo de la revocación *</label><textarea id="ci-motivo" style="min-height:60px" placeholder="Ej. La consultante retiró su consentimiento en la sesión del 21/11/2026."></textarea>
       <div class="actions"><button class="btn danger" type="button" data-act="ciRevocarOk">Revocar consentimiento</button><button class="btn" type="button" data-act="ciRevocarNo">Cancelar</button></div></div>`:""}
     ${ro?"":`<div class="fld" style="margin-top:8px"><label for="ci-cond">Condiciones de participación (frecuencia, duración, horarios, cancelaciones y honorarios)</label>
-      <textarea id="ci-cond" style="min-height:60px" placeholder="Ej. Sesiones semanales de 50 minutos. Las cancelaciones se avisan con 24 horas. Honorarios por sesión: $___.">${esc(S.ciCond||"")}</textarea></div>
+      <textarea id="ci-cond" style="min-height:120px">${esc(ciCond(S.ciCond))}</textarea></div>
       <div class="usr-fila"><button class="btn sm primary" type="button" data-act="ciSesion">${vigente?"Firmar uno nuevo en esta sesión":"Firmar en esta sesión"}</button>
         <button class="btn sm" type="button" data-act="ciPortal">Enviar al portal para firma</button></div>
       <span class="status">Para firmar desde el portal, la persona necesita un código de acceso vigente (sección Portal del consultante). El texto es el formato base de CEMEPI, sujeto a revisión jurídica.</span>`}
@@ -14608,8 +14621,8 @@ async function despacharClic(ev){
     S.sedeF=t.sede||"todas"; S.terF=t.id; S.q=""; $("#q").value="";
     try{ localStorage.setItem("cemepi.sede",S.sedeF); localStorage.setItem("cemepi.ter",S.terF); }catch{}
     S.view=S.sel?"exp":"inicio"; renderList(); render(); toast(`Expedientes de ${t.nombre}`); return; }
-  if (a==="ciSesion"||a==="ciPortal"){ S.ciCond=$("#ci-cond")?.value||""; const texto=textoConsentimiento(p, S.ciCond);
-    if (!(S.ciCond||"").trim() && !arm(b,"cicond"+a,"Sin condiciones: ¿continuar?")){ toast("Conviene escribir las condiciones de participación; si no, quedará \"Dato pendiente de recabar\"."); return; } armed=null;
+  if (a==="ciSesion"||a==="ciPortal"){ S.ciCond=ciCond($("#ci-cond")?.value); const texto=textoConsentimiento(p, S.ciCond);
+    armed=null;
     if (a==="ciSesion"){ S.firmaCI={texto}; render(); $("#detail").scrollTop=0; return; }
     try{ await S.api.enviarConsentimientoPortal(p.id, texto); toast("Consentimiento enviado al portal. La persona lo firma al entrar con su código."); }catch(e){ toast(e?.message||"No se pudo enviar."); }
     return cargarConsent(p.id); }
@@ -15011,6 +15024,9 @@ const CI_ESTADO = { sin_consentimiento:["Sin consentimiento registrado",""], pen
   requiere_actualizacion:["Requiere actualización justificada","estado-pendiente"], cancelado:["Cancelado",""] };
 const CI_ROL = { consultante:"Persona consultante", representante:"Representante legal", representante_2:"Segundo representante legal", asentimiento:"Asentimiento del menor",
   participante:"Participante", profesional:"Profesional que informa", testigo:"Testigo" };
+/* Condiciones estándar de todos los consentimientos (Director, 29/12/2026, R-CLI-CI-01): el campo llega lleno y se puede ajustar por persona */
+const CI_COND_BASE = "Las sesiones son semanales o cada 15 días, con duración de 50 a 60 minutos. El horario se acuerda según la disponibilidad. Las cancelaciones se avisan con al menos 24 horas de anticipación. La comunicación es exclusivamente por los canales oficiales de CEMEPI.";
+const ciCond = v => String(v??"").trim() || CI_COND_BASE;
 const CI_SERV = [["individual","Psicoterapia individual"],["pareja","Psicoterapia de pareja"],["familiar","Psicoterapia familiar"],["grupal","Psicoterapia grupal"],["evaluacion","Evaluación psicológica"]];
 const ciPill = e => { const [t,c]=CI_ESTADO[e]||[e,""]; return `<span class="pill ${c}">${esc(t)}</span>`; };
 const ciQuien = r => r.etiqueta || (CI_ROL[r.rol]||r.rol) + (r.orden>1 && r.rol!=="participante" && r.rol!=="testigo" ? " "+r.orden : "");
@@ -15037,7 +15053,7 @@ function ciPanelHtml(p, admin){
   if (!S.api?.ciLista || p.nuevo || S.ci.v2===false) return "";
   if (S.ciCfg===undefined){ S.ciCfg=null; S.api.ciConfig?.().then(c=>{ S.ciCfg=c||{}; render(); }).catch(()=>{ S.ciCfg={}; }); }
   if (admin && S.ciCfg?.administrativos_gestionan!=="true") return "";
-  if (S.ci.for!==p.id){ S.ci={...S.ci, for:p.id, data:null, vista:null, enlace:null, abierto:S.ci.abrirEn===p.id}; ciCargar(p); }
+  if (S.ci.for!==p.id){ S.ciCond=null; S.ci={...S.ci, for:p.id, data:null, vista:null, enlace:null, abierto:S.ci.abrirEn===p.id}; ciCargar(p); }
   const d=S.ci.data, act=ciActual(), est=Array.isArray(d)?ciEstadoDe(act):null;
   const barra=`<div class="ci-barra"><button class="btn sm${est==="firmado"?"":" primary"}" type="button" data-act="ci2Abrir" aria-expanded="${S.ci.abierto}">✍️ Consentimiento informado</button>
     ${d===null?`<span class="status">Revisando…</span>`:d.error?`<span class="status">${esc(d.error)}</span>`:ciPill(est)}
@@ -15100,7 +15116,8 @@ function ciPrepararHtml(p, c, est){
       ${["pareja","familiar","grupal"].includes(serv)?`<div class="fld"><label for="ci2-n">Personas que firman su propio consentimiento</label><input id="ci2-n" type="number" min="1" max="8" value="${serv==="pareja"?2:serv==="grupal"?1:3}"></div>`:""}
     </div>
     ${serv==="evaluacion"?`<div class="fld"><label for="ci2-prop">Propósito de la evaluación *</label><input id="ci2-prop" maxlength="300" placeholder="Ej. Orientar el plan de atención"></div>`:""}
-    <div class="fld"><label for="ci2-cond">Condiciones administrativas (frecuencia, duración, cancelaciones y honorarios)</label><textarea id="ci2-cond" style="min-height:56px" placeholder="Ej. Sesiones semanales de 50 minutos. Las cancelaciones se avisan con 24 horas.">${esc(S.ciCond||"")}</textarea></div>
+    <div class="fld"><label for="ci2-cond">Condiciones administrativas (frecuencia, duración, cancelaciones y honorarios)</label><textarea id="ci2-cond" style="min-height:120px">${esc(ciCond(S.ciCond))}</textarea>
+      <span class="status">Texto estándar de CEMEPI para todos los consentimientos. Cámbialo solo si acordaste algo distinto con la persona o para agregar los honorarios.</span></div>
     <div class="actions"><button class="btn primary" type="button" data-act="ci2Preparar">Preparar consentimiento</button>${c?`<button class="btn" type="button" data-act="ci2Vista" data-v="">Volver</button>`:""}</div>`;
 }
 async function ciTextoParaMostrar(p, c, papel){
@@ -15361,7 +15378,7 @@ document.addEventListener("click", async ev=>{
   const c=ciActual(), recargar=async()=>{ S.ciT=undefined; S.ciS=undefined; await ciCargar(p); };
   if (a==="ci2Abrir"){ S.ci.abierto=!S.ci.abierto; S.ci.vista=null; return render(); }
   if (a==="ci2Vista"){ S.ci.vista=b.dataset.v||null; S.ci.revocar=false; if (S.ci.vista!=="enlace") S.ci.enlace=null; render(); if (S.ci.vista==="profesional") setTimeout(()=>activarPad("padCI2"),30); $("#ci-sec")?.scrollIntoView({block:"start"}); return; }
-  if (a==="ci2Preparar"){ S.ciCond=$("#ci2-cond")?.value||"";
+  if (a==="ci2Preparar"){ S.ciCond=ciCond($("#ci2-cond")?.value);
     const o={ servicio:$("#ci2-serv").value, modalidad:$("#ci2-mod").value, plantilla:$("#ci2-pl").value||S.ci.sug||null, condiciones:S.ciCond, participantes:+($("#ci2-n")?.value||1), proposito:$("#ci2-prop")?.value||null };
     if (o.servicio==="evaluacion" && !(o.proposito||"").trim()){ toast("Escribe el propósito de la evaluación."); return; }
     b.disabled=true; b.textContent="Preparando…";
@@ -15529,7 +15546,7 @@ render();
     $("#asjBtn").hidden = !((S.api.asisNivel||0)>=1 || S.rol==="superusuario");
     if (S.rol && location.hash.startsWith("#observatorio")) setTimeout(()=>rdAccion("rendimiento"),0);   /* P56 · recargar conserva la vista */
     { const q=new URLSearchParams(location.search).get("qr"); if (q){ S.qrPend=q; history.replaceState(null,"",location.pathname); setTimeout(()=>asisAccion("miasis",null),0); } }
-    if (S.rol && !S.qrPend) asisCargar().catch(()=>{});   /* también muestra el botón de supervisión a jefes directos */
+    if (S.rol && !S.qrPend) asisLigera().catch(()=>{});   /* también muestra el botón de supervisión a jefes directos */
     $("#ctrBtn").hidden = !["superusuario","direccion","psicologo","administrativo","admin_sede"].includes(S.rol);
     if (ES_SEDE()){ S.sedeF=S.miSede; }
     /* Administrativo = trabajador: sin expedientes ni directorio; solo lo suyo como trabajador */

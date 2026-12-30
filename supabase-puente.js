@@ -32,6 +32,11 @@ const CACHE_ON = true, CACHE_TTL = 30000;
 const CACHE_TABLAS = new Set(["sedes","entidades_fiscales","sede_entidad","colaboradores","perfiles","asignaciones","areas","puestos","posiciones",
   "sol_tipos","acu_plantillas","acu_plantilla_versiones","acu_anexos","config_seguridad","doc_tipos","doc_categorias","inc_rutas","inc_criterios","inc_escala","terapeutas"]);
 const RPC_LECTURA = new Set(["mi_colaborador","nivel_maximo"]);
+/* INC-016: consultas que el servidor declara de solo lectura (STABLE). No se guardan, pero no vacían los catálogos y dos iguales al mismo tiempo se piden una vez.
+   Agregar aquí solo funciones STABLE: una que escriba debe seguir vaciando la caché. */
+const RPC_SIN_CAMBIOS = new Set(["huella_tabla","asis_aplica","asis_visibles","resumen_asistencia","avisos_jornada","jornada_hoy","avisos_inicio","can_resumen","ci_tablero",
+  "des_pendientes","des_ciclos_lista","obj_lista","mis_firmas_pendientes","rend_casos_resumen","rend_sede_pendientes","rend_mis_sedes","mis_comunicados","solicitudes_por_resolver",
+  "privacidad_estado_personal","mfa_activo","edi_puede_leer","sol_personas","acu_configuro","acu_apruebo","cat_edito","cat_valido","catalogo_resumen"]);
 const _cache = new Map(), _vuelo = new Map();
 const _resp = o => new Response([101,204,205,304].includes(o.status) ? null : o.body, { status: o.status, headers: o.headers });
 async function fetchCache(input, init = {}){
@@ -40,7 +45,7 @@ async function fetchCache(input, init = {}){
   const rest = p.startsWith("/rest/v1/"), rpc = p.startsWith("/rest/v1/rpc/") ? p.slice(13) : null, tabla = rest && !rpc ? p.slice(9) : null;
   const lectura = (met === "GET" || met === "HEAD") || (met === "POST" && rpc && RPC_LECTURA.has(rpc));
   if (!CACHE_ON || !rest) return fetch(input, init);
-  if (!lectura){ _cache.clear(); catVaciar(); return fetch(input, init); }
+  if (!lectura && !(met === "POST" && rpc && RPC_SIN_CAMBIOS.has(rpc))){ _cache.clear(); catVaciar(); return fetch(input, init); }
   const h = new Headers(init.headers || {});
   const k = [met, url, h.get("Authorization") || "", h.get("Accept") || "", h.get("Prefer") || "", h.get("Range") || "", typeof init.body === "string" ? init.body : ""].join("\u0001");
   const guardable = (tabla && CACHE_TABLAS.has(tabla)) || (rpc && RPC_LECTURA.has(rpc));
@@ -72,8 +77,12 @@ const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistS
 /* ---------- Avisos de cambio: cada vista se vuelve a consultar al guardar ---------- */
 const subs = new Map();
 const avisar = tabla => (subs.get(tabla) || new Set()).forEach(f => f(true));   /* tras guardar: consulta completa, sin esperar la huella */
-window.addEventListener("focus", () => subs.forEach(s => s.forEach(f => f())));
-setInterval(() => { if (!document.hidden) subs.forEach(s => s.forEach(f => f())); }, 60000);
+/* INC-016: el expediente abierto (notas y documentos) se revisa cada minuto; las listas generales, cada 3. Al volver a la ventana se
+   revisa todo, con 30 s de separación como mínimo. Lo que guarda la propia persona se actualiza al momento (avisar). */
+let subsUlt = Date.now(), subsVuelta = 0;
+const revisarSubs = todo => { if (todo) subsUlt = Date.now(); subs.forEach(s => s.forEach(f => { if (todo || f.detalle) f(); })); };
+window.addEventListener("focus", () => { if (Date.now() - subsUlt >= 30000) revisarSubs(true); });
+setInterval(() => { if (!document.hidden) revisarSubs(++subsVuelta % 3 === 0); }, 60000);
 
 /* P28 · Fase 3: mensajes técnicos → mensajes claros que dicen qué hacer. Los mensajes en español de las funciones
    de la base (raise exception) se conservan tal cual. El texto técnico original queda en la consola para soporte. */
@@ -190,6 +199,7 @@ function consulta(col, filtro){
         return ejecutar().then(s => { if (!vivo) return;
         const firma = JSON.stringify(s.docs.map(d => [d.id, d.data()]));
         if (firma === previo) return; previo = firma; next(s); }).catch(e => vivo && onErr && onErr(e)); };
+      f.detalle = !!filtro;
       if (!subs.has(m.tabla)) subs.set(m.tabla, new Set()); subs.get(m.tabla).add(f); f();
       return () => { vivo = false; subs.get(m.tabla).delete(f); }; },
     doc: id => refDoc(col, id || crypto.randomUUID()),
@@ -536,6 +546,24 @@ const cemepi = {
   async guardarSede(s){ const row = { nombre: s.nombre.trim(), clave: s.clave.trim().toUpperCase(), activa: s.activa !== false };
     if (s.id){ await actualizarV("sedes", s.id, row); return; } const { error } = await sb.from("sedes").insert(row); if (error) fallo(error); },
   /* ---------- Módulo 03 · Asistencia y jornadas (todo se valida en la base: RLS + funciones) ---------- */
+  /* INC-016 · Al entrar: solo lo propio, con la misma forma que asisDatos. «personas» se llena solo si ve a alguien más (jefaturas). */
+  async asisPropio(desde, hasta){
+    const [cf, yoR] = await Promise.all([sb.from("asistencia_config").select("clave,valor"), sb.rpc("mi_colaborador")]);
+    if (cf.error) fallo(cf.error); if (yoR.error) fallo(yoR.error);
+    const yo = yoR.data, base = { config: Object.fromEntries((cf.data || []).map(c => [c.clave, c.valor])), yo, aplica: false, horarios: [], asignaciones: [], jornadas: [], marcas: [], ajustes: [],
+      solicitudes: [], incidencias: [], actividades: [], categorias: [], politicas: [], cortes: [], personas: [], sedes: [], sedeEnt: [], entidades: [], acordados: [], avisosJor: [], movimientos: [],
+      movCorrecciones: [], movAjustes: [], fallos: [], fallosPropios: [] };
+    if (!yo) return base;
+    const ini = desde + "T00:00:00-06:00", fin = hasta + "T23:59:59-06:00", nivel = (asisNivel || 0) >= 1 || rol === "superusuario";
+    const [ap, vis, ho, ha, ma, aj, so, inc] = await Promise.all([sb.rpc("asis_aplica", { p_col: yo }), nivel ? { data: [] } : sb.rpc("asis_visibles"),
+      sb.from("horarios").select("*"), sb.from("horario_asignaciones").select("*").eq("colaborador_id", yo),
+      sb.from("marcas").select("id,colaborador_id,tipo,momento,sede_id,modalidad,metodo").eq("colaborador_id", yo).gte("momento", ini).lte("momento", fin).order("momento"),
+      sb.from("marca_ajustes").select("*").eq("colaborador_id", yo).gte("momento", ini).lte("momento", fin),
+      sb.from("asistencia_solicitudes").select("*").eq("colaborador_id", yo).order("creado_en", { ascending: false }).limit(100),
+      sb.from("incidencias").select("*").eq("colaborador_id", yo).gte("fecha", desde)]);
+    for (const r of [ap, ho, ha, ma, aj, so, inc]) if (r.error) fallo(r.error);   /* sin datos seguros no se dibuja «Hoy»: mejor nada que «Sin entrada» */
+    if ((vis.data || []).some(v => (v?.asis_visibles ?? v) !== yo)){ const p = await sb.rpc("resumen_asistencia", { p_desde: desde, p_hasta: hasta, p_sede: null }); base.personas = p.error ? [] : p.data || []; }
+    return { ...base, aplica: !!ap.data, horarios: ho.data, asignaciones: ha.data, marcas: ma.data, ajustes: aj.data, solicitudes: so.data, incidencias: inc.data }; },
   async asisDatos(desde, hasta){
     /* P97: lo propio se pide aparte y filtrado por persona (≈20 ms); la consulta general evalúa el permiso fila por fila
        y con jefaturas o sedes amplias llegaba al límite de 8 s: si fallaba, «Mi asistencia» quedaba vacía sin avisar. */
@@ -941,6 +969,12 @@ const cemepi = {
   async compPorVerificar(){ const { data, error } = await sb.rpc("competencias_por_verificar"); if (error) return []; return data || []; },
   /* ---------- Catálogo maestro de puestos y competencias (migraciones 050/051) ----------
      Asignar un perfil o evaluar una competencia NUNCA concede accesos (lo garantiza la base). */
+  /* INC-016: para saber si alguien ve el catálogo (edita o acompaña a otras personas) no hace falta bajarlo completo */
+  async catAcompana(){
+    const [e, y] = await Promise.all([sb.rpc("cat_edito"), sb.rpc("mi_colaborador")]); if (e.data) return true; if (!y.data) return false;
+    const r = await sb.from("relaciones").select("desde,hasta").eq("de_id", y.data).in("tipo", ["administrativa", "supervision_clinica"]); if (r.error) fallo(r.error);
+    const d = new Date(), hoy = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    return (r.data || []).some(x => x.desde <= hoy && (!x.hasta || x.hasta >= hoy)); },
   async catDatos(){
     /* P89: el grafo y el banco de selección se piden al mismo tiempo que el catálogo (antes, en dos esperas encadenadas al final) */
     const extras = Promise.all([this.grafoDatos(), this.selDatos()]);

@@ -2010,5 +2010,11 @@ cemepi.identidadTutorGuardar=async(e,n,par,m)=>{ const i=window.__ident[e]; if (
 })();
 if (typeof window.__vcPreparar==="function") window.__vcPreparar();   /* P83 · vista por cuenta y perfil: configura antes de que la app lea S.api */
 
+/* INC-016 · al entrar solo lo propio (misma forma que asisDatos); «personas» solo para jefaturas */
+if (cemepi.asisDatos && !cemepi.asisPropio) cemepi.asisPropio=async(d,h)=>{ const r=await cemepi.asisDatos(d,h), yo=x=>x.colaborador_id===r.yo; window.__asisLigera=(window.__asisLigera||0)+1;
+  for (const k of ["asignaciones","marcas","ajustes","solicitudes","incidencias"]) r[k]=(r[k]||[]).filter(yo);
+  for (const k of ["jornadas","actividades","categorias","politicas","cortes","sedes","sedeEnt","entidades","acordados","avisosJor","movimientos","movCorrecciones","movAjustes"]) r[k]=[];
+  if ((cemepi.asisNivel||0)>=1 || !(r.personas||[]).some(p=>p.colaborador_id!==r.yo)) r.personas=[]; return r; };
+
 /* P92 · tablet compartida: cerrar la sesión tras la confirmación (en la app real lo hace el puente) */
 if (!cemepi.cerrarSesion) cemepi.cerrarSesion=()=>__sesSalirDemo("manual");
