@@ -1088,3 +1088,4 @@ ul.pend.mov-lista li{display:block;border-left-color:var(--accent,#0560BD)}
 /* P103 · Cambios documentales */
 .cdoc .pill{background:rgba(31,78,121,.1);color:#1f4e79}.cdoc .pill.prio{background:#fde8e6;color:#b42318}
 @media (prefers-color-scheme:dark){.cdoc .pill{background:rgba(140,180,230,.18);color:#cfe0f5}.cdoc .pill.prio{background:rgba(240,113,103,.2);color:#f5b1aa}}
+#rgCedula2Fld:not([hidden]){display:contents}   /* P122: conserva el espacio del formulario de alta */

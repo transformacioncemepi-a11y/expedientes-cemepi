@@ -61,7 +61,7 @@ function catVaciar(){ _cat = {}; }
 function catalogo(t){ const c = _cat[t]; if (c && Date.now() - c.t < 60000) return c.p;
   const p = (async () => { let q = sb.from(t).select(t === "perfiles" ? PERFILES_COLS : "*"); if (t === "sede_entidad") q = q.is("hasta", null); const r = await q; if (r.error) delete _cat[t]; return r; })();
   _cat[t] = { p, t: Date.now() }; return p; }
-const PERFILES_COLS = "id,email,nombre,cedula,telefono,sede,rol,rol_solicitado,modalidad,estado,created_at,autorizado_en,desactivado_en,invitado_en";
+const PERFILES_COLS = "id,email,nombre,cedula,cedula2,cedula2_grado,telefono,sede,rol,rol_solicitado,modalidad,estado,created_at,autorizado_en,desactivado_en,invitado_en";
 async function catQ(t, f = {}){ const r = await catalogo(t); if (r.error) return r; let d = (r.data || []).slice();
   if (f.activa) d = d.filter(x => x.activa);
   if (f.roles) d = d.filter(x => f.roles.includes(x.rol));
@@ -151,8 +151,9 @@ const MAP = {
       if (d.revision !== undefined) o.revision = d.revision || null;
       if (d.fecha !== undefined) o.fecha = fecha(d.fecha); return o; } },
   terapeutas: { tabla: "terapeutas", campo: {},
-    from: r => ({ nombre: r.nombre, cedula: r.cedula || "", sede: r.sede || "", uid: r.user_id || "", activo: r.activo, creado: ms(r.created_at) }),
-    to: d => { const o = {}; for (const k of ["nombre", "cedula", "sede"]) if (d[k] !== undefined) o[k] = d[k];
+    from: r => ({ nombre: r.nombre, cedula: r.cedula || "", cedula2: r.cedula2 || "", cedula2Grado: r.cedula2_grado || "", sede: r.sede || "", uid: r.user_id || "", activo: r.activo, creado: ms(r.created_at) }),
+    to: d => { const o = {}; for (const k of ["nombre", "cedula", "sede", "cedula2"]) if (d[k] !== undefined) o[k] = d[k];
+      if (d.cedula2Grado !== undefined) o.cedula2_grado = d.cedula2Grado;
       if ("uid" in d) o.user_id = d.uid || null; return o; } },
   cuentas: { tabla: "perfiles", campo: {}, soloLectura: true,
     from: r => ({ email: r.email || "", nombre: r.nombre || "", rol: r.rol, estado: r.estado, sede: r.sede || "" }), to: () => ({}) },
@@ -215,7 +216,7 @@ async function cargarSedesRegistro(){
   $("#rgSede").innerHTML = `<option value="">Selecciona tu sede</option>` +
     (data || []).map(s => `<option value="${s.nombre.replace(/"/g, "&quot;")}">${s.nombre}</option>`).join("");
 }
-$("#rgTipo").addEventListener("change", () => { $("#rgCedulaFld").hidden = !$("#rgTipo").value.startsWith("psicologo");
+$("#rgTipo").addEventListener("change", () => { $("#rgCedulaFld").hidden = $("#rgCedula2Fld").hidden = !$("#rgTipo").value.startsWith("psicologo");
   $("#rgDirNota").hidden = $("#rgTipo").value !== "direccion";
   $("#rgSedeNota").hidden = $("#rgTipo").value !== "admin_sede";
   $("#rgEmpNota").hidden = $("#rgTipo").value !== "administrativo";
@@ -341,16 +342,20 @@ async function esperarAcceso(){
       $("#lgRegistro").onsubmit = async ev => {
         ev.preventDefault(); aviso("");
         const [tipo, modalidad] = $("#rgTipo").value.split("|"), nombre = $("#rgNombre").value.trim(), cedula = $("#rgCedula").value.trim();
+        const cedula2 = tipo === "psicologo" ? $("#rgCedula2").value.trim() : "", grado2 = tipo === "psicologo" ? $("#rgGrado2").value : "";
         const tel = $("#rgTel").value.trim(), sede = $("#rgSede").value, pass = $("#rgPass").value;
         if (nombre.split(/\s+/).length < 2){ aviso("Escribe tu nombre completo."); return; }
-        if (tipo === "psicologo" && cedula.length < 5){ aviso("Escribe tu cédula profesional."); return; }
+        if (tipo === "psicologo" && cedula.length < 5){ aviso("Escribe tu cédula profesional de licenciatura."); return; }
+        if (cedula2 && !/^[0-9A-Za-z-]{4,20}$/.test(cedula2)){ aviso("Revisa tu segunda cédula: solo números o letras, sin espacios."); return; }
+        if (cedula2 && cedula2 === cedula){ aviso("La segunda cédula es igual a la de licenciatura."); return; }
+        if (!!cedula2 !== !!grado2){ aviso(cedula2 ? "Elige el grado de tu segunda cédula." : "Escribe el número de tu segunda cédula o quita el grado."); return; }
         if (!sede && tipo !== "direccion"){ aviso("Selecciona tu sede."); return; }
         if (tel.replace(/\D/g, "").length < 10){ aviso("Escribe un teléfono de 10 dígitos."); return; }
         if (pass.length < 10){ aviso("La contraseña debe tener al menos 10 caracteres."); return; }
         $("#rgBtn").disabled = true;
         const { data, error } = await sb.auth.signUp({ email: $("#rgEmail").value.trim(), password: pass,
           options: { emailRedirectTo: location.origin + location.pathname,
-            data: { nombre, cedula: tipo === "psicologo" ? cedula : "", telefono: tel, sede, rol_solicitado: tipo, modalidad: tipo === "psicologo" ? (modalidad || "nomina") : null } } });
+            data: { nombre, cedula: tipo === "psicologo" ? cedula : "", cedula2, cedula2_grado: grado2, telefono: tel, sede, rol_solicitado: tipo, modalidad: tipo === "psicologo" ? (modalidad || "nomina") : null } } });
         $("#rgBtn").disabled = false;
         if (error){
           aviso(/registered|already/i.test(error.message) ? "Ese correo ya tiene una cuenta. Entra con él o usa «Olvidé mi contraseña»."
@@ -478,7 +483,7 @@ const db = {
   doc(path){
     if (/^data\/users\/[^/]+\/perfil$/.test(path)) return {
       async get(){ const data = await leerPerfil(usuario.id);
-        return { exists: !!data, data: () => data ? { nombre: data.nombre || "", cedula: data.cedula || "", telefono: data.telefono || "", sede: data.sede || "", firma: data.firma || "", firmaW: data.firma_w || 0, firmaH: data.firma_h || 0 } : undefined }; },
+        return { exists: !!data, data: () => data ? { nombre: data.nombre || "", cedula: data.cedula || "", cedula2: data.cedula2 || "", cedula2Grado: data.cedula2_grado || "", telefono: data.telefono || "", sede: data.sede || "", firma: data.firma || "", firmaW: data.firma_w || 0, firmaH: data.firma_h || 0 } : undefined }; },
       async set(v){ const { error } = await sb.from("perfiles").update({ telefono: v.telefono || "", firma: v.firma || null, firma_w: v.firmaW || null, firma_h: v.firmaH || null }).eq("id", usuario.id);
         if (error) throw err(error); } };
     const [col, id] = path.split("/"); return refDoc(col, id);
@@ -1184,7 +1189,7 @@ const cemepi = {
   async gestionar(id, estado, nuevoRol, sede){ const { error } = await sb.rpc("gestionar_usuario", { p_id: id, p_estado: estado, p_rol: nuevoRol, p_sede: sede || "" });
     if (error) fallo(error); avisar("terapeutas"); },
   async asignarContrasena(id, pass){ const { error } = await sb.rpc("asignar_contrasena", { p_id: id, p_password: pass }); if (error) fallo(error); },
-  async editarUsuario(id, nombre, cedula, telefono){ const { error } = await sb.rpc("editar_datos_usuario", { p_id: id, p_nombre: nombre, p_cedula: cedula, p_telefono: telefono });
+  async editarUsuario(id, nombre, cedula, telefono, cedula2 = null, grado = null){ const { error } = await sb.rpc("editar_datos_usuario", { p_id: id, p_nombre: nombre, p_cedula: cedula, p_telefono: telefono, ...(cedula2 === null ? {} : { p_cedula2: cedula2, p_cedula2_grado: grado || "" }) });
     if (error) fallo(error); avisar("terapeutas"); },
   async cambiarMiContrasena(pass){ const { error } = await sb.auth.updateUser({ password: pass }); if (error) fallo(error); },
   // 167: cada persona ve el Reglamento de la entidad de su sede (RLS); el Superusuario ve todos y elige cuál mostrar

@@ -174,7 +174,10 @@
         <small class="hint" id="rgEmpNota" hidden>Administrativo: cuenta de trabajador(a) para consultar tu contrato, el reglamento, tu documentación y tus datos.</small>
         <small class="hint" id="rgDirNota" hidden>Los directivos ven y editan toda la plataforma. Esta solicitud solo la autoriza el superusuario. La sede es opcional.</small>
         <small class="hint" id="rgModNota" hidden>Como psicólogo independiente colaboras por comisión, sin contrato individual de trabajo ni sueldo. La Dirección confirma tu modalidad al autorizar tu cuenta.</small></div>
-      <div class="fld" id="rgCedulaFld"><label for="rgCedula">Cédula profesional *</label><input id="rgCedula" type="text" inputmode="numeric" maxlength="20"></div>
+      <div class="fld" id="rgCedulaFld"><label for="rgCedula">Cédula profesional de licenciatura *</label><input id="rgCedula" type="text" inputmode="numeric" maxlength="20"></div>
+      <div id="rgCedula2Fld">
+        <div class="fld"><label for="rgCedula2">Segunda cédula, de posgrado (opcional)</label><input id="rgCedula2" type="text" maxlength="20" autocomplete="off"></div>
+        <div class="fld"><label for="rgGrado2">Grado de la segunda cédula</label><select id="rgGrado2"><option value="">Elige el grado</option><option value="especialidad">Especialidad</option><option value="maestria">Maestría</option><option value="doctorado">Doctorado</option></select></div></div>
       <div class="fld"><label for="rgSede">Sede *</label><select id="rgSede" required><option value="">Cargando sedes…</option></select></div>
       <div class="fld"><label for="rgTel">Teléfono *</label><input id="rgTel" type="tel" autocomplete="tel" required maxlength="20" placeholder="10 dígitos"></div>
       <div class="fld"><label for="rgEmail">Correo *</label><input id="rgEmail" type="email" autocomplete="email" required></div>

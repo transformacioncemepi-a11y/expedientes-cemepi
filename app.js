@@ -56,6 +56,14 @@ const terOrden = () => [...S.terapeutas.values()].sort((a,b)=>(a.nombre||"").loc
 const terDeMiSede = () => ES_SEDE() ? terOrden().filter(t=>(t.sede||"")===S.miSede) : terOrden();
 const terElegibles = actual => ES_SEDE() ? terOrden().filter(t=>t.id===actual || ((t.sede||"")===S.miSede && t.activo!==false)) : terOrden();
 const miTerapeuta = () => S.uid ? [...S.terapeutas.values()].find(t=>t.uid===S.uid) : null;
+/* P122: segunda cédula (posgrado), siempre con su grado; la de licenciatura sigue siendo «cedula» */
+const cedGradoOp = sel => `<option value="">Elige el grado</option>${Object.entries(CED_GRADOS).map(([k,l])=>`<option value="${k}"${k===sel?" selected":""}>${l}</option>`).join("")}`;
+function cedula2Txt(o){ return o?.cedula2 && CED_GRADOS[o.cedula2Grado] ? `${CED_GRADOS[o.cedula2Grado]} · Cédula profesional: ${o.cedula2}` : ""; }
+function cedula2Error(c2, g, c1){
+  if (!c2) return g ? "Escribe el número de la segunda cédula o quita el grado." : "";
+  if (!/^[0-9A-Za-z-]{4,20}$/.test(c2)) return "Revisa la segunda cédula: solo números o letras, sin espacios.";
+  if (!CED_GRADOS[g]) return "Elige el grado de la segunda cédula.";
+  return c1 && c2===c1 ? "La segunda cédula es igual a la de licenciatura." : ""; }
 const terEtiqueta = t => t ? `${t.nombre||"Sin nombre"}${t.cedula?` · Céd. ${t.cedula}`:""}${t.activo===false?" · histórico (sin acceso)":""}` : "Sin terapeuta asignado";
 
 /* Tablas con desplazamiento: alcanzables con el teclado (WCAG 2.1.1). Solo atributos; no cambia contenido ni permisos. */
@@ -160,7 +168,7 @@ function ctxOf(p){
   const propio = sinDir || !!(ter && ter.uid && ter.uid===S.uid);
   const sede = f.sede || ter?.sede || pf.sede || "";
   return { p, f, ini:f.nombre||PEND, folio:p?.folio||"", edad:age(f.fechaNac), fechaNac:f.fechaNac||"", primera:f.primeraSesion||"",
-    sede, prof:ter?.nombre||(sinDir?pf.nombre:"")||"______________________________", ced:ter?.cedula||(sinDir?pf.cedula:"")||"", notas, sesiones:notas.filter(n=>!n.adendaDe),
+    sede, prof:ter?.nombre||(sinDir?pf.nombre:"")||"______________________________", ced:ter?.cedula||(sinDir?pf.cedula:"")||"", ced2:cedula2Txt(ter||(sinDir?pf:null)), notas, sesiones:notas.filter(n=>!n.adendaDe),
     firma:propio?(pf.firma||""):"", firmaW:pf.firmaW||600, firmaH:pf.firmaH||200,
     lugar: sede==="Atizapán" ? "Atizapán de Zaragoza, Estado de México" : "Ciudad de México" };
 }
@@ -169,7 +177,7 @@ const edadEn = (fn, f) => { if (!fn) return ""; const b=new Date(fn+"T00:00"), n
 function ctxDoc(p, d){
   const c = ctxOf(p), em = d?.emision;
   if (em && d.estado!=="borrador"){
-    Object.assign(c, {prof: em.profesional||c.prof, ced: em.cedula||c.ced, ini: em.iniciales||c.ini, folio: em.folio_expediente||c.folio, sede: em.sede||c.sede,
+    Object.assign(c, {prof: em.profesional||c.prof, ced: em.cedula||c.ced, ced2: cedula2Txt({cedula2:em.cedula2, cedula2Grado:em.cedula2_grado}), ini: em.iniciales||c.ini, folio: em.folio_expediente||c.folio, sede: em.sede||c.sede,
       edad: em.fecha_nac ? edadEn(em.fecha_nac, d.fecha) : c.edad, fechaNac: em.fecha_nac||c.fechaNac});
     const propio = em.terapeuta_user && em.terapeuta_user===S.uid;
     c.firma = propio ? (S.perfil?.firma||"") : "";
@@ -643,7 +651,7 @@ const firmaImgXml = c => { if (!c.firma) return ""; const r=c.firmaH/c.firmaW, m
   let cx=maxW, cy=Math.round(cx*r); if (cy>maxH){ cy=maxH; cx=Math.round(cy/r); }
   return P(imgXml("rIdFirma",cx,cy,2,"Firma"),{jc:"center"}); };
 const firmaXml = c => P("",{before:c.firma?300:900}) + firmaImgXml(c) + P(R("______________________________"),{jc:"center"}) + P(R(c.prof,{b:1}),{jc:"center",before:40})
-  + P(R(rotuloFirma(c.ced),{sz:18}),{jc:"center"}) + P(R(`${CEMEPI_NOMBRE}${c.sede?` · Sede ${c.sede}`:""}`,{sz:18,color:"55688A"}),{jc:"center"});
+  + P(R(rotuloFirma(c.ced),{sz:18}),{jc:"center"}) + (c.ced2?P(R(c.ced2,{sz:18}),{jc:"center"}):"") + P(R(`${CEMEPI_NOMBRE}${c.sede?` · Sede ${c.sede}`:""}`,{sz:18,color:"55688A"}),{jc:"center"});
 function bloques(g, c){
   const t=FORMATOS[g.tipo], k=g.contenido||{};
   return [...(c.marca?[{marca:c.marca}]:[]), {title:t.titulo},{right:`${g.lugar||c.lugar}, a ${fechaLarga(g.fecha||today())}`}, ...(k.destinatario?[{dest:k.destinatario}]:[]),
@@ -668,7 +676,7 @@ function bloquesXml(bl, c){
 }
 function textoPlano(bl, c){
   return bl.map(b=> b.marca?marcaTexto(b.marca) : b.title?b.title.toUpperCase() : b.right?b.right : b.dest?b.dest : b.h?`\n${b.h}` : b.p!=null?b.p
-    : b.table?b.table.map(([k,x])=>`${k}: ${x}`).join("\n") : b.firma?`\n\n______________________________\n${c.prof}\n${rotuloFirma(c.ced)}\n${CEMEPI_NOMBRE}${c.sede?` · Sede ${c.sede}`:""}` : "").join("\n\n")
+    : b.table?b.table.map(([k,x])=>`${k}: ${x}`).join("\n") : b.firma?`\n\n______________________________\n${c.prof}\n${rotuloFirma(c.ced)}${c.ced2?`\n${c.ced2}`:""}\n${CEMEPI_NOMBRE}${c.sede?` · Sede ${c.sede}`:""}` : "").join("\n\n")
     + `\n\n${NOTA_ACLARATORIA}`;
 }
 function hojaAdminXml(c){
@@ -921,13 +929,14 @@ async function pdfEditable(g, c){
   /* Firma */
   let firmaImg=null;
   if (c.firma){ try{ firmaImg = await pdf.embedPng(Uint8Array.from(atob(c.firma.split(",")[1]), ch=>ch.charCodeAt(0))); }catch(e){ console.warn("firma", e); } }
-  espacio(firmaImg?165:110);
+  espacio((firmaImg?165:110)+(c.ced2?13:0));
   if (firmaImg){ y -= 10; let fw=140, fh=fw*firmaImg.height/firmaImg.width; if (fh>54){ fh=54; fw=fh*firmaImg.width/firmaImg.height; }
     page.drawImage(firmaImg,{x:W/2-fw/2, y:y-fh, width:fw, height:fh}); y -= fh+2; }
   else y -= 60;
   page.drawLine({start:{x:W/2-110,y}, end:{x:W/2+110,y}, thickness:0.8, color:tinta});
   y -= 14; centro(c.prof, 10, bold, tinta);
   y -= 13; centro(rotuloFirma(c.ced), 9, font, tinta);
+  if (c.ced2){ y -= 12; centro(c.ced2, 9, font, tinta); }
   y -= 12; centro(`${CEMEPI_NOMBRE}${c.sede?` · Sede ${c.sede}`:""}`, 9, font, gris);
   form.updateFieldAppearances(font);
   return pdf.save();
@@ -1947,7 +1956,8 @@ function miInfoHtml(){
   let cuerpo="";
   if (t==="perfil") cuerpo=`<section class="card">
       ${miFila("Nombre completo", esc(c.nombre||"")||'<span class="status">Dato pendiente de recabar</span>', 2, `<button class="btn sm" type="button" data-act="solTipo" data-t="datos" data-c="nombre">Pedir corrección</button>`)}
-      ${psi||c.cedula?miFila("Cédula profesional", esc(c.cedula||"")||'<span class="status">Dato pendiente de recabar</span>', 2, `<button class="btn sm" type="button" data-act="solTipo" data-t="datos" data-c="cedula">Pedir corrección</button>`):""}
+      ${psi||c.cedula?miFila("Cédula profesional (licenciatura)", esc(c.cedula||"")||'<span class="status">Dato pendiente de recabar</span>', 2, `<button class="btn sm" type="button" data-act="solTipo" data-t="datos" data-c="cedula">Pedir corrección</button>`):""}
+      ${psi||c.cedula?miFila("Segunda cédula (posgrado)", esc(cedula2Txt(S.perfil))||'<span class="status">Sin registrar (opcional)</span>', 2, `<button class="btn sm" type="button" data-act="solTipo" data-t="datos" data-c="cedula2">${S.perfil?.cedula2?"Pedir corrección":"Registrar"}</button>`):""}
       ${miFila("Teléfono de contacto", esc(c.telefono||"")||'<span class="status">Sin registrar</span>', 1, `<button class="btn sm" type="button" data-act="perfil">Editar</button>`)}
       ${miFila("Firma para documentos", S.perfil?.firma?"Cargada":'<span class="status">Sin firma</span>', 1, `<button class="btn sm" type="button" data-act="perfil">Cambiar</button>`)}
       ${miFila("Tipo de usuario", esc(etiquetaRol()), 3)}
@@ -2037,7 +2047,7 @@ async function miAccion(a,b){
 const SOL_ACC=new Set(["misol","bandejaSol","solTab","solNueva","solTipo","solCancelarForm","solBorrador","solRevisar","solVolver","solEnviar","solVer","solCerrarVer","solCancelar","solResponder","solEnviarBorrador","bsVer","bsAccion","bsTipos","bsGuardarTipo","notif","notifIr","notifLeidas","notifCerrar"]);
 const SOL_EST={borrador:["Borrador",""],enviada:["Enviada","estado-pendiente"],en_revision:["En revisión","estado-pendiente"],info_requerida:["Te pidieron información","estado-pendiente"],aprobada:["Resuelta: aprobada","estado-activo"],rechazada:["Resuelta: no aprobada","estado-suspendido"],cancelada:["Cancelada",""]};
 const PASO_TXT={jefe:"Jefe directo",rrhh:"RR. HH.",direccion:"Dirección",sede:"Administración de sede"};
-const SOL_CAMPOS=[["nombre","Nombre completo"],["cedula","Cédula profesional"],["puesto","Puesto o sede (Organización)"],["otro","Otro dato"]];
+const SOL_CAMPOS=[["nombre","Nombre completo"],["cedula","Cédula profesional (licenciatura)"],["cedula2","Segunda cédula (posgrado)"],["puesto","Puesto o sede (Organización)"],["otro","Otro dato"]];
 const solEstG=(e,g)=>g&&e==="info_requerida"?["Esperando respuesta de la persona","estado-pendiente"]:SOL_EST[e]||[e,""];
 const solAbierta=e=>["borrador","enviada","en_revision","info_requerida"].includes(e);
 async function solCargar(){
@@ -2060,12 +2070,12 @@ function solFormHtml(){
       <p class="status" style="margin:0 0 10px">Elige qué necesitas. Podrás revisarla antes de enviarla.</p>
       <div class="fmt-grid">${asis?`<article class="fmt"><div class="fmt-h"><b>Vacaciones, permisos o corrección de asistencia</b></div><p>Se piden en Mi asistencia; aparecerán también en esta lista.</p><button class="btn sm primary" type="button" data-act="miasis">Ir a Mi asistencia</button></article>`:""}
       ${(S.sol?.tipos||[]).filter(x=>x.activo&&(x.aplica||[]).includes(S.rol)).map(x=>`<article class="fmt"><div class="fmt-h"><b>${esc(x.nombre)}</b></div><p>${esc(x.descripcion||"")}</p><p class="status" style="margin:0">La revisa: ${x.pasos.map(p=>PASO_TXT[p]).join(" → ")}</p><button class="btn sm primary" type="button" data-act="solTipo" data-t="${x.clave}">Elegir</button></article>`).join("")}</div></section>`; }
-  const datos=f.tipo==="datos"?`${fld("solCampo","Dato a corregir *",f.campo||"nombre",{opts:SOL_CAMPOS})}${fld("solValor",f.campo==="cedula"?"Cédula correcta *":f.campo==="nombre"?"Nombre correcto *":"Valor correcto",f.valor||"",{span:2})}`:"";
+  const datos=f.tipo==="datos"?`${fld("solCampo","Dato a corregir *",f.campo||"nombre",{opts:SOL_CAMPOS})}${fld("solValor",f.campo==="cedula"?"Cédula correcta *":f.campo==="cedula2"?"Número de la segunda cédula *":f.campo==="nombre"?"Nombre correcto *":"Valor correcto",f.valor||"",{span:2})}<div class="fld" id="solGradoFld"${f.campo==="cedula2"?"":" hidden"}><label for="solGrado">Grado *</label><select id="solGrado">${cedGradoOp(f.grado)}</select></div>`:"";
   const area=f.tipo==="apoyo"?fld("solArea","¿A qué área?",f.area||"Recursos Humanos",{opts:["Recursos Humanos","Administración","Operación de sede","Supervisión clínica","Documentos","Capacitación","Otra"].map(x=>[x,x])}):"";
   if (f.revisar) return `<section class="note"><div class="note-h"><h3>Revisa tu solicitud</h3></div>
-      <dl class="dl"><dt>Tipo</dt><dd>${esc(t?.nombre||f.tipo)}</dd>${f.tipo==="datos"?`<dt>Dato</dt><dd>${esc(SOL_CAMPOS.find(c=>c[0]===f.campo)?.[1]||f.campo)}: <b>${esc(f.valor||"")}</b></dd>`:""}${f.area?`<dt>Área</dt><dd>${esc(f.area)}</dd>`:""}
+      <dl class="dl"><dt>Tipo</dt><dd>${esc(t?.nombre||f.tipo)}</dd>${f.tipo==="datos"?`<dt>Dato</dt><dd>${esc(SOL_CAMPOS.find(c=>c[0]===f.campo)?.[1]||f.campo)}: <b>${esc(f.valor||"")}${f.campo==="cedula2"?" · "+esc(CED_GRADOS[f.grado]||""):""}</b></dd>`:""}${f.area?`<dt>Área</dt><dd>${esc(f.area)}</dd>`:""}
       <dt>Detalle</dt><dd style="white-space:pre-line">${esc(f.detalle)}</dd><dt>La revisa</dt><dd>${(t?.pasos||[]).map(p=>PASO_TXT[p]).join(" → ")}</dd>
-      <dt>Qué pasa después</dt><dd>Recibirás un folio y verás aquí quién la tiene y su respuesta. Mientras no se resuelva, puedes cancelarla.${f.tipo==="datos"&&["nombre","cedula"].includes(f.campo)?" Si se aprueba, el dato se corrige solo en tu cuenta, en tus firmas y en los directorios.":""}</dd></dl>
+      <dt>Qué pasa después</dt><dd>Recibirás un folio y verás aquí quién la tiene y su respuesta. Mientras no se resuelva, puedes cancelarla.${f.tipo==="datos"&&["nombre","cedula","cedula2"].includes(f.campo)?" Si se aprueba, el dato se corrige solo en tu cuenta, en tus firmas y en los directorios.":""}</dd></dl>
       <div class="actions"><button class="btn primary" type="button" data-act="solEnviar">Enviar solicitud</button><button class="btn" type="button" data-act="solVolver">Volver a editar</button></div></section>`;
   return `<section class="note"><div class="note-h"><h3>${esc(t?.nombre||"Solicitud")}</h3><button class="btn sm" type="button" data-act="solCancelarForm">Cancelar</button></div>
     <p class="status" style="margin:0 0 8px">${esc(t?.descripcion||"")} Escribe con calma: lo que escribes se guarda como borrador mientras tanto.</p>
@@ -2080,13 +2090,13 @@ function solDetalleHtml(gestion){
   const ev=(d.ev||[]).map(e=>`<li><div><b>${esc(e.accion.charAt(0)+e.accion.slice(1).toLowerCase())}</b> · <span class="status">${new Date(e.momento).toLocaleString("es-MX",{dateStyle:"short",timeStyle:"short"})}</span>${e.texto?`<br>${esc(e.texto)}`:""}</div></li>`).join("");
   const acc = gestion ? `${fld("bsTxt","Respuesta para la persona (obligatoria para pedir información o no aprobar)","",{area:1,span:3,rows:2,ph:"Sin diagnósticos ni datos de consultantes."})}
       <div class="actions">${s.estado==="enviada"?`<button class="btn" type="button" data-act="bsAccion" data-a="tomar">Tomar en revisión</button>`:""}<button class="btn" type="button" data-act="bsAccion" data-a="pedir_info">Pedir información</button><button class="btn danger" type="button" data-act="bsAccion" data-a="rechazar">No aprobar</button><button class="btn primary" type="button" data-act="bsAccion" data-a="aprobar">Aprobar${(s.pasos||[]).length>s.paso+1?" y pasar al siguiente":""}</button></div>
-      ${s.tipo==="datos"&&["nombre","cedula"].includes(s.datos?.campo)?`<p class="status" style="margin:0">Al aprobarla, el dato se corrige en la cuenta (y en Terapeutas y Colaboradores). Solo puede aprobarla quien administra esa cuenta.</p>`:""}`
+      ${s.tipo==="datos"&&["nombre","cedula","cedula2"].includes(s.datos?.campo)?`<p class="status" style="margin:0">Al aprobarla, el dato se corrige en la cuenta (y en Terapeutas y Colaboradores). Solo puede aprobarla quien administra esa cuenta.</p>`:""}`
     : s.estado==="info_requerida" ? `${fld("solResp","Tu respuesta *","",{area:1,span:3,rows:2})}<div class="actions"><button class="btn primary" type="button" data-act="solResponder">Enviar respuesta</button><button class="btn" type="button" data-act="solCancelar">Cancelar solicitud</button></div>`
     : s.estado==="borrador" ? `<div class="actions"><button class="btn primary" type="button" data-act="solEnviarBorrador">Enviar ahora</button><button class="btn" type="button" data-act="solCancelar">Descartar</button></div>`
     : solAbierta(s.estado) ? `<div class="actions"><button class="btn" type="button" data-act="solCancelar">Cancelar solicitud</button></div>` : "";
   return `<section class="note"><div class="note-h"><h3>${esc(t?.nombre||s.tipo)} <span class="status">${esc(s.folio||"Borrador")}</span></h3><button class="btn sm" type="button" data-act="solCerrarVer">Cerrar</button></div>
     <p style="margin:0 0 6px"><span class="pill ${ec}">${et}</span>${quien?` · <b>${esc(quien.nombre)}</b>${quien.sede?" · "+esc(quien.sede):""}`:""}${s.vence&&solAbierta(s.estado)?` · <span class="status">atender antes del ${fechaTxt(s.vence)}${s.vence<asisHoy()?" (atrasada)":""}</span>`:""}</p>
-    ${s.tipo==="datos"?`<p style="margin:0 0 6px">Dato: <b>${esc(SOL_CAMPOS.find(c=>c[0]===s.datos?.campo)?.[1]||s.datos?.campo||"")}</b> → ${esc(s.datos?.valor||"")}</p>`:""}${s.datos?.area?`<p style="margin:0 0 6px">Área: ${esc(s.datos.area)}</p>`:""}
+    ${s.tipo==="datos"?`<p style="margin:0 0 6px">Dato: <b>${esc(SOL_CAMPOS.find(c=>c[0]===s.datos?.campo)?.[1]||s.datos?.campo||"")}</b> → ${esc(s.datos?.valor||"")}${s.datos?.campo==="cedula2"?" · "+esc(CED_GRADOS[s.datos?.grado]||"Sin grado"):""}</p>`:""}${s.datos?.area?`<p style="margin:0 0 6px">Área: ${esc(s.datos.area)}</p>`:""}
     <p style="margin:0 0 8px;white-space:pre-line">${esc(s.detalle)}</p>${s.respuesta?`<p class="banner" style="margin:0 0 8px">Respuesta: ${esc(s.respuesta)}</p>`:""}
     <p style="margin:0 0 4px"><b>Recorrido:</b> ${flujo}</p><ul class="pend">${ev}</ul>${acc}</section>`;
 }
@@ -2137,18 +2147,22 @@ function notifHtml(){ const ns=notifPropias(), sede=(S.notif||[]).filter(x=>x.pa
       ${sede.length?`<ul class="pend">${sede.map(n=>li(n,true)).join("")}</ul>`:`<p class="status">Sin notificaciones recientes en tu sede.</p>`}`:""}`; }
 async function notifCargar(){ if (!S.api?.notificaciones) return; S.notif=await S.api.notificaciones(); const n=notifPropias().filter(x=>!x.leida&&(notifNivel(x)==="accion")).length, b=$("#notifBtn"); notifResumenes();   /* P88 · D-P88-5: el punto se enciende solo con avisos que cambian el trabajo */
   if (b){ b.hidden=false; const d=b.querySelector(".ndot"); if (d) d.hidden=!n; b.setAttribute("aria-label", n?`Notificaciones: ${n} sin leer`:"Notificaciones"); } }
+document.addEventListener("change", e=>{ if (e.target?.id!=="solCampo"||!S.solForm) return;   /* P122: el grado solo se pide para la segunda cédula */
+  Object.assign(S.solForm,{campo:e.target.value, valor:$("#solValor")?.value.trim()||"", detalle:$("#solDet")?.value||""}); render(); $("#solCampo")?.focus(); });
 async function solAccion(a,b){
   const v=id=>($("#"+id)?.value??"").trim(), err=e=>toast(e?.message||"No se pudo completar.");
   if (a==="misol"){ S.view="misol"; S.solVer=null; render(); return solCargar(); }
   if (a==="bandejaSol"){ S.view="bandejaSol"; S.solVer=null; S.bsTipos=false; render(); return solCargar(); }
   if (a==="solTab"){ S.solTab=b.dataset.t; S.solVer=null; return render(); }
   if (a==="solNueva"){ S.solForm={tipo:null, clave:crypto.randomUUID()}; S.solVer=null; if (S.view!=="misol"){ S.view="misol"; render(); return solCargar(); } return render(); }
-  if (a==="solTipo"){ S.solForm={...(S.solForm||{clave:crypto.randomUUID()}), tipo:b.dataset.t, campo:b.dataset.c||S.solForm?.campo}; if (S.view!=="misol"){ S.view="misol"; render(); return solCargar(); } return render(); }
+  if (a==="solTipo"){ S.solForm={...(S.solForm||{clave:crypto.randomUUID()}), tipo:b.dataset.t, campo:b.dataset.c||S.solForm?.campo};
+    if (b.dataset.c==="cedula2"&&!S.solForm.detalle) S.solForm.detalle="Registro de mi segunda cédula profesional."; if (S.view!=="misol"){ S.view="misol"; render(); return solCargar(); } return render(); }
   if (a==="solCancelarForm"){ S.solForm=null; S.editado=false; return render(); }
-  const leer=()=>{ const f=S.solForm; f.detalle=v("solDet")||f.detalle||""; if ($("#solCampo")) f.campo=v("solCampo"); if ($("#solValor")) f.valor=v("solValor"); if ($("#solArea")) f.area=v("solArea"); return f; };
-  const datosDe=f=>f.tipo==="datos"?{campo:f.campo,valor:f.valor||""}:f.tipo==="apoyo"?{area:f.area}:{};
+  const leer=()=>{ const f=S.solForm; f.detalle=v("solDet")||f.detalle||""; if ($("#solCampo")) f.campo=v("solCampo"); if ($("#solValor")) f.valor=v("solValor"); if ($("#solGrado")) f.grado=v("solGrado"); if ($("#solArea")) f.area=v("solArea"); return f; };
+  const datosDe=f=>f.tipo==="datos"?{campo:f.campo,valor:f.valor||"",...(f.campo==="cedula2"?{grado:f.grado||""}:{})}:f.tipo==="apoyo"?{area:f.area}:{};
   if (a==="solRevisar"){ const f=leer(); if (f.detalle.length<5) return toast("Explica tu situación (al menos 5 caracteres).");
-    if (f.tipo==="datos"&&["nombre","cedula"].includes(f.campo)&&!f.valor) return toast("Escribe el dato correcto."); f.revisar=true; S.editado=false; return render(); }
+    if (f.tipo==="datos"&&["nombre","cedula"].includes(f.campo)&&!f.valor) return toast("Escribe el dato correcto.");
+    if (f.tipo==="datos"&&f.campo==="cedula2"){ const e=f.valor?cedula2Error(f.valor,f.grado,S.perfil?.cedula):"Escribe el número de la segunda cédula."; if (e) return toast(e); } f.revisar=true; S.editado=false; return render(); }
   if (a==="solVolver"){ S.solForm.revisar=false; return render(); }
   if (a==="solBorrador"){ const f=leer(); if (f.detalle.length<5) return toast("Escribe al menos unas palabras para guardar el borrador.");
     try{ await S.api.crearSolicitud(f.tipo,f.detalle,datosDe(f),null,false,f.clave); S.solForm=null; S.editado=false; toast("Guardada como borrador. Nadie más la ve hasta que la envíes."); S.solTab="abiertas"; return solCargar(); }catch(e){ return err(e); } }
@@ -2538,11 +2552,12 @@ function perfilHtml(){
     <p class="status" style="margin:0">Se usan en la firma de tus documentos. Tu rol y tu sede los asigna quien autorizó tu cuenta.</p>
     <form id="frmPerfil" class="datos">
       <div class="fld" style="grid-column:1/-1"><label for="pf-nombre">Nombre completo, como aparecerá en la firma</label><input id="pf-nombre" type="text" value="${esc(pf.nombre||"")}" readonly aria-describedby="pfCorr"></div>
-      <div class="fld"><label for="pf-cedula">Cédula profesional</label><input id="pf-cedula" type="text" value="${esc(pf.cedula||"")}" readonly aria-describedby="pfCorr"></div>
+      <div class="fld"><label for="pf-cedula">Cédula profesional (licenciatura)</label><input id="pf-cedula" type="text" value="${esc(pf.cedula||"")}" readonly aria-describedby="pfCorr"></div>
+      <div class="fld"><label for="pf-cedula2">Segunda cédula (posgrado)</label><input id="pf-cedula2" type="text" value="${esc(pf.cedula2?`${pf.cedula2} · ${CED_GRADOS[pf.cedula2Grado]||""}`:"Sin registrar")}" readonly aria-describedby="pfCorr"></div>
       <div class="fld"><label for="pf-tel">Teléfono</label><input id="pf-tel" data-k="telefono" type="tel" value="${esc(pf.telefono||"")}"></div>
       <div class="fld"><label for="pfSedeRol">Sede y rol</label><input id="pfSedeRol" type="text" value="${esc((S.miSede||"Todas las sedes")+" · "+(ROL_TXT[S.rol]||S.rol||"")+(S.rol==="psicologo"&&S.api?.modalidad?" · "+MOD_TXT[S.api.modalidad]:""))}" disabled></div>
     </form>
-    <p class="status" id="pfCorr" style="margin:0">Tu nombre y tu cédula aparecen en tus firmas y documentos, por eso se corrigen con una solicitud que revisa RR. HH. <button class="btn sm" type="button" data-act="solTipo" data-t="datos" data-c="nombre">Pedir corrección</button></p>
+    <p class="status" id="pfCorr" style="margin:0">Tu nombre y tu cédula aparecen en tus firmas y documentos, por eso se corrigen con una solicitud que revisa RR. HH. <button class="btn sm" type="button" data-act="solTipo" data-t="datos" data-c="nombre">Pedir corrección</button>${S.rol==="psicologo"||pf.cedula?` <button class="btn sm" type="button" data-act="solTipo" data-t="datos" data-c="cedula2">${pf.cedula2?"Corregir":"Registrar"} segunda cédula</button>`:""}</p>
     <section class="firma-box">
       <div class="card-h"><b>Firma (opcional)</b><span class="status">Se coloca sobre la línea de firma en los documentos Word y PDF.</span></div>
       <div class="firma-prev" id="firmaPrev">${S.firmaTmp ? `<img src="${S.firmaTmp.src}" alt="Vista previa de tu firma">` : `<span class="status">Sin firma cargada</span>`}</div>
@@ -2578,7 +2593,9 @@ function terapeutasHtml(){
       <div class="datos">
         ${ed.uid?`<p class="hint" style="grid-column:1/-1;margin:0">Esta persona tiene cuenta: su <b>nombre, cédula y sede</b> se toman de su cuenta y se cambian en <b>Usuarios y permisos → Altas y datos de cuentas</b>. Aquí solo puedes cambiar la cuenta enlazada.</p>`:""}
         <div class="fld" style="grid-column:1/-1"><label for="tr-nombre">Nombre completo *</label><input id="tr-nombre" data-k="nombre" type="text" value="${esc(ed.nombre||"")}" placeholder="Psic. Nombre Apellido Apellido"${ed.uid?" disabled":""}></div>
-        <div class="fld"><label for="tr-cedula">Cédula profesional</label><input id="tr-cedula" data-k="cedula" type="text" value="${esc(ed.cedula||"")}"${ed.uid?" disabled":""}></div>
+        <div class="fld"><label for="tr-cedula">Cédula profesional (licenciatura)</label><input id="tr-cedula" data-k="cedula" type="text" value="${esc(ed.cedula||"")}"${ed.uid?" disabled":""}></div>
+        <div class="fld"><label for="tr-cedula2">Segunda cédula (opcional)</label><input id="tr-cedula2" data-k="cedula2" type="text" maxlength="20" value="${esc(ed.cedula2||"")}"${ed.uid?" disabled":""}></div>
+        <div class="fld"><label for="tr-grado">Grado de la segunda cédula</label><select id="tr-grado" data-k="cedula2Grado"${ed.uid?" disabled":""}>${cedGradoOp(ed.cedula2Grado)}</select></div>
         <div class="fld"><label for="tr-sede">Sede</label><select id="tr-sede" data-k="sede"${ed.uid?" disabled":""}>${ES_SEDE()?"":`<option value="">Sin sede</option>`}${sedesAsignables().map(s=>`<option value="${s}"${s===ed.sede?" selected":""}>${s} (${SEDE_COD[s]})</option>`).join("")}</select></div>
         <div class="fld" style="grid-column:1/-1"><label for="tr-uid">Cuenta de acceso a la app</label><select id="tr-uid" data-k="uid"><option value="">Sin cuenta (no usa la app)</option>${cuentasLibres.map(([id,c])=>`<option value="${esc(id)}"${id===ed.uid?" selected":""}>${esc(c.email||id)}</option>`).join("")}</select>
           <small class="hint">Al vincular su cuenta, el terapeuta verá solo los expedientes que tenga asignados, conserva los que ya tiene y su nombre, cédula y sede pasan a tomarse de su cuenta.</small></div>
@@ -2590,7 +2607,7 @@ function terapeutasHtml(){
     const ts=terDeMiSede().filter(t=>(t.sede||"")===s); if(!ts.length) return "";
     return `<section class="doc-sec"><h3 class="sec-h">${esc(s||"Sin sede")}${SEDE_COD[s]?` · ${SEDE_COD[s]}`:""}</h3><div class="fmt-grid">${ts.map(t=>`<article class="fmt">
         <div class="fmt-h"><b>${esc(t.nombre||"Sin nombre")}</b>${t.id===mio?.id?`<span class="pill p-activo">Eres tú</span>`:""}</div>
-        <p>Cédula profesional: <b class="mono">${esc(t.cedula||"—")}</b><br>Expedientes asignados: <b>${cuenta(t.id)}</b>${S.esDireccion?`<br>Cuenta: <b>${esc(t.uid?(S.cuentas?.get(t.uid)?.email||"vinculada"):"sin cuenta")}</b>`:""}</p>
+        <p>Cédula profesional: <b class="mono">${esc(t.cedula||"—")}</b><br>${cedula2Txt(t)?`${esc(CED_GRADOS[t.cedula2Grado])}: <b class="mono">${esc(t.cedula2)}</b><br>`:""}Expedientes asignados: <b>${cuenta(t.id)}</b>${S.esDireccion?`<br>Cuenta: <b>${esc(t.uid?(S.cuentas?.get(t.uid)?.email||"vinculada"):"sin cuenta")}</b>`:""}</p>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn sm primary" type="button" data-act="verTer" data-id="${esc(t.id)}">Ver expedientes</button>
           ${ro?"":`<button class="btn sm" type="button" data-act="editTer" data-id="${esc(t.id)}">Editar</button>
@@ -2677,7 +2694,7 @@ function usuariosHtml(){
   const pend=lista.filter(u=>u.estado==="pendiente"), activos=lista.filter(u=>u.estado==="activo"), otros=lista.filter(u=>!["pendiente","activo"].includes(u.estado));
   const opRol=(sel)=>rolesAsignables().map(r=>`<option value="${r}"${r===sel?" selected":""}>${ROL_TXT[r]}</option>`).join("");
   const opSede=(sel)=>`${ES_SEDE()?"":`<option value="">Sin sede</option>`}${sedesAsignables().map(s=>`<option value="${esc(s)}"${s===sel?" selected":""}>${esc(s)}</option>`).join("")}`;
-  const datos=u=>`<b>${esc(u.nombre||"Sin nombre")}</b>${u.rol==="administrativo"&&u.modalidad==="apoyo"?' <span class="pill">Apoyo · sin contrato</span>':""}<br><span class="status sens">${esc(u.email)}${u.telefono?" · "+esc(u.telefono):""}${u.cedula?" · Céd. "+esc(u.cedula):""}</span>`;
+  const datos=u=>`<b>${esc(u.nombre||"Sin nombre")}</b>${u.rol==="administrativo"&&u.modalidad==="apoyo"?' <span class="pill">Apoyo · sin contrato</span>':""}<br><span class="status sens">${esc(u.email)}${u.telefono?" · "+esc(u.telefono):""}${u.cedula?" · Céd. "+esc(u.cedula):""}${u.cedula2?` · Céd. ${esc((CED_GRADOS[u.cedula2_grado]||"").toLowerCase())} ${esc(u.cedula2)}`:""}</span>`;
   const filaPend=u=>`<tr data-f data-rol="${esc(u.rol_solicitado||u.rol)}"><td>${datos(u)}</td><td>${(u.rol_solicitado||u.rol)==="psicologo"?modPill({...u, rol:"psicologo"}).replace(/^<br>/,""):esc(ROL_TXT[u.rol_solicitado]||ROL_TXT[u.rol]||"")}<br><span class="status">${esc(u.sede||"Sin sede")}</span></td>
     <td>${puedeGestionar(u)?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
       <select id="ar-rol-${u.id}" aria-label="Rol">${opRol(u.rol_solicitado||u.rol)}</select>
@@ -2699,7 +2716,9 @@ function usuariosHtml(){
         <span class="status">Psicólogo base: con contrato individual de trabajo y sueldo. Psicólogo independiente: profesional por comisión, sin contrato de trabajo.</span></fieldset>` : ""}
       <fieldset><legend>Datos de la persona</legend><div class="usr-fila">
         <input id="eu-nombre" type="text" value="${esc(u.nombre||"")}" placeholder="Nombre completo" aria-label="Nombre completo" style="flex:2 1 220px">
-        <input id="eu-cedula" type="text" value="${esc(u.cedula||"")}" placeholder="Cédula profesional" aria-label="Cédula profesional" style="flex:1 1 120px">
+        <input id="eu-cedula" type="text" value="${esc(u.cedula||"")}" placeholder="Cédula de licenciatura" aria-label="Cédula profesional (licenciatura)" style="flex:1 1 120px">
+        ${u.rol==="psicologo"||u.cedula2?`<input id="eu-cedula2" type="text" maxlength="20" value="${esc(u.cedula2||"")}" placeholder="Segunda cédula (opcional)" aria-label="Segunda cédula (opcional)" style="flex:1 1 150px">
+        <select id="eu-grado" aria-label="Grado de la segunda cédula">${cedGradoOp(u.cedula2_grado)}</select>`:""}
         <input id="eu-tel" type="tel" value="${esc(u.telefono||"")}" placeholder="Teléfono" aria-label="Teléfono" style="flex:1 1 120px">
         <button class="btn sm primary" type="button" data-act="saveDatosUsr" data-id="${u.id}">Guardar datos</button></div></fieldset>
       ${S.rol==="superusuario"?`<fieldset><legend>Contraseña</legend><div class="usr-fila">
@@ -9559,6 +9578,7 @@ const GUIAS = [
   {t:"Marcar a un administrativo de apoyo (sin contrato de trabajo)", si:()=>["superusuario","direccion"].includes(S.rol), pasos:["Entra a Gestión → Usuarios y permisos y pulsa «Editar» en la cuenta del administrativo.","En «Relación con CEMEPI» elige «Administrativo de apoyo (sin contrato de trabajo)» y pulsa «Guardar».","Úsalo solo para quien colabora sin contrato de trabajo: honorarios, prácticas, servicio social o voluntariado, sin subordinación. Quien tiene contrato de trabajo debe registrar su jornada por ley (LFT art. 132, fr. XXXIV).","Con la marca deja de registrar jornada y no recibe los comunicados dirigidos al «Personal con registro de jornada». Sus marcas anteriores se conservan.","Para quitarla, elige «Administrativo de base (con contrato)»."]},
   {t:"Publicar un comunicado", si:()=>!!S.rol && (S.rol==="superusuario"||(S.api?.docNivel||0)>=2), pasos:["Primero publica el documento (política, circular u oficio) en Documentos y firmas: con su archivo, sus firmas completas y folio.","Entra a Comunidad → «Publicar y seguimiento» → «+ Publicar comunicado». Elige el documento, escribe un título y, si quieres, un resumen.","Elige a quién: sedes, tipos de usuario, personal con registro de jornada (solo quien registra entrada y salida; no llega a psicólogos independientes ni a cuentas de sede) o todas tus sedes. Solo llega a las sedes donde gestionas documentos; Bosques de Santa Fe requiere autorización. El Superusuario puede publicar a toda la organización.","Marca «Requiere confirmar lectura» si cada persona debe confirmarlo, y opcionalmente una fecha de vigencia.","En «Seguimiento» ves quién confirmó. «Retirar» exige un motivo; las confirmaciones se conservan."]},
   {t:"Mi perfil profesional", si:()=>!!S.rol && (S.rol==="psicologo"||!!S.perfil?.cedula), pasos:["Entra a Mi espacio → Mi información → «Perfil profesional».","Agrega tu formación, enfoques, población que atiendes, evaluaciones e instrumentos y motivos de consulta. Puedes elegir de la lista o escribir uno que no esté.","Si tienes el documento (título, cédula, diplomado, constancia), súbelo primero en Mis documentos → Mis PDF personales y elígelo como respaldo.","Todo queda «Por verificar» hasta que la coordinación lo revise. Si cambias algo ya verificado, vuelve a revisión. Si te marcan «No verificada», verás qué falta.","Declarar una competencia no habilita por sí sola la atención de esos casos. Si quieres capacitarte en algo, usa «Necesito formación en…»."]},
+  {t:"Registrar una segunda cédula (especialidad, maestría o doctorado)", si:()=>!!S.rol && (S.rol==="psicologo"||!!S.perfil?.cedula), pasos:["Entra a Mi espacio → Mi información → «Mi perfil».","En «Segunda cédula (posgrado)» pulsa «Registrar».","Escribe el número, elige el grado (especialidad, maestría o doctorado), pulsa «Revisar antes de enviar» y envía la solicitud.","Cuando la aprueben, aparece en tu perfil, en el directorio y en la firma de los documentos clínicos que emitas desde entonces, debajo de la de licenciatura. Los ya emitidos no cambian.","Los contratos y los consentimientos siguen usando tu cédula de licenciatura.","Puedes subir el PDF en Mis documentos → Mis PDF personales, para que puedan cotejarla."]},
   {t:"Verificar perfiles profesionales", si:()=>!!S.rol && (["superusuario","direccion"].includes(S.rol)||(S.perm&&["supervision_clinica","revision_clinica"].some(p=>[...S.perm].includes(p)))||(S.pp?.per||[]).length>0), pasos:["Entra a Desarrollo del personal → Perfiles profesionales. Ves a las personas de tu alcance (tu sede, tus supervisadas o, si eres Directivo, las sedes de CEMEPI, S.C.).","Pulsa «Revisar», coteja cada competencia con el documento original o la constancia y pulsa «Verificar». Si falta algo, «No verificada» y escribe qué falta: la persona lo verá.","«Buscar por competencia» sirve para orientar la asignación de casos (por ejemplo, quién atiende duelo en adolescentes). La asignación la decides tú, nunca la lista.","Verificar no habilita la atención de casos ni cambia permisos. Nadie verifica lo propio.","El Superusuario mantiene el catálogo de opciones en la pestaña «Catálogo»."]},
   {t:"Mi información y Mi espacio", si:()=>!!S.rol, pasos:["Entra a Mi espacio → Mi información: ahí ves tu perfil, tu puesto, tus sedes, a quién reportas y tu equipo.","Cada dato dice quién puede cambiarlo: «Lo editas tú» (teléfono y firma, en Mi cuenta → Mi perfil), «Por solicitud» (nombre y cédula), «Lo administra RR. HH.» (puesto, sede, fecha de incorporación) e «Histórico».","Si algo no es correcto, pulsa «Pedir corrección»: se abre una solicitud que revisa RR. HH. Al aprobarse, tu nombre o tu cédula se corrigen solos en tu cuenta, tus firmas y los directorios.","Si administras personas, arriba verás «Mi espacio | Gestión»: Mi espacio muestra solo lo tuyo y Gestión todo lo que administras. Cambiar de espacio no te da ni te quita permisos.","El recorrido de bienvenida se puede pausar con «Más tarde» y volver a ver desde Mi información."]},
   {t:"Mi proceso de contratación", si:()=>!!S.rol, pasos:["Si estás en proceso de contratación, entra a Mi espacio → Mi proceso de contratación: ahí ves tu etapa, tu avance y lo que sigue.","En tu plan pulsa Avancé y escribe tu evidencia; tu capacitador(a) completa la actividad. Los requisitos de cuenta, contrato, documentación y Reglamento se marcan solos.","Cuando se abra cada corte (días 30, 60 y 90) haz tu autoevaluación y revisa tu retroalimentación y tus compromisos."]},
@@ -14515,7 +14535,9 @@ async function despacharClic(ev){
     catch(e){ toast(e?.message||"No se pudo actualizar."); } return cargarAdmin("usuarios"); }
   if (a==="saveDatosUsr"){ const nombre=$("#eu-nombre").value.trim();
     if (nombre.length<5){ toast("Escribe el nombre completo."); return; }
-    try{ await S.api.editarUsuario(b.dataset.id,nombre,$("#eu-cedula").value.trim(),$("#eu-tel").value.trim()); toast("Datos actualizados"); }
+    const c2=$("#eu-cedula2")?$("#eu-cedula2").value.trim():null, g2=$("#eu-grado")?.value||"";
+    if (c2!==null){ const e=cedula2Error(c2,g2,$("#eu-cedula").value.trim()); if (e){ toast(e); return; } }
+    try{ await S.api.editarUsuario(b.dataset.id,nombre,$("#eu-cedula").value.trim(),$("#eu-tel").value.trim(),c2,g2); toast("Datos actualizados"); }
     catch(e){ toast(e?.message||"No se pudieron guardar los datos."); } return cargarAdmin("usuarios"); }
   if (a==="verPassUsr"){ const i=$("#eu-pass"); i.type=i.type==="password"?"text":"password"; b.textContent=i.type==="password"?"Mostrar":"Ocultar"; return; }
   if (a==="genPassUsr"){ const i=$("#eu-pass"); i.value=generarContrasena(); i.type="text"; const v=b.parentNode.querySelector('[data-act="verPassUsr"]'); if(v) v.textContent="Ocultar"; i.select(); return; }
@@ -14536,7 +14558,8 @@ async function despacharClic(ev){
   if (a==="saveTer"){
     const v={}; document.querySelectorAll("#frmTer [data-k]").forEach(el=>{ if (!el.disabled) v[el.dataset.k]=el.value.trim(); });
     if (!("nombre" in v)) v.nombre=S.terEdit.nombre||"";   /* con cuenta: el nombre viene de la cuenta */
-    if (S.terEdit.uid){ delete v.nombre; delete v.cedula; delete v.sede; }
+    if (S.terEdit.uid){ delete v.nombre; delete v.cedula; delete v.sede; delete v.cedula2; delete v.cedula2Grado; }
+    else { const e=cedula2Error(v.cedula2||"",v.cedula2Grado||"",v.cedula||""); if (e){ toast(e); return; } }
     if (!S.terEdit.uid && (v.nombre||"").length<5){ toast("Escribe el nombre completo del terapeuta."); $("#tr-nombre").focus(); return; }
     try{ if (S.terEdit.id) await S.db.doc("terapeutas/"+S.terEdit.id).update({...v, actualizado:Date.now()});
          else await S.db.collection("terapeutas").add({uid:"", ...v, creado:Date.now(), creadoPor:S.uid||""});

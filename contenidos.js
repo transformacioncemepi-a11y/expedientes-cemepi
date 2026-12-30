@@ -343,6 +343,8 @@ const REV_TONALLI = {
    tiene cédula profesional registrada (la registran la Dirección o RR. HH. en el directorio o en la cuenta). Sin cédula, la
    firma no lleva rótulo profesional y la Revisión Tonalli lo marca. Nunca se firma con los datos de quien usa la app. */
 const FIRMA_PROF = { denominacion: "Lic. Psicología" };
+/* P122: grados de la segunda cédula; la principal siempre es la de licenciatura */
+const CED_GRADOS = { especialidad: "Especialidad", maestria: "Maestría", doctorado: "Doctorado" };
 
 /* ===== P65 · IMPULSO CEMEPI: banco de mensajes (solo datos; diseño en diseno/IMPULSO-CEMEPI-P65.md) =====
    Formato: [id, categoría, niveles ("*" o "a-b"), contexto ("" o etiqueta), título, cuerpo].
