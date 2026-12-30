@@ -1692,6 +1692,10 @@ cemepi.iaRegistrarCopia=async(e,o)=>{ window.__copias.push({e,o}); };
 window.__ident={}; window.__identLect=[];
 cemepi.identidadVer=async(e,fin)=>{ if (ROL==="direccion"||ROL==="administrativo") throw {message:"Tu cuenta no tiene acceso a la identidad de este consultante."};
   window.__identLect.push({e,fin}); return window.__ident[e]||null; };
+/* P123 (229): búsqueda por nombre; solo identificadores y solo de quien ve la ficha */
+cemepi.identidadBuscar=async t=>{ await new Promise(r=>setTimeout(r,120)); if (window.__nomFalla) throw {message:"sin conexión"}; const nn=x=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z]+/g," ").trim(), pal=nn(String(t||"")).split(" ");
+  if (ROL==="direccion"||ROL==="administrativo"||!pal.some(w=>w.length>=3)) return {ids:[],muchas:false};
+  const ids=Object.entries(window.__ident).filter(([,i])=>pal.every(w=>(" "+nn(i.nombre)).includes(" "+w))).map(([k])=>k); ids.forEach(e=>window.__identLect.push({e,fin:"búsqueda por nombre"})); return {ids,muchas:ids.length>40}; };
 window.__identEm={};
 cemepi.identidadDocumento=async(e,docId,fin)=>{ if (ROL==="direccion"||ROL==="administrativo") return {acceso:false};
   const d=docId?docEn("documentos/"+docId)?.[1]:null, emit=d && d.estado && d.estado!=="borrador";
