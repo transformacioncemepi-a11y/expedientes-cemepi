@@ -255,6 +255,7 @@ const user = { id: async()=>"me", can: async n => n==="data.write"||(n==="direcc
     return JSON.parse(JSON.stringify({roles:W.roles,rolAccesos:W.rolAccesos,usuarioRoles:W.usuarioRoles,accesos:su()?W.accesos:W.accesos.filter(a=>a.user_id==="me"),solicitudes:amplio()?W.solicitudes:W.solicitudes.filter(x=>x.user_id==="me"),
       eventos:amplio()?W.eventos:W.eventos.filter(e=>e.actor==="me"),config:W.config,seguridad:amplio()?us.map(u=>({id:u.id,ultimo_acceso:new Date().toISOString(),mfa:false,creado:u.created_at})):[],
       sesiones:amplio()?W.sesiones:W.sesiones.filter(x=>x.user_id==="me"),perfiles:us.map(u=>({...u,nombre:u.nombre||u.email})),sedes:sed.map(s=>({id:s.id,nombre:s.nombre,clave:s.clave})),sedeEnt:window.__org.sedeEnt,entidades:window.__org.entidades})); };
+  cemepi.expedientesDeCuenta=async uid=>{ const x=new URLSearchParams(location.search).get("nexp"); if (x==="error") throw new Error("Falla ficticia"); return Number(x)||0; };
   cemepi.accesoEfectivo=async uid=>{ const u=(await cemepi.usuarios()).find(x=>x.id===uid)||{}; const out=[];
     for (const m of ["organizacion","recursos_humanos","atencion","operacion","finanzas","fiscal","reportes"]) for (const s of sed){
       let n=u.rol==="superusuario"?4:0; if (u.rol==="direccion"&&s.clave!=="BSF"&&m==="organizacion") n=2; if (u.rol==="admin_sede"&&u.sede===s.nombre&&m==="organizacion") n=1;

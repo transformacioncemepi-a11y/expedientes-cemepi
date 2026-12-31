@@ -830,6 +830,11 @@ const cemepi = {
   async suVistaCuentas(tipo){ const { data, error } = await sb.rpc("su_vista_cuentas", { p_tipo: tipo }); if (error) fallo(error); return data || []; },
   async suVistaConfig(uid, sede, modo){ const { data, error } = await sb.rpc("su_vista_config", { p_user: uid, p_sede: sede || null, p_modo: modo || "lectura" }); if (error) fallo(error); return data || {}; },
   async suVistaSalida(uid, modo){ const { error } = await sb.rpc("su_vista_salida", { p_user: uid, p_modo: modo || "lectura" }); if (error) fallo(error); },
+  /* Solo la cantidad de expedientes asignados a una cuenta (sin datos de consultantes); la RLS decide qué se cuenta */
+  async expedientesDeCuenta(uid){ const t = await sb.from("terapeutas").select("id").eq("user_id", uid); if (t.error) fallo(t.error);
+    const ids = (t.data || []).map(x => x.id); if (!ids.length) return 0;
+    const { count, error } = await sb.from("expedientes").select("id", { count: "exact", head: true }).in("terapeuta_id", ids); if (error) fallo(error);
+    if (typeof count !== "number") throw new Error("No se pudo contar."); return count; },
   async accesoEfectivo(uid){ const { data, error } = await sb.rpc("acceso_efectivo", { p_user: uid }); if (error) fallo(error); return data || []; },
   async cambiarEstadoCuenta(id, estado, motivo){ const { error } = await sb.rpc("cambiar_estado_cuenta", { p_id: id, p_estado: estado, p_motivo: motivo }); if (error) fallo(error); },
   async asignarRol(uid, r, hasta, motivo){ const { error } = await sb.rpc("asignar_rol", { p_user: uid, p_rol: r, p_hasta: hasta || null, p_motivo: motivo }); if (error) fallo(error); },
