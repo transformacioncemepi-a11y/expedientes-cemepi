@@ -903,6 +903,7 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
       case "asignar_perfil": { if (a.p_col==="c1") err("No puedes asignarte un perfil a ti misma(o)."); if (!gest) err("No autorizado."); K.cp.push({id:"cp"+Date.now(),colaborador_id:a.p_col,perfil_id:a.p_perfil,principal:a.p_principal,desde:hoy(),hasta:null,motivo:a.p_motivo}); return; }
       case "terminar_perfil": K.cp.find(x=>x.id===a.p_id).hasta=hoy(); return;
       case "registrar_competencia": { const yo=a.p_col==="c1"; if (!yo&&!(gest||K.rel.some(r=>r.de_id==="c1"&&r.a_id===a.p_col))) err("No autorizado para evaluar a esta persona.");
+        if (!yo&&a.p_col==="c2") err("A psicólogos independientes no se les registran evaluaciones de desempeño: su desarrollo se acompaña con autoevaluación, supervisión clínica y retroalimentación.");   /* 231 */
         if (!yo&&a.p_estado==="evaluado"&&(a.p_evidencia||"").length<10) err("Describe la evidencia observada (10 caracteres o más).");
         K.reg.push({id:"r"+Date.now(),colaborador_id:a.p_col,competencia:canon(a.p_comp),tipo:yo?"autoevaluacion":"evaluacion",estado:a.p_estado,nivel:a.p_nivel,evidencia:a.p_evidencia,fecha:hoy()}); return; }
       case "guardar_accion_desarrollo": { const b=(await cemepi.catPersona(a.p_col)).brechas.find(x=>x.competencia===a.p_comp);
@@ -1413,10 +1414,10 @@ cemepi.urlDoc=async()=>"doc-ficticio.pdf";
   const ini=async()=>{ if (!K.cols) await cemepi.catDatos(); }, veo=col=>col==="c1"||gest||(K.rel||[]).some(r=>r.de_id==="c1"&&r.a_id===col);
   cemepi.desRetro=async col=>{ await ini(); window.__log.push(["des","lista",col]); if (!veo(col)) throw {message:"No autorizado."};
     const it=R.filter(x=>x.colaborador_id===col).map(x=>({...x,mio:x.autor_nombre==="Tú",competencia_nombre:x.competencia?(K.dic.find(d=>d.clave===x.competencia)?.nombre||null):null})).sort((a,b)=>b.creado.localeCompare(a.creado));
-    return JSON.parse(JSON.stringify({puedo_escribir:col!=="c1"&&veo(col),independiente:false,items:it})); };
+    return JSON.parse(JSON.stringify({puedo_escribir:col!=="c1"&&veo(col),independiente:col==="c2",items:it})); };
   cemepi.desReconocimientos=async()=>{ await ini(); return R.filter(x=>x.compartir_equipo).map(x=>({para:K.cols.find(c=>c.id===x.colaborador_id)?.nombre,texto:x.texto,creado:x.creado,de:x.autor_nombre,mio:x.colaborador_id==="c1"})); };
   cemepi.desEquipo=async()=>{ await ini(); return (K.rel||[]).filter(r=>r.de_id==="c1").map(r=>{ const cs=R.filter(x=>x.colaborador_id===r.a_id&&x.tipo==="conversacion");
-    return {id:r.a_id,nombre:K.cols.find(c=>c.id===r.a_id)?.nombre,independiente:false,ultima:cs.length?cs[0].creado.slice(0,10):null,proxima:cs.map(x=>x.proxima_revision).filter(Boolean).sort()[0]||null}; }); };
+    return {id:r.a_id,nombre:K.cols.find(c=>c.id===r.a_id)?.nombre,independiente:r.a_id==="c2",ultima:cs.length?cs[0].creado.slice(0,10):null,proxima:cs.map(x=>x.proxima_revision).filter(Boolean).sort()[0]||null}; }); };
   cemepi.desRpc=async(fn,a)=>{ await ini(); window.__log.push(["des",fn,a]); const err=m=>{ throw {message:m}; };
     if (fn==="des_retro_guardar"){ const yo=a.p_col==="c1"; if (yo!==(a.p_tipo==="sugerencia")) err("Tipo no válido."); if (!yo&&!veo(a.p_col)) err("No autorizado.");
       if (a.p_proxima&&a.p_proxima<new Date().toISOString().slice(0,10)) err("La próxima revisión no puede ser una fecha pasada.");
