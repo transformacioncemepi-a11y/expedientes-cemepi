@@ -693,7 +693,10 @@ cemepi.miFicha=async()=>{ const P=__PERSONA; return {cuenta:{nombre:P?.nombre||"
   colaborador:P?{estatus:"activo",fecha_incorporacion:"2026-11-03",tipo_funcion:P.tipo,sede_principal:P.sede}:null,
   puestos:P?P.puestos:[], sedes:P?P.sedes:[], jefe:P?.jefe||null, supervision:P?.supervision||[],
   historial:P?P.puestos.map(x=>({puesto:x.puesto,sede:x.sede,desde:x.desde,hasta:null})):[]}; };
-cemepi.miEquipo=async()=>{ const P=__PERSONA; if (!P) return {jefe:null,a_cargo:[],companeros:[]}; const pu=P.puestos[0]; return {jefe:P.jefe||null,a_cargo:[],companeros:pu?[{nombre:pu.codigo==="PS-01"?"Psicólogo Compañero Ficticio":"Rosa Ejemplo",puesto:pu.puesto,sede:pu.sede}]:[]}; };
+cemepi.miEquipo=async()=>{ const P=__PERSONA; if (!P) return {jefe:null,a_cargo:[],companeros:[],psicologos:[],administrativos:[],direccion:[]}; const sede=P.sede||"Lindavista", bsf=sede==="Bosques de Santa Fe";
+  return {jefe:P.jefe||null,a_cargo:[],companeros:[],psicologos:[{nombre:"Psicóloga Colega Ficticia",puesto:"Psicólogo(a) Clínico(a)",sede},{nombre:"Psicólogo Compañero Ficticio",puesto:null,sede}],
+    administrativos:bsf?[]:[{nombre:"Rosa Ejemplo",puesto:"Administrativo(a) de Atención al Consultante",sede}],
+    direccion:[{nombre:"Dirección General Ficticia",puesto:"Director(a) General"},...(bsf?[]:[{nombre:"Coordinación Ficticia",puesto:"Coordinador(a) General"}])]}; };
 cemepi.recorrido=async()=>window.__rec;
 cemepi.guardarRecorrido=async r=>{ window.__rec=JSON.parse(JSON.stringify(r)); };
 /* Módulo 06 · P2 Solicitudes (simulado) */
