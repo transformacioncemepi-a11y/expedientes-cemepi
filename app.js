@@ -2372,7 +2372,7 @@ function suDirHtml(){
       <div class="su-info"><b>${esc(c.nombre)}</b><span>${esc(puesto)}</span><span class="status">${esc(sede||"Sin sede")}${otras.length?` · también ${esc(otras.join(", "))}`:""}${activo?"":` · <span class="pill">${esc(COL_ESTATUS[c.estatus]||c.estatus)}</span>`}</span></div>
       <div class="su-acc"><button class="btn sm primary" type="button" data-act="verCol" data-id="${c.id}">Perfil</button>${c.perfil_id?`<button class="btn sm" type="button" data-act="suColAccesos" data-id="${c.perfil_id}">Accesos</button>`:""}${c.perfil_id&&(S.usuarios||[]).some(u=>u.id===c.perfil_id&&u.rol!=="superusuario")?`<button class="btn sm" type="button" data-su-vercomo="${c.perfil_id}" title="Vista previa de su app con datos ficticios, solo lectura">Ver como</button>`:""}
         <button class="btn sm ghost su-fav" type="button" data-su-fav="${c.id}" aria-pressed="${f}" aria-label="${f?"Quitar de frecuentes":"Fijar en frecuentes"}" title="${f?"Quitar de frecuentes":"Fijar en frecuentes"}">${f?"★":"☆"}</button></div></article>`; };
-  const fila=(t,ids)=>ids.length?`<p class="status" style="margin:8px 0 4px"><b>${t}</b></p><div class="su-grid">${ids.map(id=>cols.find(c=>c.id===id)).filter(Boolean).map(tarjeta).join("")}</div>`:"";
+  const fila=(t,ids)=>ids.length?`<div class="su-fila"><p class="status" style="margin:8px 0 4px"><b>${t}</b></p><div class="su-grid">${ids.map(id=>cols.find(c=>c.id===id)).filter(Boolean).map(tarjeta).join("")}</div></div>`:"";
   const sedes=(S.org.sedes||[]).map(x=>x.nombre).sort();
   return `<section class="note su-dir" id="suDir">${cab}
     <div class="filtros su-filtros"><input id="suDirQ" type="search" placeholder="Buscar por nombre, apellido, sede o puesto" aria-label="Buscar colaborador" value="${esc(S.suDirQ||"")}" autocomplete="off">
@@ -2391,8 +2391,11 @@ function suDirFiltrar(){
   const box=document.getElementById("suDirTodos"); if (!box) return;
   if (suDirFiltroActivo()){ const dt=document.getElementById("suDirDet"); if (dt&&!dt.open) dt.open=true; }
   const q=(S.suDirQ||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim(), cat=S.suDirCat||"todos", sede=S.suDirSede||"", inact=!!S.suDirInact;
-  let n=0; box.querySelectorAll(".su-col").forEach(el=>{ const ok=(!q||q.split(/\s+/).every(w=>el.dataset.suTxt.includes(w))) && (cat==="todos"||el.dataset.suCat===cat)
-      && (!sede||el.dataset.suSede.split("|").includes(sede)) && (inact||el.dataset.suActivo==="1"); el.hidden=!ok; if (ok) n++; });
+  const cumple=el=>(!q||q.split(/\s+/).every(w=>el.dataset.suTxt.includes(w))) && (cat==="todos"||el.dataset.suCat===cat)
+      && (!sede||el.dataset.suSede.split("|").includes(sede)) && (inact||el.dataset.suActivo==="1");
+  let n=0; box.querySelectorAll(".su-col").forEach(el=>{ const ok=cumple(el); el.hidden=!ok; if (ok) n++; });
+  /* 30/12/2026: Frecuentes y Consultados recientemente respetan el mismo filtro; sin filtro se muestran completos */
+  const filtra=suDirFiltroActivo(); document.querySelectorAll("#suDir .su-fila").forEach(f=>{ let v=0; f.querySelectorAll(".su-col").forEach(el=>{ const ok=!filtra||cumple(el); el.hidden=!ok; if (ok) v++; }); f.hidden=!v; });
   const nn=document.getElementById("suDirN"); if (nn) nn.textContent=`(${n})`; const v=document.getElementById("suDirVacio"); if (v) v.hidden=n>0;
 }
 /* D-P80-10: el bloque del tutor aparece al escribir una fecha de nacimiento de menor de edad */
